@@ -1,0 +1,4 @@
+[dependency-groups]
+dev = [
+    "django>=6.1.4",
+]
