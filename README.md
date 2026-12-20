@@ -2,7 +2,10 @@
 
 ## Project Structure
 
-- `backend/` — Django backend (`core`, `users`, `hr`, `crm`, `utils`, `api`)
+- `backend/` — Django backend
+  - `core/` — Project configuration (`settings.py`, `urls.py`, `asgi.py`, `wsgi.py`)
+  - `apps/` — Domain apps (`users`, `hr`, `crm`, `chat`, `utils`)
+  - `api/` — Versioned API layer (`v1/users`, `v1/hr`, `v1/crm`, `v1/chat`)
 - `frontend/` — Frontend application
 
 ## Backend Setup
