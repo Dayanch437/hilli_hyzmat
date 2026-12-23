@@ -95,8 +95,9 @@ Then assign the `Baslyk` role to that user (replace `admin` with the username yo
 ```bash
 docker compose exec backend python manage.py shell -c "
 from users.models import Staff, Role
+from users.enums import Roles
 u = Staff.objects.get(username='admin')
-u.roles.add(Role.objects.get(code='baslyk'))
+u.roles.add(Role.objects.get(name=Roles.BASLYK))
 print('Assigned Baslyk role to:', u.username)
 "
 ```
