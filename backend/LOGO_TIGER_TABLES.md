@@ -1,6 +1,6 @@
 # Logo Tiger Database Reference (`LOGO` — Firm `002`, Period `01`)
 
-This document explains every **Logo Tiger SQL Server table & view** currently queried (read-only) by [backend/apps/tiger/services.py](apps/tiger/services.py), what each table contains, how they join together, and **why** each one is used.
+This document explains every **Logo Tiger SQL Server table & view** currently queried (read-only) by [backend/apps/tiger/services/](apps/tiger/services/), what each table contains, how they join together, and **why** each one is used.
 
 > **Important Logo Tiger Conventions**
 > - **Firm & Period prefixes:** `LG_002_*` = Firm `002` (`SAYLAN`) master tables; `LG_002_01_*` = Firm `002`, Period `01` (`2025-01-01` → `2030-12-31`) transactional tables; `L_*` = system-wide tables. Table names are built dynamically from `TIGER_FIRM_NR` and `TIGER_PERIOD_NR` in `.env`.
@@ -71,6 +71,22 @@ This document explains every **Logo Tiger SQL Server table & view** currently qu
 | **`LG_002_01_GNTOTCL`** | Staff advance / salary balances | `CARDREF`, `TOTTYP` (`1`=TMT, `2`=USD), `DEBIT`, `CREDIT` | Returns each employee's current TMT & USD salary/advance balance. |
 | **`LG_002_01_CLFLINE`** | Payroll & `AWANS` ledger | `CLIENTREF`, `DATE_`, `TRCODE`, `SIGN` (`1`=salary accrued, `0`=paid/advance), `AMOUNT`, `REPORTNET`, `LINEEXP`, `CANCELLED` | Computes `last_payroll_date` (to filter currently active staff via `active_days=60`) and powers the per-employee salary/advance ledger endpoint. |
 | **`LG_SLSMAN`** | Active salespeople | `LOGICALREF`, `FIRMNR` (`2`), `CODE`, `DEFINITION_`, `ACTIVE` | Returns the 20 active salespeople linked to sales invoices (`STLINE.SALESMANREF`). |
+
+---
+
+## 7. CRM Live Sales Invoices & Deliveries — `GET /api/v1/crm/tiger-invoices/` & `/crm/deliveries/`
+
+Used by `backend/apps/tiger/services/invoices.py` so `Satyjy` / `Logist` / `Operator Tiger` can pick an existing Logo Tiger sales invoice and create a `Delivery` with **zero double data entry** (and never writing to Logo Tiger).
+
+| Table | Role | Key Columns Used | Why We Use It |
+|---|---|---|---|
+| **`LG_002_01_INVOICE`** | Sales invoice headers | `LOGICALREF`, `FICHENO`, `DATE_`, `TRCODE` (`7,8,9`), `CLIENTREF`, `BRANCH`, `SOURCEINDEX`, `NETTOTAL`, `REPORTNET`, `GENEXP1`, `CANCELLED` (`0`) | Lists recent valid sales invoices and provides the header summary auto-filled onto `crm.Delivery`. |
+| **`LG_002_01_STLINE`** | Invoice line items | `INVOICEREF`, `STOCKREF`, `LINETYPE` (`0`=product, `4`=service), `AMOUNT`, `PRICE`, `LINENET`, `UOMREF`, `SOURCEINDEX`, `INVOICELNNO`, `CANCELLED` (`0`) | Fetches the live items & quantities on an invoice (`GET /crm/tiger-invoices/{ref}/` and `GET /crm/deliveries/{id}/`) so drivers and warehouse staff see what to load without copying items into Django. |
+| **`LG_002_ITEMS`** | Product cards | `LOGICALREF` ← `STLINE.STOCKREF`, `CODE`, `NAME` | Provides product code & name for product lines (`LINETYPE = 0`). |
+| **`LG_002_SRVCARD`** | Service cards | `LOGICALREF` ← `STLINE.STOCKREF`, `CODE`, `DEFINITION_` | Provides service code & name for service lines (`LINETYPE = 4`, e.g., delivery or installation fees). |
+| **`LG_002_UNITSETL`** | Line measurement units | `LOGICALREF` ← `STLINE.UOMREF`, `CODE` | Displays the unit on each invoice line (`SANY`, `M`, `KG`, etc.). |
+| **`LG_002_CLCARD`** | Invoice customer card | `LOGICALREF` ← `INVOICE.CLIENTREF`, `CODE`, `DEFINITION_`, `TELNRS1`, `TELNRS2`, `ADDR1`, `ADDR2` | Auto-fills customer name, phone, and address onto the `Delivery` record. |
+| **`L_CAPIDIV`** & **`L_CAPIWHOUSE`** | Branch & warehouse names | `FIRMNR` (`2`), `NR`, `NAME` | Displays human-readable branch (`INVOICE.BRANCH`) and pickup warehouse (`INVOICE.SOURCEINDEX`) names. |
 
 ---
 

@@ -17,15 +17,9 @@ class LeadStage(models.TextChoices):
     LOST = "lost", "Lost"
 
 
-class Currency(models.TextChoices):
-    TMT = "TMT", "TMT"
-    USD = "USD", "USD"
-
-
-class OrderStatus(models.TextChoices):
-    DRAFT = "draft", "Draft"
-    PENDING_TIGER = "pending_tiger", "Pending Logo Tiger"
-    ENTERED_IN_TIGER = "entered_in_tiger", "Entered in Logo Tiger"
-    IN_DELIVERY = "in_delivery", "In Delivery"
+class DeliveryStatus(models.TextChoices):
+    PENDING = "pending", "Pending Pickup"
+    PICKED_UP = "picked_up", "Picked Up"
+    IN_TRANSIT = "in_transit", "In Transit"
     DELIVERED = "delivered", "Delivered"
     CANCELLED = "cancelled", "Cancelled"

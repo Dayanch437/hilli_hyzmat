@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hilli Hyzmat — Logo Tiger Preview</title>
+  <title>Hilli Hyzmat — Temporary Full Backend Preview</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,6 +13,7 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --purple: #a78bfa;
       --green: #22c55e;
       --red: #ef4444;
       --amber: #f59e0b;
@@ -28,7 +29,7 @@
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      padding: 12px 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -36,22 +37,28 @@
       gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
     }
-    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
       font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.15); color: var(--accent);
     }
+    .badge.boss { background: rgba(167, 139, 250, 0.18); color: var(--purple); }
+    .badge.ok { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+    .badge.err { background: rgba(239, 68, 68, 0.16); color: var(--red); }
     .auth-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    input, select, button {
+    input, select, textarea, button {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 11px;
+      padding: 7px 10px;
       font-size: 13px;
+      font-family: inherit;
     }
+    textarea { width: 100%; resize: vertical; }
     button {
       background: var(--accent);
       color: #0b1220;
@@ -60,108 +67,123 @@
       cursor: pointer;
     }
     button:hover { opacity: 0.9; }
-    button.secondary {
-      background: var(--panel-2);
-      color: var(--text);
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.green { background: var(--green); color: #052e16; }
+    button.amber { background: var(--amber); color: #1c1917; }
+    button.danger { background: var(--red); color: #fff; }
+    button.sm { padding: 4px 9px; font-size: 12px; }
+    main { max-width: 1320px; margin: 0 auto; padding: 18px 22px 56px; }
+    .nav-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+      background: var(--panel);
       border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
     }
-    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
-    .toolbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 18px;
-    }
-    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); min-width: 90px; font-weight: 700; }
     .tab {
-      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px;
     }
     .tab.active { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .tab.tiger.active { background: var(--purple); color: #0b1220; border-color: var(--purple); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 14px; margin-bottom: 16px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
     }
-    .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--text); }
-    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .card h3 { margin: 0 0 12px; font-size: 15px; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 21px; font-weight: 700; margin-top: 6px; }
     .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
     .warn { color: var(--amber); }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .chart {
-      display: flex; align-items: flex-end; gap: 6px; height: 170px;
-      padding: 12px 4px 4px; overflow-x: auto;
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .status-msg {
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13px; display: none;
     }
-    .bar-col { display: flex; flex-direction: column; align-items: center; min-width: 34px; flex: 1; height: 100%; justify-content: flex-end; }
-    .bar-pair { display: flex; align-items: flex-end; gap: 3px; height: 130px; width: 100%; justify-content: center; }
-    .bar { width: 12px; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.2s; }
+    .status-msg.err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .status-msg.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
+    .chart { display: flex; align-items: flex-end; gap: 6px; height: 165px; padding: 10px 4px 4px; overflow-x: auto; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; min-width: 32px; flex: 1; height: 100%; justify-content: flex-end; }
+    .bar-pair { display: flex; align-items: flex-end; gap: 3px; height: 125px; width: 100%; justify-content: center; }
+    .bar { width: 11px; border-radius: 4px 4px 0 0; min-height: 2px; }
     .bar.in { background: var(--green); }
     .bar.out { background: var(--red); }
     .bar.rev { background: var(--accent); }
-    .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 6px; }
-    .status-msg {
-      padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13px;
-      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca;
-      display: none;
-    }
-    .muted { color: var(--muted); font-size: 13px; }
-    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+    .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 5px; }
+    .chat-box { display: grid; grid-template-columns: 300px 1fr; gap: 14px; min-height: 440px; }
+    @media (max-width: 820px) { .chat-box { grid-template-columns: 1fr; } }
+    .room-item { padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; background: var(--bg); }
+    .room-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .msg-list { max-height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; margin-bottom: 10px; }
+    .msg { padding: 9px 12px; border-radius: 10px; max-width: 78%; background: var(--panel-2); }
+    .msg.mine { align-self: flex-end; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      Hilli Hyzmat <span class="badge">Logo Tiger Live Preview</span>
-      <a href="/api/docs/" target="_blank" style="font-size:12px;color:var(--accent);text-decoration:none;margin-left:6px">Swagger Docs ↗</a>
+      Hilli Hyzmat
+      <span class="badge">Temporary Backend Preview</span>
+      <a href="/api/docs/" target="_blank" style="font-size:12px;color:var(--accent);text-decoration:none">Swagger Docs ↗</a>
+      <a href="/admin/" target="_blank" style="font-size:12px;color:var(--muted);text-decoration:none">Admin ↗</a>
     </div>
-    <div class="auth-bar" id="authBar">
-      <input id="username" value="admin" placeholder="Username" style="width:120px" />
-      <input id="password" type="password" value="admin12345" placeholder="Password" style="width:125px" />
-      <button onclick="login()">Login</button>
-    </div>
+    <div class="auth-bar" id="authBar"></div>
   </header>
 
   <main>
-    <div id="errorBox" class="status-msg"></div>
+    <div id="msgBox" class="status-msg"></div>
 
-    <div class="toolbar" id="dashboardToolbar" style="display:none">
-      <div class="tabs">
-        <button class="tab active" data-tab="cashflow" onclick="switchTab('cashflow')">Cashflow</button>
-        <button class="tab" data-tab="sales" onclick="switchTab('sales')">Sales</button>
-        <button class="tab" data-tab="stock" onclick="switchTab('stock')">Live Stock</button>
-        <button class="tab" data-tab="clients" onclick="switchTab('clients')">Client Balances</button>
-        <button class="tab" data-tab="staff" onclick="switchTab('staff')">Staff Payroll</button>
-        <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">Alerts</button>
+    <div class="nav-wrap" id="navWrap">
+      <div class="nav-row">
+        <span class="nav-label">Operations</span>
+        <button class="tab active" data-tab="tasks" onclick="switchTab('tasks')">HR Tasks</button>
+        <button class="tab" data-tab="leads" onclick="switchTab('leads')">CRM Leads</button>
+        <button class="tab" data-tab="deliveries" onclick="switchTab('deliveries')">CRM Deliveries</button>
+        <button class="tab" data-tab="chat" onclick="switchTab('chat')">Team Chat</button>
+        <button class="tab" data-tab="staff_mgmt" id="staffMgmtTab" onclick="switchTab('staff_mgmt')">Staff & Roles</button>
       </div>
-
-      <div class="filters" id="dateFilters">
-        <label class="muted">From</label>
+      <div class="nav-row" id="tigerNavRow" style="display:none">
+        <span class="nav-label" style="color:var(--purple)">Logo Tiger</span>
+        <button class="tab tiger" data-tab="cashflow" onclick="switchTab('cashflow')">Cashflow</button>
+        <button class="tab tiger" data-tab="sales" onclick="switchTab('sales')">Sales</button>
+        <button class="tab tiger" data-tab="stock" onclick="switchTab('stock')">Live Stock</button>
+        <button class="tab tiger" data-tab="clients" onclick="switchTab('clients')">Client Balances</button>
+        <button class="tab tiger" data-tab="tiger_staff" onclick="switchTab('tiger_staff')">Staff Payroll (335)</button>
+        <button class="tab tiger" data-tab="alerts" onclick="switchTab('alerts')">Alerts</button>
+      </div>
+      <div class="nav-row" id="dateFilters" style="display:none;padding-top:4px;border-top:1px solid var(--border)">
+        <span class="nav-label">Date Range</span>
         <input type="date" id="dateFrom" value="2026-12-01" />
-        <label class="muted">To</label>
+        <span class="muted">→</span>
         <input type="date" id="dateTo" value="2026-12-21" />
-        <button onclick="loadCurrentTab()">Refresh</button>
+        <button class="sm" onclick="loadCurrentTab()">Refresh</button>
       </div>
     </div>
 
-    <div id="content">
-      <div class="card muted">Click <b>Login</b> above to fetch live Logo Tiger data.</div>
-    </div>
+    <div id="content"></div>
   </main>
 
   <script>
@@ -169,86 +191,99 @@
       ? window.location.origin
       : "http://127.0.0.1:8000";
 
-    let state = {
+    const state = {
       token: localStorage.getItem("hh_access") || "",
       user: JSON.parse(localStorage.getItem("hh_user") || "null"),
-      tab: "cashflow",
-      stockSearch: "",
-      stockWh: "",
-      inStockOnly: false,
-      clientType: "all",
-      clientSearch: "",
-      staffSearch: "",
-      staffActiveDays: "60",
-      staffNonZero: false,
-      selectedStaffCode: "",
-      ledgerFrom: "",
-      ledgerTo: "",
-      ledgerType: "all",
-      ledgerData: null,
+      tab: "tasks",
+      // Tiger filters
+      stockSearch: "", stockWh: "", inStockOnly: false,
+      clientType: "all", clientSearch: "",
+      tStaffSearch: "", tStaffActiveDays: "60", tStaffNonZero: false,
+      selectedStaffCode: "", ledgerFrom: "", ledgerTo: "", ledgerType: "all", ledgerData: null,
+      // Chat
+      activeRoomId: null,
+      // Cached lookups
+      staffList: [],
+      rolesList: [],
+      invSearch: "",
     };
 
     const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtInt = (n) => Number(n || 0).toLocaleString("en-US");
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
-    function showError(msg) {
-      const box = document.getElementById("errorBox");
+    function flash(msg, kind = "err") {
+      const box = document.getElementById("msgBox");
       if (!msg) { box.style.display = "none"; return; }
+      box.className = `status-msg ${kind}`;
       box.textContent = msg;
       box.style.display = "block";
+    }
+
+    function hasRole(name) {
+      return Boolean(state.user && (state.user.is_baslyk || (state.user.roles || []).includes(name)));
     }
 
     function renderAuthBar() {
       const bar = document.getElementById("authBar");
       if (state.token && state.user) {
+        const roles = (state.user.roles || []).join(", ") || "No role";
         bar.innerHTML = `
-          <span class="muted">Logged in as <b style="color:#f1f5f9">${esc(state.user.username)}</b> (${esc((state.user.roles || []).join(", ") || "No role")})</span>
-          <button class="secondary" onclick="logout()">Logout</button>
+          <span class="muted">
+            <b style="color:#f1f5f9">${esc(state.user.username)}</b>
+            <span class="badge ${state.user.is_baslyk ? "boss" : ""}">${esc(roles)}</span>
+          </span>
+          <button class="secondary sm" onclick="logout()">Logout</button>
         `;
       } else {
         bar.innerHTML = `
-          <input id="username" value="admin" placeholder="Username" style="width:120px" />
-          <input id="password" type="password" value="admin12345" placeholder="Password" style="width:125px" />
+          <input id="username" value="admin" placeholder="Username" style="width:120px" onkeydown="if(event.key==='Enter')login()" />
+          <input id="password" type="password" value="admin12345" placeholder="Password" style="width:125px" onkeydown="if(event.key==='Enter')login()" />
           <button onclick="login()">Login</button>
         `;
       }
     }
 
+    function updateNavVisibility() {
+      const nav = document.getElementById("navWrap");
+      const tigerRow = document.getElementById("tigerNavRow");
+      const staffTab = document.getElementById("staffMgmtTab");
+      const content = document.getElementById("content");
+      if (!state.token || !state.user) {
+        nav.style.display = "none";
+        content.innerHTML = `
+          <div class="card">
+            <h3>Welcome to Hilli Hyzmat Temporary Preview</h3>
+            <p class="muted">Log in above (default Baslyk account: <b>admin</b> / <b>admin12345</b>) to test every backend module live: <b>HR Tasks</b>, <b>CRM Leads & Orders</b>, <b>Team Chat</b>, <b>Staff & Roles</b>, and <b>Baslyk-only Logo Tiger Dashboards</b>.</p>
+            <p class="muted">Tip: Create a non-Baslyk staff user (e.g., <i>Satyjy</i>, <i>Operator Tiger</i>, or <i>Suruji</i>) in <b>Staff & Roles</b>, then log in as them to test role-based visibility and order handoffs!</p>
+          </div>
+        `;
+        return false;
+      }
+      nav.style.display = "flex";
+      tigerRow.style.display = state.user.is_baslyk ? "flex" : "none";
+      staffTab.style.display = (state.user.is_baslyk || hasRole("Isgarler Bolumi")) ? "inline-block" : "none";
+      return true;
+    }
+
     async function apiFetch(path, opts = {}) {
-      showError("");
+      flash("");
       const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
       if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
       const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+      if (res.status === 204) return null;
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         logout(false);
-        throw new Error(data.detail || "Unauthorized — please log in again.");
+        throw new Error(data.detail || "Session expired — please log in again.");
       }
       if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
       return data;
     }
 
-    function updateDashboardVisibility() {
-      const toolbar = document.getElementById("dashboardToolbar");
-      const content = document.getElementById("content");
-      if (!state.token || !state.user) {
-        toolbar.style.display = "none";
-        content.innerHTML = `<div class="card muted">Click <b>Login</b> above to access the Baslyk dashboard.</div>`;
-        return false;
-      }
-      if (!state.user.is_baslyk) {
-        toolbar.style.display = "none";
-        content.innerHTML = `<div class="card"><h3 class="neg">403 — Access Restricted</h3><p class="muted">This dashboard is only visible to <b>Baslyk</b>.</p></div>`;
-        return false;
-      }
-      toolbar.style.display = "flex";
-      return true;
-    }
-
     async function login() {
       try {
-        const username = document.getElementById("username").value;
+        const username = document.getElementById("username").value.trim();
         const password = document.getElementById("password").value;
         const res = await fetch(`${API_BASE}/api/v1/users/login/`, {
           method: "POST",
@@ -262,27 +297,45 @@
         localStorage.setItem("hh_access", data.access);
         localStorage.setItem("hh_user", JSON.stringify(data.user));
         renderAuthBar();
-        if (updateDashboardVisibility()) loadCurrentTab();
+        if (!state.user.is_baslyk && ["cashflow","sales","stock","clients","tiger_staff","alerts"].includes(state.tab)) {
+          state.tab = "tasks";
+        }
+        if (updateNavVisibility()) {
+          await loadLookups();
+          switchTab(state.tab);
+        }
       } catch (err) {
-        showError(err.message);
+        flash(err.message, "err");
       }
     }
 
     function logout(clearMsg = true) {
       state.token = "";
       state.user = null;
+      state.activeRoomId = null;
       localStorage.removeItem("hh_access");
       localStorage.removeItem("hh_user");
       renderAuthBar();
-      if (clearMsg) showError("");
-      updateDashboardVisibility();
+      if (clearMsg) flash("");
+      updateNavVisibility();
+    }
+
+    async function loadLookups() {
+      try {
+        if (state.user.is_baslyk || hasRole("Isgarler Bolumi")) {
+          state.staffList = await apiFetch("/api/v1/users/staff/");
+        }
+        if (state.user.is_baslyk) {
+          state.rolesList = await apiFetch("/api/v1/users/roles/");
+        }
+      } catch (_) {}
     }
 
     function switchTab(tab) {
       state.tab = tab;
       document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
       document.getElementById("dateFilters").style.display = (tab === "cashflow" || tab === "sales") ? "flex" : "none";
-      if (updateDashboardVisibility()) loadCurrentTab();
+      if (updateNavVisibility()) loadCurrentTab();
     }
 
     async function loadCurrentTab() {
@@ -290,30 +343,578 @@
       const el = document.getElementById("content");
       el.innerHTML = `<div class="card muted">Loading ${esc(state.tab)}...</div>`;
       try {
-        if (state.tab === "cashflow") await renderCashflow();
+        if (state.tab === "tasks") await renderTasks();
+        else if (state.tab === "leads") await renderLeads();
+        else if (state.tab === "deliveries") await renderDeliveries();
+        else if (state.tab === "chat") await renderChat();
+        else if (state.tab === "staff_mgmt") await renderStaffMgmt();
+        else if (state.tab === "cashflow") await renderCashflow();
         else if (state.tab === "sales") await renderSales();
         else if (state.tab === "stock") await renderStock();
         else if (state.tab === "clients") await renderClients();
-        else if (state.tab === "staff") await renderStaff();
+        else if (state.tab === "tiger_staff") await renderTigerStaff();
         else if (state.tab === "alerts") await renderAlerts();
       } catch (err) {
-        showError(err.message);
+        flash(err.message, "err");
         el.innerHTML = `<div class="card neg">${esc(err.message)}</div>`;
       }
     }
 
+    // ==================== 1. HR TASKS ====================
+    async function renderTasks() {
+      const tasks = await apiFetch("/api/v1/hr/tasks/");
+      const staffOpts = state.staffList.map((s) => `<option value="${s.id}">${esc(s.username)} (${esc((s.roles||[]).join(","))})</option>`).join("");
+      document.getElementById("content").innerHTML = `
+        <div class="card" style="margin-bottom:14px">
+          <h3>Create Task (POST /api/v1/hr/tasks/)</h3>
+          <div class="form-grid">
+            <div class="field"><label>Title</label><input id="tTitle" placeholder="e.g. Deliver sofa to Coganly" /></div>
+            <div class="field"><label>Deadline (optional)</label><input id="tDeadline" type="datetime-local" /></div>
+            <div class="field"><label>Assign Staff (Ctrl/Cmd multi)</label><select id="tAssign" multiple size="2">${staffOpts || '<option value="">(Only Baslyk/HR sees full list)</option>'}</select></div>
+            <div class="field"><label>Visibility</label><label class="muted" style="padding-top:8px"><input type="checkbox" id="tPublic" checked /> Public (any staff can Take)</label></div>
+          </div>
+          <div class="field" style="margin-bottom:10px"><label>Description</label><textarea id="tDesc" rows="2" placeholder="Task details..."></textarea></div>
+          <button onclick="createTask()">Create Task</button>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h3 style="margin:0">Tasks Visible to You (${tasks.length})</h3>
+            <button class="secondary sm" onclick="renderTasks()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Public</th><th>Assigned To</th><th>Deadline</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${tasks.map((t) => `
+                  <tr>
+                    <td>#${t.id}</td>
+                    <td><b>${esc(t.title)}</b><div class="muted">${esc(t.description || "")}</div></td>
+                    <td><span class="badge ${t.status === "completed" ? "ok" : t.status === "in_progress" ? "warn" : ""}">${esc(t.status)}</span></td>
+                    <td>${t.is_public ? "Yes" : "No"}</td>
+                    <td>${esc((t.assigned_to || []).map((u) => u.username).join(", ") || "-")}</td>
+                    <td>${t.deadline ? esc(t.deadline.slice(0, 16).replace("T", " ")) : "-"}</td>
+                    <td>
+                      <div class="actions">
+                        <button class="sm" onclick="taskAction(${t.id}, 'take')">Take</button>
+                        <button class="sm secondary" onclick="taskAction(${t.id}, 'leave')">Leave</button>
+                        <button class="sm green" onclick="taskAction(${t.id}, 'finish')">Finish</button>
+                        <button class="sm danger" onclick="deleteTask(${t.id})">Del</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("") || '<tr><td colspan="7" class="muted">No tasks yet — create one above!</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function createTask() {
+      try {
+        const title = document.getElementById("tTitle").value.trim();
+        if (!title) return flash("Title is required.");
+        const description = document.getElementById("tDesc").value.trim();
+        const deadlineRaw = document.getElementById("tDeadline").value;
+        const is_public = document.getElementById("tPublic").checked;
+        const assignEl = document.getElementById("tAssign");
+        const assigned_to_ids = Array.from(assignEl.selectedOptions).map((o) => Number(o.value)).filter(Boolean);
+        const payload = { title, description, is_public, assigned_to_ids };
+        if (deadlineRaw) payload.deadline = new Date(deadlineRaw).toISOString();
+        await apiFetch("/api/v1/hr/tasks/", { method: "POST", body: JSON.stringify(payload) });
+        flash("Task created!", "ok");
+        await renderTasks();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function taskAction(id, act) {
+      try {
+        await apiFetch(`/api/v1/hr/tasks/${id}/${act}/`, { method: "POST", body: "{}" });
+        flash(`Task #${id}: ${act} succeeded!`, "ok");
+        await renderTasks();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function deleteTask(id) {
+      try {
+        await apiFetch(`/api/v1/hr/tasks/${id}/`, { method: "DELETE" });
+        flash(`Task #${id} soft-deleted.`, "ok");
+        await renderTasks();
+      } catch (err) { flash(err.message); }
+    }
+
+    // ==================== 2. CRM LEADS ====================
+    async function renderLeads() {
+      const leads = await apiFetch("/api/v1/crm/leads/");
+      const stages = ["new", "contacted", "negotiation", "won", "lost"];
+      document.getElementById("content").innerHTML = `
+        <div class="card" style="margin-bottom:14px">
+          <h3>Create Lead (POST /api/v1/crm/leads/)</h3>
+          <div class="form-grid">
+            <div class="field"><label>Customer Name</label><input id="lName" placeholder="e.g. Aman Berdiyev" /></div>
+            <div class="field"><label>Phone</label><input id="lPhone" placeholder="+99365..." /></div>
+            <div class="field"><label>Company</label><input id="lComp" placeholder="Optional" /></div>
+            <div class="field"><label>Source</label>
+              <select id="lSource">
+                <option value="instagram">Instagram</option>
+                <option value="phone">Phone</option>
+                <option value="walk_in">Walk-in</option>
+                <option value="referral">Referral</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field"><label>Tiger Client Code (optional)</label><input id="lTiger" placeholder="120.02.TMT...." /></div>
+          </div>
+          <div class="field" style="margin-bottom:10px"><label>Notes</label><textarea id="lNotes" rows="2" placeholder="Interested in Luxury Diwan 230cm..."></textarea></div>
+          <button onclick="createLead()">Add Lead</button>
+        </div>
+
+        <div class="card">
+          <h3>CRM Leads (${leads.length})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Source</th><th>Stage</th><th>Assigned To</th><th>Notes</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${leads.map((l) => `
+                  <tr>
+                    <td>#${l.id}</td>
+                    <td><b>${esc(l.name)}</b><div class="muted">${esc(l.company_name || l.tiger_client_code || "")}</div></td>
+                    <td>${esc(l.phone || "-")}</td>
+                    <td><span class="badge">${esc(l.source)}</span></td>
+                    <td>
+                      <select onchange="updateLeadStage(${l.id}, this.value)">
+                        ${stages.map((st) => `<option value="${st}" ${l.stage === st ? "selected" : ""}>${st}</option>`).join("")}
+                      </select>
+                    </td>
+                    <td>${esc(l.assigned_to ? l.assigned_to.username : "-")}</td>
+                    <td class="muted">${esc(l.notes || "-")}</td>
+                    <td><button class="sm danger" onclick="deleteLead(${l.id})">Del</button></td>
+                  </tr>
+                `).join("") || '<tr><td colspan="8" class="muted">No leads yet — add one above!</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function createLead() {
+      try {
+        const name = document.getElementById("lName").value.trim();
+        if (!name) return flash("Lead name is required.");
+        await apiFetch("/api/v1/crm/leads/", {
+          method: "POST",
+          body: JSON.stringify({
+            name,
+            phone: document.getElementById("lPhone").value.trim(),
+            company_name: document.getElementById("lComp").value.trim(),
+            source: document.getElementById("lSource").value,
+            tiger_client_code: document.getElementById("lTiger").value.trim(),
+            notes: document.getElementById("lNotes").value.trim(),
+          }),
+        });
+        flash("Lead created!", "ok");
+        await renderLeads();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function updateLeadStage(id, stage) {
+      try {
+        await apiFetch(`/api/v1/crm/leads/${id}/`, { method: "PATCH", body: JSON.stringify({ stage }) });
+        flash(`Lead #${id} moved to '${stage}'.`, "ok");
+      } catch (err) { flash(err.message); }
+    }
+
+    async function deleteLead(id) {
+      try {
+        await apiFetch(`/api/v1/crm/leads/${id}/`, { method: "DELETE" });
+        flash(`Lead #${id} deleted.`, "ok");
+        await renderLeads();
+      } catch (err) { flash(err.message); }
+    }
+
+    // ==================== 3. CRM DELIVERIES (ZERO DOUBLE ENTRY) ====================
+    async function renderDeliveries() {
+      const deliveries = await apiFetch("/api/v1/crm/deliveries/");
+      let invSection = "";
+      try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const qs = new URLSearchParams({ date_from: "2026-12-01", date_to: todayStr, limit: "25" });
+        if (state.invSearch) qs.set("search", state.invSearch);
+        const invData = await apiFetch(`/api/v1/crm/tiger-invoices/?${qs.toString()}`);
+        invSection = `
+          <div class="card" style="margin-bottom:14px">
+            <div class="toolbar">
+              <h3 style="margin:0">Live Logo Tiger Sales Invoices — 1-Click Delivery Dispatch (${invData.count})</h3>
+              <div class="filters">
+                <input id="invSearchInput" value="${esc(state.invSearch)}" placeholder="Search fiche #, customer, phone..." onkeydown="if(event.key==='Enter'){state.invSearch=this.value.trim();renderDeliveries()}" />
+                <button class="sm" onclick="state.invSearch=document.getElementById('invSearchInput').value.trim();renderDeliveries()">Search</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:300px;overflow-y:auto">
+              <table>
+                <thead><tr><th>Date</th><th>Fiche #</th><th>Customer</th><th>Phone</th><th>Branch</th><th class="num">Total TMT</th><th>Delivery</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${invData.results.map((inv) => `
+                    <tr>
+                      <td>${esc(inv.date)}</td>
+                      <td><b>${esc(inv.fiche_no)}</b></td>
+                      <td>${esc(inv.client_name || inv.client_code)}</td>
+                      <td>${esc(inv.client_phone || "-")}</td>
+                      <td>${esc(inv.branch_name)}</td>
+                      <td class="num pos">${fmt(inv.net_total)}</td>
+                      <td>${inv.delivery_status ? `<span class="badge ${inv.delivery_status === "delivered" ? "ok" : "warn"}">#${inv.delivery_id} ${esc(inv.delivery_status)}</span>` : '<span class="muted">Not assigned</span>'}</td>
+                      <td>
+                        <div class="actions">
+                          <button class="sm secondary" onclick="viewInvoiceItems(${inv.invoice_ref})">Items</button>
+                          ${!inv.delivery_id ? `<button class="sm" onclick="dispatchInvoice(${inv.invoice_ref}, '${esc(inv.fiche_no)}')">Assign Delivery</button>` : ""}
+                        </div>
+                      </td>
+                    </tr>
+                  `).join("") || '<tr><td colspan="8" class="muted">No matching invoices</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } catch (_) {
+        invSection = `<div class="card muted" style="margin-bottom:14px">Showing deliveries assigned to you (only Satyjy / Operator Tiger / Managers browse all Logo invoices).</div>`;
+      }
+
+      document.getElementById("content").innerHTML = `
+        <div id="deliveryDetailBox" style="margin-bottom:14px"></div>
+        ${invSection}
+        <div class="card">
+          <h3>Active Deliveries (${deliveries.length})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Logo Fiche #</th><th>Customer</th><th>Address</th><th>Assigned Staff</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${deliveries.map((d) => `
+                  <tr>
+                    <td>#${d.id}</td>
+                    <td><b>${esc(d.tiger_fiche_no || d.tiger_invoice_ref)}</b></td>
+                    <td>${esc(d.customer_name || "-")}<div class="muted">${esc(d.customer_phone || "")}</div></td>
+                    <td>${esc(d.delivery_address || "-")}<div class="muted">${esc(d.note || "")}</div></td>
+                    <td>${esc((d.assigned_staff || []).map((u) => u.username).join(", ") || "-")}</td>
+                    <td><span class="badge ${d.status === "delivered" ? "ok" : d.status === "picked_up" ? "warn" : ""}">${esc(d.status)}</span></td>
+                    <td>
+                      <div class="actions">
+                        <button class="sm secondary" onclick="viewDeliveryDetail(${d.id})">Items</button>
+                        ${d.status === "pending" ? `<button class="sm amber" onclick="deliveryAction(${d.id}, 'pickup')">1. Picked Up</button>` : ""}
+                        ${d.status !== "delivered" ? `<button class="sm green" onclick="deliveryAction(${d.id}, 'deliver')">2. Delivered</button>` : ""}
+                        <button class="sm danger" onclick="deleteDelivery(${d.id})">Del</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("") || '<tr><td colspan="7" class="muted">No deliveries dispatched yet — click "Assign Delivery" on any Logo invoice above!</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function dispatchInvoice(invoiceRef, ficheNo) {
+      const staffHint = state.staffList.map((s) => `${s.id}:${s.username}`).join(", ");
+      const idsRaw = prompt(`Assign staff IDs for ${ficheNo} (comma-separated, optional).\nAvailable: ${staffHint || "none"}`, "");
+      if (idsRaw === null) return;
+      const address = prompt("Delivery address (leave blank to use Logo customer address):", "");
+      if (address === null) return;
+      const note = prompt("Delivery note (optional):", "") || "";
+      const assigned_staff_ids = idsRaw.split(",").map((x) => Number(x.trim())).filter(Boolean);
+      try {
+        await apiFetch("/api/v1/crm/deliveries/", {
+          method: "POST",
+          body: JSON.stringify({
+            tiger_invoice_ref: invoiceRef,
+            assigned_staff_ids,
+            delivery_address: address.trim(),
+            note: note.trim(),
+          }),
+        });
+        flash(`Delivery assigned for Logo invoice ${ficheNo}!`, "ok");
+        await renderDeliveries();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function viewInvoiceItems(invoiceRef) {
+      const box = document.getElementById("deliveryDetailBox");
+      box.innerHTML = `<div class="card muted">Loading live items from Logo Tiger...</div>`;
+      try {
+        const inv = await apiFetch(`/api/v1/crm/tiger-invoices/${invoiceRef}/`);
+        renderItemsCard(`Logo Invoice ${inv.fiche_no} — ${inv.client_name}`, inv.items || [], inv.net_total);
+      } catch (err) { box.innerHTML = `<div class="card neg">${esc(err.message)}</div>`; }
+    }
+
+    async function viewDeliveryDetail(id) {
+      const box = document.getElementById("deliveryDetailBox");
+      box.innerHTML = `<div class="card muted">Loading delivery #${id} items from Logo Tiger...</div>`;
+      try {
+        const d = await apiFetch(`/api/v1/crm/deliveries/${id}/`);
+        renderItemsCard(`Delivery #${d.id} (${d.tiger_fiche_no}) — ${d.customer_name}`, d.items || [], d.invoice_total);
+      } catch (err) { box.innerHTML = `<div class="card neg">${esc(err.message)}</div>`; }
+    }
+
+    function renderItemsCard(title, items, total) {
+      document.getElementById("deliveryDetailBox").innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <h3 style="margin:0">${esc(title)} ${total !== null && total !== undefined ? `<span class="badge">${fmt(total)} TMT</span>` : ""}</h3>
+            <button class="secondary sm" onclick="document.getElementById('deliveryDetailBox').innerHTML=''">Close</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Code</th><th>Item</th><th>Warehouse</th><th class="num">Qty</th><th>Unit</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+              <tbody>
+                ${items.map((it) => `<tr><td>${esc(it.item_code)}</td><td>${esc(it.item_name)}</td><td>${esc(it.warehouse_name)}</td><td class="num">${fmt(it.quantity)}</td><td>${esc(it.unit)}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmt(it.line_net)}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">No items found</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function deliveryAction(id, act) {
+      try {
+        await apiFetch(`/api/v1/crm/deliveries/${id}/${act}/`, { method: "POST", body: "{}" });
+        flash(`Delivery #${id}: ${act} succeeded!`, "ok");
+        await renderDeliveries();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function deleteDelivery(id) {
+      try {
+        await apiFetch(`/api/v1/crm/deliveries/${id}/`, { method: "DELETE" });
+        flash(`Delivery #${id} soft-deleted.`, "ok");
+        await renderDeliveries();
+      } catch (err) { flash(err.message); }
+    }
+
+    // ==================== 4. TEAM CHAT ====================
+    async function renderChat() {
+      const rooms = await apiFetch("/api/v1/chat/rooms/");
+      if (!state.activeRoomId && rooms.length) state.activeRoomId = rooms[0].id;
+      let msgs = [];
+      if (state.activeRoomId) {
+        try { msgs = await apiFetch(`/api/v1/chat/rooms/${state.activeRoomId}/messages/`); } catch (_) { state.activeRoomId = null; }
+      }
+      const staffOpts = state.staffList
+        .filter((s) => s.id !== state.user.id)
+        .map((s) => `<option value="${s.id}">${esc(s.username)} (${esc((s.roles||[]).join(","))})</option>`).join("");
+
+      document.getElementById("content").innerHTML = `
+        <div class="card" style="margin-bottom:14px">
+          <h3>Start New DM or Group Chat</h3>
+          <div class="filters">
+            <input id="cName" placeholder="Group name (leave blank for 1-on-1 DM)" style="min-width:220px" />
+            <label class="muted"><input type="checkbox" id="cGroup" /> Group Chat</label>
+            <select id="cParts" multiple size="2" style="min-width:220px">${staffOpts || '<option value="">Create another staff first in Staff & Roles</option>'}</select>
+            <button onclick="createRoom()">Open / Create Room</button>
+          </div>
+        </div>
+
+        <div class="chat-box">
+          <div class="card">
+            <h3>Your Rooms (${rooms.length})</h3>
+            ${rooms.map((r) => {
+              const title = r.name || (r.participants || []).map((p) => p.username).filter((u) => u !== state.user.username).join(", ") || `Chat #${r.id}`;
+              return `
+                <div class="room-item ${state.activeRoomId === r.id ? "active" : ""}" onclick="state.activeRoomId=${r.id};renderChat()">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <b>${esc(title)}</b>
+                    ${r.unread_count ? `<span class="badge warn">${r.unread_count} unread</span>` : ""}
+                  </div>
+                  <div class="muted" style="font-size:12px;margin-top:4px">${r.last_message ? `${esc(r.last_message.sender)}: ${esc(r.last_message.text.slice(0, 40))}` : "No messages yet"}</div>
+                </div>
+              `;
+            }).join("") || '<div class="muted">No chat rooms yet.</div>'}
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <h3 style="margin:0">${state.activeRoomId ? `Room #${state.activeRoomId}` : "Select a room"}</h3>
+              ${state.activeRoomId ? `<div class="actions"><button class="secondary sm" onclick="markRoomRead(${state.activeRoomId})">Mark Read</button><button class="secondary sm" onclick="renderChat()">Refresh</button></div>` : ""}
+            </div>
+            <div class="msg-list">
+              ${msgs.map((m) => `
+                <div class="msg ${m.sender.id === state.user.id ? "mine" : ""}">
+                  <div class="msg-meta"><b>${esc(m.sender.username)}</b> · ${esc(m.created_at.slice(0, 16).replace("T", " "))}</div>
+                  <div>${esc(m.text)}</div>
+                </div>
+              `).join("") || '<div class="muted">No messages in this room yet.</div>'}
+            </div>
+            ${state.activeRoomId ? `
+              <div class="filters">
+                <input id="chatMsgInput" placeholder="Write a message..." style="flex:1" onkeydown="if(event.key==='Enter')sendMessage()" />
+                <button onclick="sendMessage()">Send</button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    async function createRoom() {
+      try {
+        const partsEl = document.getElementById("cParts");
+        const participant_ids = Array.from(partsEl.selectedOptions).map((o) => Number(o.value)).filter(Boolean);
+        const is_group = document.getElementById("cGroup").checked;
+        const name = document.getElementById("cName").value.trim();
+        const room = await apiFetch("/api/v1/chat/rooms/", {
+          method: "POST",
+          body: JSON.stringify({ is_group, name, participant_ids }),
+        });
+        state.activeRoomId = room.id;
+        await renderChat();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function sendMessage() {
+      try {
+        const text = document.getElementById("chatMsgInput").value.trim();
+        if (!text || !state.activeRoomId) return;
+        await apiFetch(`/api/v1/chat/rooms/${state.activeRoomId}/messages/`, {
+          method: "POST",
+          body: JSON.stringify({ text }),
+        });
+        await renderChat();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function markRoomRead(id) {
+      try {
+        const res = await apiFetch(`/api/v1/chat/rooms/${id}/read/`, { method: "POST", body: "{}" });
+        flash(`Marked ${res.marked_read} message(s) read.`, "ok");
+        await renderChat();
+      } catch (err) { flash(err.message); }
+    }
+
+    // ==================== 5. STAFF & ROLES ====================
+    async function renderStaffMgmt() {
+      const staff = await apiFetch("/api/v1/users/staff/");
+      state.staffList = staff;
+      let roles = [];
+      if (state.user.is_baslyk) {
+        roles = await apiFetch("/api/v1/users/roles/");
+        state.rolesList = roles;
+      }
+      const roleOpts = roles.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join("");
+
+      document.getElementById("content").innerHTML = `
+        <div class="card" style="margin-bottom:14px">
+          <h3>Create Staff User (POST /api/v1/users/staff/)</h3>
+          <div class="form-grid">
+            <div class="field"><label>Username</label><input id="sUser" placeholder="e.g. zohre" /></div>
+            <div class="field"><label>Password</label><input id="sPass" value="StaffPass123!" /></div>
+            <div class="field"><label>First Name</label><input id="sFirst" placeholder="Zohre" /></div>
+            <div class="field"><label>Phone</label><input id="sPhone" placeholder="+993..." /></div>
+            <div class="field"><label>Tiger 335 Code</label><input id="sTCode" placeholder="335.TMT.0084" /></div>
+            <div class="field"><label>Roles (Ctrl/Cmd multi)</label><select id="sRoles" multiple size="3">${roleOpts}</select></div>
+          </div>
+          <button onclick="createStaff()">Create Staff</button>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Staff Accounts (${staff.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Username</th><th>Name / Phone</th><th>Roles</th><th>Active</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${staff.map((s) => `
+                    <tr>
+                      <td>#${s.id}</td>
+                      <td><b>${esc(s.username)}</b><div class="muted">${esc(s.tiger_account_code || "")}</div></td>
+                      <td>${esc((s.first_name || "") + " " + (s.last_name || ""))}<div class="muted">${esc(s.phone_number || "-")}</div></td>
+                      <td>${(s.roles || []).map((r) => `<span class="badge">${esc(r)}</span>`).join(" ") || "-"}</td>
+                      <td>${s.is_active ? '<span class="pos">Yes</span>' : '<span class="neg">No</span>'}</td>
+                      <td>${s.is_active && s.id !== state.user.id ? `<button class="sm danger" onclick="deactivateStaff(${s.id})">Deactivate</button>` : "-"}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${state.user.is_baslyk ? `
+            <div class="card">
+              <h3>Roles (${roles.length}) — Baslyk Only</h3>
+              <div class="filters" style="margin-bottom:10px">
+                <input id="newRoleName" placeholder="Custom role name..." />
+                <button class="sm" onclick="createRole()">+ Add Role</button>
+              </div>
+              <div class="table-wrap" style="max-height:360px;overflow-y:auto">
+                <table>
+                  <thead><tr><th>ID</th><th>Role</th><th>Assigned Permissions</th></tr></thead>
+                  <tbody>
+                    ${roles.map((r) => `
+                      <tr>
+                        <td>#${r.id}</td>
+                        <td><b>${esc(r.name)}</b></td>
+                        <td class="muted">${(r.permission_codes || []).join(", ") || "-"}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    async function createStaff() {
+      try {
+        const roleEl = document.getElementById("sRoles");
+        const role_ids = Array.from(roleEl.selectedOptions).map((o) => Number(o.value)).filter(Boolean);
+        await apiFetch("/api/v1/users/staff/", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("sUser").value.trim(),
+            password: document.getElementById("sPass").value,
+            first_name: document.getElementById("sFirst").value.trim(),
+            phone_number: document.getElementById("sPhone").value.trim(),
+            tiger_account_code: document.getElementById("sTCode").value.trim(),
+            role_ids,
+          }),
+        });
+        flash("Staff account created! You can log out and log in as them to test permissions.", "ok");
+        await renderStaffMgmt();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function deactivateStaff(id) {
+      try {
+        await apiFetch(`/api/v1/users/staff/${id}/`, { method: "DELETE" });
+        flash(`Staff #${id} deactivated.`, "ok");
+        await renderStaffMgmt();
+      } catch (err) { flash(err.message); }
+    }
+
+    async function createRole() {
+      try {
+        const name = document.getElementById("newRoleName").value.trim();
+        if (!name) return;
+        await apiFetch("/api/v1/users/roles/", { method: "POST", body: JSON.stringify({ name }) });
+        flash(`Role '${name}' created!`, "ok");
+        await renderStaffMgmt();
+      } catch (err) { flash(err.message); }
+    }
+
+    // ==================== 6. LOGO TIGER (BASLYK ONLY) ====================
     async function renderCashflow() {
       const df = document.getElementById("dateFrom").value;
       const dt = document.getElementById("dateTo").value;
       const d = await apiFetch(`/api/v1/tiger/dashboard/cashflow/?date_from=${df}&date_to=${dt}`);
       const s = d.summary;
       const maxDay = Math.max(1, ...d.daily.map((x) => Math.max(x.income_tmt, x.outcome_tmt)));
-
       const bars = d.daily.map((x) => `
         <div class="bar-col" title="${x.date}&#10;In: ${fmt(x.income_tmt)} TMT&#10;Out: ${fmt(x.outcome_tmt)} TMT">
           <div class="bar-pair">
-            <div class="bar in" style="height:${Math.max(2, (x.income_tmt / maxDay) * 125)}px"></div>
-            <div class="bar out" style="height:${Math.max(2, (x.outcome_tmt / maxDay) * 125)}px"></div>
+            <div class="bar in" style="height:${Math.max(2, (x.income_tmt / maxDay) * 120)}px"></div>
+            <div class="bar out" style="height:${Math.max(2, (x.outcome_tmt / maxDay) * 120)}px"></div>
           </div>
           <div class="bar-lbl">${x.date.slice(5)}</div>
         </div>
@@ -321,76 +922,24 @@
 
       document.getElementById("content").innerHTML = `
         <div class="grid">
-          <div class="card">
-            <div class="kpi-label">Cash In (Income)</div>
-            <div class="kpi-val pos">${fmt(s.income_tmt)} TMT</div>
-            <div class="kpi-sub">${fmt(s.income_usd)} USD</div>
-          </div>
-          <div class="card">
-            <div class="kpi-label">Cash Out (Outcome)</div>
-            <div class="kpi-val neg">${fmt(s.outcome_tmt)} TMT</div>
-            <div class="kpi-sub">${fmt(s.outcome_usd)} USD</div>
-          </div>
-          <div class="card">
-            <div class="kpi-label">Net Cashflow</div>
-            <div class="kpi-val ${s.net_tmt >= 0 ? "pos" : "neg"}">${fmt(s.net_tmt)} TMT</div>
-            <div class="kpi-sub">${fmt(s.net_usd)} USD</div>
-          </div>
-          <div class="card">
-            <div class="kpi-label">Transactions</div>
-            <div class="kpi-val">${fmtInt(s.transaction_count)}</div>
-            <div class="kpi-sub">${d.date_from} → ${d.date_to}</div>
-          </div>
+          <div class="card"><div class="kpi-label">Cash In</div><div class="kpi-val pos">${fmt(s.income_tmt)} TMT</div><div class="kpi-sub">${fmt(s.income_usd)} USD</div></div>
+          <div class="card"><div class="kpi-label">Cash Out</div><div class="kpi-val neg">${fmt(s.outcome_tmt)} TMT</div><div class="kpi-sub">${fmt(s.outcome_usd)} USD</div></div>
+          <div class="card"><div class="kpi-label">Net Cashflow</div><div class="kpi-val ${s.net_tmt >= 0 ? "pos" : "neg"}">${fmt(s.net_tmt)} TMT</div><div class="kpi-sub">${fmt(s.net_usd)} USD</div></div>
+          <div class="card"><div class="kpi-label">Transactions</div><div class="kpi-val">${fmtInt(s.transaction_count)}</div><div class="kpi-sub">${d.date_from} → ${d.date_to}</div></div>
         </div>
-
-        <div class="card" style="margin-bottom:14px">
-          <h3>Daily Cash In vs Cash Out (TMT)</h3>
-          <div class="legend">
-            <span><span class="dot" style="background:var(--green)"></span>Income</span>
-            <span><span class="dot" style="background:var(--red)"></span>Outcome</span>
-          </div>
-          <div class="chart">${bars || '<span class="muted">No transactions in this range</span>'}</div>
-        </div>
-
+        <div class="card" style="margin-bottom:14px"><h3>Daily Cash In vs Out (TMT)</h3><div class="chart">${bars || '<span class="muted">No data</span>'}</div></div>
         <div class="two-col">
           <div class="card">
             <h3>Active Cashboxes (${d.cashboxes.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Code</th><th>Name</th><th>Curr</th><th class="num">Balance TMT</th><th class="num">Balance USD</th></tr></thead>
-                <tbody>
-                  ${d.cashboxes.map((c) => `
-                    <tr>
-                      <td>${esc(c.code)}</td>
-                      <td>${esc(c.name)}</td>
-                      <td><span class="badge">${esc(c.currency)}</span></td>
-                      <td class="num ${c.balance_tmt >= 0 ? "pos" : "neg"}">${fmt(c.balance_tmt)}</td>
-                      <td class="num ${c.balance_usd >= 0 ? "pos" : "neg"}">${fmt(c.balance_usd)}</td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
+            <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Curr</th><th class="num">TMT</th><th class="num">USD</th></tr></thead><tbody>
+              ${d.cashboxes.map((c) => `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td><span class="badge">${esc(c.currency)}</span></td><td class="num">${fmt(c.balance_tmt)}</td><td class="num">${fmt(c.balance_usd)}</td></tr>`).join("")}
+            </tbody></table></div>
           </div>
-
           <div class="card">
             <h3>By Category</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Category</th><th>Type</th><th class="num">Count</th><th class="num">Total TMT</th><th class="num">Total USD</th></tr></thead>
-                <tbody>
-                  ${d.by_category.map((c) => `
-                    <tr>
-                      <td>${esc(c.label)}</td>
-                      <td class="${c.direction === "income" ? "pos" : "neg"}">${esc(c.direction)}</td>
-                      <td class="num">${fmtInt(c.count)}</td>
-                      <td class="num">${fmt(c.total_tmt)}</td>
-                      <td class="num">${fmt(c.total_usd)}</td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
+            <div class="table-wrap"><table><thead><tr><th>Category</th><th>Type</th><th class="num">Cnt</th><th class="num">TMT</th><th class="num">USD</th></tr></thead><tbody>
+              ${d.by_category.map((c) => `<tr><td>${esc(c.label)}</td><td class="${c.direction === "income" ? "pos" : "neg"}">${esc(c.direction)}</td><td class="num">${fmtInt(c.count)}</td><td class="num">${fmt(c.total_tmt)}</td><td class="num">${fmt(c.total_usd)}</td></tr>`).join("")}
+            </tbody></table></div>
           </div>
         </div>
       `;
@@ -402,12 +951,9 @@
       const d = await apiFetch(`/api/v1/tiger/dashboard/sales/?date_from=${df}&date_to=${dt}`);
       const s = d.summary;
       const maxDay = Math.max(1, ...d.daily.map((x) => Math.max(0, x.net_revenue)));
-
       const bars = d.daily.map((x) => `
-        <div class="bar-col" title="${x.date}&#10;Revenue: ${fmt(x.net_revenue)} TMT">
-          <div class="bar-pair">
-            <div class="bar rev" style="height:${Math.max(2, (Math.max(0, x.net_revenue) / maxDay) * 125)}px"></div>
-          </div>
+        <div class="bar-col" title="${x.date}: ${fmt(x.net_revenue)} TMT">
+          <div class="bar-pair"><div class="bar rev" style="height:${Math.max(2, (Math.max(0, x.net_revenue) / maxDay) * 120)}px"></div></div>
           <div class="bar-lbl">${x.date.slice(5)}</div>
         </div>
       `).join("");
@@ -415,44 +961,18 @@
       document.getElementById("content").innerHTML = `
         <div class="grid">
           <div class="card"><div class="kpi-label">Net Revenue</div><div class="kpi-val pos">${fmt(s.net_revenue)} TMT</div></div>
-          <div class="card"><div class="kpi-label">Sales Returns</div><div class="kpi-val neg">${fmt(s.return_amount)} TMT</div></div>
+          <div class="card"><div class="kpi-label">Returns</div><div class="kpi-val neg">${fmt(s.return_amount)} TMT</div></div>
           <div class="card"><div class="kpi-label">Invoices</div><div class="kpi-val">${fmtInt(s.invoice_count)}</div></div>
           <div class="card"><div class="kpi-label">Cost (OUTCOST)</div><div class="kpi-val">${fmt(s.total_cost)} TMT</div></div>
         </div>
-
-        <div class="card" style="margin-bottom:14px">
-          <h3>Daily Net Revenue (TMT)</h3>
-          <div class="chart">${bars || '<span class="muted">No sales in this range</span>'}</div>
-        </div>
-
+        <div class="card" style="margin-bottom:14px"><h3>Daily Net Revenue (TMT)</h3><div class="chart">${bars}</div></div>
         <div class="two-col">
-          <div class="card">
-            <h3>By Branch</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Branch</th><th class="num">Invoices</th><th class="num">Net Revenue</th></tr></thead>
-                <tbody>
-                  ${d.by_branch.map((b) => `
-                    <tr><td>${esc(b.branch_name)}</td><td class="num">${fmtInt(b.invoice_count)}</td><td class="num pos">${fmt(b.net_revenue)}</td></tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Top Salespeople</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Code</th><th>Name</th><th class="num">Invoices</th><th class="num">Net Revenue</th></tr></thead>
-                <tbody>
-                  ${d.by_salesperson.map((p) => `
-                    <tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${fmtInt(p.invoice_count)}</td><td class="num pos">${fmt(p.net_revenue)}</td></tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <div class="card"><h3>By Branch</h3><div class="table-wrap"><table><thead><tr><th>Branch</th><th class="num">Invoices</th><th class="num">Revenue</th></tr></thead><tbody>
+            ${d.by_branch.map((b) => `<tr><td>${esc(b.branch_name)}</td><td class="num">${fmtInt(b.invoice_count)}</td><td class="num pos">${fmt(b.net_revenue)}</td></tr>`).join("")}
+          </tbody></table></div></div>
+          <div class="card"><h3>Top Salespeople</h3><div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th class="num">Invoices</th><th class="num">Revenue</th></tr></thead><tbody>
+            ${d.by_salesperson.map((p) => `<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${fmtInt(p.invoice_count)}</td><td class="num pos">${fmt(p.net_revenue)}</td></tr>`).join("")}
+          </tbody></table></div></div>
         </div>
       `;
     }
@@ -463,44 +983,18 @@
       if (state.stockWh !== "") qs.set("warehouse", state.stockWh);
       if (state.inStockOnly) qs.set("in_stock_only", "true");
       const d = await apiFetch(`/api/v1/tiger/stock/?${qs.toString()}`);
-
       document.getElementById("content").innerHTML = `
-        <div class="card" style="margin-bottom:14px">
-          <div class="filters">
-            <input id="stockSearchInput" value="${esc(state.stockSearch)}" placeholder="Search code, name, or barcode..." style="min-width:260px" onkeydown="if(event.key==='Enter')applyStockFilter()" />
-            <select id="stockWhSelect">
-              <option value="">All Warehouses (${d.warehouses.length})</option>
-              ${d.warehouses.map((w) => `<option value="${w.nr}" ${String(state.stockWh) === String(w.nr) ? "selected" : ""}>${w.nr} - ${esc(w.name)}</option>`).join("")}
-            </select>
-            <label class="muted"><input type="checkbox" id="inStockCheck" ${state.inStockOnly ? "checked" : ""} /> In stock only</label>
-            <button onclick="applyStockFilter()">Search</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Stock Results (${d.count})</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Code</th><th>Name</th><th>Barcode</th><th>Warehouse</th><th>Unit</th><th class="num">Price</th><th class="num">On Hand</th></tr></thead>
-              <tbody>
-                ${d.results.map((r) => `
-                  <tr>
-                    <td>${esc(r.item_code)}</td>
-                    <td>${esc(r.item_name)}</td>
-                    <td>${esc(r.barcode || "-")}</td>
-                    <td>${esc(r.warehouse_name)}</td>
-                    <td>${esc(r.unit)}</td>
-                    <td class="num">${r.price !== null ? fmt(r.price) : "-"}</td>
-                    <td class="num ${r.onhand < 0 ? "neg" : r.onhand > 0 ? "pos" : ""}">${fmt(r.onhand)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <div class="card" style="margin-bottom:14px"><div class="filters">
+          <input id="stockSearchInput" value="${esc(state.stockSearch)}" placeholder="Search code, name, or barcode..." style="min-width:250px" onkeydown="if(event.key==='Enter')applyStockFilter()" />
+          <select id="stockWhSelect"><option value="">All Warehouses (${d.warehouses.length})</option>${d.warehouses.map((w) => `<option value="${w.nr}" ${String(state.stockWh) === String(w.nr) ? "selected" : ""}>${w.nr} - ${esc(w.name)}</option>`).join("")}</select>
+          <label class="muted"><input type="checkbox" id="inStockCheck" ${state.inStockOnly ? "checked" : ""} /> In stock only</label>
+          <button onclick="applyStockFilter()">Search</button>
+        </div></div>
+        <div class="card"><h3>Stock (${d.count})</h3><div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Barcode</th><th>Warehouse</th><th>Unit</th><th class="num">Price</th><th class="num">On Hand</th></tr></thead><tbody>
+          ${d.results.map((r) => `<tr><td>${esc(r.item_code)}</td><td>${esc(r.item_name)}</td><td>${esc(r.barcode || "-")}</td><td>${esc(r.warehouse_name)}</td><td>${esc(r.unit)}</td><td class="num">${r.price !== null ? fmt(r.price) : "-"}</td><td class="num ${r.onhand < 0 ? "neg" : r.onhand > 0 ? "pos" : ""}">${fmt(r.onhand)}</td></tr>`).join("")}
+        </tbody></table></div></div>
       `;
     }
-
     function applyStockFilter() {
       state.stockSearch = document.getElementById("stockSearchInput").value.trim();
       state.stockWh = document.getElementById("stockWhSelect").value;
@@ -513,316 +1007,170 @@
       if (state.clientSearch) qs.set("search", state.clientSearch);
       const d = await apiFetch(`/api/v1/tiger/clients/balances/?${qs.toString()}`);
       const s = d.summary;
-
       document.getElementById("content").innerHTML = `
         <div class="grid">
           <div class="card"><div class="kpi-label">Customers Net (120)</div><div class="kpi-val">${fmt(s.receivables_tmt)} TMT</div><div class="kpi-sub">${fmt(s.receivables_usd)} USD</div></div>
           <div class="card"><div class="kpi-label">Suppliers Net (320)</div><div class="kpi-val">${fmt(s.payables_tmt)} TMT</div><div class="kpi-sub">${fmt(s.payables_usd)} USD</div></div>
         </div>
-
-        <div class="card" style="margin-bottom:14px">
-          <div class="filters">
-            <input id="clientSearchInput" value="${esc(state.clientSearch)}" placeholder="Search code, name, or phone..." style="min-width:260px" onkeydown="if(event.key==='Enter')applyClientFilter()" />
-            <select id="clientTypeSelect">
-              <option value="all" ${state.clientType === "all" ? "selected" : ""}>All (Customers & Suppliers)</option>
-              <option value="customer" ${state.clientType === "customer" ? "selected" : ""}>Customers (120)</option>
-              <option value="supplier" ${state.clientType === "supplier" ? "selected" : ""}>Suppliers (320)</option>
-            </select>
-            <button onclick="applyClientFilter()">Search</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Balances (${d.count})</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Code</th><th>Name</th><th>Phone</th><th class="num">Balance TMT</th><th class="num">Balance USD</th></tr></thead>
-              <tbody>
-                ${d.results.map((c) => `
-                  <tr>
-                    <td>${esc(c.code)}</td>
-                    <td>${esc(c.name)}</td>
-                    <td>${esc(c.phone || "-")}</td>
-                    <td class="num ${c.balance_tmt >= 0 ? "pos" : "neg"}">${fmt(c.balance_tmt)}</td>
-                    <td class="num ${c.balance_usd >= 0 ? "pos" : "neg"}">${fmt(c.balance_usd)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <div class="card" style="margin-bottom:14px"><div class="filters">
+          <input id="clientSearchInput" value="${esc(state.clientSearch)}" placeholder="Search code, name, or phone..." style="min-width:250px" onkeydown="if(event.key==='Enter')applyClientFilter()" />
+          <select id="clientTypeSelect">
+            <option value="all" ${state.clientType === "all" ? "selected" : ""}>All</option>
+            <option value="customer" ${state.clientType === "customer" ? "selected" : ""}>Customers (120)</option>
+            <option value="supplier" ${state.clientType === "supplier" ? "selected" : ""}>Suppliers (320)</option>
+          </select>
+          <button onclick="applyClientFilter()">Search</button>
+        </div></div>
+        <div class="card"><h3>Balances (${d.count})</h3><div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Phone</th><th class="num">TMT</th><th class="num">USD</th></tr></thead><tbody>
+          ${d.results.map((c) => `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.phone || "-")}</td><td class="num ${c.balance_tmt >= 0 ? "pos" : "neg"}">${fmt(c.balance_tmt)}</td><td class="num ${c.balance_usd >= 0 ? "pos" : "neg"}">${fmt(c.balance_usd)}</td></tr>`).join("")}
+        </tbody></table></div></div>
       `;
     }
-
     function applyClientFilter() {
       state.clientSearch = document.getElementById("clientSearchInput").value.trim();
       state.clientType = document.getElementById("clientTypeSelect").value;
       renderClients();
     }
 
-    async function renderStaff() {
+    async function renderTigerStaff() {
       const qs = new URLSearchParams({ limit: "100" });
-      if (state.staffSearch) qs.set("search", state.staffSearch);
-      if (state.staffActiveDays) qs.set("active_days", state.staffActiveDays);
-      if (state.staffNonZero) qs.set("non_zero_only", "true");
+      if (state.tStaffSearch) qs.set("search", state.tStaffSearch);
+      if (state.tStaffActiveDays) qs.set("active_days", state.tStaffActiveDays);
+      if (state.tStaffNonZero) qs.set("non_zero_only", "true");
       const d = await apiFetch(`/api/v1/tiger/staff/?${qs.toString()}`);
-
-      const totalTmt = d.results.reduce((acc, r) => acc + Number(r.balance_tmt || 0), 0);
-      const totalUsd = d.results.reduce((acc, r) => acc + Number(r.balance_usd || 0), 0);
+      const totalTmt = d.results.reduce((a, r) => a + Number(r.balance_tmt || 0), 0);
 
       document.getElementById("content").innerHTML = `
         <div class="grid">
-          <div class="card"><div class="kpi-label">Payroll Staff Shown</div><div class="kpi-val">${fmtInt(d.count)}</div><div class="kpi-sub">${state.staffActiveDays ? `Active in last ${state.staffActiveDays} days` : "All 335.* accounts"}</div></div>
-          <div class="card"><div class="kpi-label">Total Staff Balance</div><div class="kpi-val">${fmt(totalTmt)} TMT</div><div class="kpi-sub">${fmt(totalUsd)} USD</div></div>
-          <div class="card"><div class="kpi-label">Active Salespeople</div><div class="kpi-val">${fmtInt(d.salespeople.length)}</div><div class="kpi-sub">LG_SLSMAN</div></div>
+          <div class="card"><div class="kpi-label">Payroll Staff</div><div class="kpi-val">${fmtInt(d.count)}</div></div>
+          <div class="card"><div class="kpi-label">Total Staff Balance</div><div class="kpi-val">${fmt(totalTmt)} TMT</div></div>
+          <div class="card"><div class="kpi-label">Salespeople</div><div class="kpi-val">${fmtInt(d.salespeople.length)}</div></div>
         </div>
-
-        <div class="card" style="margin-bottom:14px">
-          <div class="filters">
-            <input id="staffSearchInput" value="${esc(state.staffSearch)}" placeholder="Search code, full name, or phone..." style="min-width:260px" onkeydown="if(event.key==='Enter')applyStaffFilter()" />
-            <select id="staffActiveSelect">
-              <option value="60" ${state.staffActiveDays === "60" ? "selected" : ""}>Active (last 60 days)</option>
-              <option value="180" ${state.staffActiveDays === "180" ? "selected" : ""}>Active (last 180 days)</option>
-              <option value="" ${state.staffActiveDays === "" ? "selected" : ""}>All 335.* Staff (100)</option>
-            </select>
-            <label class="muted"><input type="checkbox" id="staffNonZeroCheck" ${state.staffNonZero ? "checked" : ""} /> Non-zero balance only</label>
-            <button onclick="applyStaffFilter()">Search</button>
-          </div>
-        </div>
-
+        <div class="card" style="margin-bottom:14px"><div class="filters">
+          <input id="tsSearch" value="${esc(state.tStaffSearch)}" placeholder="Search code, name, or phone..." style="min-width:250px" onkeydown="if(event.key==='Enter')applyTStaff()" />
+          <select id="tsDays">
+            <option value="60" ${state.tStaffActiveDays === "60" ? "selected" : ""}>Active (60 days)</option>
+            <option value="180" ${state.tStaffActiveDays === "180" ? "selected" : ""}>Active (180 days)</option>
+            <option value="" ${state.tStaffActiveDays === "" ? "selected" : ""}>All 335.* (100)</option>
+          </select>
+          <label class="muted"><input type="checkbox" id="tsNz" ${state.tStaffNonZero ? "checked" : ""} /> Non-zero only</label>
+          <button onclick="applyTStaff()">Search</button>
+        </div></div>
         <div id="staffLedgerBox" style="margin-bottom:14px"></div>
-
         <div class="two-col">
-          <div class="card">
-            <h3>Payroll Staff — Click "Ledger" to Inspect Salary / AWANS</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Code</th><th>Full Name</th><th>Phone</th><th>Last Payroll</th><th class="num">Bal TMT</th><th></th></tr></thead>
-                <tbody>
-                  ${d.results.map((r) => `
-                    <tr style="cursor:pointer;${state.selectedStaffCode === r.account_code ? "background:rgba(56,189,248,0.12)" : ""}" onclick="loadStaffLedger('${esc(r.account_code)}', true)">
-                      <td>${esc(r.account_code)}</td>
-                      <td>${esc(r.full_name)}</td>
-                      <td>${esc(r.phone || "-")}</td>
-                      <td>${esc(r.last_payroll_date || "-")}</td>
-                      <td class="num ${r.balance_tmt > 0 ? "warn" : r.balance_tmt < 0 ? "neg" : ""}">${fmt(r.balance_tmt)}</td>
-                      <td><button class="secondary" style="padding:4px 8px;font-size:12px" onclick="event.stopPropagation();loadStaffLedger('${esc(r.account_code)}', true)">History</button></td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Salespeople (LG_SLSMAN — ${d.salespeople.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Ref</th><th>Code</th><th>Name</th></tr></thead>
-                <tbody>
-                  ${d.salespeople.map((s) => `
-                    <tr><td>${s.salesman_ref}</td><td>${esc(s.code)}</td><td>${esc(s.name)}</td></tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <div class="card"><h3>Payroll Staff (Click row for full salary history)</h3><div class="table-wrap"><table><thead><tr><th>Code</th><th>Full Name</th><th>Phone</th><th>Last Pay</th><th class="num">Bal TMT</th><th></th></tr></thead><tbody>
+            ${d.results.map((r) => `<tr style="cursor:pointer" onclick="loadStaffLedger('${esc(r.account_code)}',true)"><td>${esc(r.account_code)}</td><td>${esc(r.full_name)}</td><td>${esc(r.phone || "-")}</td><td>${esc(r.last_payroll_date || "-")}</td><td class="num ${r.balance_tmt > 0 ? "warn" : ""}">${fmt(r.balance_tmt)}</td><td><button class="secondary sm" onclick="event.stopPropagation();loadStaffLedger('${esc(r.account_code)}',true)">History</button></td></tr>`).join("")}
+          </tbody></table></div></div>
+          <div class="card"><h3>Salespeople (LG_SLSMAN)</h3><div class="table-wrap"><table><thead><tr><th>Ref</th><th>Code</th><th>Name</th></tr></thead><tbody>
+            ${d.salespeople.map((s) => `<tr><td>${s.salesman_ref}</td><td>${esc(s.code)}</td><td>${esc(s.name)}</td></tr>`).join("")}
+          </tbody></table></div></div>
         </div>
       `;
-
-      if (state.selectedStaffCode) {
-        loadStaffLedger(state.selectedStaffCode);
-      }
+      if (state.selectedStaffCode) loadStaffLedger(state.selectedStaffCode);
     }
-
-    function applyStaffFilter() {
-      state.staffSearch = document.getElementById("staffSearchInput").value.trim();
-      state.staffActiveDays = document.getElementById("staffActiveSelect").value;
-      state.staffNonZero = document.getElementById("staffNonZeroCheck").checked;
-      renderStaff();
+    function applyTStaff() {
+      state.tStaffSearch = document.getElementById("tsSearch").value.trim();
+      state.tStaffActiveDays = document.getElementById("tsDays").value;
+      state.tStaffNonZero = document.getElementById("tsNz").checked;
+      renderTigerStaff();
     }
-
     async function loadStaffLedger(code, scrollToBox = false) {
-      if (state.selectedStaffCode !== code) {
-        state.ledgerFrom = "";
-        state.ledgerTo = "";
-        state.ledgerType = "all";
-      }
+      if (state.selectedStaffCode !== code) { state.ledgerFrom = ""; state.ledgerTo = ""; state.ledgerType = "all"; }
       state.selectedStaffCode = code;
       const box = document.getElementById("staffLedgerBox");
       if (!box) return;
-      box.innerHTML = `<div class="card muted">Loading full salary history for ${esc(code)}...</div>`;
+      box.innerHTML = `<div class="card muted">Loading salary history for ${esc(code)}...</div>`;
       if (scrollToBox) box.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
         const qs = new URLSearchParams();
         if (state.ledgerFrom) qs.set("date_from", state.ledgerFrom);
         if (state.ledgerTo) qs.set("date_to", state.ledgerTo);
-        const query = qs.toString() ? `?${qs.toString()}` : "";
-        const d = await apiFetch(`/api/v1/tiger/staff/${encodeURIComponent(code)}/ledger/${query}`);
-        state.ledgerData = d;
+        const q = qs.toString() ? `?${qs.toString()}` : "";
+        state.ledgerData = await apiFetch(`/api/v1/tiger/staff/${encodeURIComponent(code)}/ledger/${q}`);
         renderLedgerBox();
-      } catch (err) {
-        box.innerHTML = `<div class="card neg">${esc(err.message)}</div>`;
-      }
+      } catch (err) { box.innerHTML = `<div class="card neg">${esc(err.message)}</div>`; }
     }
-
     function renderLedgerBox() {
       const box = document.getElementById("staffLedgerBox");
       const d = state.ledgerData;
       if (!box || !d) return;
-      const st = d.staff;
-      const sm = d.summary || {};
-      const filteredEntries = state.ledgerType === "all"
-        ? d.entries
-        : d.entries.filter((e) => e.entry_type === state.ledgerType);
-
+      const st = d.staff, sm = d.summary || {};
+      const entries = state.ledgerType === "all" ? d.entries : d.entries.filter((e) => e.entry_type === state.ledgerType);
       box.innerHTML = `
         <div class="card">
-          <div class="toolbar" style="margin-bottom:12px">
-            <h3 style="margin:0">${esc(st.account_code)} — ${esc(st.full_name)} <span class="badge">${fmtInt(filteredEntries.length)} / ${fmtInt(d.count)} entries</span></h3>
+          <div class="toolbar">
+            <h3 style="margin:0">${esc(st.account_code)} — ${esc(st.full_name)} <span class="badge">${entries.length} / ${d.count}</span></h3>
             <div class="filters">
-              <input type="date" id="ledgerFromInput" value="${esc(state.ledgerFrom)}" title="From date" />
-              <input type="date" id="ledgerToInput" value="${esc(state.ledgerTo)}" title="To date" />
+              <input type="date" id="ledgerFromInput" value="${esc(state.ledgerFrom)}" />
+              <input type="date" id="ledgerToInput" value="${esc(state.ledgerTo)}" />
               <select id="ledgerTypeSelect" onchange="state.ledgerType=this.value;renderLedgerBox()">
                 <option value="all" ${state.ledgerType === "all" ? "selected" : ""}>All Types</option>
                 <option value="salary_accrued" ${state.ledgerType === "salary_accrued" ? "selected" : ""}>Salary Accrued</option>
                 <option value="paid_or_advance" ${state.ledgerType === "paid_or_advance" ? "selected" : ""}>Paid / AWANS</option>
               </select>
-              <button onclick="applyLedgerFilter()">Filter</button>
-              <button class="secondary" onclick="exportLedgerCsv()">CSV</button>
-              <button class="secondary" onclick="closeStaffLedger()">Close</button>
+              <button class="sm" onclick="state.ledgerFrom=document.getElementById('ledgerFromInput').value;state.ledgerTo=document.getElementById('ledgerToInput').value;loadStaffLedger(state.selectedStaffCode)">Filter</button>
+              <button class="secondary sm" onclick="exportLedgerCsv()">CSV</button>
+              <button class="secondary sm" onclick="state.selectedStaffCode='';state.ledgerData=null;document.getElementById('staffLedgerBox').innerHTML=''">Close</button>
             </div>
           </div>
-          <div class="grid" style="margin-bottom:14px">
-            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Total Salary Accrued</div><div class="kpi-val pos">${fmt(sm.total_salary_accrued_tmt)} TMT</div><div class="kpi-sub">${fmt(sm.total_salary_accrued_usd)} USD</div></div>
-            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Total Paid / AWANS</div><div class="kpi-val warn">${fmt(sm.total_paid_or_advance_tmt)} TMT</div><div class="kpi-sub">${fmt(sm.total_paid_or_advance_usd)} USD</div></div>
-            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Current Balance</div><div class="kpi-val">${fmt(st.balance_tmt)} TMT</div><div class="kpi-sub">${fmt(st.balance_usd)} USD</div></div>
+          <div class="grid">
+            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Accrued</div><div class="kpi-val pos">${fmt(sm.total_salary_accrued_tmt)} TMT</div></div>
+            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Paid / AWANS</div><div class="kpi-val warn">${fmt(sm.total_paid_or_advance_tmt)} TMT</div></div>
+            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Balance</div><div class="kpi-val">${fmt(st.balance_tmt)} TMT</div></div>
           </div>
           <div class="two-col" style="margin-bottom:0">
-            <div>
-              <h3>Monthly Summary (${(d.by_month || []).length} months — click a month)</h3>
-              <div class="table-wrap" style="max-height:380px;overflow-y:auto">
-                <table>
-                  <thead><tr><th>Month</th><th class="num">Accrued TMT</th><th class="num">Paid / AWANS</th><th class="num">Entries</th></tr></thead>
-                  <tbody>
-                    ${(d.by_month || []).map((m) => `
-                      <tr style="cursor:pointer" onclick="filterLedgerMonth('${esc(m.month)}')">
-                        <td>${esc(m.month)}</td>
-                        <td class="num pos">${fmt(m.salary_accrued_tmt)}</td>
-                        <td class="num warn">${fmt(m.paid_or_advance_tmt)}</td>
-                        <td class="num">${fmtInt(m.entry_count)}</td>
-                      </tr>
-                    `).join("") || '<tr><td colspan="4" class="muted">No monthly data</td></tr>'}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div>
-              <h3>Transactions (${filteredEntries.length})</h3>
-              <div class="table-wrap" style="max-height:380px;overflow-y:auto">
-                <table>
-                  <thead><tr><th>Date</th><th>Type</th><th class="num">Amount TMT</th><th class="num">Amount USD</th><th>Description</th></tr></thead>
-                  <tbody>
-                    ${filteredEntries.map((e) => `
-                      <tr>
-                        <td>${esc(e.date)}</td>
-                        <td class="${e.entry_type === "salary_accrued" ? "pos" : "warn"}">${esc(e.entry_type)}</td>
-                        <td class="num">${fmt(e.amount_tmt)}</td>
-                        <td class="num">${fmt(e.amount_usd)}</td>
-                        <td>${esc(e.description || "-")}</td>
-                      </tr>
-                    `).join("") || '<tr><td colspan="5" class="muted">No ledger entries</td></tr>'}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <div><h3>Monthly (${(d.by_month||[]).length})</h3><div class="table-wrap" style="max-height:340px;overflow-y:auto"><table><thead><tr><th>Month</th><th class="num">Accrued</th><th class="num">Paid/AWANS</th></tr></thead><tbody>
+              ${(d.by_month||[]).map((m) => `<tr style="cursor:pointer" onclick="filterLedgerMonth('${esc(m.month)}')"><td>${esc(m.month)}</td><td class="num pos">${fmt(m.salary_accrued_tmt)}</td><td class="num warn">${fmt(m.paid_or_advance_tmt)}</td></tr>`).join("")}
+            </tbody></table></div></div>
+            <div><h3>Transactions (${entries.length})</h3><div class="table-wrap" style="max-height:340px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Type</th><th class="num">TMT</th><th>Description</th></tr></thead><tbody>
+              ${entries.map((e) => `<tr><td>${esc(e.date)}</td><td class="${e.entry_type === "salary_accrued" ? "pos" : "warn"}">${esc(e.entry_type)}</td><td class="num">${fmt(e.amount_tmt)}</td><td>${esc(e.description || "-")}</td></tr>`).join("")}
+            </tbody></table></div></div>
           </div>
         </div>
       `;
     }
-
-    function applyLedgerFilter() {
-      state.ledgerFrom = document.getElementById("ledgerFromInput").value;
-      state.ledgerTo = document.getElementById("ledgerToInput").value;
-      state.ledgerType = document.getElementById("ledgerTypeSelect").value;
-      loadStaffLedger(state.selectedStaffCode);
-    }
-
     function filterLedgerMonth(ym) {
       const [y, m] = ym.split("-").map(Number);
-      const lastDay = new Date(y, m, 0).getDate();
       state.ledgerFrom = `${ym}-01`;
-      state.ledgerTo = `${ym}-${String(lastDay).padStart(2, "0")}`;
+      state.ledgerTo = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
       loadStaffLedger(state.selectedStaffCode);
     }
-
-    function closeStaffLedger() {
-      state.selectedStaffCode = "";
-      state.ledgerData = null;
-      state.ledgerFrom = "";
-      state.ledgerTo = "";
-      state.ledgerType = "all";
-      const box = document.getElementById("staffLedgerBox");
-      if (box) box.innerHTML = "";
-    }
-
     function exportLedgerCsv() {
       const d = state.ledgerData;
       if (!d) return;
-      const rows = [["Date", "Type", "Amount TMT", "Amount USD", "Description"]];
-      for (const e of d.entries) {
-        rows.push([e.date, e.entry_type, e.amount_tmt, e.amount_usd, `"${String(e.description || "").replace(/"/g, '""')}"`]);
-      }
-      const csv = rows.map((r) => r.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const rows = [["Date","Type","Amount TMT","Amount USD","Description"], ...d.entries.map((e) => [e.date, e.entry_type, e.amount_tmt, e.amount_usd, `"${String(e.description||"").replace(/"/g,'""')}"`])];
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" }));
       a.download = `${d.staff.account_code}_salary_history.csv`;
       a.click();
     }
 
     async function renderAlerts() {
-      const d = await apiFetch(`/api/v1/tiger/alerts/?limit=30`);
+      const d = await apiFetch("/api/v1/tiger/alerts/?limit=30");
       document.getElementById("content").innerHTML = `
         <div class="grid">
-          <div class="card"><div class="kpi-label">Negative Stock Rows</div><div class="kpi-val neg">${fmtInt(d.negative_stock_count)}</div></div>
+          <div class="card"><div class="kpi-label">Negative Stock</div><div class="kpi-val neg">${fmtInt(d.negative_stock_count)}</div></div>
           <div class="card"><div class="kpi-label">Cashbox Audit Issues</div><div class="kpi-val warn">${fmtInt(d.cashbox_errors_count)}</div></div>
         </div>
-
         <div class="two-col">
-          <div class="card">
-            <h3>Negative Stock (Top ${d.negative_stock.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Code</th><th>Item</th><th>Warehouse</th><th class="num">On Hand</th></tr></thead>
-                <tbody>
-                  ${d.negative_stock.map((n) => `
-                    <tr><td>${esc(n.item_code)}</td><td>${esc(n.item_name)}</td><td>${esc(n.warehouse_name)}</td><td class="num neg">${fmt(n.onhand)}</td></tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>Cashbox Audit Errors (Latest ${d.cashbox_errors.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Date</th><th>Cashbox</th><th>Fiche</th><th>Curr</th><th>Acc</th><th>Branch</th></tr></thead>
-                <tbody>
-                  ${d.cashbox_errors.map((e) => `
-                    <tr><td>${esc(e.date)}</td><td>${esc(e.cashbox)}</td><td>${esc(e.fiche_no)}</td><td>${esc(e.currency_check)}</td><td>${esc(e.accounted)}</td><td>${esc(e.branch)}</td></tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <div class="card"><h3>Negative Stock</h3><div class="table-wrap"><table><thead><tr><th>Code</th><th>Item</th><th>Warehouse</th><th class="num">On Hand</th></tr></thead><tbody>
+            ${d.negative_stock.map((n) => `<tr><td>${esc(n.item_code)}</td><td>${esc(n.item_name)}</td><td>${esc(n.warehouse_name)}</td><td class="num neg">${fmt(n.onhand)}</td></tr>`).join("")}
+          </tbody></table></div></div>
+          <div class="card"><h3>Cashbox Audit Errors</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Cashbox</th><th>Fiche</th><th>Curr</th><th>Acc</th></tr></thead><tbody>
+            ${d.cashbox_errors.map((e) => `<tr><td>${esc(e.date)}</td><td>${esc(e.cashbox)}</td><td>${esc(e.fiche_no)}</td><td>${esc(e.currency_check)}</td><td>${esc(e.accounted)}</td></tr>`).join("")}
+          </tbody></table></div></div>
         </div>
       `;
     }
 
-    renderAuthBar();
-    if (updateDashboardVisibility()) loadCurrentTab();
+    // Boot
+    (async function init() {
+      renderAuthBar();
+      if (updateNavVisibility()) {
+        await loadLookups();
+        switchTab(state.tab);
+      }
+    })();
   </script>
 </body>
 </html>

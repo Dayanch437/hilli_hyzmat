@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Lead, Order, OrderItem
+from .models import Delivery, Lead
 
 
 @admin.register(Lead)
@@ -11,27 +11,19 @@ class LeadAdmin(admin.ModelAdmin):
     autocomplete_fields = ("assigned_to",)
 
 
-class OrderItemInline(admin.TabularInline):
-    model = OrderItem
-    extra = 0
-    readonly_fields = ("line_total",)
-
-
-@admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
+@admin.register(Delivery)
+class DeliveryAdmin(admin.ModelAdmin):
     list_display = (
-        "order_number",
+        "id",
+        "tiger_fiche_no",
+        "tiger_invoice_ref",
         "customer_name",
-        "warehouse_nr",
-        "currency",
-        "total_amount",
+        "customer_phone",
         "status",
-        "salesperson",
-        "tiger_invoice_no",
+        "picked_up_at",
+        "delivered_at",
         "is_deleted",
     )
-    list_filter = ("status", "currency", "warehouse_nr", "is_deleted")
-    search_fields = ("order_number", "customer_name", "customer_phone", "tiger_client_code", "tiger_invoice_no")
-    autocomplete_fields = ("salesperson",)
-    filter_horizontal = ("delivery_staff",)
-    inlines = (OrderItemInline,)
+    list_filter = ("status", "warehouse_nr", "is_deleted")
+    search_fields = ("tiger_fiche_no", "customer_name", "customer_phone", "delivery_address")
+    filter_horizontal = ("assigned_staff",)

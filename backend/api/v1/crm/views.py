@@ -1,21 +1,51 @@
+from datetime import date
+
 from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from api.v1.common.permissions import has_perm_code, has_role
-from crm.enums import OrderStatus
-from crm.models import Lead, Order
+from crm.enums import DeliveryStatus
+from crm.models import Delivery, Lead
+from tiger.client import TigerConnectionError
+from tiger.services import get_recent_sales_invoices, get_sales_invoice_detail
 from users.enums import Roles
-from .serializers import LeadSerializer, MarkEnteredSerializer, OrderSerializer
+from .serializers import DeliverySerializer, LeadSerializer
 
 
 def _is_crm_manager(user) -> bool:
     return (
         getattr(user, "is_baslyk", False)
         or has_role(user, Roles.KOMMERSIAL_DIREKTOR)
-        or has_perm_code(user, "crm.change_lead", "crm.change_order")
+        or has_perm_code(user, "crm.change_lead", "crm.change_delivery")
     )
+
+
+def _can_dispatch(user) -> bool:
+    return (
+        _is_crm_manager(user)
+        or has_role(user, Roles.OPERATOR_TIGER, Roles.SATYJY)
+        or has_perm_code(user, "crm.add_delivery", "crm.view_delivery")
+    )
+
+
+def _parse_iso_date(value: str | None) -> str | None:
+    if not value:
+        return None
+    date.fromisoformat(value)
+    return value
+
+
+def _parse_int(
+    value: str | None, default: int | None = None, *, min_val: int = 0, max_val: int = 200
+) -> int | None:
+    if value is None or value == "":
+        return default
+    return max(min_val, min(int(value), max_val))
 
 
 class LeadViewSet(viewsets.ModelViewSet):
@@ -64,46 +94,158 @@ class LeadViewSet(viewsets.ModelViewSet):
         instance.delete()
 
 
-class OrderViewSet(viewsets.ModelViewSet):
-    queryset = Order.objects.all()
-    serializer_class = OrderSerializer
+class TigerInvoiceListView(APIView):
+    """Live read-only list of recent Logo Tiger sales invoices for 1-click delivery dispatch."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="v1_crm_tiger_invoices_list",
+        tags=["CRM Deliveries"],
+        summary="List recent Logo Tiger sales invoices with delivery dispatch status",
+        parameters=[
+            OpenApiParameter("date_from", OpenApiTypes.DATE, description="Start date (YYYY-MM-DD)"),
+            OpenApiParameter("date_to", OpenApiTypes.DATE, description="End date (YYYY-MM-DD)"),
+            OpenApiParameter("search", OpenApiTypes.STR, description="Search fiche_no, client code, name, or phone"),
+            OpenApiParameter("branch", OpenApiTypes.INT, description="Branch number (0, 1, 2)"),
+            OpenApiParameter("limit", OpenApiTypes.INT, description="Max rows (1..200, default 50)"),
+            OpenApiParameter("offset", OpenApiTypes.INT, description="Offset for pagination"),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        if not _can_dispatch(request.user):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            date_from = _parse_iso_date(request.query_params.get("date_from"))
+            date_to = _parse_iso_date(request.query_params.get("date_to"))
+            search = (request.query_params.get("search") or "").strip() or None
+            branch_param = request.query_params.get("branch")
+            branch = int(branch_param) if branch_param not in (None, "") else None
+            limit = _parse_int(request.query_params.get("limit"), 50, min_val=1, max_val=200)
+            offset = _parse_int(request.query_params.get("offset"), 0, min_val=0, max_val=100000)
+            invoices = get_recent_sales_invoices(
+                date_from=date_from,
+                date_to=date_to,
+                search=search,
+                branch=branch,
+                limit=limit,
+                offset=offset,
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except TigerConnectionError:
+            return Response(
+                {"detail": "Logo Tiger database is temporarily unavailable."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        refs = [inv["invoice_ref"] for inv in invoices]
+        existing = {
+            d.tiger_invoice_ref: (d.id, d.status)
+            for d in Delivery.objects.filter(tiger_invoice_ref__in=refs)
+        }
+        for inv in invoices:
+            deliv = existing.get(inv["invoice_ref"])
+            inv["delivery_id"] = deliv[0] if deliv else None
+            inv["delivery_status"] = deliv[1] if deliv else None
+
+        return Response({"count": len(invoices), "results": invoices}, status=status.HTTP_200_OK)
+
+
+class TigerInvoiceDetailView(APIView):
+    """Fetch a single Logo Tiger sales invoice header + live line items."""
+
+    permission_classes = (permissions.IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="v1_crm_tiger_invoices_retrieve",
+        tags=["CRM Deliveries"],
+        summary="Get a Logo Tiger sales invoice with exact line items",
+        responses={200: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+    )
+    def get(self, request, invoice_ref: int):
+        is_assigned_driver = Delivery.objects.filter(
+            tiger_invoice_ref=invoice_ref, assigned_staff=request.user
+        ).exists()
+        if not (_can_dispatch(request.user) or is_assigned_driver):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            detail = get_sales_invoice_detail(invoice_ref)
+        except TigerConnectionError:
+            return Response(
+                {"detail": "Logo Tiger database is temporarily unavailable."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if detail is None:
+            return Response({"detail": "Logo Tiger invoice not found."}, status=status.HTTP_404_NOT_FOUND)
+        delivery = Delivery.objects.filter(tiger_invoice_ref=invoice_ref).first()
+        detail["delivery_id"] = delivery.id if delivery else None
+        detail["delivery_status"] = delivery.status if delivery else None
+        return Response(detail, status=status.HTTP_200_OK)
+
+
+class DeliveryViewSet(viewsets.ModelViewSet):
+    queryset = Delivery.objects.all()
+    serializer_class = DeliverySerializer
     permission_classes = (permissions.IsAuthenticated,)
 
     def get_queryset(self):
         user = self.request.user
-        qs = Order.objects.select_related("salesperson", "created_by").prefetch_related(
-            "items", "delivery_staff"
-        )
+        qs = Delivery.objects.select_related("created_by").prefetch_related("assigned_staff")
+
         if not (_is_crm_manager(user) or has_role(user, Roles.OPERATOR_TIGER)):
-            qs = qs.filter(
-                Q(salesperson=user) | Q(created_by=user) | Q(delivery_staff=user)
-            ).distinct()
+            qs = qs.filter(Q(assigned_staff=user) | Q(created_by=user)).distinct()
 
         status_param = self.request.query_params.get("status")
         if status_param:
             qs = qs.filter(status=status_param)
 
-        warehouse = self.request.query_params.get("warehouse_nr")
-        if warehouse not in (None, ""):
-            qs = qs.filter(warehouse_nr=int(warehouse))
-
         search = (self.request.query_params.get("search") or "").strip()
         if search:
             qs = qs.filter(
-                Q(order_number__icontains=search)
+                Q(tiger_fiche_no__icontains=search)
                 | Q(customer_name__icontains=search)
                 | Q(customer_phone__icontains=search)
-                | Q(tiger_invoice_no__icontains=search)
+                | Q(delivery_address__icontains=search)
             )
         return qs
 
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        data = self.get_serializer(instance).data
+        try:
+            detail = get_sales_invoice_detail(instance.tiger_invoice_ref)
+            data["items"] = detail["items"] if detail else []
+            data["invoice_total"] = detail["net_total"] if detail else None
+        except TigerConnectionError:
+            data["items"] = []
+            data["invoice_total"] = None
+        return Response(data, status=status.HTTP_200_OK)
+
     def perform_create(self, serializer):
-        salesperson = serializer.validated_data.get("salesperson") or self.request.user
-        serializer.save(
-            salesperson=salesperson,
-            created_by=self.request.user,
-            updated_by=self.request.user,
-        )
+        data = serializer.validated_data
+        extra = {"created_by": self.request.user, "updated_by": self.request.user}
+
+        # Auto-fill customer & fiche metadata from Logo Tiger if not explicitly provided
+        if not data.get("tiger_fiche_no") or not data.get("customer_name"):
+            try:
+                inv = get_sales_invoice_detail(data["tiger_invoice_ref"])
+            except TigerConnectionError:
+                inv = None
+            if inv:
+                if not data.get("tiger_fiche_no"):
+                    extra["tiger_fiche_no"] = inv["fiche_no"]
+                if not data.get("customer_name"):
+                    extra["customer_name"] = inv["client_name"]
+                if not data.get("customer_phone"):
+                    extra["customer_phone"] = inv["client_phone"]
+                if not data.get("delivery_address"):
+                    extra["delivery_address"] = inv["client_address"]
+                if data.get("warehouse_nr") is None and inv.get("items"):
+                    extra["warehouse_nr"] = inv["items"][0]["warehouse_nr"]
+
+        serializer.save(**extra)
 
     def perform_update(self, serializer):
         serializer.save(updated_by=self.request.user)
@@ -114,46 +256,29 @@ class OrderViewSet(viewsets.ModelViewSet):
         instance.delete()
 
     @action(detail=True, methods=["post"])
-    def submit(self, request, pk=None):
-        order = self.get_object()
-        if order.status != OrderStatus.DRAFT:
+    def pickup(self, request, pk=None):
+        delivery = self.get_object()
+        is_assigned = delivery.assigned_staff.filter(id=request.user.id).exists()
+        if not (_is_crm_manager(request.user) or is_assigned or has_role(request.user, Roles.SURUJI, Roles.YUKCI)):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        if delivery.status in (DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED):
             return Response(
-                {"detail": f"Only draft orders can be submitted (current: '{order.status}')."},
+                {"detail": f"Cannot mark picked up when status is '{delivery.status}'."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        order.status = OrderStatus.PENDING_TIGER
-        order.updated_by = request.user
-        order.save(update_fields=["status", "updated_by", "updated_at"])
-        return Response(self.get_serializer(order).data, status=status.HTTP_200_OK)
-
-    @action(detail=True, methods=["post"], url_path="mark-entered")
-    def mark_entered(self, request, pk=None):
-        if not (_is_crm_manager(request.user) or has_role(request.user, Roles.OPERATOR_TIGER)):
-            return Response(
-                {"detail": "Only Operator Tiger or managers can mark orders as entered in Logo Tiger."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        order = self.get_object()
-        serializer = MarkEnteredSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        order.tiger_invoice_no = serializer.validated_data["tiger_invoice_no"]
-        order.status = (
-            OrderStatus.IN_DELIVERY if order.delivery_staff.exists() else OrderStatus.ENTERED_IN_TIGER
-        )
-        order.updated_by = request.user
-        order.save(update_fields=["tiger_invoice_no", "status", "updated_by", "updated_at"])
-        return Response(self.get_serializer(order).data, status=status.HTTP_200_OK)
+        delivery.mark_picked_up(user=request.user)
+        return Response(self.get_serializer(delivery).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"])
     def deliver(self, request, pk=None):
-        order = self.get_object()
-        is_delivery_member = order.delivery_staff.filter(id=request.user.id).exists()
-        if not (_is_crm_manager(request.user) or is_delivery_member or has_role(request.user, Roles.SURUJI, Roles.YUKCI)):
+        delivery = self.get_object()
+        is_assigned = delivery.assigned_staff.filter(id=request.user.id).exists()
+        if not (_is_crm_manager(request.user) or is_assigned or has_role(request.user, Roles.SURUJI, Roles.YUKCI)):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        if delivery.status == DeliveryStatus.CANCELLED:
             return Response(
-                {"detail": "Only assigned delivery staff or managers can mark orders delivered."},
-                status=status.HTTP_403_FORBIDDEN,
+                {"detail": "Cannot deliver a cancelled dispatch."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        order.status = OrderStatus.DELIVERED
-        order.updated_by = request.user
-        order.save(update_fields=["status", "updated_by", "updated_at"])
-        return Response(self.get_serializer(order).data, status=status.HTTP_200_OK)
+        delivery.mark_delivered(user=request.user)
+        return Response(self.get_serializer(delivery).data, status=status.HTTP_200_OK)

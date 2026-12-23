@@ -17,7 +17,7 @@
 | **Roles & Permissions** | `/api/v1/users/` | **Ready** | `Baslyk`-only dynamic role & per-user permission management |
 | **Staff CRUD** | `/api/v1/users/staff/` | **Ready** | Create, search, filter, edit roles, reset password, deactivate |
 | **HR Tasks** | `/api/v1/hr/tasks/` | **Ready** | Multi-staff tasks, public tasks, `take`, `leave`, `finish`, object-level visibility |
-| **CRM (Leads & Orders)** | `/api/v1/crm/` | **Ready** | Leads pipeline, Orders with nested items, `submit` → `mark-entered` → `deliver` |
+| **CRM (Leads & Deliveries)** | `/api/v1/crm/` | **Ready** | Pre-sale leads + zero-double-entry Delivery dispatch linked directly to live Logo Tiger invoices |
 | **Internal Chat** | `/api/v1/chat/rooms/` | **Ready** | 1-on-1 DM (auto-reused) & group rooms, messages, unread count, mark read (REST) |
 | **Logo Tiger Dashboards** | `/api/v1/tiger/` | **Ready** | Live read-only MSSQL dashboards (**`Baslyk` only**) |
 | **NFC Attendance & Leave** | `/api/v1/attendance/` | **Planned** | Models & Admin are ready; REST endpoints coming next |
@@ -115,46 +115,22 @@ Content-Type: application/json
 
 ---
 
-### D. CRM — Leads & Orders (`/api/v1/crm/`)
+### D. CRM — Leads & Zero-Double-Entry Deliveries (`/api/v1/crm/`)
 
 **Lead Sources:** `instagram` | `phone` | `walk_in` | `referral` | `other`
 **Lead Stages:** `new` | `contacted` | `negotiation` | `won` | `lost`
-**Order Currencies:** `TMT` | `USD`
-**Order Statuses:** `draft` | `pending_tiger` | `entered_in_tiger` | `in_delivery` | `delivered` | `cancelled`
+**Delivery Statuses:** `pending` | `picked_up` | `in_transit` | `delivered` | `cancelled`
 
 | Method | Path | Access | Query / Body |
 |---|---|---|---|
 | `GET`, `POST` | `/api/v1/crm/leads/` | Auth (scoped) | Query: `?stage=`, `?source=`, `?search=` |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/crm/leads/{id}/` | Owner / Manager | `Kommersial Direktor` & `Baslyk` see all |
-| `GET`, `POST` | `/api/v1/crm/orders/` | Auth (scoped) | Query: `?status=`, `?warehouse_nr=`, `?search=`; supports nested `items` array |
-| `GET`, `PATCH`, `DELETE` | `/api/v1/crm/orders/{id}/` | Owner / Delivery / `Operator Tiger` / Manager | Auto-recalculates `total_amount` from `items` |
-| `POST` | `/api/v1/crm/orders/{id}/submit/` | Owner / Manager | Transitions `draft` → `pending_tiger` |
-| `POST` | `/api/v1/crm/orders/{id}/mark-entered/` | `Operator Tiger` / Manager | Body: `{"tiger_invoice_no": "INV-001"}` → `entered_in_tiger` or `in_delivery` |
-| `POST` | `/api/v1/crm/orders/{id}/deliver/` | Assigned Delivery / `Suruji` / `Yukci` / Manager | Transitions to `delivered` |
-
-#### Example Create Order Payload
-```json
-{
-  "customer_name": "SAYLAN KOFE",
-  "customer_phone": "+99365001122",
-  "tiger_client_ref": 12,
-  "tiger_client_code": "120.01.TMT.0001",
-  "warehouse_nr": 2,
-  "currency": "TMT",
-  "delivery_staff_ids": [5],
-  "delivery_address": "Ashgabat",
-  "items": [
-    {
-      "tiger_item_ref": 2,
-      "item_code": "153.A01.000001",
-      "item_name": "KOWUSH GEYILYAN LOSHGA Y 2026",
-      "quantity": "2.000",
-      "unit": "SANY",
-      "unit_price": "100.00"
-    }
-  ]
-}
-```
+| `GET` | `/api/v1/crm/tiger-invoices/` | `Satyjy` / `Operator Tiger` / Manager | Live recent Logo Tiger sales invoices (`?date_from`, `?date_to`, `?search`, `?branch`) annotated with `delivery_id` & `delivery_status` |
+| `GET` | `/api/v1/crm/tiger-invoices/{invoice_ref}/` | Dispatcher or Assigned Driver | Single Logo Tiger invoice header + exact line `items` read live from `STLINE` |
+| `GET`, `POST` | `/api/v1/crm/deliveries/` | Auth (scoped) | `POST` body: `{"tiger_invoice_ref": 12345, "assigned_staff_ids": [5], "delivery_address": "...", "note": "..."}` — auto-fills fiche #, customer name, phone & address from Logo Tiger |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/crm/deliveries/{id}/` | Assigned Staff / Creator / Manager | Detail response includes live `items` & `invoice_total` from Logo Tiger |
+| `POST` | `/api/v1/crm/deliveries/{id}/pickup/` | Assigned Staff / `Suruji` / `Yukci` / Manager | Marks `picked_up` & sets `picked_up_at` |
+| `POST` | `/api/v1/crm/deliveries/{id}/deliver/` | Assigned Staff / `Suruji` / `Yukci` / Manager | Marks `delivered` & sets `delivered_at` |
 
 ---
 
