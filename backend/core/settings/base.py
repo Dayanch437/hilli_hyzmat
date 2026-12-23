@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
 
     # Third-party apps
+    "corsheaders",
     "rest_framework",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
@@ -39,6 +40,8 @@ AUTH_USER_MODEL = "users.Staff"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -82,8 +85,32 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+ALLOW_PREVIEW_UI = os.environ.get("ALLOW_PREVIEW_UI", "false").lower() == "true"
+
+CORS_ALLOW_ALL_ORIGINS = (
+    os.environ.get(
+        "CORS_ALLOW_ALL_ORIGINS",
+        "true" if os.environ.get("DJANGO_ENV", "dev").lower() != "prod" else "false",
+    ).lower()
+    == "true"
+)
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -101,7 +128,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Hilli Hyzmat API",
     "DESCRIPTION": (
         "Internal company ERP-companion backend: JWT auth, roles & dynamic permissions, "
-        "HR tasks, CRM leads & orders, internal chat, NFC attendance, and live Logo Tiger dashboards."
+        "HR tasks, CRM leads & deliveries, internal chat, NFC attendance, and live Logo Tiger dashboards."
     ),
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,

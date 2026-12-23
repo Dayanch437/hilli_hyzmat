@@ -4,8 +4,14 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "django>=6.1.4",
+    "django-cors-headers>=4.9.0",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
     "drf-spectacular>=0.30.0",
+    "gunicorn>=27.0.1",
+    "psycopg[binary]>=3.3.11",
     "pymssql>=2.4.8",
+    "python-dotenv>=1.2.4",
+    "waitress>=3.0.2",
+    "whitenoise>=6.12.0",
 ]
