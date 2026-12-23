@@ -1,0 +1,191 @@
+# Hilli Hyzmat — Backend API Guide (Frontend Handoff)
+
+> **Base URL (Local Dev):** `http://127.0.0.1:8000`
+> **Interactive Swagger UI:** `http://127.0.0.1:8000/api/docs/`
+> **ReDoc:** `http://127.0.0.1:8000/api/redoc/`
+> **OpenAPI JSON/YAML Schema:** `http://127.0.0.1:8000/api/schema/`
+> **Logo Tiger Tables Reference:** [backend/LOGO_TIGER_TABLES.md](LOGO_TIGER_TABLES.md)
+> **Temporary Baslyk Preview UI (`DEBUG=True`):** `http://127.0.0.1:8000/preview/`
+
+---
+
+## 1. Quick Status Overview
+
+| Module | Prefix | Status | Notes |
+|---|---|---|---|
+| **Auth & Profile** | `/api/v1/users/` | **Ready** | JWT Login, Refresh (with rotation), Logout (blacklisted), `/me/`, Change Password |
+| **Roles & Permissions** | `/api/v1/users/` | **Ready** | `Baslyk`-only dynamic role & per-user permission management |
+| **Staff CRUD** | `/api/v1/users/staff/` | **Ready** | Create, search, filter, edit roles, reset password, deactivate |
+| **HR Tasks** | `/api/v1/hr/tasks/` | **Ready** | Multi-staff tasks, public tasks, `take`, `leave`, `finish`, object-level visibility |
+| **CRM (Leads & Orders)** | `/api/v1/crm/` | **Ready** | Leads pipeline, Orders with nested items, `submit` → `mark-entered` → `deliver` |
+| **Internal Chat** | `/api/v1/chat/rooms/` | **Ready** | 1-on-1 DM (auto-reused) & group rooms, messages, unread count, mark read (REST) |
+| **Logo Tiger Dashboards** | `/api/v1/tiger/` | **Ready** | Live read-only MSSQL dashboards (**`Baslyk` only**) |
+| **NFC Attendance & Leave** | `/api/v1/attendance/` | **Planned** | Models & Admin are ready; REST endpoints coming next |
+
+---
+
+## 2. Authentication & Headers
+
+All endpoints (except `/login/`, `/refresh/`, `/api/docs/`, `/api/redoc/`, `/api/schema/`) require a JWT Bearer token:
+
+```http
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+- **Access token lifetime:** `60 minutes`
+- **Refresh token lifetime:** `7 days` (rotated & old refresh token blacklisted on every `/refresh/`)
+- **Dev Superuser / Baslyk Account:** `username: "admin"`, `password: "admin12345"`
+
+### Frontend Role & Permission Gating
+`/api/v1/users/login/` and `/api/v1/users/me/` return:
+
+```json
+{
+  "id": 7,
+  "username": "admin",
+  "email": "",
+  "phone_number": null,
+  "first_name": "",
+  "last_name": "",
+  "roles": ["Baslyk"],
+  "is_baslyk": true,
+  "tiger_salesman_ref": null,
+  "tiger_account_code": "",
+  "permissions": [],
+  "is_staff": true,
+  "is_active": true,
+  "date_joined": "2026-12-22T06:17:00Z"
+}
+```
+
+- Show the **Logo Tiger Executive Dashboard** and **Roles/Permissions Management** tabs **only when `user.is_baslyk === true`**.
+- For other sections, check `user.is_baslyk || user.roles.includes(...) || user.permissions.includes("app.codename")`.
+
+### Standard Error Codes
+- `400 Bad Request` — validation error or invalid query param
+- `401 Unauthorized` — missing/expired access token (call `/api/v1/users/refresh/`, or redirect to login)
+- `403 Forbidden` — authenticated, but missing role/permission (e.g., non-`Baslyk` calling `/api/v1/tiger/*`)
+- `404 Not Found` — record does not exist or is outside user's object-level scope
+- `503 Service Unavailable` — Logo Tiger SQL Server is temporarily unreachable (only on `/api/v1/tiger/*`)
+
+---
+
+## 3. Ready Endpoints Reference
+
+### A. Auth & Profile (`/api/v1/users/`)
+
+| Method | Path | Access | Body / Response |
+|---|---|---|---|
+| `POST` | `/api/v1/users/login/` | Public | Body: `{"username", "password"}` → `{"access", "refresh", "user"}` |
+| `POST` | `/api/v1/users/refresh/` | Public | Body: `{"refresh"}` → `{"access", "refresh"}` |
+| `POST` | `/api/v1/users/logout/` | Auth | Body: `{"refresh"}` → `{"detail": "Successfully logged out."}` |
+| `GET` | `/api/v1/users/me/` | Auth | Returns current `user` profile |
+| `POST` | `/api/v1/users/change-password/` | Auth | Body: `{"old_password", "new_password"}` |
+
+---
+
+### B. Roles, Permissions & Staff CRUD (`/api/v1/users/`)
+
+| Method | Path | Access | Query / Body |
+|---|---|---|---|
+| `GET` | `/api/v1/users/permissions/` | `Baslyk` | Lists assignable permissions (`id`, `app_label`, `model`, `codename`, `code`, `name`) |
+| `GET`, `POST` | `/api/v1/users/roles/` | `Baslyk` | Create role: `{"name": "Manager", "permissions": ["hr.view_task"]}` |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/users/roles/{id}/` | `Baslyk` | Update role name or `permissions` list (`["app_label.codename", ...]`) |
+| `PATCH` | `/api/v1/users/staff/{id}/permissions/` | `Baslyk` | Grant/revoke direct permissions on a staff user: `{"permissions": [...]}` |
+| `GET` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.view_staff` | Query: `?search=`, `?role=Suruji`, `?is_active=true\|false` |
+| `POST` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.add_staff` | Body: `{"username", "password", "first_name", "last_name", "phone_number", "email", "role_ids": [1, 2], "tiger_salesman_ref", "tiger_account_code"}` |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/users/staff/{id}/` | `Baslyk` / HR / `users.*` | `DELETE` soft-deactivates (`is_active=false`) |
+| `POST` | `/api/v1/users/staff/{id}/reset-password/` | `Baslyk` / HR | Body: `{"new_password"}` |
+
+---
+
+### C. HR Tasks (`/api/v1/hr/tasks/`)
+
+**Statuses:** `pending` | `in_progress` | `completed` | `cancelled`
+
+| Method | Path | Access | Query / Body |
+|---|---|---|---|
+| `GET` | `/api/v1/hr/tasks/` | Auth (scoped) | Query: `?status=`, `?is_public=true\|false`, `?mine=true`, `?search=` |
+| `POST` | `/api/v1/hr/tasks/` | Auth | Body: `{"title", "description", "deadline", "is_public", "assigned_to_ids": [2, 3]}` |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/hr/tasks/{id}/` | Assignee / Creator / `Baslyk` | `DELETE` soft-deletes (`is_deleted=true`) |
+| `POST` | `/api/v1/hr/tasks/{id}/take/` | Auth (public or participant) | Adds current user to `assigned_to`, sets `in_progress` & initial `taken_at` |
+| `POST` | `/api/v1/hr/tasks/{id}/leave/` | Assignee / Manager | Removes current user from `assigned_to` |
+| `POST` | `/api/v1/hr/tasks/{id}/finish/` | Assignee / Creator / Manager | Marks `completed` and sets `finished_at` |
+
+---
+
+### D. CRM — Leads & Orders (`/api/v1/crm/`)
+
+**Lead Sources:** `instagram` | `phone` | `walk_in` | `referral` | `other`
+**Lead Stages:** `new` | `contacted` | `negotiation` | `won` | `lost`
+**Order Currencies:** `TMT` | `USD`
+**Order Statuses:** `draft` | `pending_tiger` | `entered_in_tiger` | `in_delivery` | `delivered` | `cancelled`
+
+| Method | Path | Access | Query / Body |
+|---|---|---|---|
+| `GET`, `POST` | `/api/v1/crm/leads/` | Auth (scoped) | Query: `?stage=`, `?source=`, `?search=` |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/crm/leads/{id}/` | Owner / Manager | `Kommersial Direktor` & `Baslyk` see all |
+| `GET`, `POST` | `/api/v1/crm/orders/` | Auth (scoped) | Query: `?status=`, `?warehouse_nr=`, `?search=`; supports nested `items` array |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/crm/orders/{id}/` | Owner / Delivery / `Operator Tiger` / Manager | Auto-recalculates `total_amount` from `items` |
+| `POST` | `/api/v1/crm/orders/{id}/submit/` | Owner / Manager | Transitions `draft` → `pending_tiger` |
+| `POST` | `/api/v1/crm/orders/{id}/mark-entered/` | `Operator Tiger` / Manager | Body: `{"tiger_invoice_no": "INV-001"}` → `entered_in_tiger` or `in_delivery` |
+| `POST` | `/api/v1/crm/orders/{id}/deliver/` | Assigned Delivery / `Suruji` / `Yukci` / Manager | Transitions to `delivered` |
+
+#### Example Create Order Payload
+```json
+{
+  "customer_name": "SAYLAN KOFE",
+  "customer_phone": "+99365001122",
+  "tiger_client_ref": 12,
+  "tiger_client_code": "120.01.TMT.0001",
+  "warehouse_nr": 2,
+  "currency": "TMT",
+  "delivery_staff_ids": [5],
+  "delivery_address": "Ashgabat",
+  "items": [
+    {
+      "tiger_item_ref": 2,
+      "item_code": "153.A01.000001",
+      "item_name": "KOWUSH GEYILYAN LOSHGA Y 2026",
+      "quantity": "2.000",
+      "unit": "SANY",
+      "unit_price": "100.00"
+    }
+  ]
+}
+```
+
+---
+
+### E. Internal Chat (`/api/v1/chat/rooms/`)
+
+| Method | Path | Access | Body / Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/chat/rooms/` | Participant | Returns user's chats with `participants`, `last_message`, and `unread_count` |
+| `POST` | `/api/v1/chat/rooms/` | Auth | DM: `{"is_group": false, "participant_ids": [2]}` (reuses existing DM if found); Group: `{"is_group": true, "name": "Warehouse", "participant_ids": [2, 3]}` |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/chat/rooms/{id}/` | Participant | Soft-delete on `DELETE` |
+| `GET`, `POST` | `/api/v1/chat/rooms/{id}/messages/` | Participant | `POST` body: `{"text": "Salam!"}` |
+| `POST` | `/api/v1/chat/rooms/{id}/read/` | Participant | Marks unread messages as read → `{"marked_read": 3}` |
+
+---
+
+### F. Logo Tiger Live Dashboards (`/api/v1/tiger/`) — **`Baslyk` Only**
+
+All endpoints below are live read-only MSSQL queries with 30s server-side caching and return **`403`** for non-`Baslyk` users:
+
+| Method | Path | Query Params | Returns |
+|---|---|---|---|
+| `GET` | `/api/v1/tiger/dashboard/cashflow/` | `date_from`, `date_to` (`YYYY-MM-DD`) | `cashboxes` (7 active TMT/USD), `summary` (income/outcome/net TMT & USD), `by_category`, `daily` |
+| `GET` | `/api/v1/tiger/dashboard/sales/` | `date_from`, `date_to`, `branch` (`0`\|`1`\|`2`) | `summary` (net revenue, returns, invoices, cost), `by_branch`, `by_salesperson`, `daily` |
+| `GET` | `/api/v1/tiger/stock/` | `search`, `warehouse`, `in_stock_only`, `limit`, `offset` | `warehouses` (14 locations) + `results` (`item_code`, `item_name`, `barcode`, `unit`, `price`, `warehouse_name`, `onhand`) |
+| `GET` | `/api/v1/tiger/clients/balances/` | `type` (`all`\|`customer`\|`supplier`), `search`, `non_zero_only`, `limit`, `offset` | `summary` (receivables & payables TMT/USD) + `results` (`code`, `name`, `phone`, `balance_tmt`, `balance_usd`) |
+| `GET` | `/api/v1/tiger/alerts/` | `limit` | `negative_stock_count`, `negative_stock`, `cashbox_errors_count`, `cashbox_errors` |
+
+---
+
+## 4. Coming Next (Not Yet Exposed on API)
+- **NFC Attendance (`/api/v1/attendance/`)**:
+  - `POST /api/v1/attendance/nfc/tap/` (tap card UID → auto check-in/out with 60s anti-double-tap cooldown)
+  - `nfc-cards/`, `schedules/`, `records/` (+ `my/`), `leaves/` (+ `approve/`, `reject/`)
+- **CORS (`django-cors-headers`)**: Will be enabled once the frontend app origin (e.g., `http://localhost:5173` or `http://localhost:3000`) is created in `frontend/`.

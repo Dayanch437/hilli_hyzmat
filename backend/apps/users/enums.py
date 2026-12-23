@@ -16,3 +16,4 @@ class Roles(models.TextChoices):
     HOJALYK_BOLUMI = 'Hojalyk Bolumi', 'Hojalyk Bolumi'
     OPERATOR_TIGER = 'Operator Tiger', 'Operator Tiger'
     OPERATOR_ONUMCULIK = 'Operator Onumculik', 'Operator Onumculik'
+    

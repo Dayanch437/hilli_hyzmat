@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hilli Hyzmat — Logo Tiger Preview</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #263348;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent);
+    }
+    .auth-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    input, select, button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+    }
+    button {
+      background: var(--accent);
+      color: #0b1220;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 15px; color: var(--text); }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .chart {
+      display: flex; align-items: flex-end; gap: 6px; height: 170px;
+      padding: 12px 4px 4px; overflow-x: auto;
+    }
+    .bar-col { display: flex; flex-direction: column; align-items: center; min-width: 34px; flex: 1; height: 100%; justify-content: flex-end; }
+    .bar-pair { display: flex; align-items: flex-end; gap: 3px; height: 130px; width: 100%; justify-content: center; }
+    .bar { width: 12px; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.2s; }
+    .bar.in { background: var(--green); }
+    .bar.out { background: var(--red); }
+    .bar.rev { background: var(--accent); }
+    .bar-lbl { font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .status-msg {
+      padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca;
+      display: none;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      Hilli Hyzmat <span class="badge">Logo Tiger Live Preview</span>
+    </div>
+    <div class="auth-bar" id="authBar">
+      <input id="username" value="admin" placeholder="Username" style="width:120px" />
+      <input id="password" type="password" value="admin12345" placeholder="Password" style="width:125px" />
+      <button onclick="login()">Login</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorBox" class="status-msg"></div>
+
+    <div class="toolbar" id="dashboardToolbar" style="display:none">
+      <div class="tabs">
+        <button class="tab active" data-tab="cashflow" onclick="switchTab('cashflow')">Cashflow</button>
+        <button class="tab" data-tab="sales" onclick="switchTab('sales')">Sales</button>
+        <button class="tab" data-tab="stock" onclick="switchTab('stock')">Live Stock</button>
+        <button class="tab" data-tab="clients" onclick="switchTab('clients')">Client Balances</button>
+        <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">Alerts</button>
+      </div>
+
+      <div class="filters" id="dateFilters">
+        <label class="muted">From</label>
+        <input type="date" id="dateFrom" value="2026-12-01" />
+        <label class="muted">To</label>
+        <input type="date" id="dateTo" value="2026-12-21" />
+        <button onclick="loadCurrentTab()">Refresh</button>
+      </div>
+    </div>
+
+    <div id="content">
+      <div class="card muted">Click <b>Login</b> above to fetch live Logo Tiger data.</div>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
+
+    let state = {
+      token: localStorage.getItem("hh_access") || "",
+      user: JSON.parse(localStorage.getItem("hh_user") || "null"),
+      tab: "cashflow",
+      stockSearch: "",
+      stockWh: "",
+      inStockOnly: false,
+      clientType: "all",
+      clientSearch: "",
+    };
+
+    const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtInt = (n) => Number(n || 0).toLocaleString("en-US");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      if (!msg) { box.style.display = "none"; return; }
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function renderAuthBar() {
+      const bar = document.getElementById("authBar");
+      if (state.token && state.user) {
+        bar.innerHTML = `
+          <span class="muted">Logged in as <b style="color:#f1f5f9">${esc(state.user.username)}</b> (${esc((state.user.roles || []).join(", ") || "No role")})</span>
+          <button class="secondary" onclick="logout()">Logout</button>
+        `;
+      } else {
+        bar.innerHTML = `
+          <input id="username" value="admin" placeholder="Username" style="width:120px" />
+          <input id="password" type="password" value="admin12345" placeholder="Password" style="width:125px" />
+          <button onclick="login()">Login</button>
+        `;
+      }
+    }
+
+    async function apiFetch(path, opts = {}) {
+      showError("");
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+      const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        logout(false);
+        throw new Error(data.detail || "Unauthorized — please log in again.");
+      }
+      if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+      return data;
+    }
+
+    function updateDashboardVisibility() {
+      const toolbar = document.getElementById("dashboardToolbar");
+      const content = document.getElementById("content");
+      if (!state.token || !state.user) {
+        toolbar.style.display = "none";
+        content.innerHTML = `<div class="card muted">Click <b>Login</b> above to access the Baslyk dashboard.</div>`;
+        return false;
+      }
+      if (!state.user.is_baslyk) {
+        toolbar.style.display = "none";
+        content.innerHTML = `<div class="card"><h3 class="neg">403 — Access Restricted</h3><p class="muted">This dashboard is only visible to <b>Baslyk</b>.</p></div>`;
+        return false;
+      }
+      toolbar.style.display = "flex";
+      return true;
+    }
+
+    async function login() {
+      try {
+        const username = document.getElementById("username").value;
+        const password = document.getElementById("password").value;
+        const res = await fetch(`${API_BASE}/api/v1/users/login/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+        state.token = data.access;
+        state.user = data.user;
+        localStorage.setItem("hh_access", data.access);
+        localStorage.setItem("hh_user", JSON.stringify(data.user));
+        renderAuthBar();
+        if (updateDashboardVisibility()) loadCurrentTab();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function logout(clearMsg = true) {
+      state.token = "";
+      state.user = null;
+      localStorage.removeItem("hh_access");
+      localStorage.removeItem("hh_user");
+      renderAuthBar();
+      if (clearMsg) showError("");
+      updateDashboardVisibility();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+      document.getElementById("dateFilters").style.display = (tab === "cashflow" || tab === "sales") ? "flex" : "none";
+      if (updateDashboardVisibility()) loadCurrentTab();
+    }
+
+    async function loadCurrentTab() {
+      if (!state.token) return;
+      const el = document.getElementById("content");
+      el.innerHTML = `<div class="card muted">Loading ${esc(state.tab)}...</div>`;
+      try {
+        if (state.tab === "cashflow") await renderCashflow();
+        else if (state.tab === "sales") await renderSales();
+        else if (state.tab === "stock") await renderStock();
+        else if (state.tab === "clients") await renderClients();
+        else if (state.tab === "alerts") await renderAlerts();
+      } catch (err) {
+        showError(err.message);
+        el.innerHTML = `<div class="card neg">${esc(err.message)}</div>`;
+      }
+    }
+
+    async function renderCashflow() {
+      const df = document.getElementById("dateFrom").value;
+      const dt = document.getElementById("dateTo").value;
+      const d = await apiFetch(`/api/v1/tiger/dashboard/cashflow/?date_from=${df}&date_to=${dt}`);
+      const s = d.summary;
+      const maxDay = Math.max(1, ...d.daily.map((x) => Math.max(x.income_tmt, x.outcome_tmt)));
+
+      const bars = d.daily.map((x) => `
+        <div class="bar-col" title="${x.date}&#10;In: ${fmt(x.income_tmt)} TMT&#10;Out: ${fmt(x.outcome_tmt)} TMT">
+          <div class="bar-pair">
+            <div class="bar in" style="height:${Math.max(2, (x.income_tmt / maxDay) * 125)}px"></div>
+            <div class="bar out" style="height:${Math.max(2, (x.outcome_tmt / maxDay) * 125)}px"></div>
+          </div>
+          <div class="bar-lbl">${x.date.slice(5)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `
+        <div class="grid">
+          <div class="card">
+            <div class="kpi-label">Cash In (Income)</div>
+            <div class="kpi-val pos">${fmt(s.income_tmt)} TMT</div>
+            <div class="kpi-sub">${fmt(s.income_usd)} USD</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Cash Out (Outcome)</div>
+            <div class="kpi-val neg">${fmt(s.outcome_tmt)} TMT</div>
+            <div class="kpi-sub">${fmt(s.outcome_usd)} USD</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Net Cashflow</div>
+            <div class="kpi-val ${s.net_tmt >= 0 ? "pos" : "neg"}">${fmt(s.net_tmt)} TMT</div>
+            <div class="kpi-sub">${fmt(s.net_usd)} USD</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">Transactions</div>
+            <div class="kpi-val">${fmtInt(s.transaction_count)}</div>
+            <div class="kpi-sub">${d.date_from} → ${d.date_to}</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <h3>Daily Cash In vs Cash Out (TMT)</h3>
+          <div class="legend">
+            <span><span class="dot" style="background:var(--green)"></span>Income</span>
+            <span><span class="dot" style="background:var(--red)"></span>Outcome</span>
+          </div>
+          <div class="chart">${bars || '<span class="muted">No transactions in this range</span>'}</div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Active Cashboxes (${d.cashboxes.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Name</th><th>Curr</th><th class="num">Balance TMT</th><th class="num">Balance USD</th></tr></thead>
+                <tbody>
+                  ${d.cashboxes.map((c) => `
+                    <tr>
+                      <td>${esc(c.code)}</td>
+                      <td>${esc(c.name)}</td>
+                      <td><span class="badge">${esc(c.currency)}</span></td>
+                      <td class="num ${c.balance_tmt >= 0 ? "pos" : "neg"}">${fmt(c.balance_tmt)}</td>
+                      <td class="num ${c.balance_usd >= 0 ? "pos" : "neg"}">${fmt(c.balance_usd)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>By Category</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Category</th><th>Type</th><th class="num">Count</th><th class="num">Total TMT</th><th class="num">Total USD</th></tr></thead>
+                <tbody>
+                  ${d.by_category.map((c) => `
+                    <tr>
+                      <td>${esc(c.label)}</td>
+                      <td class="${c.direction === "income" ? "pos" : "neg"}">${esc(c.direction)}</td>
+                      <td class="num">${fmtInt(c.count)}</td>
+                      <td class="num">${fmt(c.total_tmt)}</td>
+                      <td class="num">${fmt(c.total_usd)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function renderSales() {
+      const df = document.getElementById("dateFrom").value;
+      const dt = document.getElementById("dateTo").value;
+      const d = await apiFetch(`/api/v1/tiger/dashboard/sales/?date_from=${df}&date_to=${dt}`);
+      const s = d.summary;
+      const maxDay = Math.max(1, ...d.daily.map((x) => Math.max(0, x.net_revenue)));
+
+      const bars = d.daily.map((x) => `
+        <div class="bar-col" title="${x.date}&#10;Revenue: ${fmt(x.net_revenue)} TMT">
+          <div class="bar-pair">
+            <div class="bar rev" style="height:${Math.max(2, (Math.max(0, x.net_revenue) / maxDay) * 125)}px"></div>
+          </div>
+          <div class="bar-lbl">${x.date.slice(5)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `
+        <div class="grid">
+          <div class="card"><div class="kpi-label">Net Revenue</div><div class="kpi-val pos">${fmt(s.net_revenue)} TMT</div></div>
+          <div class="card"><div class="kpi-label">Sales Returns</div><div class="kpi-val neg">${fmt(s.return_amount)} TMT</div></div>
+          <div class="card"><div class="kpi-label">Invoices</div><div class="kpi-val">${fmtInt(s.invoice_count)}</div></div>
+          <div class="card"><div class="kpi-label">Cost (OUTCOST)</div><div class="kpi-val">${fmt(s.total_cost)} TMT</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <h3>Daily Net Revenue (TMT)</h3>
+          <div class="chart">${bars || '<span class="muted">No sales in this range</span>'}</div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>By Branch</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Branch</th><th class="num">Invoices</th><th class="num">Net Revenue</th></tr></thead>
+                <tbody>
+                  ${d.by_branch.map((b) => `
+                    <tr><td>${esc(b.branch_name)}</td><td class="num">${fmtInt(b.invoice_count)}</td><td class="num pos">${fmt(b.net_revenue)}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Top Salespeople</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Name</th><th class="num">Invoices</th><th class="num">Net Revenue</th></tr></thead>
+                <tbody>
+                  ${d.by_salesperson.map((p) => `
+                    <tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${fmtInt(p.invoice_count)}</td><td class="num pos">${fmt(p.net_revenue)}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function renderStock() {
+      const qs = new URLSearchParams({ limit: "50" });
+      if (state.stockSearch) qs.set("search", state.stockSearch);
+      if (state.stockWh !== "") qs.set("warehouse", state.stockWh);
+      if (state.inStockOnly) qs.set("in_stock_only", "true");
+      const d = await apiFetch(`/api/v1/tiger/stock/?${qs.toString()}`);
+
+      document.getElementById("content").innerHTML = `
+        <div class="card" style="margin-bottom:14px">
+          <div class="filters">
+            <input id="stockSearchInput" value="${esc(state.stockSearch)}" placeholder="Search code, name, or barcode..." style="min-width:260px" onkeydown="if(event.key==='Enter')applyStockFilter()" />
+            <select id="stockWhSelect">
+              <option value="">All Warehouses (${d.warehouses.length})</option>
+              ${d.warehouses.map((w) => `<option value="${w.nr}" ${String(state.stockWh) === String(w.nr) ? "selected" : ""}>${w.nr} - ${esc(w.name)}</option>`).join("")}
+            </select>
+            <label class="muted"><input type="checkbox" id="inStockCheck" ${state.inStockOnly ? "checked" : ""} /> In stock only</label>
+            <button onclick="applyStockFilter()">Search</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Stock Results (${d.count})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Code</th><th>Name</th><th>Barcode</th><th>Warehouse</th><th>Unit</th><th class="num">Price</th><th class="num">On Hand</th></tr></thead>
+              <tbody>
+                ${d.results.map((r) => `
+                  <tr>
+                    <td>${esc(r.item_code)}</td>
+                    <td>${esc(r.item_name)}</td>
+                    <td>${esc(r.barcode || "-")}</td>
+                    <td>${esc(r.warehouse_name)}</td>
+                    <td>${esc(r.unit)}</td>
+                    <td class="num">${r.price !== null ? fmt(r.price) : "-"}</td>
+                    <td class="num ${r.onhand < 0 ? "neg" : r.onhand > 0 ? "pos" : ""}">${fmt(r.onhand)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyStockFilter() {
+      state.stockSearch = document.getElementById("stockSearchInput").value.trim();
+      state.stockWh = document.getElementById("stockWhSelect").value;
+      state.inStockOnly = document.getElementById("inStockCheck").checked;
+      renderStock();
+    }
+
+    async function renderClients() {
+      const qs = new URLSearchParams({ type: state.clientType, limit: "50" });
+      if (state.clientSearch) qs.set("search", state.clientSearch);
+      const d = await apiFetch(`/api/v1/tiger/clients/balances/?${qs.toString()}`);
+      const s = d.summary;
+
+      document.getElementById("content").innerHTML = `
+        <div class="grid">
+          <div class="card"><div class="kpi-label">Customers Net (120)</div><div class="kpi-val">${fmt(s.receivables_tmt)} TMT</div><div class="kpi-sub">${fmt(s.receivables_usd)} USD</div></div>
+          <div class="card"><div class="kpi-label">Suppliers Net (320)</div><div class="kpi-val">${fmt(s.payables_tmt)} TMT</div><div class="kpi-sub">${fmt(s.payables_usd)} USD</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="filters">
+            <input id="clientSearchInput" value="${esc(state.clientSearch)}" placeholder="Search code, name, or phone..." style="min-width:260px" onkeydown="if(event.key==='Enter')applyClientFilter()" />
+            <select id="clientTypeSelect">
+              <option value="all" ${state.clientType === "all" ? "selected" : ""}>All (Customers & Suppliers)</option>
+              <option value="customer" ${state.clientType === "customer" ? "selected" : ""}>Customers (120)</option>
+              <option value="supplier" ${state.clientType === "supplier" ? "selected" : ""}>Suppliers (320)</option>
+            </select>
+            <button onclick="applyClientFilter()">Search</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Balances (${d.count})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Code</th><th>Name</th><th>Phone</th><th class="num">Balance TMT</th><th class="num">Balance USD</th></tr></thead>
+              <tbody>
+                ${d.results.map((c) => `
+                  <tr>
+                    <td>${esc(c.code)}</td>
+                    <td>${esc(c.name)}</td>
+                    <td>${esc(c.phone || "-")}</td>
+                    <td class="num ${c.balance_tmt >= 0 ? "pos" : "neg"}">${fmt(c.balance_tmt)}</td>
+                    <td class="num ${c.balance_usd >= 0 ? "pos" : "neg"}">${fmt(c.balance_usd)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyClientFilter() {
+      state.clientSearch = document.getElementById("clientSearchInput").value.trim();
+      state.clientType = document.getElementById("clientTypeSelect").value;
+      renderClients();
+    }
+
+    async function renderAlerts() {
+      const d = await apiFetch(`/api/v1/tiger/alerts/?limit=30`);
+      document.getElementById("content").innerHTML = `
+        <div class="grid">
+          <div class="card"><div class="kpi-label">Negative Stock Rows</div><div class="kpi-val neg">${fmtInt(d.negative_stock_count)}</div></div>
+          <div class="card"><div class="kpi-label">Cashbox Audit Issues</div><div class="kpi-val warn">${fmtInt(d.cashbox_errors_count)}</div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Negative Stock (Top ${d.negative_stock.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Item</th><th>Warehouse</th><th class="num">On Hand</th></tr></thead>
+                <tbody>
+                  ${d.negative_stock.map((n) => `
+                    <tr><td>${esc(n.item_code)}</td><td>${esc(n.item_name)}</td><td>${esc(n.warehouse_name)}</td><td class="num neg">${fmt(n.onhand)}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Cashbox Audit Errors (Latest ${d.cashbox_errors.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Cashbox</th><th>Fiche</th><th>Curr</th><th>Acc</th><th>Branch</th></tr></thead>
+                <tbody>
+                  ${d.cashbox_errors.map((e) => `
+                    <tr><td>${esc(e.date)}</td><td>${esc(e.cashbox)}</td><td>${esc(e.fiche_no)}</td><td>${esc(e.currency_check)}</td><td>${esc(e.accounted)}</td><td>${esc(e.branch)}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    renderAuthBar();
+    if (updateDashboardVisibility()) loadCurrentTab();
+  </script>
+</body>
+</html>

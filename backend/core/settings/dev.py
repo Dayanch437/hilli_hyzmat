@@ -11,3 +11,6 @@ DATABASES = {
 }
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+if not LOGO_TIGER["PASSWORD"]:  # noqa: F405
+    LOGO_TIGER["PASSWORD"] = "LogoLocal!2026"  # noqa: F405
