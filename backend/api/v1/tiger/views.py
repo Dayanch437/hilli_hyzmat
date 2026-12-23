@@ -14,6 +14,8 @@ from tiger.services import (
     get_client_balances,
     get_sales_dashboard,
     get_stock_list,
+    get_tiger_staff,
+    get_tiger_staff_ledger,
 )
 
 
@@ -168,4 +170,66 @@ class AlertsView(BaseTigerView):
     def get(self, request):
         limit = _parse_int(request.query_params.get("limit"), 50, min_val=1, max_val=200)
         data = get_alerts(limit=limit)
+        return Response(data, status=status.HTTP_200_OK)
+
+
+class TigerStaffListView(BaseTigerView):
+    required_permissions = ("tiger.view_staff",)
+
+    @extend_schema(
+        tags=["Logo Tiger (Baslyk Only)"],
+        summary="Live Logo Tiger staff payroll accounts (335.*) & salespeople",
+        parameters=[
+            OpenApiParameter("search", OpenApiTypes.STR, description="Search account code, full name, or phone"),
+            OpenApiParameter("active_days", OpenApiTypes.INT, description="Only staff paid within the last N days (e.g. 60)"),
+            OpenApiParameter("non_zero_only", OpenApiTypes.BOOL, description="Only staff with non-zero balance"),
+            OpenApiParameter("limit", OpenApiTypes.INT, description="Max rows (1..200, default 100)"),
+            OpenApiParameter("offset", OpenApiTypes.INT, description="Offset for pagination"),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+    )
+    def get(self, request):
+        search = (request.query_params.get("search") or "").strip() or None
+        active_days = _parse_int(request.query_params.get("active_days"), None, min_val=1, max_val=3650)
+        non_zero_only = (request.query_params.get("non_zero_only") or "").lower() in ("1", "true", "yes")
+        limit = _parse_int(request.query_params.get("limit"), 100, min_val=1, max_val=200)
+        offset = _parse_int(request.query_params.get("offset"), 0, min_val=0, max_val=100000)
+        data = get_tiger_staff(
+            search=search,
+            active_days=active_days,
+            non_zero_only=non_zero_only,
+            limit=limit,
+            offset=offset,
+        )
+        return Response(data, status=status.HTTP_200_OK)
+
+
+class TigerStaffLedgerView(BaseTigerView):
+    required_permissions = ("tiger.view_staff",)
+
+    @extend_schema(
+        tags=["Logo Tiger (Baslyk Only)"],
+        summary="Full salary & advance (AWANS) history for one 335.* employee",
+        parameters=[
+            OpenApiParameter("date_from", OpenApiTypes.DATE, description="Optional start date (YYYY-MM-DD)"),
+            OpenApiParameter("date_to", OpenApiTypes.DATE, description="Optional end date (YYYY-MM-DD)"),
+            OpenApiParameter("limit", OpenApiTypes.INT, description="Optional max entries (omit for ALL history)"),
+        ],
+        responses={200: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+    )
+    def get(self, request, account_code: str):
+        date_from = _parse_iso_date(request.query_params.get("date_from"))
+        date_to = _parse_iso_date(request.query_params.get("date_to"))
+        limit = _parse_int(request.query_params.get("limit"), None, min_val=1, max_val=5000)
+        data = get_tiger_staff_ledger(
+            account_code=account_code,
+            date_from=date_from,
+            date_to=date_to,
+            limit=limit,
+        )
+        if data is None:
+            return Response(
+                {"detail": f"Staff account '{account_code}' not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         return Response(data, status=status.HTTP_200_OK)

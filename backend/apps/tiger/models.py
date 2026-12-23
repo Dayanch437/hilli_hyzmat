@@ -13,4 +13,5 @@ class TigerAccess(models.Model):
             ("view_stock", "Can view Logo Tiger live warehouse stock and prices"),
             ("view_clients", "Can view Logo Tiger customer and supplier balances"),
             ("view_alerts", "Can view Logo Tiger stock and cashbox audit alerts"),
+            ("view_staff", "Can view Logo Tiger staff payroll and salespeople"),
         )

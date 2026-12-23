@@ -6,6 +6,8 @@ from .views import (
     ClientBalancesView,
     SalesDashboardView,
     StockListView,
+    TigerStaffLedgerView,
+    TigerStaffListView,
 )
 
 urlpatterns = [
@@ -14,4 +16,6 @@ urlpatterns = [
     path("stock/", StockListView.as_view(), name="tiger-stock"),
     path("clients/balances/", ClientBalancesView.as_view(), name="tiger-clients"),
     path("alerts/", AlertsView.as_view(), name="tiger-alerts"),
+    path("staff/", TigerStaffListView.as_view(), name="tiger-staff"),
+    path("staff/<str:account_code>/ledger/", TigerStaffLedgerView.as_view(), name="tiger-staff-ledger"),
 ]

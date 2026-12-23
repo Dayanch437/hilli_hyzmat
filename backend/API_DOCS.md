@@ -181,6 +181,8 @@ All endpoints below are live read-only MSSQL queries with 30s server-side cachin
 | `GET` | `/api/v1/tiger/stock/` | `search`, `warehouse`, `in_stock_only`, `limit`, `offset` | `warehouses` (14 locations) + `results` (`item_code`, `item_name`, `barcode`, `unit`, `price`, `warehouse_name`, `onhand`) |
 | `GET` | `/api/v1/tiger/clients/balances/` | `type` (`all`\|`customer`\|`supplier`), `search`, `non_zero_only`, `limit`, `offset` | `summary` (receivables & payables TMT/USD) + `results` (`code`, `name`, `phone`, `balance_tmt`, `balance_usd`) |
 | `GET` | `/api/v1/tiger/alerts/` | `limit` | `negative_stock_count`, `negative_stock`, `cashbox_errors_count`, `cashbox_errors` |
+| `GET` | `/api/v1/tiger/staff/` | `search`, `active_days` (e.g. `60`), `non_zero_only`, `limit`, `offset` | `results` (`335.*` payroll staff with balances & `last_payroll_date`) + `salespeople` (`LG_SLSMAN`) |
+| `GET` | `/api/v1/tiger/staff/{account_code}/ledger/` | `limit` | Single `335.*` employee salary & `AWANS` ledger history (`staff` + `entries`) |
 
 ---
 

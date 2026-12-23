@@ -128,6 +128,7 @@
   <header>
     <div class="brand">
       Hilli Hyzmat <span class="badge">Logo Tiger Live Preview</span>
+      <a href="/api/docs/" target="_blank" style="font-size:12px;color:var(--accent);text-decoration:none;margin-left:6px">Swagger Docs ↗</a>
     </div>
     <div class="auth-bar" id="authBar">
       <input id="username" value="admin" placeholder="Username" style="width:120px" />
@@ -145,6 +146,7 @@
         <button class="tab" data-tab="sales" onclick="switchTab('sales')">Sales</button>
         <button class="tab" data-tab="stock" onclick="switchTab('stock')">Live Stock</button>
         <button class="tab" data-tab="clients" onclick="switchTab('clients')">Client Balances</button>
+        <button class="tab" data-tab="staff" onclick="switchTab('staff')">Staff Payroll</button>
         <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">Alerts</button>
       </div>
 
@@ -176,6 +178,14 @@
       inStockOnly: false,
       clientType: "all",
       clientSearch: "",
+      staffSearch: "",
+      staffActiveDays: "60",
+      staffNonZero: false,
+      selectedStaffCode: "",
+      ledgerFrom: "",
+      ledgerTo: "",
+      ledgerType: "all",
+      ledgerData: null,
     };
 
     const fmt = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -284,6 +294,7 @@
         else if (state.tab === "sales") await renderSales();
         else if (state.tab === "stock") await renderStock();
         else if (state.tab === "clients") await renderClients();
+        else if (state.tab === "staff") await renderStaff();
         else if (state.tab === "alerts") await renderAlerts();
       } catch (err) {
         showError(err.message);
@@ -547,6 +558,227 @@
       state.clientSearch = document.getElementById("clientSearchInput").value.trim();
       state.clientType = document.getElementById("clientTypeSelect").value;
       renderClients();
+    }
+
+    async function renderStaff() {
+      const qs = new URLSearchParams({ limit: "100" });
+      if (state.staffSearch) qs.set("search", state.staffSearch);
+      if (state.staffActiveDays) qs.set("active_days", state.staffActiveDays);
+      if (state.staffNonZero) qs.set("non_zero_only", "true");
+      const d = await apiFetch(`/api/v1/tiger/staff/?${qs.toString()}`);
+
+      const totalTmt = d.results.reduce((acc, r) => acc + Number(r.balance_tmt || 0), 0);
+      const totalUsd = d.results.reduce((acc, r) => acc + Number(r.balance_usd || 0), 0);
+
+      document.getElementById("content").innerHTML = `
+        <div class="grid">
+          <div class="card"><div class="kpi-label">Payroll Staff Shown</div><div class="kpi-val">${fmtInt(d.count)}</div><div class="kpi-sub">${state.staffActiveDays ? `Active in last ${state.staffActiveDays} days` : "All 335.* accounts"}</div></div>
+          <div class="card"><div class="kpi-label">Total Staff Balance</div><div class="kpi-val">${fmt(totalTmt)} TMT</div><div class="kpi-sub">${fmt(totalUsd)} USD</div></div>
+          <div class="card"><div class="kpi-label">Active Salespeople</div><div class="kpi-val">${fmtInt(d.salespeople.length)}</div><div class="kpi-sub">LG_SLSMAN</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="filters">
+            <input id="staffSearchInput" value="${esc(state.staffSearch)}" placeholder="Search code, full name, or phone..." style="min-width:260px" onkeydown="if(event.key==='Enter')applyStaffFilter()" />
+            <select id="staffActiveSelect">
+              <option value="60" ${state.staffActiveDays === "60" ? "selected" : ""}>Active (last 60 days)</option>
+              <option value="180" ${state.staffActiveDays === "180" ? "selected" : ""}>Active (last 180 days)</option>
+              <option value="" ${state.staffActiveDays === "" ? "selected" : ""}>All 335.* Staff (100)</option>
+            </select>
+            <label class="muted"><input type="checkbox" id="staffNonZeroCheck" ${state.staffNonZero ? "checked" : ""} /> Non-zero balance only</label>
+            <button onclick="applyStaffFilter()">Search</button>
+          </div>
+        </div>
+
+        <div id="staffLedgerBox" style="margin-bottom:14px"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Payroll Staff — Click "Ledger" to Inspect Salary / AWANS</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Code</th><th>Full Name</th><th>Phone</th><th>Last Payroll</th><th class="num">Bal TMT</th><th></th></tr></thead>
+                <tbody>
+                  ${d.results.map((r) => `
+                    <tr style="cursor:pointer;${state.selectedStaffCode === r.account_code ? "background:rgba(56,189,248,0.12)" : ""}" onclick="loadStaffLedger('${esc(r.account_code)}', true)">
+                      <td>${esc(r.account_code)}</td>
+                      <td>${esc(r.full_name)}</td>
+                      <td>${esc(r.phone || "-")}</td>
+                      <td>${esc(r.last_payroll_date || "-")}</td>
+                      <td class="num ${r.balance_tmt > 0 ? "warn" : r.balance_tmt < 0 ? "neg" : ""}">${fmt(r.balance_tmt)}</td>
+                      <td><button class="secondary" style="padding:4px 8px;font-size:12px" onclick="event.stopPropagation();loadStaffLedger('${esc(r.account_code)}', true)">History</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Salespeople (LG_SLSMAN — ${d.salespeople.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ref</th><th>Code</th><th>Name</th></tr></thead>
+                <tbody>
+                  ${d.salespeople.map((s) => `
+                    <tr><td>${s.salesman_ref}</td><td>${esc(s.code)}</td><td>${esc(s.name)}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (state.selectedStaffCode) {
+        loadStaffLedger(state.selectedStaffCode);
+      }
+    }
+
+    function applyStaffFilter() {
+      state.staffSearch = document.getElementById("staffSearchInput").value.trim();
+      state.staffActiveDays = document.getElementById("staffActiveSelect").value;
+      state.staffNonZero = document.getElementById("staffNonZeroCheck").checked;
+      renderStaff();
+    }
+
+    async function loadStaffLedger(code, scrollToBox = false) {
+      if (state.selectedStaffCode !== code) {
+        state.ledgerFrom = "";
+        state.ledgerTo = "";
+        state.ledgerType = "all";
+      }
+      state.selectedStaffCode = code;
+      const box = document.getElementById("staffLedgerBox");
+      if (!box) return;
+      box.innerHTML = `<div class="card muted">Loading full salary history for ${esc(code)}...</div>`;
+      if (scrollToBox) box.scrollIntoView({ behavior: "smooth", block: "start" });
+      try {
+        const qs = new URLSearchParams();
+        if (state.ledgerFrom) qs.set("date_from", state.ledgerFrom);
+        if (state.ledgerTo) qs.set("date_to", state.ledgerTo);
+        const query = qs.toString() ? `?${qs.toString()}` : "";
+        const d = await apiFetch(`/api/v1/tiger/staff/${encodeURIComponent(code)}/ledger/${query}`);
+        state.ledgerData = d;
+        renderLedgerBox();
+      } catch (err) {
+        box.innerHTML = `<div class="card neg">${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderLedgerBox() {
+      const box = document.getElementById("staffLedgerBox");
+      const d = state.ledgerData;
+      if (!box || !d) return;
+      const st = d.staff;
+      const sm = d.summary || {};
+      const filteredEntries = state.ledgerType === "all"
+        ? d.entries
+        : d.entries.filter((e) => e.entry_type === state.ledgerType);
+
+      box.innerHTML = `
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:12px">
+            <h3 style="margin:0">${esc(st.account_code)} — ${esc(st.full_name)} <span class="badge">${fmtInt(filteredEntries.length)} / ${fmtInt(d.count)} entries</span></h3>
+            <div class="filters">
+              <input type="date" id="ledgerFromInput" value="${esc(state.ledgerFrom)}" title="From date" />
+              <input type="date" id="ledgerToInput" value="${esc(state.ledgerTo)}" title="To date" />
+              <select id="ledgerTypeSelect" onchange="state.ledgerType=this.value;renderLedgerBox()">
+                <option value="all" ${state.ledgerType === "all" ? "selected" : ""}>All Types</option>
+                <option value="salary_accrued" ${state.ledgerType === "salary_accrued" ? "selected" : ""}>Salary Accrued</option>
+                <option value="paid_or_advance" ${state.ledgerType === "paid_or_advance" ? "selected" : ""}>Paid / AWANS</option>
+              </select>
+              <button onclick="applyLedgerFilter()">Filter</button>
+              <button class="secondary" onclick="exportLedgerCsv()">CSV</button>
+              <button class="secondary" onclick="closeStaffLedger()">Close</button>
+            </div>
+          </div>
+          <div class="grid" style="margin-bottom:14px">
+            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Total Salary Accrued</div><div class="kpi-val pos">${fmt(sm.total_salary_accrued_tmt)} TMT</div><div class="kpi-sub">${fmt(sm.total_salary_accrued_usd)} USD</div></div>
+            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Total Paid / AWANS</div><div class="kpi-val warn">${fmt(sm.total_paid_or_advance_tmt)} TMT</div><div class="kpi-sub">${fmt(sm.total_paid_or_advance_usd)} USD</div></div>
+            <div class="card" style="background:var(--panel-2)"><div class="kpi-label">Current Balance</div><div class="kpi-val">${fmt(st.balance_tmt)} TMT</div><div class="kpi-sub">${fmt(st.balance_usd)} USD</div></div>
+          </div>
+          <div class="two-col" style="margin-bottom:0">
+            <div>
+              <h3>Monthly Summary (${(d.by_month || []).length} months — click a month)</h3>
+              <div class="table-wrap" style="max-height:380px;overflow-y:auto">
+                <table>
+                  <thead><tr><th>Month</th><th class="num">Accrued TMT</th><th class="num">Paid / AWANS</th><th class="num">Entries</th></tr></thead>
+                  <tbody>
+                    ${(d.by_month || []).map((m) => `
+                      <tr style="cursor:pointer" onclick="filterLedgerMonth('${esc(m.month)}')">
+                        <td>${esc(m.month)}</td>
+                        <td class="num pos">${fmt(m.salary_accrued_tmt)}</td>
+                        <td class="num warn">${fmt(m.paid_or_advance_tmt)}</td>
+                        <td class="num">${fmtInt(m.entry_count)}</td>
+                      </tr>
+                    `).join("") || '<tr><td colspan="4" class="muted">No monthly data</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <h3>Transactions (${filteredEntries.length})</h3>
+              <div class="table-wrap" style="max-height:380px;overflow-y:auto">
+                <table>
+                  <thead><tr><th>Date</th><th>Type</th><th class="num">Amount TMT</th><th class="num">Amount USD</th><th>Description</th></tr></thead>
+                  <tbody>
+                    ${filteredEntries.map((e) => `
+                      <tr>
+                        <td>${esc(e.date)}</td>
+                        <td class="${e.entry_type === "salary_accrued" ? "pos" : "warn"}">${esc(e.entry_type)}</td>
+                        <td class="num">${fmt(e.amount_tmt)}</td>
+                        <td class="num">${fmt(e.amount_usd)}</td>
+                        <td>${esc(e.description || "-")}</td>
+                      </tr>
+                    `).join("") || '<tr><td colspan="5" class="muted">No ledger entries</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyLedgerFilter() {
+      state.ledgerFrom = document.getElementById("ledgerFromInput").value;
+      state.ledgerTo = document.getElementById("ledgerToInput").value;
+      state.ledgerType = document.getElementById("ledgerTypeSelect").value;
+      loadStaffLedger(state.selectedStaffCode);
+    }
+
+    function filterLedgerMonth(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      state.ledgerFrom = `${ym}-01`;
+      state.ledgerTo = `${ym}-${String(lastDay).padStart(2, "0")}`;
+      loadStaffLedger(state.selectedStaffCode);
+    }
+
+    function closeStaffLedger() {
+      state.selectedStaffCode = "";
+      state.ledgerData = null;
+      state.ledgerFrom = "";
+      state.ledgerTo = "";
+      state.ledgerType = "all";
+      const box = document.getElementById("staffLedgerBox");
+      if (box) box.innerHTML = "";
+    }
+
+    function exportLedgerCsv() {
+      const d = state.ledgerData;
+      if (!d) return;
+      const rows = [["Date", "Type", "Amount TMT", "Amount USD", "Description"]];
+      for (const e of d.entries) {
+        rows.push([e.date, e.entry_type, e.amount_tmt, e.amount_usd, `"${String(e.description || "").replace(/"/g, '""')}"`]);
+      }
+      const csv = rows.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${d.staff.account_code}_salary_history.csv`;
+      a.click();
     }
 
     async function renderAlerts() {

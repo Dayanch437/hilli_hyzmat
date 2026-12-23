@@ -63,6 +63,17 @@ This document explains every **Logo Tiger SQL Server table & view** currently qu
 
 ---
 
+## 6. Staff Payroll & Salespeople — `GET /api/v1/tiger/staff/` & `/staff/{account_code}/ledger/`
+
+| Table | Role | Key Columns Used | Why We Use It |
+|---|---|---|---|
+| **`LG_002_CLCARD`** | Employee payroll cards (`335.*`) | `LOGICALREF`, `CODE` (`LEFT(CODE, 3) = '335'`), `DEFINITION_`, `TELNRS1`, `ACTIVE` | Lists company staff payroll accounts (`PERSONEL HESAPLARI`) with full names and phone numbers while excluding parent group headers (`335`, `335.TMT.0019`). |
+| **`LG_002_01_GNTOTCL`** | Staff advance / salary balances | `CARDREF`, `TOTTYP` (`1`=TMT, `2`=USD), `DEBIT`, `CREDIT` | Returns each employee's current TMT & USD salary/advance balance. |
+| **`LG_002_01_CLFLINE`** | Payroll & `AWANS` ledger | `CLIENTREF`, `DATE_`, `TRCODE`, `SIGN` (`1`=salary accrued, `0`=paid/advance), `AMOUNT`, `REPORTNET`, `LINEEXP`, `CANCELLED` | Computes `last_payroll_date` (to filter currently active staff via `active_days=60`) and powers the per-employee salary/advance ledger endpoint. |
+| **`LG_SLSMAN`** | Active salespeople | `LOGICALREF`, `FIRMNR` (`2`), `CODE`, `DEFINITION_`, `ACTIVE` | Returns the 20 active salespeople linked to sales invoices (`STLINE.SALESMANREF`). |
+
+---
+
 ## Relationship Summary
 
 ```text

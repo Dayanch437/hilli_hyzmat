@@ -27,7 +27,7 @@ class TigerApiPermissionTests(APITestCase):
         self.satyjy_role.permissions.add(perm)
 
         self.client.force_authenticate(user=self.satyjy)
-        for url_name in ("tiger-cashflow", "tiger-sales", "tiger-stock", "tiger-clients", "tiger-alerts"):
+        for url_name in ("tiger-cashflow", "tiger-sales", "tiger-stock", "tiger-clients", "tiger-alerts", "tiger-staff"):
             res = self.client.get(reverse(url_name))
             self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -35,6 +35,14 @@ class TigerApiPermissionTests(APITestCase):
         with patch("api.v1.tiger.views.get_stock_list", return_value={"results": [], "count": 0}):
             res = self.client.get(reverse("tiger-stock"))
             self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        with patch("api.v1.tiger.views.get_tiger_staff", return_value={"results": [], "salespeople": [], "count": 0}):
+            res = self.client.get(reverse("tiger-staff"), {"active_days": "60"})
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        with patch("api.v1.tiger.views.get_tiger_staff_ledger", return_value=None):
+            res = self.client.get(reverse("tiger-staff-ledger", kwargs={"account_code": "335.TMT.9999"}))
+            self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_baslyk_access_and_503_on_db_down(self):
         self.client.force_authenticate(user=self.baslyk)
