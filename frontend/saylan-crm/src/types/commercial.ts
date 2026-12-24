@@ -212,3 +212,77 @@ export interface CommercialLogoTigerResponse {
   operations: CommercialLogoTigerOperation[];
   logs: CommercialLogoTigerLogItem[];
 }
+
+// Kernel 58: Sales, Pricing & Discount Policy (/commercial/sales-pricing)
+export type CommercialPricingStatus = "5% Sorag" | "Aktiw" | "Aksiýa -5%";
+
+export interface CommercialPricingProduct {
+  sku: string;
+  name: string;
+  category: "Diwanlar" | "Ýatylýan otag" | "Aşhana" | "Şkaflar";
+  iconType: "sofa" | "bed" | "table" | "cabinet";
+  costTmt: number;
+  salePriceTmt: number;
+  marginPercent: number;
+  maxDiscountPercent: number;
+  status: CommercialPricingStatus;
+}
+
+export interface CommercialDiscountRequest {
+  id: string;
+  orderCode: string;
+  sellerName: string;
+  sellerRole: string;
+  badgeText: string;
+  productName: string;
+  sku: string;
+  basePriceTmt: number;
+  discountPercent: number;
+  discountAmountTmt: number;
+  finalPriceTmt: number;
+  remainingMarginPercent: number;
+  marginStatusText: string;
+  status: "pending" | "approved" | "rejected";
+}
+
+export interface CommercialPromoItem {
+  id: string;
+  title: string;
+  discountLabel: string;
+  scope: string;
+  validUntil: string;
+  active: boolean;
+}
+
+export interface CommercialPricingResponse {
+  kpi: {
+    monthlySalesTmt: number;
+    ordersCount: number;
+    avgCheckTmt: number;
+    avgMarginPercent: number;
+    marginTrendText: string;
+    pendingDiscountsCount: number;
+    activePromosCount: number;
+    activePromosSummary: string;
+  };
+  counts: {
+    allProducts: number;
+    orders: number;
+    discounts: number;
+    promos: number;
+  };
+  products: CommercialPricingProduct[];
+  orders: CommercialOrderItem[];
+  discountRequests: CommercialDiscountRequest[];
+  promos: CommercialPromoItem[];
+}
+
+export interface CommercialDiscountDecisionPayload {
+  decision: "approve" | "reject";
+}
+
+export interface UpdateCommercialPricePayload {
+  salePriceTmt: number;
+  maxDiscountPercent: number;
+  syncLogoTiger: boolean;
+}

@@ -3,10 +3,13 @@ import { apiClient } from "@/lib/api";
 import {
   CommercialApprovalActionPayload,
   CommercialDashboardResponse,
+  CommercialDiscountDecisionPayload,
   CommercialLogoTigerResponse,
+  CommercialPricingResponse,
   CommercialSellersResponse,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
+  UpdateCommercialPricePayload,
   UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
@@ -233,6 +236,62 @@ export function useRejectLogoTigerPriceListMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["commercial-logo-tiger"] });
       queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+// Kernel 58: Sales, Pricing & Discount Policy
+export function useCommercialPricingQuery() {
+  return useQuery({
+    queryKey: ["commercial-pricing"],
+    queryFn: async () =>
+      (await apiClient.get<CommercialPricingResponse>("/commercial/pricing"))
+        .data,
+  });
+}
+
+export function useDecideCommercialDiscountMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: CommercialDiscountDecisionPayload;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(`/commercial/discounts/${encodeURIComponent(id)}/decision`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-pricing"] });
+      queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+export function useUpdateCommercialPriceMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      sku,
+      payload,
+    }: {
+      sku: string;
+      payload: UpdateCommercialPricePayload;
+    }) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(`/commercial/pricing/${encodeURIComponent(sku)}`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-pricing"] });
+      queryClient.invalidateQueries({ queryKey: ["commercial-logo-tiger"] });
     },
   });
 }

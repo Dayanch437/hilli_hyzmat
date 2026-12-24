@@ -3,16 +3,22 @@ import {
   CommercialApprovalActionPayload,
   CommercialApprovalItem,
   CommercialDashboardResponse,
+  CommercialDiscountDecisionPayload,
+  CommercialDiscountRequest,
   CommercialLogoTigerLogItem,
   CommercialLogoTigerOperation,
   CommercialLogoTigerResponse,
   CommercialOrderItem,
+  CommercialPricingProduct,
+  CommercialPricingResponse,
+  CommercialPromoItem,
   CommercialSellerDirectiveItem,
   CommercialSellerPlanItem,
   CommercialSellersResponse,
   CommercialStaffItem,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
+  UpdateCommercialPricePayload,
   UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
@@ -559,6 +565,174 @@ function buildDashboardPayload(): CommercialDashboardResponse {
   };
 }
 
+let commercialPricingProductsState: CommercialPricingProduct[] = [
+  {
+    sku: "SKU-402",
+    name: "Ugolok Diwan Loft (Çal)",
+    category: "Diwanlar",
+    iconType: "sofa",
+    costTmt: 12400,
+    salePriceTmt: 18400,
+    marginPercent: 32.6,
+    maxDiscountPercent: 5,
+    status: "5% Sorag",
+  },
+  {
+    sku: "SKU-118",
+    name: "Ýatylýan mebel MDF",
+    category: "Ýatylýan otag",
+    iconType: "bed",
+    costTmt: 16200,
+    salePriceTmt: 24500,
+    marginPercent: 33.8,
+    maxDiscountPercent: 5,
+    status: "Aktiw",
+  },
+  {
+    sku: "SKU-205",
+    name: "Aşhana stoly (6 oturgyç)",
+    category: "Aşhana",
+    iconType: "table",
+    costTmt: 6800,
+    salePriceTmt: 9800,
+    marginPercent: 30.6,
+    maxDiscountPercent: 3,
+    status: "Aktiw",
+  },
+  {
+    sku: "SKU-501",
+    name: "Şkaf-kupe 3 gapy Ak",
+    category: "Şkaflar",
+    iconType: "cabinet",
+    costTmt: 9500,
+    salePriceTmt: 14200,
+    marginPercent: 33.1,
+    maxDiscountPercent: 7,
+    status: "Aksiýa -5%",
+  },
+  {
+    sku: "SKU-112",
+    name: "Krowat MDF Premium",
+    category: "Ýatylýan otag",
+    iconType: "bed",
+    costTmt: 7900,
+    salePriceTmt: 11900,
+    marginPercent: 33.6,
+    maxDiscountPercent: 5,
+    status: "Aktiw",
+  },
+];
+
+let commercialDiscountRequestsState: CommercialDiscountRequest[] = [
+  {
+    id: "disc-1032",
+    orderCode: "#1032",
+    sellerName: "Merdan K.",
+    sellerRole: "Satyjy Senior",
+    badgeText: "5% VIP Arzanladyş",
+    productName: "Ugolok Diwan Loft",
+    sku: "SKU-402",
+    basePriceTmt: 18400,
+    discountPercent: 5,
+    discountAmountTmt: 920,
+    finalPriceTmt: 17480,
+    remainingMarginPercent: 29.1,
+    marginStatusText: "29.1% (Kabul ederlikli)",
+    status: "pending",
+  },
+  {
+    id: "disc-1035",
+    orderCode: "#1035",
+    sellerName: "Jemal S.",
+    sellerRole: "Satyjy",
+    badgeText: "4% Korporatiw",
+    productName: "Ýatylýan mebel MDF",
+    sku: "SKU-118",
+    basePriceTmt: 24500,
+    discountPercent: 4,
+    discountAmountTmt: 980,
+    finalPriceTmt: 23520,
+    remainingMarginPercent: 31.1,
+    marginStatusText: "31.1% (Kabul ederlikli)",
+    status: "pending",
+  },
+  {
+    id: "disc-1038",
+    orderCode: "#1038",
+    sellerName: "Batyr K.",
+    sellerRole: "Satyjy",
+    badgeText: "3% Nakit töleg",
+    productName: "Aşhana stoly (6 oturgyç)",
+    sku: "SKU-205",
+    basePriceTmt: 9800,
+    discountPercent: 3,
+    discountAmountTmt: 294,
+    finalPriceTmt: 9506,
+    remainingMarginPercent: 28.5,
+    marginStatusText: "28.5% (Kabul ederlikli)",
+    status: "pending",
+  },
+];
+
+let commercialPromosState: CommercialPromoItem[] = [
+  {
+    id: "promo-1",
+    title: "Ýyl soňy mebel aksiýasy",
+    discountLabel: "-5%",
+    scope: "Şkaflar we sergi zaly kolleksiýasy",
+    validUntil: "31.12.2026",
+    active: true,
+  },
+  {
+    id: "promo-2",
+    title: "VIP toplum ýeňilligi",
+    discountLabel: "-7%",
+    scope: "2+ otag mebel toplumy sargytlary üçin",
+    validUntil: "15.01.2027",
+    active: true,
+  },
+];
+
+function buildPricingPayload(): CommercialPricingResponse {
+  const pendingDiscounts = commercialDiscountRequestsState.filter(
+    (d) => d.status === "pending"
+  );
+  const avgMargin =
+    commercialPricingProductsState.length > 0
+      ? Math.round(
+          (commercialPricingProductsState.reduce(
+            (acc, p) => acc + p.marginPercent,
+            0
+          ) /
+            commercialPricingProductsState.length) *
+            10
+        ) / 10
+      : 32.8;
+
+  return {
+    kpi: {
+      monthlySalesTmt: 486500,
+      ordersCount: 24,
+      avgCheckTmt: 20270,
+      avgMarginPercent: avgMargin,
+      marginTrendText: "Baha syýasaty durnukly • +1.4%",
+      pendingDiscountsCount: pendingDiscounts.length,
+      activePromosCount: commercialPromosState.filter((p) => p.active).length,
+      activePromosSummary: "Ýyl soňy (-5%) • VIP toplum (-7%)",
+    },
+    counts: {
+      allProducts: 48,
+      orders: 24,
+      discounts: pendingDiscounts.length,
+      promos: commercialPromosState.length,
+    },
+    products: commercialPricingProductsState.map((p) => ({ ...p })),
+    orders: commercialOrdersState.map((o) => ({ ...o })),
+    discountRequests: pendingDiscounts.map((d) => ({ ...d })),
+    promos: commercialPromosState.map((p) => ({ ...p })),
+  };
+}
+
 export function resolveCommercialMockResponse(
   method: string,
   path: string,
@@ -789,6 +963,72 @@ export function resolveCommercialMockResponse(
       },
       201
     );
+  }
+
+  // GET /api/v1/commercial/pricing
+  if (method === "get" && path === "/commercial/pricing") {
+    return buildOkResponse(config, buildPricingPayload());
+  }
+
+  // POST /api/v1/commercial/discounts/:id/decision
+  const discountMatch = path.match(
+    /^\/commercial\/discounts\/([^/]+)\/decision$/
+  );
+  if (method === "post" && discountMatch) {
+    const id = decodeURIComponent(discountMatch[1]);
+    const body = parseBody<CommercialDiscountDecisionPayload>(config.data);
+    const req = commercialDiscountRequestsState.find((d) => d.id === id);
+    if (req) {
+      req.status = body.decision === "approve" ? "approved" : "rejected";
+      const product = commercialPricingProductsState.find(
+        (p) => p.sku === req.sku
+      );
+      if (product && product.status === "5% Sorag") {
+        product.status = "Aktiw";
+      }
+      if (req.orderCode === "#1032") {
+        const dashAppr = commercialApprovalsState.find(
+          (a) => a.id === "appr-1032"
+        );
+        if (dashAppr) {
+          dashAppr.status =
+            body.decision === "approve" ? "approved" : "rejected";
+        }
+      }
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message:
+        body.decision === "approve"
+          ? `Sargyt ${req?.orderCode ?? ""} üçin arzanladyş rugsady tassyklandy`
+          : `Sargyt ${req?.orderCode ?? ""} arzanladyş soragy ret edildi`,
+    });
+  }
+
+  // PATCH /api/v1/commercial/pricing/:sku
+  const priceMatch = path.match(/^\/commercial\/pricing\/([^/]+)$/);
+  if (method === "patch" && priceMatch) {
+    const sku = decodeURIComponent(priceMatch[1]);
+    const body = parseBody<UpdateCommercialPricePayload>(config.data);
+    const product = commercialPricingProductsState.find((p) => p.sku === sku);
+    if (product && body.salePriceTmt > 0) {
+      product.salePriceTmt = Math.round(body.salePriceTmt);
+      product.maxDiscountPercent = Math.max(
+        0,
+        Math.min(30, Math.round(body.maxDiscountPercent))
+      );
+      product.marginPercent =
+        Math.round(
+          ((product.salePriceTmt - product.costTmt) / product.salePriceTmt) *
+            1000
+        ) / 10;
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message: body.syncLogoTiger
+        ? `${sku} bahasy ýatda saklandy we Logo Tiger ERP-e geçirildi`
+        : `${sku} bahasy ýatda saklandy`,
+    });
   }
 
   return null;
