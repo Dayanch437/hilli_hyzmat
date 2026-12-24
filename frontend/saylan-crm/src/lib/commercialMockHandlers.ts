@@ -4,8 +4,13 @@ import {
   CommercialApprovalItem,
   CommercialDashboardResponse,
   CommercialOrderItem,
+  CommercialSellerDirectiveItem,
+  CommercialSellerPlanItem,
+  CommercialSellersResponse,
   CommercialStaffItem,
   CreateCommercialDirectivePayload,
+  SendSellerDirectivePayload,
+  UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
 function parseBody<T>(raw: unknown): T {
@@ -175,6 +180,190 @@ let commercialApprovalsState: CommercialApprovalItem[] = [
 
 let logoTigerLastSync = "Şu gün, 14:20";
 
+let commercialSellerPlansState: CommercialSellerPlanItem[] = [
+  {
+    id: "seller-merdan",
+    code: "#SK-042",
+    levelLabel: "Senior",
+    name: "Merdan Kakajanow",
+    shortName: "Merdan K.",
+    roleTitle: "Satyjy Senior",
+    isActiveShift: true,
+    planTmt: 120000,
+    achievedTmt: 114200,
+    progressPercent: 95.2,
+    progressColor: "burgundy",
+    ordersCount: 11,
+    averageCheckTmt: 10380,
+    kpiPercent: 96,
+    bonusTmt: 1200,
+    status: "Öňdebaryjy",
+  },
+  {
+    id: "seller-jemal",
+    code: "#SK-029",
+    levelLabel: "Orta",
+    name: "Jemal S.",
+    shortName: "Jemal S.",
+    roleTitle: "Satyjy",
+    isActiveShift: true,
+    planTmt: 100000,
+    achievedTmt: 94000,
+    progressPercent: 94.0,
+    progressColor: "green",
+    ordersCount: 8,
+    averageCheckTmt: 11750,
+    kpiPercent: 94,
+    bonusTmt: 900,
+    status: "Ýokary",
+  },
+  {
+    id: "seller-batyr",
+    code: "#SK-018",
+    levelLabel: "Satyjy",
+    name: "Batyr Kakajanow",
+    shortName: "Batyr K.",
+    roleTitle: "Satyjy",
+    isActiveShift: true,
+    planTmt: 100000,
+    achievedTmt: 84500,
+    progressPercent: 84.5,
+    progressColor: "yellow",
+    ordersCount: 5,
+    averageCheckTmt: 16900,
+    kpiPercent: 84,
+    bonusTmt: 980,
+    status: "Pes KPI",
+  },
+];
+
+let commercialSellerDirectivesState: CommercialSellerDirectiveItem[] = [
+  {
+    id: "cdir-1",
+    sellerId: "seller-batyr",
+    sellerName: "Batyr Kakajanow",
+    sellerCode: "#SK-018",
+    title: "VIP müşderiler bilen gaýtadan habarlaşmak",
+    note: "Hepdäniň ahyryna çenli azyndan 3 korporatiw teklibi ýapmaly.",
+    createdAt: "Şu gün, 10:15",
+    status: "Aktiw",
+  },
+  {
+    id: "cdir-2",
+    sellerId: "seller-merdan",
+    sellerName: "Merdan Kakajanow",
+    sellerCode: "#SK-042",
+    title: "Täze ýyl mebel aksiýasyny VIP sanawa ugratmak",
+    note: "5% VIP arzanladyş şertleri bilen 10 esasy müşderä jaň etmek.",
+    createdAt: "Şu gün, 09:30",
+    status: "Aktiw",
+  },
+  {
+    id: "cdir-3",
+    sellerId: "seller-jemal",
+    sellerName: "Jemal S.",
+    sellerCode: "#SK-029",
+    title: "Sergi zalyndaky täze diwan kolleksiýasyny tanyşdyrmak",
+    note: "Logo Tiger katalog bahalary bilen laýyklygyny barlamak.",
+    createdAt: "Düýn, 16:40",
+    status: "Ýerine ýetirildi",
+  },
+  {
+    id: "cdir-4",
+    sellerId: "seller-batyr",
+    sellerName: "Batyr Kakajanow",
+    sellerCode: "#SK-018",
+    title: "Garaşýan sargyt #1030 tölegini tassyklatmak",
+    note: "Kassa bilen habarlaşyp müşderi tölegini şu gün tamamlamaly.",
+    createdAt: "Düýn, 14:20",
+    status: "Aktiw",
+  },
+];
+
+const AVAILABLE_SELLER_MONTHS = [
+  { value: "2026-12", label: "Dekabr 2026" },
+  { value: "2026-11", label: "Noýabr 2026" },
+  { value: "2026-10", label: "Oktýabr 2026" },
+];
+
+function recalculateSellerMetrics(seller: CommercialSellerPlanItem) {
+  const pct =
+    seller.planTmt > 0
+      ? Math.round((seller.achievedTmt / seller.planTmt) * 1000) / 10
+      : 0;
+  seller.progressPercent = pct;
+  if (pct >= 95) {
+    seller.progressColor = "burgundy";
+    seller.status = "Öňdebaryjy";
+  } else if (pct >= 90) {
+    seller.progressColor = "green";
+    seller.status = "Ýokary";
+  } else {
+    seller.progressColor = "yellow";
+    seller.status = "Pes KPI";
+  }
+}
+
+function buildSellersPayload(monthParam?: string): CommercialSellersResponse {
+  const month =
+    AVAILABLE_SELLER_MONTHS.find((m) => m.value === monthParam)?.value ??
+    "2026-12";
+  const monthLabel =
+    AVAILABLE_SELLER_MONTHS.find((m) => m.value === month)?.label ??
+    "Dekabr 2026";
+  const factor = month === "2026-11" ? 0.94 : month === "2026-10" ? 0.89 : 1;
+
+  const sellers = commercialSellerPlansState.map((s) => {
+    if (factor === 1) return { ...s };
+    const achievedTmt = Math.round((s.achievedTmt * factor) / 100) * 100;
+    const progressPercent =
+      s.planTmt > 0 ? Math.round((achievedTmt / s.planTmt) * 1000) / 10 : 0;
+    return {
+      ...s,
+      achievedTmt,
+      progressPercent,
+      bonusTmt: Math.round(s.bonusTmt * factor),
+    };
+  });
+
+  const topSeller = [...sellers].sort(
+    (a, b) => b.achievedTmt - a.achievedTmt
+  )[0];
+  const totalBonusTmt = sellers.reduce((acc, s) => acc + s.bonusTmt, 0);
+  const totalOrdersCount = sellers.reduce((acc, s) => acc + s.ordersCount, 0);
+  const totalAchievedTmt = Math.round(486500 * factor);
+  const totalPlanTmt = 550000;
+  const completionPercent =
+    Math.round((totalAchievedTmt / totalPlanTmt) * 1000) / 10;
+
+  return {
+    month,
+    monthLabel,
+    availableMonths: AVAILABLE_SELLER_MONTHS,
+    kpi: {
+      totalPlanTmt,
+      totalAchievedTmt,
+      completionPercent,
+      activeSellersCount: sellers.filter((s) => s.isActiveShift).length,
+      totalSellersCount: sellers.length,
+      avgConversionPercent: 34.2,
+      totalOrdersCount,
+      topSellerShortName: topSeller?.shortName ?? "Merdan K.",
+      topSellerAmountTmt: topSeller?.achievedTmt ?? 114200,
+      topSellerPercent: topSeller?.progressPercent ?? 95.2,
+      totalBonusTmt,
+    },
+    sellers,
+    directives: commercialSellerDirectivesState.map((d) => ({ ...d })),
+    channelSummary: {
+      showroomTmt: Math.round(320000 * factor),
+      showroomPercent: Math.round(89 * factor),
+      corporateVipTmt: Math.round(166500 * factor),
+      corporateVipPercent: Math.round(87 * factor),
+    },
+  };
+}
+
 function buildDashboardPayload(): CommercialDashboardResponse {
   const pendingApprovals = commercialApprovalsState.filter(
     (item) => item.status === "pending"
@@ -273,6 +462,73 @@ export function resolveCommercialMockResponse(
       message: "Logo Tiger ERP bahalary we katalog 100% täzelendi",
       lastUpdated: logoTigerLastSync,
     });
+  }
+
+  // GET /api/v1/commercial/sellers?month=...
+  if (method === "get" && path === "/commercial/sellers") {
+    const rawUrl = config.url ?? "";
+    const monthMatch = rawUrl.match(/[?&]month=([^&]+)/);
+    const monthParam =
+      (config.params as { month?: string } | undefined)?.month ||
+      (monthMatch ? decodeURIComponent(monthMatch[1]) : undefined);
+    return buildOkResponse(config, buildSellersPayload(monthParam));
+  }
+
+  // PATCH /api/v1/commercial/sellers/:id/target
+  const targetMatch = path.match(/^\/commercial\/sellers\/([^/]+)\/target$/);
+  if (method === "patch" && targetMatch) {
+    const id = decodeURIComponent(targetMatch[1]);
+    const body = parseBody<UpdateSellerTargetPayload>(config.data);
+    const seller = commercialSellerPlansState.find((s) => s.id === id);
+    if (seller && body.planTmt > 0) {
+      seller.planTmt = Math.round(body.planTmt);
+      recalculateSellerMetrics(seller);
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message: seller
+        ? `${seller.name} üçin aýlyk meýilnama täzelendi`
+        : "Meýilnama täzelendi",
+    });
+  }
+
+  // POST /api/v1/commercial/sellers/:id/directive
+  const directiveMatch = path.match(
+    /^\/commercial\/sellers\/([^/]+)\/directive$/
+  );
+  if (method === "post" && directiveMatch) {
+    const id = decodeURIComponent(directiveMatch[1]);
+    const body = parseBody<SendSellerDirectivePayload>(config.data);
+    const seller = commercialSellerPlansState.find((s) => s.id === id);
+    if (seller) {
+      if (body.planTmt && body.planTmt > 0) {
+        seller.planTmt = Math.round(body.planTmt);
+        recalculateSellerMetrics(seller);
+      }
+      commercialSellerDirectivesState = [
+        {
+          id: `cdir-${Date.now()}`,
+          sellerId: seller.id,
+          sellerName: seller.name,
+          sellerCode: seller.code,
+          title: body.title || "Täze görkezme",
+          note: body.note || "",
+          createdAt: "Şu wagt",
+          status: "Aktiw",
+        },
+        ...commercialSellerDirectivesState,
+      ];
+    }
+    return buildOkResponse(
+      config,
+      {
+        success: true,
+        message: seller
+          ? `${seller.name} üçin meýilnama we görkezme üstünlikli ugradyldy`
+          : "Görkezme ugradyldy",
+      },
+      201
+    );
   }
 
   return null;

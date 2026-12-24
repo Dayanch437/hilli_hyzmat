@@ -3,7 +3,10 @@ import { apiClient } from "@/lib/api";
 import {
   CommercialApprovalActionPayload,
   CommercialDashboardResponse,
+  CommercialSellersResponse,
   CreateCommercialDirectivePayload,
+  SendSellerDirectivePayload,
+  UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
 export function useCommercialDashboardQuery() {
@@ -98,6 +101,65 @@ export function useRefreshLogoTigerPricesMutation() {
       return data;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+// Kernel 56: Sellers & Sales Plan
+export function useCommercialSellersQuery(month = "2026-12") {
+  return useQuery({
+    queryKey: ["commercial-sellers", month],
+    queryFn: async () =>
+      (
+        await apiClient.get<CommercialSellersResponse>("/commercial/sellers", {
+          params: { month },
+        })
+      ).data,
+  });
+}
+
+export function useUpdateSellerTargetMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateSellerTargetPayload;
+    }) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(`/commercial/sellers/${encodeURIComponent(id)}/target`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-sellers"] });
+      queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+export function useSendSellerDirectiveMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: SendSellerDirectivePayload;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(`/commercial/sellers/${encodeURIComponent(id)}/directive`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-sellers"] });
       queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
     },
   });

@@ -75,3 +75,73 @@ export interface CreateCommercialDirectivePayload {
   dueDate?: string;
   note?: string;
 }
+
+// Kernel 56: Sellers & Sales Plan (/commercial/sellers)
+export type CommercialSellerStatus = "Öňdebaryjy" | "Ýokary" | "Pes KPI";
+
+export interface CommercialSellerPlanItem {
+  id: string;
+  code: string;
+  levelLabel: string;
+  name: string;
+  shortName: string;
+  roleTitle: string;
+  isActiveShift: boolean;
+  planTmt: number;
+  achievedTmt: number;
+  progressPercent: number;
+  progressColor: "burgundy" | "green" | "yellow";
+  ordersCount: number;
+  averageCheckTmt: number;
+  kpiPercent: number;
+  bonusTmt: number;
+  status: CommercialSellerStatus;
+}
+
+export interface CommercialSellerDirectiveItem {
+  id: string;
+  sellerId: string;
+  sellerName: string;
+  sellerCode: string;
+  title: string;
+  note: string;
+  createdAt: string;
+  status: "Aktiw" | "Ýerine ýetirildi";
+}
+
+export interface CommercialSellersResponse {
+  month: string;
+  monthLabel: string;
+  availableMonths: { value: string; label: string }[];
+  kpi: {
+    totalPlanTmt: number;
+    totalAchievedTmt: number;
+    completionPercent: number;
+    activeSellersCount: number;
+    totalSellersCount: number;
+    avgConversionPercent: number;
+    totalOrdersCount: number;
+    topSellerShortName: string;
+    topSellerAmountTmt: number;
+    topSellerPercent: number;
+    totalBonusTmt: number;
+  };
+  sellers: CommercialSellerPlanItem[];
+  directives: CommercialSellerDirectiveItem[];
+  channelSummary: {
+    showroomTmt: number;
+    showroomPercent: number;
+    corporateVipTmt: number;
+    corporateVipPercent: number;
+  };
+}
+
+export interface UpdateSellerTargetPayload {
+  planTmt: number;
+}
+
+export interface SendSellerDirectivePayload {
+  title: string;
+  note?: string;
+  planTmt?: number;
+}
