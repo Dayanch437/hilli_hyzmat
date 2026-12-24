@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import {
+  AuditFinalizePayload,
+  AuditScanPayload,
   CreateSupplierOrderPayload,
   CreateWarehouseInboundPayload,
   CreateWarehouseInventoryPayload,
@@ -8,6 +10,7 @@ import {
   PrepareWarehouseOrderPayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
+  WarehouseAuditResponse,
   WarehouseDashboardResponse,
   WarehouseInventoryResponse,
   WarehouseLoadingResponse,
@@ -283,6 +286,53 @@ export function useExportWarehouseTigerMutation() {
         message: string;
       }>("/warehouse/logo-tiger/export");
       return data;
+    },
+  });
+}
+
+export function useWarehouseAuditQuery() {
+  return useQuery({
+    queryKey: ["warehouse-audit"],
+    queryFn: async () =>
+      (await apiClient.get<WarehouseAuditResponse>("/warehouse/audit")).data,
+  });
+}
+
+export function useAuditScanMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: AuditScanPayload) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/warehouse/audit/scan", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-audit"] });
+    },
+  });
+}
+
+export function useFinalizeAuditMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: AuditFinalizePayload;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(`/warehouse/audit/${encodeURIComponent(id)}/finalize`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-audit"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-logo-tiger"] });
     },
   });
 }

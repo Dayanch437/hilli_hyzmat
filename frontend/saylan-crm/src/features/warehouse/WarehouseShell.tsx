@@ -29,6 +29,7 @@ const IMPLEMENTED_ROUTES: Partial<Record<WarehouseNavKey, string>> = {
   movements: "/warehouse/movements",
   loading: "/warehouse/loading",
   "logo-tiger": "/warehouse/logo-tiger",
+  audit: "/warehouse/audit",
 };
 
 interface WarehouseShellProps {

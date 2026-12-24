@@ -307,3 +307,56 @@ export interface WarehouseTigerStatusResponse {
   rows: WarehouseTigerComparisonRow[];
   logs: WarehouseTigerSyncLog[];
 }
+
+export type WarehouseAuditTabKey =
+  | "all"
+  | "zone-a"
+  | "zone-b"
+  | "zone-c"
+  | "discrepancies";
+
+export interface WarehouseAuditRow {
+  sku: string;
+  productName: string;
+  zone: string;
+  zoneGroup: "A-Zolagy" | "B-Zolagy" | "C-Zolagy";
+  systemQty: number;
+  physicalQty: number;
+  diff: number;
+  status: "Gabat geldi" | "Tapawut bar";
+  iconType: WarehouseFurnitureIconType;
+}
+
+export interface WarehouseAuditResponse {
+  auditId: string;
+  actNumber: string;
+  auditorName: string;
+  startedAt: string;
+  finishedAt: string;
+  auditDateLabel: string;
+  kpi: {
+    checkedCount: number;
+    totalCount: number;
+    discrepancyCount: number;
+    statusLabel: string;
+    lastAuditDate: string;
+  };
+  tabCounts: {
+    all: number;
+    zoneA: number;
+    zoneB: number;
+    zoneC: number;
+    discrepancies: number;
+  };
+  rows: WarehouseAuditRow[];
+}
+
+export interface AuditScanPayload {
+  skuOrBarcode: string;
+  physicalQty: number;
+}
+
+export interface AuditFinalizePayload {
+  syncLogoTiger: boolean;
+  startNew?: boolean;
+}

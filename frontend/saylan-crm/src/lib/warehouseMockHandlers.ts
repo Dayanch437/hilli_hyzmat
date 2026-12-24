@@ -1,5 +1,7 @@
 import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
+  AuditFinalizePayload,
+  AuditScanPayload,
   CreateSupplierOrderPayload,
   CreateWarehouseInboundPayload,
   CreateWarehouseInventoryPayload,
@@ -7,6 +9,7 @@ import {
   PrepareWarehouseOrderPayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
+  WarehouseAuditResponse,
   WarehouseDashboardResponse,
   WarehouseInventoryItem,
   WarehouseInventoryResponse,
@@ -238,6 +241,10 @@ let monthlyOutCountState = 72;
 let loadedTodayCountState = 3;
 let tigerAutoSyncEnabledState = true;
 let tigerLastSyncTimeState = "08:45";
+let auditPhysicalOverrides: Record<string, number> = {};
+let auditStatusLabelState = "Tamamlandy";
+let auditActNumberState = "#INV-2026-12";
+let auditIdState = "INV-2026-12";
 let tigerSyncLogsState: WarehouseTigerSyncLog[] = [
   {
     id: "log-1",
@@ -1197,6 +1204,111 @@ export function resolveWarehouseMockResponse(
       success: true,
       fileName: "logo-tiger-sklad-nakladnoy.xlsx",
       message: "Logo Tiger nakladnoý hasabaty Excel (.xlsx) görnüşinde ýüklendi",
+    });
+  }
+
+  // Kernel 52: Warehouse audit overview
+  if (method === "GET" && path === "/warehouse/audit") {
+    const rows = warehouseInventoryState.map((item) => {
+      const physicalQty =
+        auditPhysicalOverrides[item.sku] !== undefined
+          ? auditPhysicalOverrides[item.sku]
+          : item.stockCount;
+      const diff = physicalQty - item.stockCount;
+      return {
+        sku: item.sku,
+        productName: item.productName,
+        zone: item.zone,
+        zoneGroup: item.zoneGroup,
+        systemQty: item.stockCount,
+        physicalQty,
+        diff,
+        status:
+          diff === 0 ? ("Gabat geldi" as const) : ("Tapawut bar" as const),
+        iconType: item.iconType,
+      };
+    });
+
+    const discrepancyCount = rows.filter((r) => r.diff !== 0).length;
+
+    const payload: WarehouseAuditResponse = {
+      auditId: auditIdState,
+      actNumber: auditActNumberState,
+      auditorName: "Myrat B. (Skladçy)",
+      startedAt: "15.12.2026, 09:00",
+      finishedAt: "15.12.2026, 17:30",
+      auditDateLabel: "15 Dekabr 2026",
+      kpi: {
+        checkedCount: totalStockCountState,
+        totalCount: totalStockCountState,
+        discrepancyCount,
+        statusLabel: auditStatusLabelState,
+        lastAuditDate: "15.12.2026",
+      },
+      tabCounts: {
+        all: totalStockTypesState,
+        zoneA: 16,
+        zoneB: 18,
+        zoneC: 14,
+        discrepancies: discrepancyCount,
+      },
+      rows,
+    };
+
+    return buildOk(config, payload);
+  }
+
+  // Kernel 52: Physical scan count update
+  if (method === "POST" && path === "/warehouse/audit/scan") {
+    const body = parseBody<AuditScanPayload>(config.data);
+    const query = body.skuOrBarcode.trim().toLowerCase();
+    const matched = warehouseInventoryState.find(
+      (i) =>
+        i.sku.toLowerCase() === query ||
+        i.barcode.toLowerCase() === query ||
+        i.productName.toLowerCase().includes(query)
+    );
+
+    if (!matched) {
+      return buildOk(config, {
+        success: false,
+        message: `"${body.skuOrBarcode}" boýunça haryt tapylmady (Mysal: SKU-402)`,
+      });
+    }
+
+    const qty = Math.max(0, Number(body.physicalQty) || 0);
+    auditPhysicalOverrides[matched.sku] = qty;
+    const diff = qty - matched.stockCount;
+
+    return buildOk(config, {
+      success: true,
+      message:
+        diff === 0
+          ? `${matched.productName} (${matched.sku}): ${qty} sany — Gabat geldi ✓`
+          : `${matched.productName} (${matched.sku}): ${qty} sany hasaba alyndy (Tapawut: ${diff > 0 ? `+${diff}` : diff})`,
+    });
+  }
+
+  // Kernel 52: Finalize or start new audit
+  const auditFinalizeMatch = path.match(/^\/warehouse\/audit\/([^/]+)\/finalize$/);
+  if (method === "POST" && auditFinalizeMatch) {
+    const body = parseBody<AuditFinalizePayload>(config.data);
+    if (body.startNew) {
+      auditStatusLabelState = "Dowam edýär";
+      auditActNumberState = "#INV-2026-13";
+      auditIdState = "INV-2026-13";
+      return buildOk(config, {
+        success: true,
+        message: "Täze inwentarizasiýa (#INV-2026-13) başlandy",
+      });
+    }
+
+    auditStatusLabelState = "Tamamlandy";
+    return buildOk(config, {
+      success: true,
+      message: body.syncLogoTiger
+        ? `Inwentarizasiýa (${auditActNumberState}) tassyklandy we Logo Tiger ERP-a geçirildi`
+        : `Inwentarizasiýa (${auditActNumberState}) üstünlikli tamamlandy`,
     });
   }
 
