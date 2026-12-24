@@ -199,3 +199,58 @@ export interface CreateWarehouseMovementPayload {
   waybillNo: string;
   syncLogoTiger: boolean;
 }
+
+export type WarehouseLoadingStatus =
+  | "Taýýarlanýar"
+  | "Bron edildi"
+  | "Garaşylýar"
+  | "Ýüklendi ✓";
+
+export type WarehouseLoadingTabKey = "all" | "preparing" | "reserved" | "loaded";
+
+export interface WarehouseLoadingChecklistItem {
+  id: string;
+  label: string;
+  checked: boolean;
+}
+
+export interface WarehouseLoadingOrder {
+  id: string;
+  orderCode: string;
+  title: string;
+  sku: string;
+  piecesText: string;
+  zone: string;
+  shelfDetail: string;
+  driverName: string;
+  driverPhone: string;
+  vehicleLabel: string;
+  vehiclePlate: string;
+  customerLabel: string;
+  address: string;
+  paymentStatusText: string;
+  status: WarehouseLoadingStatus;
+  checklist: WarehouseLoadingChecklistItem[];
+  driverConfirmText: string;
+}
+
+export interface WarehouseLoadingResponse {
+  kpi: {
+    pendingOrders: number;
+    packedOrders: number;
+    loadedToday: number;
+    assignedVehicles: number;
+  };
+  tabCounts: {
+    all: number;
+    preparing: number;
+    reserved: number;
+    loaded: number;
+  };
+  orders: WarehouseLoadingOrder[];
+}
+
+export interface UpdateLoadingChecklistPayload {
+  itemId: string;
+  checked: boolean;
+}

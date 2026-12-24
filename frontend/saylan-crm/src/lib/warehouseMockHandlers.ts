@@ -5,11 +5,14 @@ import {
   CreateWarehouseInventoryPayload,
   CreateWarehouseMovementPayload,
   PrepareWarehouseOrderPayload,
+  UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
   WarehouseDashboardResponse,
   WarehouseInventoryItem,
   WarehouseInventoryResponse,
   WarehouseInventoryStatus,
+  WarehouseLoadingOrder,
+  WarehouseLoadingResponse,
   WarehouseLowStockItem,
   WarehouseMovementItem,
   WarehouseMovementRecord,
@@ -230,6 +233,123 @@ let todayOutCountState = 5;
 let monthlyMovementsTotalState = 184;
 let monthlyInCountState = 112;
 let monthlyOutCountState = 72;
+let loadedTodayCountState = 3;
+
+let warehouseLoadingOrdersState: WarehouseLoadingOrder[] = [
+  {
+    id: "1024",
+    orderCode: "#1024",
+    title: "Sargyt #1024 • Ugolok Diwan Loft (Çal)",
+    sku: "SKU-402",
+    piecesText: "3 bölek",
+    zone: "A-Zolagy • P-04",
+    shelfDetail: "A-Zolagy • Polka P-04",
+    driverName: "Serdar N.",
+    driverPhone: "+993 65 44-66-88",
+    vehicleLabel: "Toyota HiAce (10-AG-345)",
+    vehiclePlate: "10-AG-345",
+    customerLabel: "Gurban B. (+993 65 12-34-56)",
+    address: "30-njy mkr, jaý 12, kw. 44",
+    paymentStatusText: "✓ Kassada tassyklanan (#0989)",
+    status: "Taýýarlanýar",
+    checklist: [
+      { id: "c1", label: "Polkadan çykaryldy (A-Zolagy • P-04)", checked: true },
+      { id: "c2", label: "3 bölek we furnitura toplumy barlandy", checked: true },
+      { id: "c3", label: "Gorag plýonkasy bilen gaplandy", checked: true },
+      {
+        id: "c4",
+        label: "Ulaga ýüklemek (Barcode / QR tassyklama)",
+        checked: false,
+      },
+    ],
+    driverConfirmText: "Eltip beriji kabul ediş tassyklamasy: Serdar N. — Garaşylýar",
+  },
+  {
+    id: "1025",
+    orderCode: "#1025",
+    title: "Sargyt #1025 • Ýatylýan mebel MDF",
+    sku: "SKU-118",
+    piecesText: "1 toplum",
+    zone: "B-Zolagy • P-12",
+    shelfDetail: "B-Zolagy • Polka P-12",
+    driverName: "Serdar N.",
+    driverPhone: "+993 65 44-66-88",
+    vehicleLabel: "Toyota HiAce (10-AG-345)",
+    vehiclePlate: "10-AG-345",
+    customerLabel: "Berdiýewa G. (+993 65 55-21-90)",
+    address: "Mir 7/2, jaý 18, kw. 11",
+    paymentStatusText: "✓ Kassada tassyklanan (#0991)",
+    status: "Bron edildi",
+    checklist: [
+      { id: "c1", label: "Polkadan çykaryldy (B-Zolagy • P-12)", checked: true },
+      { id: "c2", label: "MDF paneller we furnitura barlandy", checked: false },
+      { id: "c3", label: "Gorag plýonkasy bilen gaplandy", checked: false },
+      {
+        id: "c4",
+        label: "Ulaga ýüklemek (Barcode / QR tassyklama)",
+        checked: false,
+      },
+    ],
+    driverConfirmText: "Eltip beriji kabul ediş tassyklamasy: Serdar N. — Garaşylýar",
+  },
+  {
+    id: "1027",
+    orderCode: "#1027",
+    title: "Sargyt #1027 • Tumboçka MDF (2 sany)",
+    sku: "SKU-310",
+    piecesText: "2 sany",
+    zone: "B-Zolagy • P-08",
+    shelfDetail: "B-Zolagy • Polka P-08",
+    driverName: "Döwlet G.",
+    driverPhone: "+993 65 31-90-14",
+    vehicleLabel: "Toyota HiAce (12-AG-118)",
+    vehiclePlate: "12-AG-118",
+    customerLabel: "Ataýew R. (+993 65 81-20-33)",
+    address: "Parahat 4/1, jaý 5, kw. 28",
+    paymentStatusText: "✓ Kassada tassyklanan (#0994)",
+    status: "Garaşylýar",
+    checklist: [
+      { id: "c1", label: "Polkadan çykaryldy (B-Zolagy • P-08)", checked: false },
+      { id: "c2", label: "2 sany tumboçka we tutawaçlar barlandy", checked: false },
+      { id: "c3", label: "Gorag plýonkasy bilen gaplandy", checked: false },
+      {
+        id: "c4",
+        label: "Ulaga ýüklemek (Barcode / QR tassyklama)",
+        checked: false,
+      },
+    ],
+    driverConfirmText: "Eltip beriji kabul ediş tassyklamasy: Döwlet G. — Garaşylýar",
+  },
+  {
+    id: "1026",
+    orderCode: "#1026",
+    title: "Sargyt #1026 • Aşhana stoly (6 oturgyç)",
+    sku: "SKU-205",
+    piecesText: "1 toplum",
+    zone: "C-Zolagy • P-02",
+    shelfDetail: "C-Zolagy • Polka P-02",
+    driverName: "Serdar N.",
+    driverPhone: "+993 65 44-66-88",
+    vehicleLabel: "Toyota HiAce (10-AG-345)",
+    vehiclePlate: "10-AG-345",
+    customerLabel: "Orazow D. (+993 65 73-40-18)",
+    address: "11-nji mkr, jaý 24, kw. 7",
+    paymentStatusText: "✓ Kassada tassyklanan (#0986)",
+    status: "Ýüklendi ✓",
+    checklist: [
+      { id: "c1", label: "Polkadan çykaryldy (C-Zolagy • P-02)", checked: true },
+      { id: "c2", label: "Stol we 6 oturgyç barlandy", checked: true },
+      { id: "c3", label: "Gorag plýonkasy bilen gaplandy", checked: true },
+      {
+        id: "c4",
+        label: "Ulaga ýüklemek (Barcode / QR tassyklama)",
+        checked: true,
+      },
+    ],
+    driverConfirmText:
+      "Eltip beriji kabul ediş tassyklamasy: Serdar N. — Tassyklanyldy ✓",
+  },
+];
 
 let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
   {
@@ -863,6 +983,100 @@ export function resolveWarehouseMockResponse(
       success: true,
       fileName: `nakladnoy-${id}.pdf`,
       message: `${id} nakladnoýy PDF görnüşinde taýýarlandy`,
+    });
+  }
+
+  // Kernel 50: Loading orders list
+  if (method === "GET" && path === "/warehouse/loading") {
+    const preparing = warehouseLoadingOrdersState.filter(
+      (o) => o.status === "Taýýarlanýar"
+    ).length;
+    const reserved = warehouseLoadingOrdersState.filter(
+      (o) => o.status === "Bron edildi" || o.status === "Garaşylýar"
+    ).length;
+    const loaded = warehouseLoadingOrdersState.filter(
+      (o) => o.status === "Ýüklendi ✓"
+    ).length;
+
+    const payload: WarehouseLoadingResponse = {
+      kpi: {
+        pendingOrders: warehouseLoadingOrdersState.length,
+        packedOrders: Math.max(2, preparing + loaded),
+        loadedToday: loadedTodayCountState,
+        assignedVehicles: 2,
+      },
+      tabCounts: {
+        all: warehouseLoadingOrdersState.length,
+        preparing,
+        reserved,
+        loaded,
+      },
+      orders: warehouseLoadingOrdersState,
+    };
+
+    return buildOk(config, payload);
+  }
+
+  // Kernel 50: Toggle checklist item
+  const checklistMatch = path.match(/^\/warehouse\/loading\/([^/]+)\/checklist$/);
+  if (method === "PATCH" && checklistMatch) {
+    const orderId = decodeURIComponent(checklistMatch[1]);
+    const body = parseBody<UpdateLoadingChecklistPayload>(config.data);
+
+    warehouseLoadingOrdersState = warehouseLoadingOrdersState.map((order) => {
+      if (order.id !== orderId) return order;
+      const nextChecklist = order.checklist.map((item) =>
+        item.id === body.itemId ? { ...item, checked: body.checked } : item
+      );
+      const checkedCount = nextChecklist.filter((i) => i.checked).length;
+      const nextStatus =
+        order.status === "Ýüklendi ✓"
+          ? "Ýüklendi ✓"
+          : checkedCount > 0
+            ? "Taýýarlanýar"
+            : order.status;
+
+      return {
+        ...order,
+        checklist: nextChecklist,
+        status: nextStatus,
+      };
+    });
+
+    return buildOk(config, {
+      success: true,
+      message: "Ýükleme barlag sanawy täzelendi",
+    });
+  }
+
+  // Kernel 50: Dispatch loading order
+  const dispatchMatch = path.match(/^\/warehouse\/loading\/([^/]+)\/dispatch$/);
+  if (method === "POST" && dispatchMatch) {
+    const orderId = decodeURIComponent(dispatchMatch[1]);
+    let dispatchedCode = `#${orderId}`;
+
+    warehouseLoadingOrdersState = warehouseLoadingOrdersState.map((order) => {
+      if (order.id !== orderId) return order;
+      dispatchedCode = order.orderCode;
+      if (order.status !== "Ýüklendi ✓") {
+        loadedTodayCountState += 1;
+      }
+      return {
+        ...order,
+        status: "Ýüklendi ✓",
+        checklist: order.checklist.map((c) => ({ ...c, checked: true })),
+        driverConfirmText: `Eltip beriji kabul ediş tassyklamasy: ${order.driverName} — Tassyklanyldy ✓`,
+      };
+    });
+
+    // Keep dashboard orders in sync
+    warehouseOrdersState = warehouseOrdersState.map((o) =>
+      o.id === orderId ? { ...o, status: "Ýüklendi ✓" } : o
+    );
+
+    return buildOk(config, {
+      success: true,
+      message: `Sargyt ${dispatchedCode} ulaga ýüklendi diýip bellenildi`,
     });
   }
 

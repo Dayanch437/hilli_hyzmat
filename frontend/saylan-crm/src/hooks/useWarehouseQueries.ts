@@ -6,9 +6,11 @@ import {
   CreateWarehouseInventoryPayload,
   CreateWarehouseMovementPayload,
   PrepareWarehouseOrderPayload,
+  UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
   WarehouseDashboardResponse,
   WarehouseInventoryResponse,
+  WarehouseLoadingResponse,
   WarehouseMovementsResponse,
 } from "@/types/warehouse";
 
@@ -186,6 +188,55 @@ export function useDownloadMovementWaybillMutation() {
         message: string;
       }>(`/warehouse/movements/${encodeURIComponent(id)}/waybill-pdf`);
       return data;
+    },
+  });
+}
+
+export function useWarehouseLoadingQuery() {
+  return useQuery({
+    queryKey: ["warehouse-loading"],
+    queryFn: async () =>
+      (await apiClient.get<WarehouseLoadingResponse>("/warehouse/loading"))
+        .data,
+  });
+}
+
+export function useUpdateLoadingChecklistMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateLoadingChecklistPayload;
+    }) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(`/warehouse/loading/${encodeURIComponent(id)}/checklist`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-loading"] });
+    },
+  });
+}
+
+export function useDispatchLoadingOrderMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(`/warehouse/loading/${encodeURIComponent(id)}/dispatch`, {});
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-loading"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-movements"] });
     },
   });
 }
