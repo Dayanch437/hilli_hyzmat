@@ -127,6 +127,15 @@ class StaffViewSet(viewsets.ModelViewSet):
             )
         return qs.distinct()
 
+    def check_object_permissions(self, request, obj):
+        super().check_object_permissions(request, obj)
+        if (
+            request.method not in permissions.SAFE_METHODS
+            and obj.is_baslyk
+            and not request.user.is_baslyk
+        ):
+            self.permission_denied(request, message="Only Baslyk can modify a Baslyk account.")
+
     def perform_destroy(self, instance):
         instance.is_active = False
         instance.save(update_fields=["is_active"])

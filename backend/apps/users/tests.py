@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+from django.contrib.auth.models import Permission
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -201,3 +202,76 @@ class StaffCrudTests(APITestCase):
         del_res = self.client.delete(reverse("staff-detail", kwargs={"pk": staff_id}))
         self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Staff.objects.get(pk=staff_id).is_active)
+
+    def _patch_staff(self, staff, data):
+        return self.client.patch(
+            reverse("staff-detail", kwargs={"pk": staff.pk}), data, format="json"
+        )
+
+    def test_non_baslyk_cannot_grant_baslyk_role_or_admin_access(self):
+        baslyk_role, _ = Role.objects.get_or_create(name=Roles.BASLYK)
+        manager = Staff.objects.create_user(username="staff_manager", password="Password123!")
+        manager.user_permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label="users", codename__in=["add_staff", "change_staff"]
+            )
+        )
+
+        for actor in (self.hr_user, manager):
+            with self.subTest(actor=actor.username):
+                self.client.force_authenticate(user=actor)
+                for data in ({"role_ids": [baslyk_role.id]}, {"is_staff": True}):
+                    res = self._patch_staff(actor, data)
+                    self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+                    res = self.client.post(
+                        reverse("staff-list"),
+                        {"username": "sneaky", "password": "StrongPassword123!", **data},
+                        format="json",
+                    )
+                    self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+                actor.refresh_from_db()
+                self.assertFalse(actor.is_baslyk)
+                self.assertFalse(actor.is_staff)
+        self.assertFalse(Staff.objects.filter(username="sneaky").exists())
+
+        # Ordinary edits still work, including sending an unchanged is_staff value
+        self.client.force_authenticate(user=self.hr_user)
+        res = self._patch_staff(self.driver, {"first_name": "Aman", "is_staff": False})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+    def test_only_baslyk_can_modify_baslyk_accounts(self):
+        baslyk_role, _ = Role.objects.get_or_create(name=Roles.BASLYK)
+        boss = Staff.objects.create_user(username="boss_role", password="Password123!")
+        boss.roles.add(baslyk_role)
+        root = Staff.objects.create_superuser(username="boss_super", password="Password123!")
+
+        self.client.force_authenticate(user=self.hr_user)
+        for target in (boss, root):
+            with self.subTest(target=target.username):
+                detail = reverse("staff-detail", kwargs={"pk": target.pk})
+                reset = reverse("staff-reset-password", kwargs={"pk": target.pk})
+                self.assertEqual(self.client.get(detail).status_code, status.HTTP_200_OK)
+                responses = (
+                    self._patch_staff(target, {"password": "Hijacked12345!"}),
+                    self._patch_staff(target, {"role_ids": []}),
+                    self.client.post(reset, {"new_password": "Hijacked12345!"}, format="json"),
+                    self.client.delete(detail),
+                )
+                for res in responses:
+                    self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+                target.refresh_from_db()
+                self.assertTrue(target.is_active)
+                self.assertTrue(target.is_baslyk)
+                self.assertTrue(target.check_password("Password123!"))
+
+        # Baslyk keeps full control, including granting the Baslyk role
+        self.client.force_authenticate(user=boss)
+        res = self._patch_staff(self.driver, {"role_ids": [baslyk_role.id], "is_staff": True})
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data["roles"], [Roles.BASLYK])
+        res = self.client.post(
+            reverse("staff-reset-password", kwargs={"pk": root.pk}),
+            {"new_password": "ResetPassword456!"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)

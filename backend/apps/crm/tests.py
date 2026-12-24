@@ -1,10 +1,12 @@
 from unittest.mock import patch
 
+from django.contrib.auth.models import Permission
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from crm.enums import DeliveryStatus
+from crm.models import Delivery
 from users.enums import Roles
 from users.models import Role, Staff
 
@@ -129,3 +131,43 @@ class CrmApiTests(APITestCase):
         self.assertEqual(deliver_res.status_code, status.HTTP_200_OK)
         self.assertEqual(deliver_res.data["status"], DeliveryStatus.DELIVERED)
         self.assertIsNotNone(deliver_res.data["delivered_at"])
+
+    def test_only_dispatchers_can_create_deliveries(self):
+        viewer = Staff.objects.create_user(username="crm_viewer", password="Password123!")
+        viewer.user_permissions.add(Permission.objects.get(codename="view_delivery"))
+        dispatcher = Staff.objects.create_user(username="crm_dispatcher", password="Password123!")
+        dispatcher.user_permissions.add(Permission.objects.get(codename="add_delivery"))
+
+        with patch(
+            "api.v1.crm.views.get_sales_invoice_detail", return_value=MOCK_INVOICE_DETAIL
+        ) as tiger:
+            for user in (self.driver, viewer):
+                with self.subTest(user=user.username):
+                    self.client.force_authenticate(user=user)
+                    res = self.client.post(
+                        reverse("delivery-list"), {"tiger_invoice_ref": 9001}, format="json"
+                    )
+                    self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+            tiger.assert_not_called()
+            self.assertFalse(Delivery.objects.exists())
+
+            self.client.force_authenticate(user=dispatcher)
+            res = self.client.post(
+                reverse("delivery-list"), {"tiger_invoice_ref": 9001}, format="json"
+            )
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+    def test_delivery_invoice_ref_is_immutable(self):
+        delivery = Delivery.objects.create(tiger_invoice_ref=9001, created_by=self.seller)
+        delivery.assigned_staff.add(self.driver)
+        url = reverse("delivery-detail", kwargs={"pk": delivery.pk})
+
+        self.client.force_authenticate(user=self.driver)
+        res = self.client.patch(url, {"tiger_invoice_ref": 9002}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        delivery.refresh_from_db()
+        self.assertEqual(delivery.tiger_invoice_ref, 9001)
+
+        # Unchanged value alongside a normal edit is fine
+        res = self.client.patch(url, {"tiger_invoice_ref": 9001, "note": "Gate 2"}, format="json")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)

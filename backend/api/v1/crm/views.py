@@ -33,6 +33,14 @@ def _can_dispatch(user) -> bool:
     )
 
 
+def _can_create_delivery(user) -> bool:
+    return (
+        _is_crm_manager(user)
+        or has_role(user, Roles.OPERATOR_TIGER, Roles.SATYJY)
+        or has_perm_code(user, "crm.add_delivery")
+    )
+
+
 def _parse_iso_date(value: str | None) -> str | None:
     if not value:
         return None
@@ -210,6 +218,11 @@ class DeliveryViewSet(viewsets.ModelViewSet):
                 | Q(delivery_address__icontains=search)
             )
         return qs
+
+    def create(self, request, *args, **kwargs):
+        if not _can_create_delivery(request.user):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()

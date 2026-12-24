@@ -95,7 +95,7 @@ Content-Type: application/json
 | `PATCH` | `/api/v1/users/staff/{id}/permissions/` | `Baslyk` | Grant/revoke direct permissions on a staff user: `{"permissions": [...]}` |
 | `GET` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.view_staff` | Query: `?search=`, `?role=Suruji`, `?is_active=true\|false` |
 | `POST` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.add_staff` | Body: `{"username", "password", "first_name", "last_name", "phone_number", "email", "role_ids": [1, 2], "tiger_salesman_ref", "tiger_account_code"}` |
-| `GET`, `PATCH`, `DELETE` | `/api/v1/users/staff/{id}/` | `Baslyk` / HR / `users.*` | `DELETE` soft-deactivates (`is_active=false`) |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/users/staff/{id}/` | `Baslyk` / HR / `users.*` | `DELETE` soft-deactivates (`is_active=false`). Only `Baslyk` can modify `Baslyk`/superuser accounts, assign the `Baslyk` role, or change `is_staff` |
 | `POST` | `/api/v1/users/staff/{id}/reset-password/` | `Baslyk` / HR | Body: `{"new_password"}` |
 
 ---
@@ -127,8 +127,8 @@ Content-Type: application/json
 | `GET`, `PATCH`, `DELETE` | `/api/v1/crm/leads/{id}/` | Owner / Manager | `Kommersial Direktor` & `Baslyk` see all |
 | `GET` | `/api/v1/crm/tiger-invoices/` | `Satyjy` / `Operator Tiger` / Manager | Live recent Logo Tiger sales invoices (`?date_from`, `?date_to`, `?search`, `?branch`) annotated with `delivery_id` & `delivery_status` |
 | `GET` | `/api/v1/crm/tiger-invoices/{invoice_ref}/` | Dispatcher or Assigned Driver | Single Logo Tiger invoice header + exact line `items` read live from `STLINE` |
-| `GET`, `POST` | `/api/v1/crm/deliveries/` | Auth (scoped) | `POST` body: `{"tiger_invoice_ref": 12345, "assigned_staff_ids": [5], "delivery_address": "...", "note": "..."}` — auto-fills fiche #, customer name, phone & address from Logo Tiger |
-| `GET`, `PATCH`, `DELETE` | `/api/v1/crm/deliveries/{id}/` | Assigned Staff / Creator / Manager | Detail response includes live `items` & `invoice_total` from Logo Tiger |
+| `GET`, `POST` | `/api/v1/crm/deliveries/` | `GET`: Auth (scoped); `POST`: `Satyjy` / `Operator Tiger` / Manager / `crm.add_delivery` | `POST` body: `{"tiger_invoice_ref": 12345, "assigned_staff_ids": [5], "delivery_address": "...", "note": "..."}` — auto-fills fiche #, customer name, phone & address from Logo Tiger |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/crm/deliveries/{id}/` | Assigned Staff / Creator / Manager | Detail response includes live `items` & `invoice_total` from Logo Tiger. `tiger_invoice_ref` cannot be changed after creation |
 | `POST` | `/api/v1/crm/deliveries/{id}/pickup/` | Assigned Staff / `Suruji` / `Yukci` / Manager | Marks `picked_up` & sets `picked_up_at` |
 | `POST` | `/api/v1/crm/deliveries/{id}/deliver/` | Assigned Staff / `Suruji` / `Yukci` / Manager | Marks `delivered` & sets `delivered_at` |
 
