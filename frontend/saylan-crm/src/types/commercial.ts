@@ -145,3 +145,70 @@ export interface SendSellerDirectivePayload {
   note?: string;
   planTmt?: number;
 }
+
+// Kernel 57: Logo Tiger Operator & ERP Control (/commercial/logo-tiger-operator)
+export type CommercialLogoTigerOpCategory = "invoice" | "pricing" | "pending";
+
+export type CommercialLogoTigerOpStatus =
+  | "Garaşylýar"
+  | "✓ Geçirildi"
+  | "✓ Aktiw"
+  | "✓ Tassyklanan"
+  | "Ret edildi";
+
+export interface CommercialLogoTigerOperation {
+  id: string;
+  docCode: string;
+  operatorName: string;
+  operatorCode: string;
+  operatorRole: string;
+  typeLabel: string;
+  category: "invoice" | "pricing";
+  summary: string;
+  time: string;
+  status: CommercialLogoTigerOpStatus;
+  detailTypeLabel: string;
+  detailScopeLabel: string;
+  databaseLabel: string;
+  detailStatusLabel: string;
+  isPendingApproval: boolean;
+}
+
+export interface CommercialLogoTigerOperatorSummary {
+  id: string;
+  name: string;
+  code: string;
+  specialty: string;
+  metricsText: string;
+}
+
+export interface CommercialLogoTigerLogItem {
+  id: string;
+  time: string;
+  actor: string;
+  action: string;
+  result: "OK" | "INFO";
+}
+
+export interface CommercialLogoTigerResponse {
+  kpi: {
+    activeOperatorsCount: number;
+    totalOperatorsCount: number;
+    operatorsSubtext: string;
+    invoicesCount: number;
+    updatedSkuCount: number;
+    pendingListsCount: number;
+    erpErrorsCount: number;
+    lastCheckTime: string;
+  };
+  counts: {
+    all: number;
+    invoices: number;
+    pricing: number;
+    pending: number;
+  };
+  apiBannerText: string;
+  operators: CommercialLogoTigerOperatorSummary[];
+  operations: CommercialLogoTigerOperation[];
+  logs: CommercialLogoTigerLogItem[];
+}

@@ -3,6 +3,9 @@ import {
   CommercialApprovalActionPayload,
   CommercialApprovalItem,
   CommercialDashboardResponse,
+  CommercialLogoTigerLogItem,
+  CommercialLogoTigerOperation,
+  CommercialLogoTigerResponse,
   CommercialOrderItem,
   CommercialSellerDirectiveItem,
   CommercialSellerPlanItem,
@@ -179,6 +182,169 @@ let commercialApprovalsState: CommercialApprovalItem[] = [
 ];
 
 let logoTigerLastSync = "Şu gün, 14:20";
+let logoTigerLastCheck = "Şu gün 09:15";
+
+let commercialLogoTigerOpsState: CommercialLogoTigerOperation[] = [
+  {
+    id: "lt-2026-418",
+    docCode: "#LT-2026-418",
+    operatorName: "Röwşen A.",
+    operatorCode: "#LT-007",
+    operatorRole: "Logo Tiger Operatory",
+    typeLabel: "Bahalar listi",
+    category: "pricing",
+    summary: "Dekabr täze bahalar (12 SKU)",
+    time: "Şu gün 09:10",
+    status: "Garaşylýar",
+    detailTypeLabel: "Täze bahalar listi (Dekabr)",
+    detailScopeLabel: "12 sany SKU (Ortaça +3.5%)",
+    databaseLabel: "01 — Baş Söwda (v3)",
+    detailStatusLabel: "Kommersiýa Dir. tassyklamasy",
+    isPendingApproval: true,
+  },
+  {
+    id: "lt-2026-417",
+    docCode: "#LT-2026-417",
+    operatorName: "Röwşen A.",
+    operatorCode: "#LT-007",
+    operatorRole: "Logo Tiger Operatory",
+    typeLabel: "Satuw faktura",
+    category: "invoice",
+    summary: "Sargyt #1024 • 18 400 TMT",
+    time: "Şu gün 08:55",
+    status: "✓ Geçirildi",
+    detailTypeLabel: "Satuw faktura (#1024)",
+    detailScopeLabel: "18 400 TMT • Kassa bilen deň",
+    databaseLabel: "01 — Baş Söwda (v3)",
+    detailStatusLabel: "Logo Tiger ERP geçirildi",
+    isPendingApproval: false,
+  },
+  {
+    id: "lt-2026-416",
+    docCode: "#LT-2026-416",
+    operatorName: "Selbi O.",
+    operatorCode: "#LT-009",
+    operatorRole: "Operator (Bahalar)",
+    typeLabel: "Katalog / SKU",
+    category: "pricing",
+    summary: "Ugolok Diwan Loft • Baha täze",
+    time: "Şu gün 08:40",
+    status: "✓ Aktiw",
+    detailTypeLabel: "Katalog SKU baha täzelenmesi",
+    detailScopeLabel: "Ugolok Diwan Loft • 14 200 TMT",
+    databaseLabel: "01 — Baş Söwda (v3)",
+    detailStatusLabel: "Katalogda aktiw",
+    isPendingApproval: false,
+  },
+  {
+    id: "lt-2026-415",
+    docCode: "#LT-2026-415",
+    operatorName: "Röwşen A.",
+    operatorCode: "#LT-007",
+    operatorRole: "Logo Tiger Operatory",
+    typeLabel: "Nakladnoý",
+    category: "invoice",
+    summary: "Sargyt #1025 • Sklad çykyşy",
+    time: "Düýn 17:45",
+    status: "✓ Geçirildi",
+    detailTypeLabel: "Sklad çykyş nakladnoýy",
+    detailScopeLabel: "Sargyt #1025 • Ammar bilen 100% deň",
+    databaseLabel: "01 — Baş Söwda (v3)",
+    detailStatusLabel: "ERP geçirildi",
+    isPendingApproval: false,
+  },
+  {
+    id: "lt-2026-414",
+    docCode: "#LT-2026-414",
+    operatorName: "Selbi O.",
+    operatorCode: "#LT-009",
+    operatorRole: "Operator (Bahalar)",
+    typeLabel: "Arzanladyş",
+    category: "pricing",
+    summary: "VIP Aksiýa (-5%) • Şkaflar",
+    time: "Düýn 16:20",
+    status: "✓ Tassyklanan",
+    detailTypeLabel: "Aksiýa / VIP arzanladyş düzgüni",
+    detailScopeLabel: "Şkaflar kategoriýasy • -5%",
+    databaseLabel: "01 — Baş Söwda (v3)",
+    detailStatusLabel: "Tassyklanan we aktiw",
+    isPendingApproval: false,
+  },
+];
+
+let commercialLogoTigerLogsState: CommercialLogoTigerLogItem[] = [
+  {
+    id: "lt-log-1",
+    time: "Şu gün 09:15",
+    actor: "Logo Tiger v3 API",
+    action: "Awto-barlag tamamlandy: 42 faktura, 0 tapawut",
+    result: "OK",
+  },
+  {
+    id: "lt-log-2",
+    time: "Şu gün 09:10",
+    actor: "Röwşen A. (#LT-007)",
+    action: "#LT-2026-418 Dekabr bahalar listi (12 SKU) tassyklama iberildi",
+    result: "INFO",
+  },
+  {
+    id: "lt-log-3",
+    time: "Şu gün 08:55",
+    actor: "Röwşen A. (#LT-007)",
+    action: "#LT-2026-417 Sargyt #1024 fakturasy ERP-e geçirildi",
+    result: "OK",
+  },
+  {
+    id: "lt-log-4",
+    time: "Şu gün 08:40",
+    actor: "Selbi O. (#LT-009)",
+    action: "Ugolok Diwan Loft SKU bahasy katalogda täzelendi",
+    result: "OK",
+  },
+];
+
+function buildLogoTigerPayload(): CommercialLogoTigerResponse {
+  const pendingCount = commercialLogoTigerOpsState.filter(
+    (o) => o.isPendingApproval
+  ).length;
+  return {
+    kpi: {
+      activeOperatorsCount: 2,
+      totalOperatorsCount: 2,
+      operatorsSubtext: "Röwşen A., Selbi O. • KPI 99%",
+      invoicesCount: 42,
+      updatedSkuCount: 12,
+      pendingListsCount: pendingCount,
+      erpErrorsCount: 0,
+      lastCheckTime: logoTigerLastCheck,
+    },
+    counts: {
+      all: 42,
+      invoices: 24,
+      pricing: 12,
+      pending: pendingCount,
+    },
+    apiBannerText: "Logo Tiger v3 API: Aktiw (192.168.1.50)",
+    operators: [
+      {
+        id: "op-rowsen",
+        name: "Röwşen A.",
+        code: "#LT-007",
+        specialty: "Faktura & Nakladnoý",
+        metricsText: "18 faktura • KPI 100%",
+      },
+      {
+        id: "op-selbi",
+        name: "Selbi O.",
+        code: "#LT-009",
+        specialty: "Bahalar & Katalog SKU",
+        metricsText: "12 täze SKU • KPI 98%",
+      },
+    ],
+    operations: commercialLogoTigerOpsState.map((o) => ({ ...o })),
+    logs: commercialLogoTigerLogsState.map((l) => ({ ...l })),
+  };
+}
 
 let commercialSellerPlansState: CommercialSellerPlanItem[] = [
   {
@@ -461,6 +627,100 @@ export function resolveCommercialMockResponse(
       success: true,
       message: "Logo Tiger ERP bahalary we katalog 100% täzelendi",
       lastUpdated: logoTigerLastSync,
+    });
+  }
+
+  // GET /api/v1/commercial/logo-tiger/operations
+  if (method === "get" && path === "/commercial/logo-tiger/operations") {
+    return buildOkResponse(config, buildLogoTigerPayload());
+  }
+
+  // POST /api/v1/commercial/logo-tiger/sync
+  if (method === "post" && path === "/commercial/logo-tiger/sync") {
+    logoTigerLastCheck = "Şu wagt";
+    logoTigerLastSync = "Şu wagt täzelendi";
+    commercialLogoTigerLogsState = [
+      {
+        id: `lt-log-${Date.now()}`,
+        time: "Şu wagt",
+        actor: "Aman G. (Kommersiýa Dir.)",
+        action: "Logo Tiger v3 ERP sinkronizasiýa geçirildi (0 säwlik)",
+        result: "OK",
+      },
+      ...commercialLogoTigerLogsState,
+    ];
+    return buildOkResponse(config, {
+      success: true,
+      message: "Logo Tiger v3 ERP üstünlikli sinkronizasiýa edildi (0 säwlik)",
+      lastCheckTime: logoTigerLastCheck,
+    });
+  }
+
+  // POST /api/v1/commercial/logo-tiger/price-lists/:id/approve
+  const ltApproveMatch = path.match(
+    /^\/commercial\/logo-tiger\/price-lists\/([^/]+)\/approve$/
+  );
+  if (method === "post" && ltApproveMatch) {
+    const id = decodeURIComponent(ltApproveMatch[1]);
+    const op = commercialLogoTigerOpsState.find((o) => o.id === id);
+    if (op) {
+      op.isPendingApproval = false;
+      op.status = "✓ Aktiw";
+      op.detailStatusLabel = "Kommersiýa Dir. tarapyndan aktiwleşdirildi";
+      const dashApproval = commercialApprovalsState.find(
+        (a) => a.id === "appr-price-list"
+      );
+      if (dashApproval) dashApproval.status = "approved";
+      commercialLogoTigerLogsState = [
+        {
+          id: `lt-log-${Date.now()}`,
+          time: "Şu wagt",
+          actor: "Aman G. (Kommersiýa Dir.)",
+          action: `${op.docCode} tassyklandy we Logo Tiger katalogunda aktiwleşdirildi`,
+          result: "OK",
+        },
+        ...commercialLogoTigerLogsState,
+      ];
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message: op
+        ? `${op.docCode} üstünlikli tassyklandy we aktiwleşdirildi`
+        : "Bahalar listi aktiwleşdirildi",
+    });
+  }
+
+  // POST /api/v1/commercial/logo-tiger/price-lists/:id/reject
+  const ltRejectMatch = path.match(
+    /^\/commercial\/logo-tiger\/price-lists\/([^/]+)\/reject$/
+  );
+  if (method === "post" && ltRejectMatch) {
+    const id = decodeURIComponent(ltRejectMatch[1]);
+    const op = commercialLogoTigerOpsState.find((o) => o.id === id);
+    if (op) {
+      op.isPendingApproval = false;
+      op.status = "Ret edildi";
+      op.detailStatusLabel = "Kommersiýa Dir. tarapyndan ret edildi";
+      const dashApproval = commercialApprovalsState.find(
+        (a) => a.id === "appr-price-list"
+      );
+      if (dashApproval) dashApproval.status = "rejected";
+      commercialLogoTigerLogsState = [
+        {
+          id: `lt-log-${Date.now()}`,
+          time: "Şu wagt",
+          actor: "Aman G. (Kommersiýa Dir.)",
+          action: `${op.docCode} ret edildi we operatora gaýtaryldy`,
+          result: "INFO",
+        },
+        ...commercialLogoTigerLogsState,
+      ];
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message: op
+        ? `${op.docCode} ret edildi`
+        : "Bahalar listi ret edildi",
     });
   }
 

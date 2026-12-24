@@ -26,6 +26,7 @@ export type CommercialNavKey =
 const IMPLEMENTED_ROUTES: Partial<Record<CommercialNavKey, string>> = {
   dashboard: "/commercial/dashboard",
   sellers: "/commercial/sellers",
+  "logo-tiger-operator": "/commercial/logo-tiger-operator",
 };
 
 interface CommercialShellProps {

@@ -3,6 +3,7 @@ import { apiClient } from "@/lib/api";
 import {
   CommercialApprovalActionPayload,
   CommercialDashboardResponse,
+  CommercialLogoTigerResponse,
   CommercialSellersResponse,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
@@ -160,6 +161,77 @@ export function useSendSellerDirectiveMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["commercial-sellers"] });
+      queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+// Kernel 57: Logo Tiger Operator & ERP Control
+export function useCommercialLogoTigerQuery() {
+  return useQuery({
+    queryKey: ["commercial-logo-tiger"],
+    queryFn: async () =>
+      (
+        await apiClient.get<CommercialLogoTigerResponse>(
+          "/commercial/logo-tiger/operations"
+        )
+      ).data,
+  });
+}
+
+export function useSyncCommercialLogoTigerMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+        lastCheckTime: string;
+      }>("/commercial/logo-tiger/sync", {});
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-logo-tiger"] });
+      queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+export function useApproveLogoTigerPriceListMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(
+        `/commercial/logo-tiger/price-lists/${encodeURIComponent(id)}/approve`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-logo-tiger"] });
+      queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
+    },
+  });
+}
+
+export function useRejectLogoTigerPriceListMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(
+        `/commercial/logo-tiger/price-lists/${encodeURIComponent(id)}/reject`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-logo-tiger"] });
       queryClient.invalidateQueries({ queryKey: ["commercial-dashboard"] });
     },
   });
