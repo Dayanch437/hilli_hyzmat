@@ -520,6 +520,7 @@ export default function LoginScreen() {
                 "ELTIP_BERIJI",
                 "HR",
                 "SKLADCY",
+                "KOMMERSIYA_DIR",
               ] as UserRole[]
             ).map((role) => (
               <Pressable

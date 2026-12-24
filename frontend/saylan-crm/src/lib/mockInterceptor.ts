@@ -2792,6 +2792,17 @@ function resolveDemoRole(username: string): UserRole | null {
   ) {
     return "SKLADCY";
   }
+  if (
+    normalized.includes("kommers") ||
+    normalized.includes("commercial") ||
+    normalized.includes("aman") ||
+    normalized.includes("kd-002") ||
+    normalized === "emp-commercial-01" ||
+    digits.endsWith("65900002") ||
+    digits.endsWith("900002")
+  ) {
+    return "KOMMERSIYA_DIR";
+  }
   return null;
 }
 
@@ -2845,6 +2856,7 @@ function resolveUserFromAuthHeader(config: InternalAxiosRequestConfig): AuthUser
   if (token.includes("eltip")) return DEMO_USERS.ELTIP_BERIJI;
   if (token.includes("hr")) return DEMO_USERS.HR;
   if (token.includes("skladcy")) return DEMO_USERS.SKLADCY;
+  if (token.includes("kommersiya")) return DEMO_USERS.KOMMERSIYA_DIR;
   return DEMO_USERS.BOSS;
 }
 
