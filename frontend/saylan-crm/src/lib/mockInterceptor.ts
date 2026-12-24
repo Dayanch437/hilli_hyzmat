@@ -1,5 +1,6 @@
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
+import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
 import {
   MOCK_ACCOUNTING_ENTRIES,
   MOCK_ATTENDANCE,
@@ -2779,6 +2780,18 @@ function resolveDemoRole(username: string): UserRole | null {
   ) {
     return "HR";
   }
+  if (
+    normalized.includes("sklad") ||
+    normalized.includes("ammar") ||
+    normalized.includes("warehouse") ||
+    normalized.includes("myrat") ||
+    normalized.includes("sk-031") ||
+    normalized === "emp-skladcy-01" ||
+    digits.endsWith("65889900") ||
+    digits.endsWith("889900")
+  ) {
+    return "SKLADCY";
+  }
   return null;
 }
 
@@ -2831,6 +2844,7 @@ function resolveUserFromAuthHeader(config: InternalAxiosRequestConfig): AuthUser
   if (token.includes("buhgalter")) return DEMO_USERS.BUHGALTER;
   if (token.includes("eltip")) return DEMO_USERS.ELTIP_BERIJI;
   if (token.includes("hr")) return DEMO_USERS.HR;
+  if (token.includes("skladcy")) return DEMO_USERS.SKLADCY;
   return DEMO_USERS.BOSS;
 }
 
@@ -5131,6 +5145,11 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   // HR / Otdel Kadr endpoints (Kernels 39-46)
   if (path.startsWith("/hr/")) {
     return resolveHrMockResponse(method, path, config);
+  }
+
+  // Warehouse / Skladcy endpoints (Kernels 47-54)
+  if (path.startsWith("/warehouse/")) {
+    return resolveWarehouseMockResponse(method, path, config);
   }
 
   return null;

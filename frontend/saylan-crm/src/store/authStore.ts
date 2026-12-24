@@ -63,6 +63,16 @@ export const DEMO_USERS: Record<UserRole, AuthUser> = {
     shiftStart: "08:50",
     statusText: "Işde (08:50-den bäri)",
   },
+  SKLADCY: {
+    id: "emp-skladcy-01",
+    name: "Myrat B.",
+    role: "SKLADCY",
+    avatar: null,
+    phone: "+993 65 88-99-00",
+    titleTm: "Ammar müdiri / Skladçy",
+    shiftStart: "08:30",
+    statusText: "Işde (08:30-den bäri)",
+  },
 };
 
 interface AuthState {
