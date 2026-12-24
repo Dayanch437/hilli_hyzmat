@@ -4,10 +4,12 @@ import {
   CreateSupplierOrderPayload,
   CreateWarehouseInboundPayload,
   CreateWarehouseInventoryPayload,
+  CreateWarehouseMovementPayload,
   PrepareWarehouseOrderPayload,
   UpdateWarehouseLocationPayload,
   WarehouseDashboardResponse,
   WarehouseInventoryResponse,
+  WarehouseMovementsResponse,
 } from "@/types/warehouse";
 
 export function useWarehouseDashboardQuery() {
@@ -132,6 +134,58 @@ export function useUpdateWarehouseLocationMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+    },
+  });
+}
+
+export function useWarehouseMovementsQuery(params?: {
+  type?: string;
+  date?: string;
+  search?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "warehouse-movements",
+      params?.type ?? "all",
+      params?.date ?? "17 Dekabr 2026",
+      params?.search ?? "",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<WarehouseMovementsResponse>("/warehouse/movements", {
+          params,
+        })
+      ).data,
+  });
+}
+
+export function useCreateWarehouseMovementMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateWarehouseMovementPayload) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/warehouse/movements", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-movements"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+    },
+  });
+}
+
+export function useDownloadMovementWaybillMutation() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await apiClient.get<{
+        success: boolean;
+        fileName: string;
+        message: string;
+      }>(`/warehouse/movements/${encodeURIComponent(id)}/waybill-pdf`);
+      return data;
     },
   });
 }

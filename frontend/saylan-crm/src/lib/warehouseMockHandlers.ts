@@ -3,6 +3,7 @@ import {
   CreateSupplierOrderPayload,
   CreateWarehouseInboundPayload,
   CreateWarehouseInventoryPayload,
+  CreateWarehouseMovementPayload,
   PrepareWarehouseOrderPayload,
   UpdateWarehouseLocationPayload,
   WarehouseDashboardResponse,
@@ -11,6 +12,8 @@ import {
   WarehouseInventoryStatus,
   WarehouseLowStockItem,
   WarehouseMovementItem,
+  WarehouseMovementRecord,
+  WarehouseMovementsResponse,
   WarehouseOrderItem,
 } from "@/types/warehouse";
 
@@ -224,6 +227,124 @@ let totalStockTypesState = 48;
 let reservedStockCountState = 24;
 let todayInCountState = 12;
 let todayOutCountState = 5;
+let monthlyMovementsTotalState = 184;
+let monthlyInCountState = 112;
+let monthlyOutCountState = 72;
+
+let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
+  {
+    id: "SK-842",
+    dateTime: "17.12 • 14:20",
+    code: "#SK-842",
+    type: "in",
+    productName: "Ugolok Diwan Loft (Çal)",
+    sku: "SKU-402",
+    sourceOrOrder: "MDF-Turkmen (Üpjünçi)",
+    quantityText: "+4 sany",
+    quantityNum: 4,
+    zone: "A-Zolagy • P-04",
+    waybillNo: "#NK-2026-842",
+    status: "Kabul edildi",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: true,
+  },
+  {
+    id: "SK-841",
+    dateTime: "17.12 • 13:10",
+    code: "#SK-841",
+    type: "out",
+    productName: "Aşhana stoly (6 oturgyç)",
+    sku: "SKU-205",
+    sourceOrOrder: "Sargyt #1026 (Serdar N.)",
+    quantityText: "-1 toplum",
+    quantityNum: 1,
+    zone: "C-Zolagy • P-02",
+    waybillNo: "#NK-2026-841",
+    status: "Ýüklendi",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: true,
+  },
+  {
+    id: "SK-840",
+    dateTime: "17.12 • 11:45",
+    code: "#SK-840",
+    type: "in",
+    productName: "Tumboçka MDF",
+    sku: "SKU-310",
+    sourceOrOrder: "Furnitura-Mebel",
+    quantityText: "+8 sany",
+    quantityNum: 8,
+    zone: "B-Zolagy • P-08",
+    waybillNo: "#NK-2026-840",
+    status: "Kabul edildi",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: true,
+  },
+  {
+    id: "SK-839",
+    dateTime: "17.12 • 10:30",
+    code: "#SK-839",
+    type: "out",
+    productName: "Ýatylýan mebel MDF",
+    sku: "SKU-118",
+    sourceOrOrder: "Sargyt #1025 (Serdar N.)",
+    quantityText: "-1 toplum",
+    quantityNum: 1,
+    zone: "B-Zolagy • P-12",
+    waybillNo: "#NK-2026-839",
+    status: "Ýüklendi",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: true,
+  },
+  {
+    id: "SK-838",
+    dateTime: "17.12 • 09:15",
+    code: "#SK-838",
+    type: "out",
+    productName: "Krowat MDF Premium",
+    sku: "SKU-112",
+    sourceOrOrder: "Sargyt #1023 (Döwlet G.)",
+    quantityText: "-1 toplum",
+    quantityNum: 1,
+    zone: "A-Zolagy • P-09",
+    waybillNo: "#NK-2026-838",
+    status: "Ýüklendi",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: true,
+  },
+  {
+    id: "SK-843",
+    dateTime: "17.12 • 15:00",
+    code: "#SK-843",
+    type: "in",
+    productName: "Şkaf-kupe 3 gapy Ak",
+    sku: "SKU-501",
+    sourceOrOrder: "MDF-Turkmen (Üpjünçi)",
+    quantityText: "+3 sany",
+    quantityNum: 3,
+    zone: "B-Zolagy • P-01",
+    waybillNo: "#NK-2026-843",
+    status: "Garaşylýar",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: false,
+  },
+  {
+    id: "SK-844",
+    dateTime: "17.12 • 15:30",
+    code: "#SK-844",
+    type: "out",
+    productName: "Ugolok Diwan Loft (Çal)",
+    sku: "SKU-402",
+    sourceOrOrder: "Sargyt #1024 (Serdar N.)",
+    quantityText: "-1 toplum",
+    quantityNum: 1,
+    zone: "A-Zolagy • P-04",
+    waybillNo: "#NK-2026-844",
+    status: "Garaşylýar",
+    dateKey: "17 Dekabr 2026",
+    syncedLogoTiger: false,
+  },
+];
 
 let warehouseInventoryState: WarehouseInventoryItem[] = [
   {
@@ -604,6 +725,144 @@ export function resolveWarehouseMockResponse(
       success: true,
       message,
       item: updatedItem,
+    });
+  }
+
+  // Kernel 49: Movements list
+  if (method === "GET" && path === "/warehouse/movements") {
+    const params = (config.params ?? {}) as {
+      type?: string;
+      date?: string;
+      search?: string;
+    };
+    const type = (params.type ?? "all").trim();
+    const date = (params.date ?? "all").trim();
+    const search = (params.search ?? "").trim().toLowerCase();
+
+    const filtered = warehouseMovementsLedgerState.filter((item) => {
+      if (type === "pending") {
+        if (item.status !== "Garaşylýar") return false;
+      } else if (type === "in") {
+        if (item.type !== "in" || item.status === "Garaşylýar") return false;
+      } else if (type === "out") {
+        if (item.type !== "out" || item.status === "Garaşylýar") return false;
+      } else {
+        // "all" shows completed movements first matching screenshot
+        if (item.status === "Garaşylýar") return false;
+      }
+
+      if (date && date !== "all" && date !== "Ähli seneler" && item.dateKey !== date) {
+        return false;
+      }
+      if (search) {
+        const hay =
+          `${item.code} ${item.waybillNo} ${item.productName} ${item.sku} ${item.sourceOrOrder}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const pendingCount = warehouseMovementsLedgerState.filter(
+      (i) => i.status === "Garaşylýar"
+    ).length;
+
+    const payload: WarehouseMovementsResponse = {
+      kpi: {
+        todayIn: todayInCountState,
+        todayInWaybills: 2,
+        todayOut: todayOutCountState,
+        todayOutOrders: todayOutCountState,
+        monthlyTotal: monthlyMovementsTotalState,
+        monthlyIn: monthlyInCountState,
+        monthlyOut: monthlyOutCountState,
+        logoTigerPercent: 100,
+      },
+      tabCounts: {
+        all: todayInCountState + todayOutCountState,
+        inCount: todayInCountState,
+        outCount: todayOutCountState,
+        pendingCount,
+      },
+      items: filtered,
+    };
+
+    return buildOk(config, payload);
+  }
+
+  // Kernel 49: Create movement
+  if (method === "POST" && path === "/warehouse/movements") {
+    const body = parseBody<CreateWarehouseMovementPayload>(config.data);
+    const parsedQty = Math.max(
+      1,
+      Number(String(body.quantityText).replace(/[^0-9]/g, "")) || 1
+    );
+    const nextNum = 845 + warehouseMovementsLedgerState.length;
+    const isIn = body.type === "in";
+    const unit = body.quantityText.toLowerCase().includes("toplum")
+      ? "toplum"
+      : "sany";
+
+    const newRecord: WarehouseMovementRecord = {
+      id: `SK-${nextNum}`,
+      dateTime: "17.12 • Häzir",
+      code: `#SK-${nextNum}`,
+      type: body.type,
+      productName: body.productName,
+      sku: body.sku,
+      sourceOrOrder: body.sourceOrOrder,
+      quantityText: `${isIn ? "+" : "-"}${parsedQty} ${unit}`,
+      quantityNum: parsedQty,
+      zone: body.zone || "A-Zolagy • P-04",
+      waybillNo: body.waybillNo || `#NK-2026-${nextNum}`,
+      status: isIn ? "Kabul edildi" : "Ýüklendi",
+      dateKey: "17 Dekabr 2026",
+      syncedLogoTiger: Boolean(body.syncLogoTiger),
+    };
+
+    warehouseMovementsLedgerState = [
+      newRecord,
+      ...warehouseMovementsLedgerState,
+    ];
+    monthlyMovementsTotalState += 1;
+
+    if (isIn) {
+      todayInCountState += parsedQty;
+      monthlyInCountState += 1;
+      totalStockCountState += parsedQty;
+    } else {
+      todayOutCountState += parsedQty;
+      monthlyOutCountState += 1;
+      totalStockCountState = Math.max(0, totalStockCountState - parsedQty);
+    }
+
+    // Also update matching inventory item stock if present
+    warehouseInventoryState = warehouseInventoryState.map((inv) => {
+      if (inv.sku !== body.sku) return inv;
+      const nextStock = isIn
+        ? inv.stockCount + parsedQty
+        : Math.max(0, inv.stockCount - parsedQty);
+      return {
+        ...inv,
+        stockCount: nextStock,
+        status: computeInventoryStatus(nextStock, inv.minLimit),
+      };
+    });
+
+    return buildOk(config, {
+      success: true,
+      message: `${newRecord.code} (${isIn ? "Giriş" : "Çykyş"} ${newRecord.quantityText}) tassyklandy we galyndy täzelendi`,
+      record: newRecord,
+    });
+  }
+
+  // Kernel 49: Waybill PDF
+  const waybillMatch = path.match(/^\/warehouse\/movements\/([^/]+)\/waybill-pdf$/);
+  if (method === "GET" && waybillMatch) {
+    const id = decodeURIComponent(waybillMatch[1]);
+    return buildOk(config, {
+      success: true,
+      fileName: `nakladnoy-${id}.pdf`,
+      message: `${id} nakladnoýy PDF görnüşinde taýýarlandy`,
     });
   }
 

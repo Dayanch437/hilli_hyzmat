@@ -149,3 +149,53 @@ export interface UpdateWarehouseLocationPayload {
   zone?: string;
   stockDelta?: number;
 }
+
+export type WarehouseMovementsTabKey = "all" | "in" | "out" | "pending";
+
+export interface WarehouseMovementRecord {
+  id: string;
+  dateTime: string;
+  code: string;
+  type: "in" | "out";
+  productName: string;
+  sku: string;
+  sourceOrOrder: string;
+  quantityText: string;
+  quantityNum: number;
+  zone: string;
+  waybillNo: string;
+  status: "Kabul edildi" | "Ýüklendi" | "Garaşylýar";
+  dateKey: string;
+  syncedLogoTiger: boolean;
+}
+
+export interface WarehouseMovementsResponse {
+  kpi: {
+    todayIn: number;
+    todayInWaybills: number;
+    todayOut: number;
+    todayOutOrders: number;
+    monthlyTotal: number;
+    monthlyIn: number;
+    monthlyOut: number;
+    logoTigerPercent: number;
+  };
+  tabCounts: {
+    all: number;
+    inCount: number;
+    outCount: number;
+    pendingCount: number;
+  };
+  items: WarehouseMovementRecord[];
+}
+
+export interface CreateWarehouseMovementPayload {
+  type: "in" | "out";
+  productName: string;
+  sku: string;
+  sourceOrOrder: string;
+  quantityText: string;
+  zone: string;
+  waybillNo: string;
+  syncLogoTiger: boolean;
+}
