@@ -37,6 +37,7 @@ export function HrProfileView() {
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [securityModalOpen, setSecurityModalOpen] = useState(false);
+  const [activityModalOpen, setActivityModalOpen] = useState(false);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -166,7 +167,7 @@ export function HrProfileView() {
         </Card>
       </View>
 
-      {/* Main Split */}
+      {/* Main Split: 64% / 36% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
@@ -174,7 +175,7 @@ export function HrProfileView() {
         {/* Left Personal & Employment Details */}
         <Card
           className="rounded-[12px]"
-          style={isWide ? { flex: 65 } : undefined}
+          style={isWide ? { flex: 64 } : undefined}
         >
           <Text className="text-[16px] font-bold text-slate-ink mb-4">
             Şahsy we Zähmet Maglumatlary
@@ -245,7 +246,7 @@ export function HrProfileView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 35 } : undefined}>
+        <View className="gap-5" style={isWide ? { flex: 36 } : undefined}>
           {/* Session & Devices */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink mb-3">
@@ -307,11 +308,7 @@ export function HrProfileView() {
                 </Text>
               ))}
             </View>
-            <Pressable
-              onPress={() =>
-                showToast("Ähli kadr amallarynyň taryhy açyldy", "info")
-              }
-            >
+            <Pressable onPress={() => setActivityModalOpen(true)}>
               <Text className="text-[13px] font-semibold text-brand">
                 Ähli amallaryň taryhy →
               </Text>
@@ -379,6 +376,25 @@ export function HrProfileView() {
               className="p-3 rounded-[10px] bg-[#F8FAFC] border border-slate-border"
             >
               <Text className="text-[13px] text-slate-700">{line}</Text>
+            </View>
+          ))}
+        </View>
+      </ModalSheet>
+
+      {/* Full Activity History Modal */}
+      <ModalSheet
+        visible={activityModalOpen}
+        title="Ähli kadr amallarynyň taryhy"
+        subtitle={`${data.fullName} (${data.employeeCode})`}
+        onClose={() => setActivityModalOpen(false)}
+      >
+        <View className="gap-2.5">
+          {data.recentActivities.map((act) => (
+            <View
+              key={act.id}
+              className="p-3 rounded-[10px] bg-[#F8FAFC] border border-slate-border"
+            >
+              <Text className="text-[13px] text-slate-700">• {act.text}</Text>
             </View>
           ))}
         </View>

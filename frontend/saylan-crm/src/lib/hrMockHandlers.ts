@@ -1236,7 +1236,7 @@ export function resolveHrMockResponse(
     return buildOk(config, hrProfile);
   }
 
-  if (method === "PUT" && path === "/hr/profile") {
+  if ((method === "PATCH" || method === "PUT") && path === "/hr/profile") {
     const body = parseBody<UpdateHrProfilePayload>(config.data);
     hrProfile = {
       ...hrProfile,

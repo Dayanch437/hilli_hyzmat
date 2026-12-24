@@ -418,7 +418,7 @@ export function useUpdateHrProfileMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: UpdateHrProfilePayload) => {
-      const { data } = await apiClient.put<{
+      const { data } = await apiClient.patch<{
         success: boolean;
         profile: HrProfileResponse;
         message: string;
