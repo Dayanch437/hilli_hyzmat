@@ -1,0 +1,57 @@
+export type UserRole =
+  | "BOSS"
+  | "SATYJY"
+  | "KASSIR"
+  | "BUHGALTER"
+  | "ELTIP_BERIJI"
+  | "HR";
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  role: UserRole;
+  avatar?: string | null;
+  phone: string;
+  titleTm: string;
+  shiftStart?: string;
+  statusText?: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
+export interface LoginResponse {
+  success: boolean;
+  token: string;
+  user: AuthUser;
+}
+
+export const ROLE_ROUTES: Record<UserRole, string> = {
+  BOSS: "/boss/dashboard",
+  SATYJY: "/seller/dashboard",
+  KASSIR: "/cashier/dashboard",
+  BUHGALTER: "/accountant/dashboard",
+  ELTIP_BERIJI: "/delivery/dashboard",
+  HR: "/hr/dashboard",
+};
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  BOSS: "Başlyk (Eýesi)",
+  SATYJY: "Satyjy",
+  KASSIR: "Kassir",
+  BUHGALTER: "Buhgalter",
+  ELTIP_BERIJI: "Eltip beriji / Ussa",
+  HR: "Otdel Kadr",
+};
+
+export const ROLE_PANEL_TITLES: Record<UserRole, string> = {
+  BOSS: "Başlyk Paneli",
+  SATYJY: "Satyjy Paneli",
+  KASSIR: "Kassir Paneli",
+  BUHGALTER: "Buhgalter Paneli",
+  ELTIP_BERIJI: "Eltip beriji / Ussa Paneli",
+  HR: "Kadrlar Bölümi (HR)",
+};

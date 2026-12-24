@@ -1,0 +1,568 @@
+import React, { useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Svg, { Circle, Path } from "react-native-svg";
+import {
+  BadgeCheck,
+  ChevronDown,
+  Clock,
+  ListChecks,
+  MessageCircle,
+  Send,
+  TrendingUp,
+  Truck,
+  Users,
+} from "lucide-react-native";
+import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { KpiCard } from "@/components/ui/KpiCard";
+import { LoadingState } from "@/components/ui/DataState";
+import {
+  useAttendanceQuery,
+  useBossDashboardQuery,
+  useCreateBossDirectiveMutation,
+  useVehiclesQuery,
+  useWeeklySalesQuery,
+} from "@/hooks/useCrmQueries";
+import { formatTmt } from "@/lib/format";
+import { useUiStore } from "@/store/uiStore";
+import { Directive } from "@/types/crm";
+
+const directiveSchema = z.object({
+  assignee: z.string().min(1, "Işgäri saýlaň"),
+  text: z.string().min(6, "Görkezme teksti azyndan 6 harp bolmaly"),
+  deadline: z.string().min(4, "Möhleti giriziň"),
+});
+
+type DirectiveForm = z.infer<typeof directiveSchema>;
+
+const ASSIGNEE_OPTIONS = [
+  { id: "all", label: "Ähli işgärler" },
+  { id: "emp-1", label: "Merdan K. (Satyjy)" },
+  { id: "emp-2", label: "Jemal S. (Satyjy)" },
+  { id: "emp-3", label: "Aýna M. (Kassir)" },
+  { id: "emp-5", label: "Serdar N. (Eltip beriji)" },
+  { id: "emp-4", label: "Maral O. (Buhgalter)" },
+];
+
+interface BossOverviewProps {
+  onCreateDirective: (directive: Directive) => void;
+}
+
+export function BossOverview({ onCreateDirective }: BossOverviewProps) {
+  const { data: dashboard } = useBossDashboardQuery();
+  const { data: attendance, isLoading: attLoading } = useAttendanceQuery();
+  const { data: weeklySales } = useWeeklySalesQuery();
+  const { data: vehicles } = useVehiclesQuery();
+  const createDirectiveMutation = useCreateBossDirectiveMutation();
+  const showToast = useUiStore((s) => s.showToast);
+
+  const liveStaff = dashboard?.live_staff || attendance || [];
+  const staffOnline =
+    dashboard?.kpi.staff_online.online ??
+    liveStaff.filter((s) => s.status !== "Ýok").length;
+  const staffTotal = dashboard?.kpi.staff_online.total ?? liveStaff.length;
+  const onTimeStaffCount = liveStaff.filter((s) => s.status === "Wagtynda").length;
+  const lateStaffCount = liveStaff.filter((s) => s.status === "Gijikdi").length;
+  const vehicleList = vehicles || [];
+  const vehiclesInTransit = vehicleList.filter((v) => v.status === "Ýolda").length;
+  const vehiclesInstalling = vehicleList.filter((v) => v.status === "Gurnamada").length;
+
+  const [assigneePickerOpen, setAssigneePickerOpen] = useState(false);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>("veh-1");
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<DirectiveForm>({
+    resolver: zodResolver(directiveSchema),
+    defaultValues: {
+      assignee: "Ähli işgärler",
+      text: "Sagat 14:00-a çenli sklad galyndylaryny barlap, Logo Tiger swerka ediň we satyjy hasabatyny tamamlaň.",
+      deadline: "14:00",
+    },
+  });
+
+  const currentAssignee = watch("assignee");
+
+  const submitDirective = (viaWhatsApp: boolean) =>
+    handleSubmit(async (values) => {
+      const selectedOption = ASSIGNEE_OPTIONS.find(
+        (opt) => opt.label === values.assignee
+      );
+      try {
+        const res = await createDirectiveMutation.mutateAsync({
+          employee_id: selectedOption?.id || "all",
+          text: values.text,
+          priority: "urgent",
+          deadline: values.deadline,
+          whatsapp_sync: viaWhatsApp,
+        });
+        const newDirective: Directive = {
+          id: res.directive?.id || `dir-${Date.now()}`,
+          assignee: values.assignee,
+          assigneeRole:
+            values.assignee === "Ähli işgärler" ? "Ähli bölümler" : "Işgär",
+          text: values.text,
+          deadline: values.deadline,
+          createdAt: "Häzir",
+          author: "Döwran S. (Başlyk)",
+          urgent: true,
+          status: "Garaşýar",
+          sentViaWhatsApp: viaWhatsApp,
+        };
+        onCreateDirective(newDirective);
+        showToast(
+          viaWhatsApp
+            ? `Görkezme panele we WhatsApp arkaly ugradyldy (${values.assignee})`
+            : `Görkezme panele üstünlikli iberildi (${values.assignee})`,
+          "success"
+        );
+        reset({ assignee: values.assignee, text: "", deadline: "16:00" });
+      } catch {
+        showToast("Görkezme ibermekde näsazlyk ýüze çykdy", "error");
+      }
+    })();
+
+  const maxWeeklyAmount = Math.max(
+    ...(weeklySales?.map((d) => d.amount) || [48500])
+  );
+
+  return (
+    <View className="gap-5">
+      {/* Top Row: 4 KPI Cards */}
+      <View className="flex-row flex-wrap gap-4">
+        <KpiCard
+          title="Şu günki satuw (Logo Tiger)"
+          value={formatTmt(dashboard?.kpi.sales_today ?? 48500)}
+          delta="+14.2%"
+          deltaPositive
+          subtitle="düýnki bilen deňeşdirilende"
+          icon={<TrendingUp size={18} color="#64748B" />}
+        />
+        <KpiCard
+          title="Gelen müşderiler"
+          value="34"
+          subtitle="28 satyn aldy • 6 baha sorady"
+          icon={<Users size={18} color="#64748B" />}
+        />
+        <KpiCard
+          title="Işdäki işgärler"
+          value={`${staffOnline} / ${staffTotal}`}
+          subtitle={`${onTimeStaffCount} wagtynda • ${lateStaffCount} gijikdi`}
+          icon={<BadgeCheck size={18} color="#64748B" />}
+        />
+        <KpiCard
+          title="Ýerine ýetirilen işler"
+          value="92%"
+          subtitle="24/25 gündelik tabşyryk tamam"
+          icon={<ListChecks size={18} color="#64748B" />}
+        />
+      </View>
+
+      {/* Main Content: Left Column (65%) + Right Column (35%) */}
+      <View className="flex-col lg:flex-row gap-5 items-stretch">
+        {/* Left Column (65%): Görkezme bermek + Satuw & Logo Tiger Arhiwi */}
+        <View className="w-full lg:flex-[65] gap-5">
+          {/* Widget 1: Görkezme bermek */}
+          <Card>
+            <Text className="text-[18px] font-semibold text-slate-ink">
+              Görkezme bermek
+            </Text>
+            <Text className="text-[13px] text-slate-muted mt-0.5 mb-4">
+              Işgärlere gündelik täze tabşyryk bermek
+            </Text>
+
+            {/* Assignee Selector */}
+            <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
+              Işgäri saýlaň
+            </Text>
+            <Pressable
+              onPress={() => setAssigneePickerOpen((p) => !p)}
+              accessibilityRole="button"
+              accessibilityLabel="Işgäri saýlaň"
+              className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white mb-2"
+            >
+              <View className="flex-row items-center gap-2">
+                <Users size={16} color="#64748B" />
+                <Text className="text-[14px] text-slate-ink font-medium">
+                  {currentAssignee}
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#64748B" />
+            </Pressable>
+
+            {assigneePickerOpen && (
+              <View className="border border-slate-border rounded-[10px] bg-white mb-3 overflow-hidden">
+                {ASSIGNEE_OPTIONS.map((opt) => (
+                  <Pressable
+                    key={opt.id}
+                    onPress={() => {
+                      setValue("assignee", opt.label);
+                      setAssigneePickerOpen(false);
+                    }}
+                    className={`px-3.5 py-2.5 border-b border-slate-100 ${
+                      opt.label === currentAssignee
+                        ? "bg-brand-light"
+                        : "bg-white"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[13px] ${
+                        opt.label === currentAssignee
+                          ? "font-semibold text-brand"
+                          : "text-slate-ink"
+                      }`}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+
+            {/* Directive Text */}
+            <Text className="text-[12px] font-medium text-slate-600 mb-1.5 mt-1">
+              Görkezme teksti
+            </Text>
+            <Controller
+              control={control}
+              name="text"
+              render={({ field: { onChange, value } }) => (
+                <TextInput
+                  value={value}
+                  onChangeText={onChange}
+                  multiline
+                  numberOfLines={3}
+                  placeholder="Tabşyryk tekstini ýazyň..."
+                  placeholderTextColor="#94A3B8"
+                  className="border border-slate-border rounded-[10px] p-3 text-[14px] text-slate-ink bg-white min-h-[84px] outline-none"
+                  style={{ textAlignVertical: "top" }}
+                />
+              )}
+            />
+            {errors.text ? (
+              <Text className="text-[12px] text-status-danger mt-1">
+                {errors.text.message}
+              </Text>
+            ) : null}
+
+            {/* Deadline */}
+            <View className="flex-row items-center border border-slate-border rounded-[10px] px-3.5 h-11 bg-white mt-3">
+              <Clock size={16} color="#64748B" />
+              <Text className="text-[13px] text-slate-muted ml-2">Möhleti:</Text>
+              <Controller
+                control={control}
+                name="deadline"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    value={value}
+                    onChangeText={onChange}
+                    className="flex-1 ml-2 text-[14px] font-semibold text-slate-ink outline-none"
+                  />
+                )}
+              />
+            </View>
+
+            {/* Action Buttons */}
+            <View className="flex-row flex-wrap gap-3 mt-4">
+              <View className="flex-1 min-w-[150px]">
+                <Button
+                  label="Panele iber"
+                  icon={<Send size={16} color="#FFFFFF" />}
+                  loading={createDirectiveMutation.isPending}
+                  onPress={() => submitDirective(false)}
+                  fullWidth
+                />
+              </View>
+              <View className="flex-1 min-w-[150px]">
+                <Button
+                  label="WhatsApp ugrat"
+                  variant="whatsapp"
+                  icon={<MessageCircle size={16} color="#FFFFFF" />}
+                  loading={createDirectiveMutation.isPending}
+                  onPress={() => submitDirective(true)}
+                  fullWidth
+                />
+              </View>
+            </View>
+          </Card>
+
+          {/* Widget 2: Satuw & Logo Tiger Arhiwi Horizontal Bar Chart */}
+          <Card>
+            <View className="flex-row items-center justify-between flex-wrap gap-2 mb-4">
+              <Text className="text-[18px] font-semibold text-slate-ink">
+                Satuw & Logo Tiger Arhiwi
+              </Text>
+              <View className="bg-slate-canvas border border-slate-border px-2.5 py-1 rounded-[8px]">
+                <Text className="text-[11px] font-medium text-slate-muted">
+                  Logo Tiger sinhr: 10 min öň
+                </Text>
+              </View>
+            </View>
+
+            <View className="gap-3">
+              {(weeklySales || []).map((item) => {
+                const widthPct = Math.max(
+                  20,
+                  Math.round((item.amount / maxWeeklyAmount) * 100)
+                );
+                const barColor = item.highlight
+                  ? "bg-brand"
+                  : item.day === "Siş"
+                  ? "bg-[#7C8BA1]"
+                  : item.day === "Pen"
+                  ? "bg-[#A8B5C4]"
+                  : item.day === "Ýek"
+                  ? "bg-[#CBD5E1]"
+                  : item.day === "Anna"
+                  ? "bg-[#C77D84]"
+                  : "bg-[#D99B9B]";
+
+                return (
+                  <View key={item.day} className="flex-row items-center gap-3">
+                    <Text className="w-10 text-[12px] font-medium text-slate-600">
+                      {item.day}
+                    </Text>
+                    <View className="flex-1 h-5 bg-slate-100 rounded-[5px] overflow-hidden justify-center">
+                      <View
+                        className={`h-full rounded-[5px] ${barColor}`}
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </View>
+                    <Text
+                      className={`w-[74px] text-right text-[12px] ${
+                        item.highlight
+                          ? "font-bold text-slate-ink"
+                          : "font-medium text-slate-600"
+                      }`}
+                    >
+                      {item.label}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </Card>
+        </View>
+
+        {/* Right Column (35%): Gelýän-gidýän wagty + Real-time GPS Map */}
+        <View className="w-full lg:flex-[35] gap-5">
+          {/* Widget 3: Gelýän-gidýän wagty Table */}
+          <Card>
+            <Text className="text-[18px] font-semibold text-slate-ink">
+              Gelýän-gidýän wagty
+            </Text>
+            <Text className="text-[13px] text-slate-muted mt-0.5 mb-4">
+              Gündelik işgär gatnaşygy
+            </Text>
+
+            {attLoading ? (
+              <LoadingState />
+            ) : (
+              <View>
+                <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-[8px] mb-1">
+                  <Text className="flex-[1.4] text-[12px] font-semibold text-slate-600">
+                    Işgär
+                  </Text>
+                  <Text className="flex-1 text-[12px] font-semibold text-slate-600">
+                    Wezipe
+                  </Text>
+                  <Text className="w-[54px] text-[12px] font-semibold text-slate-600">
+                    Geldi
+                  </Text>
+                  <Text className="w-[84px] text-right text-[12px] font-semibold text-slate-600">
+                    Status
+                  </Text>
+                </View>
+
+                {liveStaff.slice(0, 4).map((row) => (
+                  <View
+                    key={row.id}
+                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                  >
+                    <View className="flex-[1.4] flex-row items-center gap-2 pr-1">
+                      <Avatar name={row.employeeName} size="sm" />
+                      <Text
+                        className="text-[13px] font-medium text-slate-ink"
+                        numberOfLines={1}
+                      >
+                        {row.employeeName.split(" ")[0]}
+                      </Text>
+                    </View>
+                    <Text
+                      className="flex-1 text-[12px] text-slate-600"
+                      numberOfLines={1}
+                    >
+                      {row.role}
+                    </Text>
+                    <Text className="w-[54px] text-[12px] font-medium text-slate-ink">
+                      {row.checkIn}
+                    </Text>
+                    <View className="w-[84px] items-end">
+                      <Badge
+                        label={row.status}
+                        variant={
+                          row.status === "Wagtynda"
+                            ? "success"
+                            : row.status === "Gijikdi"
+                            ? "danger"
+                            : "neutral"
+                        }
+                      />
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </Card>
+
+          {/* Widget 4: Eltip beriji ulaglar (Real-time GPS) */}
+          <Card>
+            <View className="flex-row items-center justify-between flex-wrap gap-2 mb-3.5">
+              <Text className="text-[16px] font-semibold text-slate-ink">
+                Eltip beriji ulaglar (Real-time GPS)
+              </Text>
+              <Badge
+                label={`Real-time GPS • ${vehicleList.length} Aktiw`}
+                variant="success"
+                dot
+              />
+            </View>
+
+            <View className="rounded-[12px] border border-slate-border bg-[#EEF2F6] overflow-hidden min-h-[250px] p-3 justify-between relative">
+              {/* Stylized Ashgabat Road Network & Live Routes SVG */}
+              <View
+                pointerEvents="none"
+                className="absolute inset-0"
+              >
+                <Svg width="100%" height="100%" viewBox="0 0 360 240">
+                  {/* City road grid */}
+                  <Path
+                    d="M 0 65 L 360 55 M 0 135 L 360 155 M 0 200 L 360 190"
+                    stroke="#FFFFFF"
+                    strokeWidth="6"
+                    opacity="0.8"
+                  />
+                  <Path
+                    d="M 90 0 L 110 240 M 225 0 L 210 240 M 305 0 L 320 240"
+                    stroke="#FFFFFF"
+                    strokeWidth="5"
+                    opacity="0.75"
+                  />
+                  {/* Live route lines */}
+                  <Path
+                    d="M 140 165 Q 195 145 235 80"
+                    stroke="#10B981"
+                    strokeWidth="3"
+                    strokeDasharray="6 4"
+                    fill="none"
+                  />
+                  <Path
+                    d="M 235 80 Q 260 135 280 180"
+                    stroke="#F59E0B"
+                    strokeWidth="3"
+                    fill="none"
+                  />
+                  {/* Tracker nodes */}
+                  <Circle cx="140" cy="165" r="7" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.5" />
+                  <Circle cx="235" cy="80" r="7" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2.5" />
+                  <Circle cx="280" cy="180" r="7" fill="#991B1B" stroke="#FFFFFF" strokeWidth="2.5" />
+                </Svg>
+              </View>
+
+              {/* Map Legend Card (Top-Left) */}
+              <View className="bg-white/95 border border-slate-border rounded-[10px] p-2.5 max-w-[200px] relative z-10">
+                <Text className="text-[12px] font-bold text-slate-ink">
+                  Aşgabat şäheri kartasy
+                </Text>
+                <Text className="text-[10px] text-slate-muted mt-0.5">
+                  {vehicleList.length} Aktiw • {vehiclesInTransit} ýolda •{" "}
+                  {vehiclesInstalling} gurnamada
+                </Text>
+                <View className="mt-2 gap-1">
+                  {(vehicles || []).map((v) => {
+                    const active = v.id === selectedVehicleId;
+                    return (
+                      <Pressable
+                        key={v.id}
+                        onPress={() => setSelectedVehicleId(v.id)}
+                        className={`flex-row items-center gap-1.5 px-1.5 py-0.5 rounded-[5px] ${
+                          active ? "bg-brand-light" : "bg-transparent"
+                        }`}
+                      >
+                        <View
+                          className={`w-2 h-2 rounded-full ${
+                            v.status === "Ýolda"
+                              ? "bg-status-success"
+                              : v.status === "Aktiw"
+                              ? "bg-status-warning"
+                              : "bg-brand"
+                          }`}
+                        />
+                        <Text
+                          className="text-[11px] font-medium text-slate-ink"
+                          numberOfLines={1}
+                        >
+                          {v.driver} ({v.zone.split(" ")[0]})
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Live Vehicle Tracker Callouts */}
+              <View className="gap-1.5 mt-3 relative z-10">
+                {(vehicles || []).map((v) => {
+                  const isSelected = v.id === selectedVehicleId;
+                  return (
+                    <Pressable
+                      key={v.id}
+                      onPress={() => setSelectedVehicleId(v.id)}
+                      className={`bg-white/95 border rounded-[8px] px-2.5 py-1.5 ${
+                        isSelected ? "border-brand" : "border-slate-border"
+                      }`}
+                    >
+                      <View className="flex-row items-center justify-between gap-2">
+                        <View className="flex-row items-center gap-1.5 flex-1">
+                          <Truck
+                            size={13}
+                            color={isSelected ? "#991B1B" : "#10B981"}
+                          />
+                          <Text
+                            className="text-[11px] font-bold text-slate-ink"
+                            numberOfLines={1}
+                          >
+                            {v.code} ({v.driver})
+                          </Text>
+                        </View>
+                        <Text className="text-[10px] font-semibold text-status-success">
+                          {v.speedLabel}
+                        </Text>
+                      </View>
+                      <Text
+                        className="text-[10px] text-slate-muted mt-0.5"
+                        numberOfLines={1}
+                      >
+                        {v.vehicle} • {v.zone}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
+        </View>
+      </View>
+    </View>
+  );
+}
