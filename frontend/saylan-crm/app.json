@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Saýlan Mebel CRM",
+    "slug": "saylan-crm",
+    "version": "1.0.0",
+    "scheme": "saylan-crm",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/images/logo-saylan.png",
+    "splash": {
+      "image": "./assets/images/logo-saylan.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/logo-saylan.png"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
