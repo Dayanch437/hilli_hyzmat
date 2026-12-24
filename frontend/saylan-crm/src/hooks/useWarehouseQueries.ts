@@ -10,11 +10,13 @@ import {
   PrepareWarehouseOrderPayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
+  UpdateWarehouseSettingsPayload,
   WarehouseAuditResponse,
   WarehouseDashboardResponse,
   WarehouseInventoryResponse,
   WarehouseLoadingResponse,
   WarehouseMovementsResponse,
+  WarehouseSettingsResponse,
   WarehouseTigerStatusResponse,
 } from "@/types/warehouse";
 
@@ -333,6 +335,45 @@ export function useFinalizeAuditMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-audit"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-logo-tiger"] });
+    },
+  });
+}
+
+export function useWarehouseSettingsQuery() {
+  return useQuery({
+    queryKey: ["warehouse-settings"],
+    queryFn: async () =>
+      (await apiClient.get<WarehouseSettingsResponse>("/warehouse/settings"))
+        .data,
+  });
+}
+
+export function useUpdateWarehouseSettingsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: UpdateWarehouseSettingsPayload) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        settings: WarehouseSettingsResponse;
+        message: string;
+      }>("/warehouse/settings", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-settings"] });
+    },
+  });
+}
+
+export function useTestTigerConnectionMutation() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        latencyMs: number;
+        message: string;
+      }>("/warehouse/logo-tiger/test-connection", {});
+      return data;
     },
   });
 }

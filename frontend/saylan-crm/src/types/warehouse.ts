@@ -360,3 +360,22 @@ export interface AuditFinalizePayload {
   syncLogoTiger: boolean;
   startNew?: boolean;
 }
+
+export interface WarehouseSettingsResponse {
+  selectedWarehouse: string;
+  minStockWarning: string;
+  zoneLayout: string;
+  scannerMode: string;
+  labelPrinter: string;
+  autoPrintBarcodeOnInbound: boolean;
+  autoPrepareWaybillOnLoad: boolean;
+  notifyTigerOnLowStock: boolean;
+  twoFactorWhatsapp: boolean;
+  autoSyncWaybills: boolean;
+  syncEvery15Min: boolean;
+  lastLoginText: string;
+  apiServer: string;
+  warehouseCode: string;
+}
+
+export type UpdateWarehouseSettingsPayload = Partial<WarehouseSettingsResponse>;

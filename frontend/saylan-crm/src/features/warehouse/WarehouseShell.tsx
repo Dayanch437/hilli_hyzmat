@@ -30,6 +30,7 @@ const IMPLEMENTED_ROUTES: Partial<Record<WarehouseNavKey, string>> = {
   loading: "/warehouse/loading",
   "logo-tiger": "/warehouse/logo-tiger",
   audit: "/warehouse/audit",
+  settings: "/warehouse/settings",
 };
 
 interface WarehouseShellProps {

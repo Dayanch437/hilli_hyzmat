@@ -9,6 +9,7 @@ import {
   PrepareWarehouseOrderPayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
+  UpdateWarehouseSettingsPayload,
   WarehouseAuditResponse,
   WarehouseDashboardResponse,
   WarehouseInventoryItem,
@@ -21,6 +22,7 @@ import {
   WarehouseMovementRecord,
   WarehouseMovementsResponse,
   WarehouseOrderItem,
+  WarehouseSettingsResponse,
   WarehouseTigerStatusResponse,
   WarehouseTigerSyncLog,
 } from "@/types/warehouse";
@@ -245,6 +247,23 @@ let auditPhysicalOverrides: Record<string, number> = {};
 let auditStatusLabelState = "Tamamlandy";
 let auditActNumberState = "#INV-2026-12";
 let auditIdState = "INV-2026-12";
+
+let warehouseSettingsState: WarehouseSettingsResponse = {
+  selectedWarehouse: "01 — Baş Mebel Sklady (Aşgabat)",
+  minStockWarning: "Her harytdan azyndan 5 sany (Duýduryş)",
+  zoneLayout: "3 Zolak (A, B, C) • 48 Polka ýeri",
+  scannerMode: "Simsiz Bluetooth / Mobil kamera",
+  labelPrinter: "Zebra TLP 2824 Plus (Ammar 1)",
+  autoPrintBarcodeOnInbound: true,
+  autoPrepareWaybillOnLoad: true,
+  notifyTigerOnLowStock: true,
+  twoFactorWhatsapp: true,
+  autoSyncWaybills: true,
+  syncEvery15Min: true,
+  lastLoginText: "Soňky giriş: Şu gün 08:30 • Sklad Wi-Fi",
+  apiServer: "192.168.1.50 (Tiger ERP)",
+  warehouseCode: "01 — Baş Ammar",
+};
 let tigerSyncLogsState: WarehouseTigerSyncLog[] = [
   {
     id: "log-1",
@@ -1309,6 +1328,33 @@ export function resolveWarehouseMockResponse(
       message: body.syncLogoTiger
         ? `Inwentarizasiýa (${auditActNumberState}) tassyklandy we Logo Tiger ERP-a geçirildi`
         : `Inwentarizasiýa (${auditActNumberState}) üstünlikli tamamlandy`,
+    });
+  }
+
+  // Kernel 53: Warehouse settings
+  if (method === "GET" && path === "/warehouse/settings") {
+    return buildOk(config, warehouseSettingsState);
+  }
+
+  if (method === "PATCH" && path === "/warehouse/settings") {
+    const body = parseBody<UpdateWarehouseSettingsPayload>(config.data);
+    warehouseSettingsState = {
+      ...warehouseSettingsState,
+      ...body,
+    };
+    return buildOk(config, {
+      success: true,
+      settings: warehouseSettingsState,
+      message: "Sklad we ammar sazlamalary üstünlikli ýatda saklandy",
+    });
+  }
+
+  if (method === "POST" && path === "/warehouse/logo-tiger/test-connection") {
+    return buildOk(config, {
+      success: true,
+      latencyMs: 24,
+      message:
+        "Logo Tiger ERP (192.168.1.50) baglanyşygy üstünlikli barlandy (24 ms)",
     });
   }
 
