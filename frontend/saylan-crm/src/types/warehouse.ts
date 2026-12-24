@@ -86,3 +86,66 @@ export interface CreateSupplierOrderPayload {
   itemIds?: string[];
   note?: string;
 }
+
+export type WarehouseInventoryTabKey =
+  | "all"
+  | "sofas"
+  | "bedroom"
+  | "kitchen"
+  | "low-stock";
+
+export type WarehouseInventoryStatus =
+  | "Az galdy"
+  | "Ýeterlik"
+  | "Pes galyndy";
+
+export interface WarehouseInventoryItem {
+  sku: string;
+  productName: string;
+  categoryLabel: string;
+  categoryKey: "sofas" | "bedroom" | "kitchen" | "cabinets";
+  zone: string;
+  zoneGroup: "A-Zolagy" | "B-Zolagy" | "C-Zolagy";
+  stockCount: number;
+  reservedCount: number;
+  minLimit: number;
+  status: WarehouseInventoryStatus;
+  logoTigerCode: string;
+  lastInboundDate: string;
+  barcode: string;
+  iconType: WarehouseFurnitureIconType;
+}
+
+export interface WarehouseInventoryResponse {
+  kpi: {
+    totalStock: number;
+    totalTypes: number;
+    availableStock: number;
+    reservedStock: number;
+    lowStockTypes: number;
+  };
+  tabCounts: {
+    all: number;
+    sofas: number;
+    bedroom: number;
+    kitchen: number;
+    lowStock: number;
+  };
+  items: WarehouseInventoryItem[];
+}
+
+export interface CreateWarehouseInventoryPayload {
+  productName: string;
+  sku: string;
+  categoryLabel: string;
+  categoryKey: "sofas" | "bedroom" | "kitchen" | "cabinets";
+  zone: string;
+  stockCount: number;
+  minLimit: number;
+  logoTigerCode?: string;
+}
+
+export interface UpdateWarehouseLocationPayload {
+  zone?: string;
+  stockDelta?: number;
+}

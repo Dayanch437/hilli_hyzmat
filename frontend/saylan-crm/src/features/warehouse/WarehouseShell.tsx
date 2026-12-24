@@ -25,6 +25,7 @@ export type WarehouseNavKey =
 
 const IMPLEMENTED_ROUTES: Partial<Record<WarehouseNavKey, string>> = {
   dashboard: "/warehouse/dashboard",
+  inventory: "/warehouse/inventory",
 };
 
 interface WarehouseShellProps {

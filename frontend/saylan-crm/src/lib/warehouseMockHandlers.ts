@@ -2,8 +2,13 @@ import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
   CreateSupplierOrderPayload,
   CreateWarehouseInboundPayload,
+  CreateWarehouseInventoryPayload,
   PrepareWarehouseOrderPayload,
+  UpdateWarehouseLocationPayload,
   WarehouseDashboardResponse,
+  WarehouseInventoryItem,
+  WarehouseInventoryResponse,
+  WarehouseInventoryStatus,
   WarehouseLowStockItem,
   WarehouseMovementItem,
   WarehouseOrderItem,
@@ -215,8 +220,124 @@ let warehouseLowStockState: WarehouseLowStockItem[] = [
 ];
 
 let totalStockCountState = 342;
+let totalStockTypesState = 48;
+let reservedStockCountState = 24;
 let todayInCountState = 12;
 let todayOutCountState = 5;
+
+let warehouseInventoryState: WarehouseInventoryItem[] = [
+  {
+    sku: "SKU-402",
+    productName: "Ugolok Diwan Loft (Çal)",
+    categoryLabel: "Ýumşak mebel",
+    categoryKey: "sofas",
+    zone: "A-Zolagy • P-04",
+    zoneGroup: "A-Zolagy",
+    stockCount: 2,
+    reservedCount: 1,
+    minLimit: 5,
+    status: "Az galdy",
+    logoTigerCode: "LT-DWN-402",
+    lastInboundDate: "12 Dekabr 2026",
+    barcode: "4830001004028",
+    iconType: "sofa",
+  },
+  {
+    sku: "SKU-118",
+    productName: "Ýatylýan mebel MDF",
+    categoryLabel: "Ýatylýan otag",
+    categoryKey: "bedroom",
+    zone: "B-Zolagy • P-12",
+    zoneGroup: "B-Zolagy",
+    stockCount: 8,
+    reservedCount: 1,
+    minLimit: 4,
+    status: "Ýeterlik",
+    logoTigerCode: "LT-YAT-118",
+    lastInboundDate: "18 Dekabr 2026",
+    barcode: "4830001001188",
+    iconType: "bed",
+  },
+  {
+    sku: "SKU-205",
+    productName: "Aşhana stoly (6 oturgyç)",
+    categoryLabel: "Aşhana",
+    categoryKey: "kitchen",
+    zone: "C-Zolagy • P-02",
+    zoneGroup: "C-Zolagy",
+    stockCount: 15,
+    reservedCount: 2,
+    minLimit: 5,
+    status: "Ýeterlik",
+    logoTigerCode: "LT-ASH-205",
+    lastInboundDate: "20 Dekabr 2026",
+    barcode: "4830001002055",
+    iconType: "table",
+  },
+  {
+    sku: "SKU-501",
+    productName: "Şkaf-kupe 3 gapy Ak",
+    categoryLabel: "Şkaflar",
+    categoryKey: "cabinets",
+    zone: "B-Zolagy • P-01",
+    zoneGroup: "B-Zolagy",
+    stockCount: 1,
+    reservedCount: 0,
+    minLimit: 4,
+    status: "Az galdy",
+    logoTigerCode: "LT-SKF-501",
+    lastInboundDate: "10 Dekabr 2026",
+    barcode: "4830001005018",
+    iconType: "cabinet",
+  },
+  {
+    sku: "SKU-310",
+    productName: "Tumboçka MDF",
+    categoryLabel: "Ýatylýan otag",
+    categoryKey: "bedroom",
+    zone: "B-Zolagy • P-08",
+    zoneGroup: "B-Zolagy",
+    stockCount: 18,
+    reservedCount: 2,
+    minLimit: 6,
+    status: "Ýeterlik",
+    logoTigerCode: "LT-TMB-310",
+    lastInboundDate: "21 Dekabr 2026",
+    barcode: "4830001003106",
+    iconType: "cabinet",
+  },
+  {
+    sku: "SKU-112",
+    productName: "Krowat MDF Premium",
+    categoryLabel: "Ýatylýan otag",
+    categoryKey: "bedroom",
+    zone: "A-Zolagy • P-09",
+    zoneGroup: "A-Zolagy",
+    stockCount: 3,
+    reservedCount: 1,
+    minLimit: 5,
+    status: "Pes galyndy",
+    logoTigerCode: "LT-KRW-112",
+    lastInboundDate: "15 Dekabr 2026",
+    barcode: "4830001001126",
+    iconType: "bed",
+  },
+];
+
+function computeInventoryStatus(
+  stock: number,
+  minLimit: number
+): WarehouseInventoryStatus {
+  if (stock <= 2) return "Az galdy";
+  if (stock < minLimit) return "Pes galyndy";
+  return "Ýeterlik";
+}
+
+function inferZoneGroup(zone: string): "A-Zolagy" | "B-Zolagy" | "C-Zolagy" {
+  if (zone.startsWith("B-")) return "B-Zolagy";
+  if (zone.startsWith("C-")) return "C-Zolagy";
+  return "A-Zolagy";
+}
 
 function buildDashboardData(): WarehouseDashboardResponse {
   return {
@@ -340,6 +461,149 @@ export function resolveWarehouseMockResponse(
     return buildOk(config, {
       success: true,
       message: `Üpjünçä ${targetIds.size} görnüş az galan haryt boýunça sargyt iberildi`,
+    });
+  }
+
+  // Kernel 48: Inventory list with query params
+  if (method === "GET" && path === "/warehouse/inventory") {
+    const params = (config.params ?? {}) as {
+      category?: string;
+      zone?: string;
+      search?: string;
+    };
+    const category = (params.category ?? "all").trim();
+    const zone = (params.zone ?? "all").trim();
+    const search = (params.search ?? "").trim().toLowerCase();
+
+    const filtered = warehouseInventoryState.filter((item) => {
+      if (category === "low-stock" && item.status === "Ýeterlik") return false;
+      if (
+        category !== "all" &&
+        category !== "low-stock" &&
+        item.categoryKey !== category
+      ) {
+        return false;
+      }
+      if (zone !== "all" && item.zoneGroup !== zone) return false;
+      if (search) {
+        const hay =
+          `${item.productName} ${item.sku} ${item.zone} ${item.categoryLabel} ${item.logoTigerCode}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const lowCount = warehouseInventoryState.filter(
+      (i) => i.status !== "Ýeterlik"
+    ).length;
+
+    const payload: WarehouseInventoryResponse = {
+      kpi: {
+        totalStock: totalStockCountState,
+        totalTypes: totalStockTypesState,
+        availableStock: Math.max(
+          0,
+          totalStockCountState - reservedStockCountState
+        ),
+        reservedStock: reservedStockCountState,
+        lowStockTypes: lowCount,
+      },
+      tabCounts: {
+        all: totalStockTypesState,
+        sofas: 14,
+        bedroom: 12,
+        kitchen: 10,
+        lowStock: lowCount,
+      },
+      items: filtered,
+    };
+
+    return buildOk(config, payload);
+  }
+
+  // Kernel 48: Create new inventory product
+  if (method === "POST" && path === "/warehouse/inventory") {
+    const body = parseBody<CreateWarehouseInventoryPayload>(config.data);
+    const stockCount = Math.max(0, Number(body.stockCount) || 1);
+    const minLimit = Math.max(1, Number(body.minLimit) || 5);
+    const sku =
+      body.sku.trim() || `SKU-${600 + warehouseInventoryState.length}`;
+    const zone = body.zone.trim() || "A-Zolagy • P-01";
+    const iconType =
+      body.categoryKey === "sofas"
+        ? "sofa"
+        : body.categoryKey === "bedroom"
+          ? "bed"
+          : body.categoryKey === "kitchen"
+            ? "table"
+            : "cabinet";
+
+    const newItem: WarehouseInventoryItem = {
+      sku,
+      productName: body.productName.trim() || "Täze mebel harydy",
+      categoryLabel: body.categoryLabel || "Ýumşak mebel",
+      categoryKey: body.categoryKey || "sofas",
+      zone,
+      zoneGroup: inferZoneGroup(zone),
+      stockCount,
+      reservedCount: 0,
+      minLimit,
+      status: computeInventoryStatus(stockCount, minLimit),
+      logoTigerCode:
+        body.logoTigerCode?.trim() || `LT-MBL-${sku.replace(/[^0-9]/g, "") || "600"}`,
+      lastInboundDate: "24 Dekabr 2026",
+      barcode: `48300010${Math.floor(10000 + Math.random() * 89999)}`,
+      iconType,
+    };
+
+    warehouseInventoryState = [newItem, ...warehouseInventoryState];
+    totalStockCountState += stockCount;
+    totalStockTypesState += 1;
+
+    return buildOk(config, {
+      success: true,
+      message: `${newItem.productName} (${newItem.sku}) sklad sanawyna goşuldy`,
+      item: newItem,
+    });
+  }
+
+  // Kernel 48: Update inventory location or stock delta
+  const locMatch = path.match(/^\/warehouse\/inventory\/([^/]+)\/location$/);
+  if (method === "PATCH" && locMatch) {
+    const sku = decodeURIComponent(locMatch[1]);
+    const body = parseBody<UpdateWarehouseLocationPayload>(config.data);
+    let updatedItem: WarehouseInventoryItem | null = null;
+    let message = `${sku} täzelendi`;
+
+    warehouseInventoryState = warehouseInventoryState.map((item) => {
+      if (item.sku !== sku) return item;
+      const nextZone = body.zone?.trim() ? body.zone.trim() : item.zone;
+      const delta = Number(body.stockDelta) || 0;
+      const nextStock = Math.max(0, item.stockCount + delta);
+
+      if (delta !== 0) {
+        totalStockCountState = Math.max(0, totalStockCountState + delta);
+        if (delta > 0) todayInCountState += delta;
+        message = `${item.productName} galyndysy täzelendi (${nextStock} sany)`;
+      } else if (body.zone?.trim()) {
+        message = `${item.productName} täze polka geçirildi: ${nextZone}`;
+      }
+
+      updatedItem = {
+        ...item,
+        zone: nextZone,
+        zoneGroup: inferZoneGroup(nextZone),
+        stockCount: nextStock,
+        status: computeInventoryStatus(nextStock, item.minLimit),
+        lastInboundDate: delta > 0 ? "24 Dekabr 2026" : item.lastInboundDate,
+      };
+      return updatedItem;
+    });
+
+    return buildOk(config, {
+      success: true,
+      message,
+      item: updatedItem,
     });
   }
 

@@ -3,8 +3,11 @@ import { apiClient } from "@/lib/api";
 import {
   CreateSupplierOrderPayload,
   CreateWarehouseInboundPayload,
+  CreateWarehouseInventoryPayload,
   PrepareWarehouseOrderPayload,
+  UpdateWarehouseLocationPayload,
   WarehouseDashboardResponse,
+  WarehouseInventoryResponse,
 } from "@/types/warehouse";
 
 export function useWarehouseDashboardQuery() {
@@ -34,6 +37,7 @@ export function usePrepareWarehouseOrderMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
     },
   });
 }
@@ -50,6 +54,7 @@ export function useCreateWarehouseInboundMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
     },
   });
 }
@@ -65,6 +70,67 @@ export function useCreateSupplierOrderMutation() {
       return data;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+    },
+  });
+}
+
+export function useWarehouseInventoryQuery(params?: {
+  category?: string;
+  zone?: string;
+  search?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "warehouse-inventory",
+      params?.category ?? "all",
+      params?.zone ?? "all",
+      params?.search ?? "",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<WarehouseInventoryResponse>("/warehouse/inventory", {
+          params,
+        })
+      ).data,
+  });
+}
+
+export function useCreateWarehouseInventoryMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateWarehouseInventoryPayload) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/warehouse/inventory", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+    },
+  });
+}
+
+export function useUpdateWarehouseLocationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      sku,
+      payload,
+    }: {
+      sku: string;
+      payload: UpdateWarehouseLocationPayload;
+    }) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(`/warehouse/inventory/${encodeURIComponent(sku)}/location`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
     },
   });
