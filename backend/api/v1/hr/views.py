@@ -43,6 +43,16 @@ class TaskViewSet(viewsets.ModelViewSet):
 
         return qs
 
+    def check_object_permissions(self, request, obj):
+        # Public tasks are readable by everyone; changing them still needs ownership
+        if (
+            obj.is_public
+            and request.method in permissions.SAFE_METHODS
+            and request.user.is_authenticated
+        ):
+            return
+        super().check_object_permissions(request, obj)
+
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user, updated_by=self.request.user)
 

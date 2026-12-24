@@ -33,9 +33,10 @@ Authorization: Bearer <access_token>
 Content-Type: application/json
 ```
 
+- **Time zone:** datetimes are returned in Turkmenistan time with an explicit offset (`+05:00`)
 - **Access token lifetime:** `60 minutes`
 - **Refresh token lifetime:** `7 days` (rotated & old refresh token blacklisted on every `/refresh/`)
-- **Dev Superuser / Baslyk Account:** `username: "admin"`, `password: "admin12345"`
+- **Dev Superuser / Baslyk Account:** create your own with `uv run python manage.py createsuperuser`
 
 ### Frontend Role & Permission Gating
 `/api/v1/users/login/` and `/api/v1/users/me/` return:
@@ -108,7 +109,7 @@ Content-Type: application/json
 |---|---|---|---|
 | `GET` | `/api/v1/hr/tasks/` | Auth (scoped) | Query: `?status=`, `?is_public=true\|false`, `?mine=true`, `?search=` |
 | `POST` | `/api/v1/hr/tasks/` | Auth | Body: `{"title", "description", "deadline", "is_public", "assigned_to_ids": [2, 3]}` |
-| `GET`, `PATCH`, `DELETE` | `/api/v1/hr/tasks/{id}/` | Assignee / Creator / `Baslyk` | `DELETE` soft-deletes (`is_deleted=true`) |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/hr/tasks/{id}/` | Assignee / Creator / `Baslyk` (public tasks: `GET` for everyone) | `DELETE` soft-deletes (`is_deleted=true`) |
 | `POST` | `/api/v1/hr/tasks/{id}/take/` | Auth (public or participant) | Adds current user to `assigned_to`, sets `in_progress` & initial `taken_at` |
 | `POST` | `/api/v1/hr/tasks/{id}/leave/` | Assignee / Manager | Removes current user from `assigned_to` |
 | `POST` | `/api/v1/hr/tasks/{id}/finish/` | Assignee / Creator / Manager | Marks `completed` and sets `finished_at` |
@@ -129,8 +130,8 @@ Content-Type: application/json
 | `GET` | `/api/v1/crm/tiger-invoices/{invoice_ref}/` | Dispatcher or Assigned Driver | Single Logo Tiger invoice header + exact line `items` read live from `STLINE` |
 | `GET`, `POST` | `/api/v1/crm/deliveries/` | `GET`: Auth (scoped); `POST`: `Satyjy` / `Operator Tiger` / Manager / `crm.add_delivery` | `POST` body: `{"tiger_invoice_ref": 12345, "assigned_staff_ids": [5], "delivery_address": "...", "note": "..."}` — auto-fills fiche #, customer name, phone & address from Logo Tiger |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/crm/deliveries/{id}/` | Assigned Staff / Creator / Manager | Detail response includes live `items` & `invoice_total` from Logo Tiger. `tiger_invoice_ref` cannot be changed after creation |
-| `POST` | `/api/v1/crm/deliveries/{id}/pickup/` | Assigned Staff / `Suruji` / `Yukci` / Manager | Marks `picked_up` & sets `picked_up_at` |
-| `POST` | `/api/v1/crm/deliveries/{id}/deliver/` | Assigned Staff / `Suruji` / `Yukci` / Manager | Marks `delivered` & sets `delivered_at` |
+| `POST` | `/api/v1/crm/deliveries/{id}/pickup/` | Assigned Staff / Manager | Marks `picked_up` & sets `picked_up_at` |
+| `POST` | `/api/v1/crm/deliveries/{id}/deliver/` | Assigned Staff / Manager | Marks `delivered` & sets `delivered_at` |
 
 ---
 

@@ -75,3 +75,20 @@ class TaskApiTests(APITestCase):
         )
         self.assertFalse(Task.objects.filter(pk=priv_id).exists())
         self.assertTrue(Task.all_objects.filter(pk=priv_id, is_deleted=True).exists())
+
+    def test_public_task_is_readable_but_not_editable_by_uninvolved_staff(self):
+        task = Task.objects.create(title="Unload Truck", is_public=True, created_by=self.baslyk)
+        url = reverse("task-detail", kwargs={"pk": task.pk})
+
+        self.client.force_authenticate(user=self.worker_1)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_200_OK)
+
+        for res in (
+            self.client.patch(url, {"title": "Hacked"}, format="json"),
+            self.client.delete(url),
+            self.client.post(reverse("task-finish", kwargs={"pk": task.pk})),
+            self.client.post(reverse("task-leave", kwargs={"pk": task.pk})),
+        ):
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        task.refresh_from_db()
+        self.assertEqual((task.title, task.status), ("Unload Truck", Status.PENDING))

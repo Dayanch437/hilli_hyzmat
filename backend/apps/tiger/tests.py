@@ -1,11 +1,14 @@
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
+from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from tiger.client import TigerConnectionError
+from tiger.services.common import default_date_range
 from users.enums import Roles
 from users.models import Role, Staff
 
@@ -60,3 +63,14 @@ class TigerApiPermissionTests(APITestCase):
 
         res = self.client.get(reverse("tiger-clients"), {"type": "invalid"})
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class DefaultDateRangeTests(SimpleTestCase):
+    def test_today_uses_turkmenistan_time(self):
+        # 21:00 UTC on 24 Dec is already 02:00 on 25 Dec in Ashgabat (UTC+5)
+        now = datetime(2026, 12, 24, 21, 0, tzinfo=timezone.utc)
+        with patch("django.utils.timezone.now", return_value=now):
+            self.assertEqual(default_date_range(None, None), ("2026-11-25", "2026-12-25"))
+            self.assertEqual(
+                default_date_range("2026-01-01", "2026-01-31"), ("2026-01-01", "2026-01-31")
+            )

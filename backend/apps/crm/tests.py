@@ -171,3 +171,28 @@ class CrmApiTests(APITestCase):
         # Unchanged value alongside a normal edit is fine
         res = self.client.patch(url, {"tiger_invoice_ref": 9001, "note": "Gate 2"}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+    def test_only_assigned_driver_or_manager_can_move_delivery(self):
+        delivery = Delivery.objects.create(tiger_invoice_ref=9001, created_by=self.seller)
+        delivery.assigned_staff.add(self.driver)
+        manager = Staff.objects.create_user(username="crm_manager", password="Password123!")
+        manager.roles.add(Role.objects.get(name=Roles.KOMMERSIAL_DIREKTOR))
+
+        pickup = reverse("delivery-pickup", kwargs={"pk": delivery.pk})
+        deliver = reverse("delivery-deliver", kwargs={"pk": delivery.pk})
+
+        # Unassigned drivers do not see the delivery; its creator sees it but cannot move it.
+        # A creator who also holds a driver role still needs to be assigned.
+        self.seller.roles.add(self.driver_role)
+        for user, expected in (
+            (self.other_driver, status.HTTP_404_NOT_FOUND),
+            (self.seller, status.HTTP_403_FORBIDDEN),
+        ):
+            self.client.force_authenticate(user=user)
+            for url in (pickup, deliver):
+                self.assertEqual(self.client.post(url).status_code, expected)
+
+        self.client.force_authenticate(user=self.driver)
+        self.assertEqual(self.client.post(pickup).status_code, status.HTTP_200_OK)
+        self.client.force_authenticate(user=manager)
+        self.assertEqual(self.client.post(deliver).status_code, status.HTTP_200_OK)
