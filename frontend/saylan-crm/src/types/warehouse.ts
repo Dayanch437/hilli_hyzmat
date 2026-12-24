@@ -305,6 +305,8 @@ export interface WarehouseTigerStatusResponse {
     autoSyncText: string;
   };
   rows: WarehouseTigerComparisonRow[];
+  inboundWaybills: WarehouseMovementRecord[];
+  outboundWaybills: WarehouseMovementRecord[];
   logs: WarehouseTigerSyncLog[];
 }
 

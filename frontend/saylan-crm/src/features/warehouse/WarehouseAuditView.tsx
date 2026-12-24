@@ -9,9 +9,6 @@ import {
 } from "react-native";
 import {
   AlertTriangle,
-  Archive,
-  Armchair,
-  BedDouble,
   Calendar,
   Check,
   CheckCircle2,
@@ -22,42 +19,20 @@ import {
   Printer,
   ScanBarcode,
   Search,
-  Utensils,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
   useAuditScanMutation,
   useFinalizeAuditMutation,
   useWarehouseAuditQuery,
 } from "@/hooks/useWarehouseQueries";
 import { useUiStore } from "@/store/uiStore";
-import {
-  WarehouseAuditTabKey,
-  WarehouseFurnitureIconType,
-} from "@/types/warehouse";
+import { WarehouseAuditTabKey } from "@/types/warehouse";
 
 const AUDIT_DATES = ["15 Dekabr 2026", "15 Noýabr 2026"];
-
-function FurnitureThumb({ type }: { type: WarehouseFurnitureIconType }) {
-  const icon =
-    type === "sofa" ? (
-      <Armchair size={18} color="#475569" />
-    ) : type === "bed" ? (
-      <BedDouble size={18} color="#92400E" />
-    ) : type === "table" ? (
-      <Utensils size={18} color="#B45309" />
-    ) : (
-      <Archive size={18} color="#78350F" />
-    );
-
-  return (
-    <View className="w-10 h-10 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] items-center justify-center shrink-0">
-      {icon}
-    </View>
-  );
-}
 
 export function WarehouseAuditView() {
   const { width } = useWindowDimensions();
@@ -75,11 +50,8 @@ export function WarehouseAuditView() {
   const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
 
-  // Physical scan card state
   const [scanSku, setScanSku] = useState("");
   const [scanQty, setScanQty] = useState("2");
-
-  // Finalize checkbox state
   const [syncLogoTiger, setSyncLogoTiger] = useState(true);
 
   const effectiveSearch = (localSearch || globalSearch).trim().toLowerCase();
@@ -383,6 +355,8 @@ export function WarehouseAuditView() {
               ) : (
                 filteredRows.map((row) => {
                   const matched = row.diff === 0;
+                  const isFocused =
+                    scanSku.trim().toLowerCase() === row.sku.toLowerCase();
                   return (
                     <Pressable
                       key={row.sku}
@@ -390,7 +364,11 @@ export function WarehouseAuditView() {
                         setScanSku(row.sku);
                         setScanQty(String(row.physicalQty));
                       }}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3"
+                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
+                        isFocused
+                          ? "bg-[#FEF2F2] border-l-[3px] border-l-[#991B1B]"
+                          : "bg-white"
+                      }`}
                     >
                       <View className="flex-1 min-w-[205px] flex-row items-center gap-3 pr-2">
                         <FurnitureThumb type={row.iconType} />

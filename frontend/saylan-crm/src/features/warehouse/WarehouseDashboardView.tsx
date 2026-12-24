@@ -9,10 +9,7 @@ import {
 } from "react-native";
 import {
   AlertTriangle,
-  Archive,
-  Armchair,
   ArrowLeftRight,
-  BedDouble,
   CheckCircle2,
   Package,
   Plus,
@@ -20,12 +17,12 @@ import {
   ScanBarcode,
   Search,
   Truck,
-  Utensils,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
   useCreateSupplierOrderMutation,
   useCreateWarehouseInboundMutation,
@@ -34,31 +31,11 @@ import {
 } from "@/hooks/useWarehouseQueries";
 import { useUiStore } from "@/store/uiStore";
 import {
-  WarehouseFurnitureIconType,
   WarehouseOrderItem,
   WarehouseOrderStatus,
 } from "@/types/warehouse";
 
 type DashboardTabKey = "loading" | "inbound" | "outbound" | "low-stock";
-
-function FurnitureThumb({ type }: { type: WarehouseFurnitureIconType }) {
-  const icon =
-    type === "sofa" ? (
-      <Armchair size={18} color="#475569" />
-    ) : type === "bed" ? (
-      <BedDouble size={18} color="#92400E" />
-    ) : type === "table" ? (
-      <Utensils size={18} color="#B45309" />
-    ) : (
-      <Archive size={18} color="#78350F" />
-    );
-
-  return (
-    <View className="w-10 h-10 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] items-center justify-center shrink-0">
-      {icon}
-    </View>
-  );
-}
 
 function renderOrderStatusBadge(status: WarehouseOrderStatus) {
   if (status === "Taýýarlanýar") {
@@ -109,18 +86,13 @@ export function WarehouseDashboardView() {
     null
   );
 
-  // Inbound form state
   const [inProductName, setInProductName] = useState("");
   const [inSku, setInSku] = useState("SKU-");
   const [inVariant, setInVariant] = useState("");
   const [inZone, setInZone] = useState("A-Zolagy • P-04");
   const [inQty, setInQty] = useState("2");
   const [inSupplier, setInSupplier] = useState("Saýlan Önümçilik");
-
-  // Barcode quick lookup state
   const [scanCode, setScanCode] = useState("");
-
-  // Supplier order note
   const [supplierNote, setSupplierNote] = useState(
     "Gyssagly doldurmaly — sklad galyndysy limitden pes"
   );

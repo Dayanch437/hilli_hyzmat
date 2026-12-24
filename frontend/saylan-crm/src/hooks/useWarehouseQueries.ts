@@ -50,6 +50,8 @@ export function usePrepareWarehouseOrderMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-loading"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-movements"] });
     },
   });
 }
@@ -67,6 +69,8 @@ export function useCreateWarehouseInboundMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-movements"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-logo-tiger"] });
     },
   });
 }
@@ -277,6 +281,7 @@ export function useSyncWarehouseTigerMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-logo-tiger"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-settings"] });
     },
   });
 }
@@ -363,6 +368,7 @@ export function useUpdateWarehouseSettingsMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["warehouse-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-logo-tiger"] });
     },
   });
 }

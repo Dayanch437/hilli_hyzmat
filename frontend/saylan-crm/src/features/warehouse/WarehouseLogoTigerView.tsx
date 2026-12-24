@@ -8,9 +8,6 @@ import {
   View,
 } from "react-native";
 import {
-  Archive,
-  Armchair,
-  BedDouble,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -21,47 +18,25 @@ import {
   ListChecks,
   RefreshCw,
   Search,
-  Utensils,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
   useExportWarehouseTigerMutation,
   useSyncWarehouseTigerMutation,
   useWarehouseTigerStatusQuery,
 } from "@/hooks/useWarehouseQueries";
 import { useUiStore } from "@/store/uiStore";
-import {
-  WarehouseFurnitureIconType,
-  WarehouseTigerTabKey,
-} from "@/types/warehouse";
+import { WarehouseTigerTabKey } from "@/types/warehouse";
 
 const STATUS_FILTERS = [
   { key: "all", label: "Status: Ählisi" },
   { key: "matched", label: "Status: Gabat gelýär" },
   { key: "diff", label: "Status: Tapawut bar" },
 ];
-
-function FurnitureThumb({ type }: { type: WarehouseFurnitureIconType }) {
-  const icon =
-    type === "sofa" ? (
-      <Armchair size={18} color="#475569" />
-    ) : type === "bed" ? (
-      <BedDouble size={18} color="#92400E" />
-    ) : type === "table" ? (
-      <Utensils size={18} color="#B45309" />
-    ) : (
-      <Archive size={18} color="#78350F" />
-    );
-
-  return (
-    <View className="w-10 h-10 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] items-center justify-center shrink-0">
-      {icon}
-    </View>
-  );
-}
 
 export function WarehouseLogoTigerView() {
   const { width } = useWindowDimensions();
@@ -94,6 +69,21 @@ export function WarehouseLogoTigerView() {
       return hay.includes(effectiveSearch);
     });
   }, [data?.rows, statusFilter, effectiveSearch]);
+
+  const filteredWaybills = useMemo(() => {
+    const source =
+      activeTab === "inbound"
+        ? (data?.inboundWaybills ?? [])
+        : (data?.outboundWaybills ?? []);
+    if (!effectiveSearch) return source;
+    return source.filter((item) =>
+      `${item.waybillNo} ${item.code} ${item.productName} ${item.sku} ${item.sourceOrOrder}`
+        .toLowerCase()
+        .includes(effectiveSearch)
+    );
+  }, [activeTab, data?.inboundWaybills, data?.outboundWaybills, effectiveSearch]);
+
+  const isWaybillTab = activeTab === "inbound" || activeTab === "outbound";
 
   const handleSync = async (opts?: {
     toggleAutoSync?: boolean;
@@ -349,80 +339,176 @@ export function WarehouseLogoTigerView() {
             className="mt-4"
           >
             <View className="min-w-[660px] flex-1">
-              <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2.5">
-                <Text className="flex-1 min-w-[205px] text-[12px] font-semibold text-slate-600">
-                  Mebel / SKU
-                </Text>
-                <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
-                  Sklad galyndy
-                </Text>
-                <Text className="w-[88px] text-[12px] font-semibold text-slate-600">
-                  Logo Tiger
-                </Text>
-                <Text className="w-[70px] text-[12px] font-semibold text-slate-600">
-                  Tapawut
-                </Text>
-                <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
-                  Soňky sink
-                </Text>
-                <Text className="w-[110px] text-[12px] font-semibold text-slate-600">
-                  Status
-                </Text>
-              </View>
+              {isWaybillTab ? (
+                <>
+                  <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2.5">
+                    <Text className="w-[118px] text-[12px] font-semibold text-slate-600">
+                      Nakladnoý / Sene
+                    </Text>
+                    <Text className="flex-1 min-w-[180px] text-[12px] font-semibold text-slate-600">
+                      Mebel / SKU
+                    </Text>
+                    <Text className="w-[155px] text-[12px] font-semibold text-slate-600">
+                      Üpjünçi / Sargyt
+                    </Text>
+                    <Text className="w-[84px] text-[12px] font-semibold text-slate-600">
+                      Mukdar
+                    </Text>
+                    <Text className="w-[115px] text-[12px] font-semibold text-slate-600">
+                      Logo Tiger
+                    </Text>
+                  </View>
 
-              {filteredRows.length === 0 ? (
-                <View className="py-8">
-                  <EmptyState
-                    title="Haryt tapylmady"
-                    description="Gözleg şertine laýyk gelýän Logo Tiger ýazgysy ýok."
-                  />
-                </View>
-              ) : (
-                filteredRows.map((row) => (
-                  <View
-                    key={row.sku}
-                    className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3"
-                  >
-                    <View className="flex-1 min-w-[205px] flex-row items-center gap-3 pr-2">
-                      <FurnitureThumb type={row.iconType} />
-                      <View className="flex-1">
+                  {filteredWaybills.length === 0 ? (
+                    <View className="py-8">
+                      <EmptyState
+                        title="Nakladnoý tapylmady"
+                        description="Gözleg şertine laýyk gelýän nakladnoý ýok."
+                      />
+                    </View>
+                  ) : (
+                    filteredWaybills.map((wb) => (
+                      <View
+                        key={wb.id}
+                        className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3"
+                      >
+                        <View className="w-[118px]">
+                          <Text className="text-[12.5px] font-bold text-slate-ink">
+                            {wb.waybillNo}
+                          </Text>
+                          <Text className="text-[11.5px] text-slate-muted mt-0.5">
+                            {wb.dateTime}
+                          </Text>
+                        </View>
+                        <View className="flex-1 min-w-[180px] pr-2">
+                          <Text
+                            className="text-[13px] font-semibold text-slate-ink"
+                            numberOfLines={1}
+                          >
+                            {wb.productName}
+                          </Text>
+                          <Text className="text-[11.5px] text-slate-muted mt-0.5">
+                            {wb.sku} • {wb.zone}
+                          </Text>
+                        </View>
                         <Text
-                          className="text-[13px] font-semibold text-slate-ink"
+                          className="w-[155px] text-[12.5px] text-slate-600 pr-2"
                           numberOfLines={1}
                         >
-                          {row.productName}
+                          {wb.sourceOrOrder}
                         </Text>
-                        <Text className="text-[11.5px] text-slate-muted mt-0.5">
-                          {row.sku}
+                        <Text
+                          className={`w-[84px] text-[12.5px] font-bold ${
+                            wb.type === "in"
+                              ? "text-[#15803D]"
+                              : "text-[#B91C1C]"
+                          }`}
+                        >
+                          {wb.quantityText}
                         </Text>
+                        <View className="w-[115px] items-start">
+                          <View
+                            className={`px-2.5 py-1 rounded-[6px] ${
+                              wb.syncedLogoTiger
+                                ? "bg-[#DCFCE7]"
+                                : "bg-[#FEF3C7]"
+                            }`}
+                          >
+                            <Text
+                              className={`text-[11.5px] font-semibold ${
+                                wb.syncedLogoTiger
+                                  ? "text-[#15803D]"
+                                  : "text-[#B45309]"
+                              }`}
+                            >
+                              {wb.syncedLogoTiger
+                                ? "✓ Geçirildi"
+                                : "Garaşylýar"}
+                            </Text>
+                          </View>
+                        </View>
                       </View>
-                    </View>
-
-                    <Text className="w-[100px] text-[12.5px] font-medium text-slate-ink">
-                      {row.warehouseQty} sany
+                    ))
+                  )}
+                </>
+              ) : (
+                <>
+                  <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2.5">
+                    <Text className="flex-1 min-w-[205px] text-[12px] font-semibold text-slate-600">
+                      Mebel / SKU
                     </Text>
-
-                    <Text className="w-[88px] text-[12.5px] font-medium text-slate-ink">
-                      {row.tigerQty} sany
+                    <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
+                      Sklad galyndy
                     </Text>
-
-                    <Text className="w-[70px] text-[12.5px] font-semibold text-slate-700">
-                      {row.diff}
+                    <Text className="w-[88px] text-[12px] font-semibold text-slate-600">
+                      Logo Tiger
                     </Text>
-
-                    <Text className="w-[100px] text-[12px] text-slate-600">
-                      {row.lastSync}
+                    <Text className="w-[70px] text-[12px] font-semibold text-slate-600">
+                      Tapawut
                     </Text>
-
-                    <View className="w-[110px] items-start">
-                      <View className="px-2.5 py-1 rounded-[6px] bg-[#DCFCE7]">
-                        <Text className="text-[11.5px] font-semibold text-[#15803D]">
-                          ✓ {row.status}
-                        </Text>
-                      </View>
-                    </View>
+                    <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
+                      Soňky sink
+                    </Text>
+                    <Text className="w-[110px] text-[12px] font-semibold text-slate-600">
+                      Status
+                    </Text>
                   </View>
-                ))
+
+                  {filteredRows.length === 0 ? (
+                    <View className="py-8">
+                      <EmptyState
+                        title="Haryt tapylmady"
+                        description="Gözleg şertine laýyk gelýän Logo Tiger ýazgysy ýok."
+                      />
+                    </View>
+                  ) : (
+                    filteredRows.map((row) => (
+                      <View
+                        key={row.sku}
+                        className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3"
+                      >
+                        <View className="flex-1 min-w-[205px] flex-row items-center gap-3 pr-2">
+                          <FurnitureThumb type={row.iconType} />
+                          <View className="flex-1">
+                            <Text
+                              className="text-[13px] font-semibold text-slate-ink"
+                              numberOfLines={1}
+                            >
+                              {row.productName}
+                            </Text>
+                            <Text className="text-[11.5px] text-slate-muted mt-0.5">
+                              {row.sku}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <Text className="w-[100px] text-[12.5px] font-medium text-slate-ink">
+                          {row.warehouseQty} sany
+                        </Text>
+
+                        <Text className="w-[88px] text-[12.5px] font-medium text-slate-ink">
+                          {row.tigerQty} sany
+                        </Text>
+
+                        <Text className="w-[70px] text-[12.5px] font-semibold text-slate-700">
+                          {row.diff}
+                        </Text>
+
+                        <Text className="w-[100px] text-[12px] text-slate-600">
+                          {row.lastSync}
+                        </Text>
+
+                        <View className="w-[110px] items-start">
+                          <View className="px-2.5 py-1 rounded-[6px] bg-[#DCFCE7]">
+                            <Text className="text-[11.5px] font-semibold text-[#15803D]">
+                              ✓ {row.status}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    ))
+                  )}
+                </>
               )}
             </View>
           </ScrollView>

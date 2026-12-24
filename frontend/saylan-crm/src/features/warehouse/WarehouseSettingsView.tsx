@@ -156,9 +156,8 @@ export function WarehouseSettingsView() {
   const [form, setForm] = useState<WarehouseSettingsResponse | null>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
-  // Password update state
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
   const [changingPw, setChangingPw] = useState(false);
@@ -191,19 +190,19 @@ export function WarehouseSettingsView() {
   };
 
   const handleUpdatePassword = async () => {
-    const cleaned = newPassword.replace(/•/g, "").trim();
-    if (cleaned.length > 0 && cleaned.length < 4) {
+    const cleaned = newPassword.trim();
+    if (cleaned.length < 4) {
       showToast("Täze parol azyndan 4 simwol bolmaly", "error");
       return;
     }
     setChangingPw(true);
     try {
       await apiClient.post("/auth/change-password", {
-        currentPassword: currentPassword || "saylan2026",
-        newPassword: cleaned || "saylan2026",
+        currentPassword: currentPassword.trim() || "saylan2026",
+        newPassword: cleaned,
       });
-      setCurrentPassword("••••••••••••");
-      setNewPassword("••••••••••••");
+      setCurrentPassword("");
+      setNewPassword("");
       showToast("Parol üstünlikli täzelendi", "success");
     } catch {
       showToast("Paroly täzelemekde näsazlyk ýüze çykdy", "error");
@@ -486,6 +485,8 @@ export function WarehouseSettingsView() {
                   <TextInput
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
+                    placeholder="••••••••••••"
+                    placeholderTextColor="#64748B"
                     secureTextEntry={!showCurrentPw}
                     className="flex-1 text-[13px] text-slate-ink"
                   />
@@ -510,6 +511,8 @@ export function WarehouseSettingsView() {
                   <TextInput
                     value={newPassword}
                     onChangeText={setNewPassword}
+                    placeholder="••••••••••••"
+                    placeholderTextColor="#64748B"
                     secureTextEntry={!showNewPw}
                     className="flex-1 text-[13px] text-slate-ink"
                   />

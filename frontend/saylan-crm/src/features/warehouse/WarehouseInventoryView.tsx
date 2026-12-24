@@ -9,10 +9,7 @@ import {
 } from "react-native";
 import {
   AlertTriangle,
-  Archive,
-  Armchair,
   ArrowLeftRight,
-  BedDouble,
   CheckSquare,
   ChevronDown,
   FileSpreadsheet,
@@ -21,12 +18,12 @@ import {
   Plus,
   ScanBarcode,
   Search,
-  Utensils,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
   useCreateWarehouseInventoryMutation,
   useUpdateWarehouseLocationMutation,
@@ -34,7 +31,6 @@ import {
 } from "@/hooks/useWarehouseQueries";
 import { useUiStore } from "@/store/uiStore";
 import {
-  WarehouseFurnitureIconType,
   WarehouseInventoryItem,
   WarehouseInventoryStatus,
   WarehouseInventoryTabKey,
@@ -51,36 +47,6 @@ const BARCODE_WEIGHTS = [
   2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1, 3, 2, 1, 1, 3, 2, 1, 2, 1, 3, 1,
   2, 2, 1, 2, 3, 1, 1, 2, 2, 1, 3, 1, 2, 1,
 ];
-
-function FurnitureThumb({
-  type,
-  size = "md",
-}: {
-  type: WarehouseFurnitureIconType;
-  size?: "md" | "lg";
-}) {
-  const iconSize = size === "lg" ? 24 : 18;
-  const icon =
-    type === "sofa" ? (
-      <Armchair size={iconSize} color="#475569" />
-    ) : type === "bed" ? (
-      <BedDouble size={iconSize} color="#92400E" />
-    ) : type === "table" ? (
-      <Utensils size={iconSize} color="#B45309" />
-    ) : (
-      <Archive size={iconSize} color="#78350F" />
-    );
-
-  return (
-    <View
-      className={`${
-        size === "lg" ? "w-14 h-14 rounded-[10px]" : "w-10 h-10 rounded-[8px]"
-      } bg-[#F8FAFC] border border-[#E2E8F0] items-center justify-center shrink-0`}
-    >
-      {icon}
-    </View>
-  );
-}
 
 function renderInventoryStatusBadge(status: WarehouseInventoryStatus) {
   if (status === "Az galdy") {
@@ -144,12 +110,10 @@ export function WarehouseInventoryView() {
   const [localSearch, setLocalSearch] = useState("");
   const [selectedSku, setSelectedSku] = useState<string>("SKU-402");
 
-  // Modals
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [stockModalOpen, setStockModalOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
 
-  // Add product form
   const [newName, setNewName] = useState("");
   const [newSku, setNewSku] = useState("SKU-");
   const [newCatKey, setNewCatKey] = useState<
@@ -159,7 +123,6 @@ export function WarehouseInventoryView() {
   const [newStock, setNewStock] = useState("5");
   const [newMinLimit, setNewMinLimit] = useState("4");
 
-  // Stock update & location update form
   const [stockDelta, setStockDelta] = useState("5");
   const [targetZone, setTargetZone] = useState("");
 

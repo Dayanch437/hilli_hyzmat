@@ -767,11 +767,26 @@ export function resolveWarehouseMockResponse(
           ...warehouseOutboundState,
         ];
         actionMessage = `${item.orderCode} (${item.productName}) üstünlikli ýüklendi`;
+        warehouseLoadingOrdersState = warehouseLoadingOrdersState.map((lo) =>
+          lo.id === orderId
+            ? {
+                ...lo,
+                status: "Ýüklendi ✓",
+                checklist: lo.checklist.map((c) => ({ ...c, checked: true })),
+                driverConfirmText: `Eltip beriji kabul ediş tassyklamasy: ${lo.driverName} — Tassyklanyldy ✓`,
+              }
+            : lo
+        );
         return updatedOrder;
       }
 
       updatedOrder = { ...item, status: "Taýýarlanýar" };
       actionMessage = `${item.orderCode} ýüklemek üçin taýýarlanyp başlandy`;
+      warehouseLoadingOrdersState = warehouseLoadingOrdersState.map((lo) =>
+        lo.id === orderId && lo.status !== "Ýüklendi ✓"
+          ? { ...lo, status: "Taýýarlanýar" }
+          : lo
+      );
       return updatedOrder;
     });
 
@@ -803,6 +818,38 @@ export function resolveWarehouseMockResponse(
     warehouseInboundState = [newEntry, ...warehouseInboundState];
     totalStockCountState += qty;
     todayInCountState += qty;
+    monthlyMovementsTotalState += 1;
+    monthlyInCountState += 1;
+
+    warehouseMovementsLedgerState = [
+      {
+        id: nextDocCode,
+        dateTime: "17.12 • Häzir",
+        code: `#${nextDocCode}`,
+        type: "in",
+        productName: newEntry.productName,
+        sku: newEntry.sku,
+        sourceOrOrder: body.supplier?.trim() || "Üpjünçi",
+        quantityText: `+${qty} sany`,
+        quantityNum: qty,
+        zone: newEntry.zone,
+        waybillNo: `#NK-2026-${nextDocCode.replace(/[^0-9]/g, "")}`,
+        status: "Kabul edildi",
+        dateKey: "17 Dekabr 2026",
+        syncedLogoTiger: true,
+      },
+      ...warehouseMovementsLedgerState,
+    ];
+
+    warehouseInventoryState = warehouseInventoryState.map((inv) => {
+      if (inv.sku !== newEntry.sku) return inv;
+      const nextStock = inv.stockCount + qty;
+      return {
+        ...inv,
+        stockCount: nextStock,
+        status: computeInventoryStatus(nextStock, inv.minLimit),
+      };
+    });
 
     return buildOk(config, {
       success: true,
@@ -1244,6 +1291,12 @@ export function resolveWarehouseMockResponse(
           : "Öçürilen (El bilen)",
       },
       rows,
+      inboundWaybills: warehouseMovementsLedgerState.filter(
+        (m) => m.type === "in"
+      ),
+      outboundWaybills: warehouseMovementsLedgerState.filter(
+        (m) => m.type === "out"
+      ),
       logs: tigerSyncLogsState,
     };
 
@@ -1257,6 +1310,10 @@ export function resolveWarehouseMockResponse(
     );
     if (body.toggleAutoSync) {
       tigerAutoSyncEnabledState = !tigerAutoSyncEnabledState;
+      warehouseSettingsState = {
+        ...warehouseSettingsState,
+        syncEvery15Min: tigerAutoSyncEnabledState,
+      };
       return buildOk(config, {
         success: true,
         autoSyncEnabled: tigerAutoSyncEnabledState,
@@ -1415,6 +1472,9 @@ export function resolveWarehouseMockResponse(
       ...warehouseSettingsState,
       ...body,
     };
+    if (typeof body.syncEvery15Min === "boolean") {
+      tigerAutoSyncEnabledState = body.syncEvery15Min;
+    }
     return buildOk(config, {
       success: true,
       settings: warehouseSettingsState,
