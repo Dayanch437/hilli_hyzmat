@@ -379,3 +379,58 @@ export interface WarehouseSettingsResponse {
 }
 
 export type UpdateWarehouseSettingsPayload = Partial<WarehouseSettingsResponse>;
+
+export interface WarehouseProfileDocument {
+  id: string;
+  title: string;
+  fileName: string;
+}
+
+export interface WarehouseProfileActivityItem {
+  id: string;
+  text: string;
+}
+
+export interface WarehouseProfileResponse {
+  fullName: string;
+  roleBadge: string;
+  statusBadge: string;
+  employeeId: string;
+  location: string;
+  kpi: {
+    positionTitle: string;
+    positionSub: string;
+    tenureText: string;
+    tenureSub: string;
+    monthlyKpi: string;
+    monthlyKpiSub: string;
+    leaveDaysText: string;
+    leaveDaysSub: string;
+  };
+  details: {
+    fullName: string;
+    position: string;
+    phone: string;
+    email: string;
+    birthDate: string;
+    passport: string;
+    contract: string;
+    schedule: string;
+    salary: string;
+    warehouse: string;
+  };
+  documents: WarehouseProfileDocument[];
+  session: {
+    currentSession: string;
+    device: string;
+    ipAddress: string;
+    twoFactorStatus: string;
+  };
+  recentActivities: WarehouseProfileActivityItem[];
+}
+
+export interface UpdateWarehouseProfilePayload {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+}

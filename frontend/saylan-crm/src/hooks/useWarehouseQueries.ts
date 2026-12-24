@@ -10,12 +10,14 @@ import {
   PrepareWarehouseOrderPayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
+  UpdateWarehouseProfilePayload,
   UpdateWarehouseSettingsPayload,
   WarehouseAuditResponse,
   WarehouseDashboardResponse,
   WarehouseInventoryResponse,
   WarehouseLoadingResponse,
   WarehouseMovementsResponse,
+  WarehouseProfileResponse,
   WarehouseSettingsResponse,
   WarehouseTigerStatusResponse,
 } from "@/types/warehouse";
@@ -374,6 +376,32 @@ export function useTestTigerConnectionMutation() {
         message: string;
       }>("/warehouse/logo-tiger/test-connection", {});
       return data;
+    },
+  });
+}
+
+export function useWarehouseProfileQuery() {
+  return useQuery({
+    queryKey: ["warehouse-profile"],
+    queryFn: async () =>
+      (await apiClient.get<WarehouseProfileResponse>("/warehouse/profile"))
+        .data,
+  });
+}
+
+export function useUpdateWarehouseProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: UpdateWarehouseProfilePayload) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        profile: WarehouseProfileResponse;
+        message: string;
+      }>("/warehouse/profile", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-profile"] });
     },
   });
 }

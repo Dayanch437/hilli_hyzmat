@@ -9,6 +9,7 @@ import {
   PrepareWarehouseOrderPayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
+  UpdateWarehouseProfilePayload,
   UpdateWarehouseSettingsPayload,
   WarehouseAuditResponse,
   WarehouseDashboardResponse,
@@ -22,6 +23,7 @@ import {
   WarehouseMovementRecord,
   WarehouseMovementsResponse,
   WarehouseOrderItem,
+  WarehouseProfileResponse,
   WarehouseSettingsResponse,
   WarehouseTigerStatusResponse,
   WarehouseTigerSyncLog,
@@ -263,6 +265,77 @@ let warehouseSettingsState: WarehouseSettingsResponse = {
   lastLoginText: "Soňky giriş: Şu gün 08:30 • Sklad Wi-Fi",
   apiServer: "192.168.1.50 (Tiger ERP)",
   warehouseCode: "01 — Baş Ammar",
+};
+
+let warehouseProfileState: WarehouseProfileResponse = {
+  fullName: "Myrat Berdiýew",
+  roleBadge: "Skladçy (Ammar müdiri)",
+  statusBadge: "• Işde (Aktiw)",
+  employeeId: "#SK-031",
+  location: "Aşgabat, Türkmenistan",
+  kpi: {
+    positionTitle: "Ammar müdiri (Skladçy)",
+    positionSub: "Baş Mebel Sklady • 2023-den bäri",
+    tenureText: "3 ýyl 11 aý",
+    tenureSub: "Işe başlan senesi: 20.01.2023",
+    monthlyKpi: "97.4%",
+    monthlyKpiSub: "Ýokary görkeziji • Dekabr",
+    leaveDaysText: "12 gün galdy",
+    leaveDaysSub: "Ýyllyk rugsat galyndysy",
+  },
+  details: {
+    fullName: "Myrat Berdiýew",
+    position: "Ammar müdiri (Skladçy)",
+    phone: "+993 62 55-44-33",
+    email: "myrat.b@saylanmebel.com",
+    birthDate: "05.08.1991",
+    passport: "I-AŞ № 342819",
+    contract: "№ SK-031/2023 (Möhletsiz)",
+    schedule: "08:30 – 19:00 (Duşenbe – Şenbe)",
+    salary: "4 800 TMT + Sklad Bonus",
+    warehouse: "01 — Baş Mebel Sklady",
+  },
+  documents: [
+    {
+      id: "doc-1",
+      title: "Pasport nusgasy (Skan, PDF)",
+      fileName: "myrat-pasport-sk-031.pdf",
+    },
+    {
+      id: "doc-2",
+      title: "Zähmet şertnamasy (PDF)",
+      fileName: "zahmet-sertnamasy-sk-031.pdf",
+    },
+    {
+      id: "doc-3",
+      title: "Maddy jogapkärçilik şertnamasy (PDF)",
+      fileName: "maddy-jogapkarcilik-sk-031.pdf",
+    },
+  ],
+  session: {
+    currentSession: "Şu gün, 08:30 • Sklad Wi-Fi (Aşgabat)",
+    device: "Lenovo ThinkPad / Chrome (Aktiw)",
+    ipAddress: "95.85.114.28",
+    twoFactorStatus: "Tassyklanan • WhatsApp",
+  },
+  recentActivities: [
+    {
+      id: "act-1",
+      text: "Şu gün 14:20 — #SK-842 giriş nakladnoýyny tassyklady",
+    },
+    {
+      id: "act-2",
+      text: "Şu gün 13:10 — Sargyt #1026 ulaga ýükledi (Serdar N.)",
+    },
+    {
+      id: "act-3",
+      text: "Şu gün 08:45 — Logo Tiger ERP galyndysyny deňeşdirdi",
+    },
+    {
+      id: "act-4",
+      text: "15 Dek 17:30 — Dekabr inwentarizasiýasyny tamamlady",
+    },
+  ],
 };
 let tigerSyncLogsState: WarehouseTigerSyncLog[] = [
   {
@@ -1355,6 +1428,35 @@ export function resolveWarehouseMockResponse(
       latencyMs: 24,
       message:
         "Logo Tiger ERP (192.168.1.50) baglanyşygy üstünlikli barlandy (24 ms)",
+    });
+  }
+
+  // Kernel 54: Warehouse profile
+  if (method === "GET" && path === "/warehouse/profile") {
+    return buildOk(config, warehouseProfileState);
+  }
+
+  if (method === "PATCH" && path === "/warehouse/profile") {
+    const body = parseBody<UpdateWarehouseProfilePayload>(config.data);
+    const nextFullName = body.fullName?.trim() || warehouseProfileState.fullName;
+    const nextPhone = body.phone?.trim() || warehouseProfileState.details.phone;
+    const nextEmail = body.email?.trim() || warehouseProfileState.details.email;
+
+    warehouseProfileState = {
+      ...warehouseProfileState,
+      fullName: nextFullName,
+      details: {
+        ...warehouseProfileState.details,
+        fullName: nextFullName,
+        phone: nextPhone,
+        email: nextEmail,
+      },
+    };
+
+    return buildOk(config, {
+      success: true,
+      profile: warehouseProfileState,
+      message: "Şahsy profil maglumatlary üstünlikli täzelendi",
     });
   }
 
