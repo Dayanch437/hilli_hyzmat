@@ -18,6 +18,8 @@ import {
   WarehouseMovementRecord,
   WarehouseMovementsResponse,
   WarehouseOrderItem,
+  WarehouseTigerStatusResponse,
+  WarehouseTigerSyncLog,
 } from "@/types/warehouse";
 
 function buildOk<T>(
@@ -234,6 +236,28 @@ let monthlyMovementsTotalState = 184;
 let monthlyInCountState = 112;
 let monthlyOutCountState = 72;
 let loadedTodayCountState = 3;
+let tigerAutoSyncEnabledState = true;
+let tigerLastSyncTimeState = "08:45";
+let tigerSyncLogsState: WarehouseTigerSyncLog[] = [
+  {
+    id: "log-1",
+    time: "Şu gün 08:45",
+    message: "48 görnüş haryt we 184 nakladnoý 100% gabat geldi (0 tapawut)",
+    status: "success",
+  },
+  {
+    id: "log-2",
+    time: "Şu gün 08:30",
+    message: "Awtomatiki 15 minutlyk Logo Tiger v3 API barlagy tamamlandy",
+    status: "info",
+  },
+  {
+    id: "log-3",
+    time: "Düýn 18:00",
+    message: "Günlük sklad ýapylgyşy Logo Tiger ERP-a geçirildi",
+    status: "success",
+  },
+];
 
 let warehouseLoadingOrdersState: WarehouseLoadingOrder[] = [
   {
@@ -1077,6 +1101,102 @@ export function resolveWarehouseMockResponse(
     return buildOk(config, {
       success: true,
       message: `Sargyt ${dispatchedCode} ulaga ýüklendi diýip bellenildi`,
+    });
+  }
+
+  // Kernel 51: Logo Tiger status
+  if (method === "GET" && path === "/warehouse/logo-tiger/status") {
+    const rows = warehouseInventoryState.map((item) => ({
+      sku: item.sku,
+      productName: item.productName,
+      logoTigerCode: item.logoTigerCode,
+      warehouseQty: item.stockCount,
+      tigerQty: item.stockCount,
+      diff: 0,
+      lastSync: `Şu gün ${tigerLastSyncTimeState}`,
+      status: "Gabat gelýär" as const,
+      iconType: item.iconType,
+    }));
+
+    const payload: WarehouseTigerStatusResponse = {
+      kpi: {
+        tigerStockCount: totalStockCountState,
+        totalTypes: totalStockTypesState,
+        matchPercent: 100,
+        discrepancyCount: 0,
+        syncedWaybills: monthlyMovementsTotalState,
+        lastSyncLabel: `${tigerLastSyncTimeState} (Şu gün)`,
+      },
+      tabCounts: {
+        discrepancies: 0,
+        matched: totalStockTypesState,
+        inboundWaybills: todayInCountState,
+        outboundWaybills: todayOutCountState,
+      },
+      autoSyncEnabled: tigerAutoSyncEnabledState,
+      integration: {
+        apiStatusText: "Logo Tiger API: Baglanyşyk bar (Aktiw)",
+        server: "192.168.1.50 (Logo Tiger v3)",
+        warehouseCode: "01 — Baş Mebel Sklady",
+        syncedSummary: `${totalStockTypesState} haryt, ${monthlyMovementsTotalState} nakladnoý`,
+        errorSummary: "0 säwlik (Gabat gelýär)",
+        autoSyncText: tigerAutoSyncEnabledState
+          ? "Aktiw (Her 15 minutdan)"
+          : "Öçürilen (El bilen)",
+      },
+      rows,
+      logs: tigerSyncLogsState,
+    };
+
+    return buildOk(config, payload);
+  }
+
+  // Kernel 51: Logo Tiger manual sync / toggle auto-sync
+  if (method === "POST" && path === "/warehouse/logo-tiger/sync") {
+    const body = parseBody<{ toggleAutoSync?: boolean; verifyOnly?: boolean }>(
+      config.data
+    );
+    if (body.toggleAutoSync) {
+      tigerAutoSyncEnabledState = !tigerAutoSyncEnabledState;
+      return buildOk(config, {
+        success: true,
+        autoSyncEnabled: tigerAutoSyncEnabledState,
+        message: tigerAutoSyncEnabledState
+          ? "Awtomatiki sinkronizasiýa açyldy (her 15 minutdan)"
+          : "Awtomatiki sinkronizasiýa wagtlaýyn öçürildi",
+      });
+    }
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    tigerLastSyncTimeState = `${hh}:${mm}`;
+    tigerSyncLogsState = [
+      {
+        id: `log-${Date.now()}`,
+        time: `Şu gün ${tigerLastSyncTimeState}`,
+        message: body.verifyOnly
+          ? "Logo Tiger galyndylary barlandy we tassyklanyldy (100% deň)"
+          : "El bilen sinkronizasiýa üstünlikli tamamlandy (0 tapawut)",
+        status: "success",
+      },
+      ...tigerSyncLogsState,
+    ];
+
+    return buildOk(config, {
+      success: true,
+      message: body.verifyOnly
+        ? "Logo Tiger galyndylary barlandy we 100% tassyklanyldy"
+        : `Logo Tiger ERP bilen sinkronizasiýa tamamlandy (${tigerLastSyncTimeState})`,
+    });
+  }
+
+  // Kernel 51: Logo Tiger Excel export
+  if (method === "GET" && path === "/warehouse/logo-tiger/export") {
+    return buildOk(config, {
+      success: true,
+      fileName: "logo-tiger-sklad-nakladnoy.xlsx",
+      message: "Logo Tiger nakladnoý hasabaty Excel (.xlsx) görnüşinde ýüklendi",
     });
   }
 

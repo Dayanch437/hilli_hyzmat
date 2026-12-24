@@ -254,3 +254,56 @@ export interface UpdateLoadingChecklistPayload {
   itemId: string;
   checked: boolean;
 }
+
+export type WarehouseTigerTabKey =
+  | "discrepancies"
+  | "matched"
+  | "inbound"
+  | "outbound";
+
+export interface WarehouseTigerComparisonRow {
+  sku: string;
+  productName: string;
+  logoTigerCode: string;
+  warehouseQty: number;
+  tigerQty: number;
+  diff: number;
+  lastSync: string;
+  status: "Gabat gelýär" | "Tapawut bar";
+  iconType: WarehouseFurnitureIconType;
+}
+
+export interface WarehouseTigerSyncLog {
+  id: string;
+  time: string;
+  message: string;
+  status: "success" | "info";
+}
+
+export interface WarehouseTigerStatusResponse {
+  kpi: {
+    tigerStockCount: number;
+    totalTypes: number;
+    matchPercent: number;
+    discrepancyCount: number;
+    syncedWaybills: number;
+    lastSyncLabel: string;
+  };
+  tabCounts: {
+    discrepancies: number;
+    matched: number;
+    inboundWaybills: number;
+    outboundWaybills: number;
+  };
+  autoSyncEnabled: boolean;
+  integration: {
+    apiStatusText: string;
+    server: string;
+    warehouseCode: string;
+    syncedSummary: string;
+    errorSummary: string;
+    autoSyncText: string;
+  };
+  rows: WarehouseTigerComparisonRow[];
+  logs: WarehouseTigerSyncLog[];
+}

@@ -12,6 +12,7 @@ import {
   WarehouseInventoryResponse,
   WarehouseLoadingResponse,
   WarehouseMovementsResponse,
+  WarehouseTigerStatusResponse,
 } from "@/types/warehouse";
 
 export function useWarehouseDashboardQuery() {
@@ -237,6 +238,51 @@ export function useDispatchLoadingOrderMutation() {
       queryClient.invalidateQueries({ queryKey: ["warehouse-loading"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-movements"] });
+    },
+  });
+}
+
+export function useWarehouseTigerStatusQuery() {
+  return useQuery({
+    queryKey: ["warehouse-logo-tiger"],
+    queryFn: async () =>
+      (
+        await apiClient.get<WarehouseTigerStatusResponse>(
+          "/warehouse/logo-tiger/status"
+        )
+      ).data,
+  });
+}
+
+export function useSyncWarehouseTigerMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload?: {
+      toggleAutoSync?: boolean;
+      verifyOnly?: boolean;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/warehouse/logo-tiger/sync", payload ?? {});
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-logo-tiger"] });
+      queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
+    },
+  });
+}
+
+export function useExportWarehouseTigerMutation() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.get<{
+        success: boolean;
+        fileName: string;
+        message: string;
+      }>("/warehouse/logo-tiger/export");
+      return data;
     },
   });
 }
