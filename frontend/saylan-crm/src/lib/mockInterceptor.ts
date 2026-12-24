@@ -1,6 +1,7 @@
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
 import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
+import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
 import {
   MOCK_ACCOUNTING_ENTRIES,
   MOCK_ATTENDANCE,
@@ -5162,6 +5163,11 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   // Warehouse / Skladcy endpoints (Kernels 47-54)
   if (path.startsWith("/warehouse/")) {
     return resolveWarehouseMockResponse(method, path, config);
+  }
+
+  // Commercial Director endpoints (Kernels 55-62)
+  if (path.startsWith("/commercial/")) {
+    return resolveCommercialMockResponse(method, path, config);
   }
 
   return null;

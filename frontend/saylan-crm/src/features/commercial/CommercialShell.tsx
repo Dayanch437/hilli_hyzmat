@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react-native";
 import { AppShell, NavItem } from "@/components/layout/AppShell";
+import { useCommercialDashboardQuery } from "@/hooks/useCommercialQueries";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
 
@@ -34,11 +35,15 @@ interface CommercialShellProps {
 
 export function CommercialShell({
   activeNav,
-  salesPricingBadgeCount = 3,
+  salesPricingBadgeCount,
   children,
 }: CommercialShellProps) {
   const user = useAuthStore((s) => s.user);
   const showToast = useUiStore((s) => s.showToast);
+  const { data: dashboard } = useCommercialDashboardQuery();
+
+  const resolvedBadgeCount =
+    salesPricingBadgeCount ?? dashboard?.kpi.pendingApprovalsCount ?? 3;
 
   const navItems: NavItem[] = [
     {
@@ -60,7 +65,7 @@ export function CommercialShell({
       key: "sales-pricing",
       label: "Satuwlar & Bahalar",
       icon: (color) => <Tag size={18} color={color} />,
-      badgeCount: salesPricingBadgeCount,
+      badgeCount: resolvedBadgeCount,
       badgeVariant: "solid",
     },
     {
