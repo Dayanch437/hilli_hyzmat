@@ -37,3 +37,6 @@ Thumbs.db
 .idea/
 
 .expo/
+
+# Files with logins, never committed
+*.local.md
