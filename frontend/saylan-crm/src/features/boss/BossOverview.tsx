@@ -3,9 +3,10 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Path, Polyline, Text as SvgText } from "react-native-svg";
 import {
   BadgeCheck,
+  Briefcase,
   ChevronDown,
   Clock,
   ListChecks,
@@ -14,6 +15,7 @@ import {
   TrendingUp,
   Truck,
   Users,
+  Wallet,
 } from "lucide-react-native";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -29,6 +31,7 @@ import {
   useWeeklySalesQuery,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { useBossDashboardConfig } from "@/store/useBossDashboardConfig";
 import { useUiStore } from "@/store/uiStore";
 import { Directive } from "@/types/crm";
 
@@ -60,6 +63,7 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
   const { data: vehicles } = useVehiclesQuery();
   const createDirectiveMutation = useCreateBossDirectiveMutation();
   const showToast = useUiStore((s) => s.showToast);
+  const { chartType, widgets } = useBossDashboardConfig();
 
   const liveStaff = dashboard?.live_staff || attendance || [];
   const staffOnline =
@@ -166,6 +170,24 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
           subtitle="24/25 gündelik tabşyryk tamam"
           icon={<ListChecks size={18} color="#64748B" />}
         />
+        {widgets.profitKpi && (
+          <KpiCard
+            title="Arassa girdeji & Marža"
+            value="92 800 TMT"
+            delta="32.5%"
+            deltaPositive
+            subtitle="şu aýky takmynan peýda"
+            icon={<Wallet size={18} color="#64748B" />}
+          />
+        )}
+        {widgets.hrVacancies && (
+          <KpiCard
+            title="Kadrlar & Wakansiýa"
+            value="3 açyk"
+            subtitle="2 satyjy • 1 eltip beriji"
+            icon={<Briefcase size={18} color="#64748B" />}
+          />
+        )}
       </View>
 
       {/* Main Content: Left Column (65%) + Right Column (35%) */}
@@ -173,6 +195,7 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
         {/* Left Column (65%): Görkezme bermek + Satuw & Logo Tiger Arhiwi */}
         <View className="w-full lg:flex-[65] gap-5">
           {/* Widget 1: Görkezme bermek */}
+          {widgets.directivesBox && (
           <Card>
             <Text className="text-[18px] font-semibold text-slate-ink">
               Görkezme bermek
@@ -295,8 +318,10 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
               </View>
             </View>
           </Card>
+          )}
 
-          {/* Widget 2: Satuw & Logo Tiger Arhiwi Horizontal Bar Chart */}
+          {/* Widget 2: Satuw & Logo Tiger Arhiwi (Dynamic Chart Type: Bar / Line / Pie) */}
+          {widgets.salesChart && (
           <Card>
             <View className="flex-row items-center justify-between flex-wrap gap-2 mb-4">
               <Text className="text-[18px] font-semibold text-slate-ink">
@@ -309,54 +334,196 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
               </View>
             </View>
 
-            <View className="gap-3">
-              {(weeklySales || []).map((item) => {
-                const widthPct = Math.max(
-                  20,
-                  Math.round((item.amount / maxWeeklyAmount) * 100)
-                );
-                const barColor = item.highlight
-                  ? "bg-brand"
-                  : item.day === "Siş"
-                  ? "bg-[#7C8BA1]"
-                  : item.day === "Pen"
-                  ? "bg-[#A8B5C4]"
-                  : item.day === "Ýek"
-                  ? "bg-[#CBD5E1]"
-                  : item.day === "Anna"
-                  ? "bg-[#C77D84]"
-                  : "bg-[#D99B9B]";
+            {chartType === "bar" && (
+              <View className="gap-3">
+                {(weeklySales || []).map((item) => {
+                  const widthPct = Math.max(
+                    20,
+                    Math.round((item.amount / maxWeeklyAmount) * 100)
+                  );
+                  const barColor = item.highlight
+                    ? "bg-brand"
+                    : item.day === "Siş"
+                    ? "bg-[#7C8BA1]"
+                    : item.day === "Pen"
+                    ? "bg-[#A8B5C4]"
+                    : item.day === "Ýek"
+                    ? "bg-[#CBD5E1]"
+                    : item.day === "Anna"
+                    ? "bg-[#C77D84]"
+                    : "bg-[#D99B9B]";
 
-                return (
-                  <View key={item.day} className="flex-row items-center gap-3">
-                    <Text className="w-10 text-[12px] font-medium text-slate-600">
-                      {item.day}
-                    </Text>
-                    <View className="flex-1 h-5 bg-slate-100 rounded-[5px] overflow-hidden justify-center">
-                      <View
-                        className={`h-full rounded-[5px] ${barColor}`}
-                        style={{ width: `${widthPct}%` }}
-                      />
+                  return (
+                    <View key={item.day} className="flex-row items-center gap-3">
+                      <Text className="w-10 text-[12px] font-medium text-slate-600">
+                        {item.day}
+                      </Text>
+                      <View className="flex-1 h-5 bg-slate-100 rounded-[5px] overflow-hidden justify-center">
+                        <View
+                          className={`h-full rounded-[5px] ${barColor}`}
+                          style={{ width: `${widthPct}%` }}
+                        />
+                      </View>
+                      <Text
+                        className={`w-[74px] text-right text-[12px] ${
+                          item.highlight
+                            ? "font-bold text-slate-ink"
+                            : "font-medium text-slate-600"
+                        }`}
+                      >
+                        {item.label}
+                      </Text>
                     </View>
-                    <Text
-                      className={`w-[74px] text-right text-[12px] ${
-                        item.highlight
-                          ? "font-bold text-slate-ink"
-                          : "font-medium text-slate-600"
-                      }`}
-                    >
-                      {item.label}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
+                  );
+                })}
+              </View>
+            )}
+
+            {chartType === "line" && (
+              <View className="items-center">
+                <Svg width="100%" height={180} viewBox="0 0 420 180">
+                  {(() => {
+                    const list = weeklySales || [];
+                    if (list.length === 0) return null;
+                    const stepX = 360 / Math.max(1, list.length - 1);
+                    const pts = list.map((d, idx) => ({
+                      x: 30 + idx * stepX,
+                      y: 145 - Math.round((d.amount / maxWeeklyAmount) * 110),
+                      day: d.day,
+                      label: d.label,
+                      highlight: d.highlight,
+                    }));
+                    const polylinePoints = pts.map((p) => `${p.x},${p.y}`).join(" ");
+                    return (
+                      <>
+                        <Polyline
+                          points={polylinePoints}
+                          fill="none"
+                          stroke="#991B1B"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {pts.map((p) => (
+                          <React.Fragment key={p.day}>
+                            <Circle
+                              cx={p.x}
+                              cy={p.y}
+                              r={p.highlight ? 6 : 4.5}
+                              fill={p.highlight ? "#991B1B" : "#FFFFFF"}
+                              stroke="#991B1B"
+                              strokeWidth="2.5"
+                            />
+                            <SvgText
+                              x={p.x}
+                              y={p.y - 10}
+                              fontSize="9.5"
+                              fontWeight="600"
+                              fill="#1E293B"
+                              textAnchor="middle"
+                            >
+                              {p.label.replace(" TMT", "")}
+                            </SvgText>
+                            <SvgText
+                              x={p.x}
+                              y={170}
+                              fontSize="10.5"
+                              fill="#64748B"
+                              textAnchor="middle"
+                            >
+                              {p.day}
+                            </SvgText>
+                          </React.Fragment>
+                        ))}
+                      </>
+                    );
+                  })()}
+                </Svg>
+              </View>
+            )}
+
+            {chartType === "pie" && (
+              <View className="flex-row flex-wrap items-center justify-center gap-6 py-2">
+                <Svg width={150} height={150} viewBox="0 0 150 150">
+                  {(() => {
+                    const slices = [
+                      { label: "Myhman otagy", pct: 42, color: "#991B1B" },
+                      { label: "Ýatylýan otag", pct: 28, color: "#7C8BA1" },
+                      { label: "Aşhana", pct: 18, color: "#F59E0B" },
+                      { label: "Şkaflar", pct: 12, color: "#CBD5E1" },
+                    ];
+                    const r = 52;
+                    const c = 2 * Math.PI * r;
+                    let offset = 0;
+                    return slices.map((s) => {
+                      const dash = (s.pct / 100) * c;
+                      const el = (
+                        <Circle
+                          key={s.label}
+                          cx={75}
+                          cy={75}
+                          r={r}
+                          fill="none"
+                          stroke={s.color}
+                          strokeWidth={22}
+                          strokeDasharray={`${dash} ${c - dash}`}
+                          strokeDashoffset={-offset}
+                          rotation={-90}
+                          origin="75, 75"
+                        />
+                      );
+                      offset += dash;
+                      return el;
+                    });
+                  })()}
+                  <SvgText
+                    x={75}
+                    y={72}
+                    fontSize="12"
+                    fontWeight="700"
+                    fill="#1E293B"
+                    textAnchor="middle"
+                  >
+                    285.4K
+                  </SvgText>
+                  <SvgText
+                    x={75}
+                    y={86}
+                    fontSize="9"
+                    fill="#64748B"
+                    textAnchor="middle"
+                  >
+                    TMT
+                  </SvgText>
+                </Svg>
+                <View className="gap-2">
+                  {[
+                    { label: "Myhman otagy", pct: "42%", color: "bg-brand" },
+                    { label: "Ýatylýan otag", pct: "28%", color: "bg-[#7C8BA1]" },
+                    { label: "Aşhana mebelleri", pct: "18%", color: "bg-[#F59E0B]" },
+                    { label: "Şkaflar & beýl.", pct: "12%", color: "bg-[#CBD5E1]" },
+                  ].map((item) => (
+                    <View key={item.label} className="flex-row items-center gap-2">
+                      <View className={`w-2.5 h-2.5 rounded-full ${item.color}`} />
+                      <Text className="text-[12px] text-slate-700 w-[120px]">
+                        {item.label}
+                      </Text>
+                      <Text className="text-[12px] font-bold text-slate-ink">
+                        {item.pct}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
           </Card>
+          )}
         </View>
 
         {/* Right Column (35%): Gelýän-gidýän wagty + Real-time GPS Map */}
         <View className="w-full lg:flex-[35] gap-5">
           {/* Widget 3: Gelýän-gidýän wagty Table */}
+          {widgets.attendanceTable && (
           <Card>
             <Text className="text-[18px] font-semibold text-slate-ink">
               Gelýän-gidýän wagty
@@ -424,8 +591,10 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
               </View>
             )}
           </Card>
+          )}
 
           {/* Widget 4: Eltip beriji ulaglar (Real-time GPS) */}
+          {widgets.gpsMap && (
           <Card>
             <View className="flex-row items-center justify-between flex-wrap gap-2 mb-3.5">
               <Text className="text-[16px] font-semibold text-slate-ink">
@@ -561,6 +730,7 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
               </View>
             </View>
           </Card>
+          )}
         </View>
       </View>
     </View>

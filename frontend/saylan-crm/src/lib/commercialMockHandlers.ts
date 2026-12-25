@@ -14,16 +14,22 @@ import {
   CommercialOrderItem,
   CommercialPricingProduct,
   CommercialPricingResponse,
+  CommercialProfileResponse,
   CommercialPromoItem,
+  CommercialReportsResponse,
   CommercialSellerDirectiveItem,
   CommercialSellerPlanItem,
   CommercialSellersResponse,
+  CommercialSettingsData,
+  CommercialSettingsResponse,
   CommercialStaffItem,
   CreateCommercialContractPayload,
   CreateCommercialCustomerPayload,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
   UpdateCommercialPricePayload,
+  UpdateCommercialProfilePayload,
+  UpdateCommercialSettingsPayload,
   UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
@@ -891,6 +897,253 @@ function buildCustomersPayload(
   };
 }
 
+const AVAILABLE_REPORT_PERIODS = [
+  { value: "2026-12", label: "Dekabr 2026" },
+  { value: "2026-11", label: "Noýabr 2026" },
+  { value: "2026-10", label: "Oktýabr 2026" },
+];
+
+function buildReportsPayload(periodParam?: string): CommercialReportsResponse {
+  const period =
+    AVAILABLE_REPORT_PERIODS.find((p) => p.value === periodParam)?.value ??
+    "2026-12";
+  const periodLabel =
+    AVAILABLE_REPORT_PERIODS.find((p) => p.value === period)?.label ??
+    "Dekabr 2026";
+  const factor = period === "2026-11" ? 0.88 : period === "2026-10" ? 0.82 : 1;
+
+  const baseCategories = [
+    {
+      id: "cat-sofas",
+      shortLabel: "Diwanlar",
+      categoryName: "Ýumşak mebel (Diwanlar)",
+      ordersCount: 9,
+      salesTmt: 178400,
+      marginPercent: 33.4,
+      netProfitTmt: 59585,
+    },
+    {
+      id: "cat-bedroom",
+      shortLabel: "Ýatylýan",
+      categoryName: "Ýatylýan otag mebeli",
+      ordersCount: 6,
+      salesTmt: 147000,
+      marginPercent: 33.8,
+      netProfitTmt: 49686,
+    },
+    {
+      id: "cat-kitchen",
+      shortLabel: "Aşhana",
+      categoryName: "Aşhana stoly & oturgyç",
+      ordersCount: 5,
+      salesTmt: 78500,
+      marginPercent: 30.6,
+      netProfitTmt: 24021,
+    },
+    {
+      id: "cat-cabinets",
+      shortLabel: "Şkaflar & VIP",
+      categoryName: "Şkaflar & Korporatiw",
+      ordersCount: 4,
+      salesTmt: 82600,
+      marginPercent: 31.8,
+      netProfitTmt: 26278,
+    },
+  ];
+
+  const categories = baseCategories.map((c) => {
+    if (factor === 1) return c;
+    const salesTmt = Math.round((c.salesTmt * factor) / 100) * 100;
+    const netProfitTmt = Math.round((salesTmt * c.marginPercent) / 100);
+    return {
+      ...c,
+      ordersCount: Math.max(1, Math.round(c.ordersCount * factor)),
+      salesTmt,
+      netProfitTmt,
+    };
+  });
+
+  const totalSalesTmt = Math.round(486500 * factor);
+  const netProfitTmt = Math.round(159570 * factor);
+  const showroomTmt = Math.round(320000 * factor);
+  const vipTmt = Math.round(166500 * factor);
+
+  return {
+    period,
+    periodLabel,
+    availablePeriods: AVAILABLE_REPORT_PERIODS,
+    kpi: {
+      totalSalesTmt,
+      salesDeltaText: "+14.2% öňki aýdan",
+      planCompletionPercent: Math.round(88.5 * factor * 10) / 10,
+      netProfitTmt,
+      avgMarginPercent: 32.8,
+      marginDeltaText: "+1.4%",
+      avgCheckTmt: 20270,
+      ordersCount: Math.round(24 * factor),
+      vipSharePercent: 34.2,
+      vipSalesTmt: vipTmt,
+      vipActiveCount: 84,
+    },
+    categories,
+    channels: [
+      {
+        id: "ch-showroom",
+        label: "Sergi zaly (Bölekleýin)",
+        valueText: `${showroomTmt.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} TMT`,
+        subValueText: "(65.8%)",
+        percent: 65.8,
+        color: "#991B1B",
+      },
+      {
+        id: "ch-vip",
+        label: "Korporatiw & VIP",
+        valueText: `${vipTmt.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} TMT`,
+        subValueText: "(34.2%)",
+        percent: 34.2,
+        color: "#22C55E",
+      },
+      {
+        id: "ch-kpi",
+        label: "Satyjylar KPI (Ortaça)",
+        valueText: "92.4%",
+        percent: 92.4,
+        color: "#3B82F6",
+      },
+      {
+        id: "ch-erp",
+        label: "Logo Tiger ERP deňeşdirmesi",
+        valueText: "100%",
+        percent: 100,
+        color: "#10B981",
+      },
+    ],
+    bossChecklist: [
+      { id: "chk-1", label: "Satuw we marža hasaby:", statusText: "Taýýar ✓" },
+      {
+        id: "chk-2",
+        label: "Satyjylar KPI we bonus:",
+        statusText: "Tassyklanan ✓",
+      },
+      {
+        id: "chk-3",
+        label: "Logo Tiger ERP deňeşdirmesi:",
+        statusText: "0 tapawut ✓",
+      },
+    ],
+    sellerBreakdown: commercialSellerPlansState.map((s) => ({
+      id: s.id,
+      name: s.name,
+      ordersCount: s.ordersCount,
+      salesTmt: Math.round(s.achievedTmt * factor),
+      kpiPercent: s.kpiPercent,
+      bonusTmt: Math.round(s.bonusTmt * factor),
+    })),
+    logoTigerReconciliation: {
+      crmTotalTmt: totalSalesTmt,
+      erpTotalTmt: totalSalesTmt,
+      invoicesCount: Math.round(42 * factor),
+      discrepanciesCount: 0,
+      lastVerified: "Şu gün, 09:15",
+    },
+  };
+}
+
+let commercialSettingsState: CommercialSettingsData = {
+  mainPriceList: "01 — Baş Mebel Katalogy (TMT)",
+  maxSellerDiscount: "3% (Senior satyjylar: 5%)",
+  vipDiscountRule: "5% – 10% aralygy (Kommersiýa Dir. tassyklamaly)",
+  monthlyPlanSplit: "Satyjy Senior: 120 000 TMT • Satyjy: 100 000 TMT",
+  bonusRule: "Meýilnama ≥ 90% ýerine ýetende: +1% bonus",
+  autoApprovalOnLimitExceed: true,
+  alertBelow85Plan: true,
+  autoSyncPriceListToErp: true,
+  twoFactorWhatsApp: true,
+  erpSyncEvery15Min: true,
+  erpAutoUpdatePriceList: true,
+};
+
+function buildSettingsPayload(): CommercialSettingsResponse {
+  return {
+    kpi: {
+      pricePolicyValue: "01 — Baş katalog (TMT)",
+      pricePolicySub: "Baş bahalar listi aktiw",
+      discountLimitValue: "Maks. 5% (VIP: 10%)",
+      discountLimitSub: "Kommersiýa Dir. rugsady gerek",
+      sellersKpiValue: "3 satyjy • 1 meýilnama",
+      sellersKpiSub: "Dekabr: 550 000 TMT",
+      logoTigerApiValue: "Baglanyşyk aktiw",
+      logoTigerApiSub: "192.168.1.50 (Tiger v3)",
+    },
+    account: {
+      fullName: "Aman Geldiýew",
+      roleTitle: "Kommersiýa Direktory",
+      lastLoginText: "Soňky giriş: Şu gün 08:40 • Ofis Wi-Fi",
+    },
+    erpInfo: {
+      apiServer: "192.168.1.50 (Logo Tiger v3)",
+      cashWarehouse: "01 — Baş Ammar / Baş Kassa",
+    },
+    settings: { ...commercialSettingsState },
+  };
+}
+
+let commercialProfileContact = {
+  phone: "+993 61 22-33-44",
+  email: "aman.g@saylanmebel.com",
+};
+
+function buildProfilePayload(): CommercialProfileResponse {
+  return {
+    kpi: {
+      positionValue: "Kommersiýa Direktory",
+      positionSub: "Başlykdan soňky esasy dolandyryjy",
+      tenureValue: "4 ýyl 6 aý",
+      tenureSub: "Işe başlan senesi: 15.06.2022",
+      kpiValue: "96.8%",
+      kpiSub: "Dekabr meýilnamasy ýerine ýetirildi",
+      leaveValue: "14 gün galdy",
+      leaveSub: "Ýyllyk rugsat galyndysy",
+    },
+    identity: {
+      fullName: "Aman Geldiýew",
+      roleTitle: "Kommersiýa Direktory",
+      statusText: "Işde (Aktiw)",
+      employeeCode: "#KD-002",
+      location: "Aşgabat, Türkmenistan",
+    },
+    fields: [
+      { key: "fullName", label: "Doly ady", value: "Aman Geldiýew" },
+      { key: "position", label: "Wezipesi", value: "Kommersiýa Direktory (Baş Ofis)" },
+      { key: "phone", label: "Telefon belgisi", value: commercialProfileContact.phone, editable: true },
+      { key: "email", label: "E-poçta salgysy", value: commercialProfileContact.email, editable: true },
+      { key: "birthDate", label: "Doglan senesi", value: "28.03.1982" },
+      { key: "passport", label: "Pasport maglumaty", value: "I-AŞ № 284910" },
+      { key: "contract", label: "Zähmet şertnamasy", value: "№ KD-002/2022 (Möhletsiz)" },
+      { key: "schedule", label: "Iş tertibi", value: "08:30 – 19:00 (Duşenbe – Şenbe)" },
+      { key: "responsibility", label: "Jogapkärçilik", value: "Umumy kommersiýa dolandyryşy" },
+      { key: "reports", label: "Tabynlykda", value: "3 satyjy, 2 Logo Tiger operatory" },
+    ],
+    documents: [
+      { id: "doc-passport", title: "Pasport nusgasy (Skan, PDF)" },
+      { id: "doc-contract", title: "Zähmet şertnamasy (PDF)" },
+      { id: "doc-liability", title: "Kommersiýa direktorynyň maddy jogapkärçilik şertnamasy (PDF)" },
+    ],
+    session: {
+      currentSession: "Şu gün, 08:40 • Ofis Wi-Fi (Aşgabat)",
+      device: "MacBook Pro / macOS & Chrome (Aktiw)",
+      ipAddress: "95.85.114.12",
+      twoFactorStatus: "Tassyklanan • WhatsApp",
+    },
+    activity: [
+      { id: "act-1", time: "Şu gün 14:20", text: "Merdan K. üçin 5% VIP arzanladyşy tassyklady" },
+      { id: "act-2", time: "Şu gün 09:10", text: "#LT-2026-418 täze bahalar listini tassyklady" },
+      { id: "act-3", time: "Şu gün 08:45", text: "Satyjylaryň Dekabr meýilnamalaryny barlandy" },
+      { id: "act-4", time: "Düýn 18:00", text: "Başlyga (Döwran S.) hepdelik hasabat ugratdy" },
+    ],
+  };
+}
+
 export function resolveCommercialMockResponse(
   method: string,
   path: string,
@@ -1262,6 +1515,78 @@ export function resolveCommercialMockResponse(
       },
       201
     );
+  }
+
+  // GET /api/v1/commercial/reports?period=
+  if (method === "get" && path === "/commercial/reports") {
+    const params = (config.params as { period?: string } | undefined) ?? {};
+    return buildOkResponse(config, buildReportsPayload(params.period));
+  }
+
+  // POST /api/v1/commercial/reports/send-to-boss
+  if (method === "post" && path === "/commercial/reports/send-to-boss") {
+    return buildOkResponse(config, {
+      success: true,
+      message:
+        "Kommersiýa hasabaty Başlyk (Döwran S.) üçin üstünlikli ugradyldy",
+    });
+  }
+
+  // GET /api/v1/commercial/reports/export
+  if (method === "get" && path === "/commercial/reports/export") {
+    const params = (config.params as { format?: string } | undefined) ?? {};
+    const fmt = params.format === "xlsx" ? "Excel (.xlsx)" : "PDF";
+    return buildOkResponse(config, {
+      success: true,
+      message: `Kommersiýa hasabaty ${fmt} formatynda taýýarlanyp ýüklendi`,
+    });
+  }
+
+  // GET /api/v1/commercial/settings
+  if (method === "get" && path === "/commercial/settings") {
+    return buildOkResponse(config, buildSettingsPayload());
+  }
+
+  // PATCH /api/v1/commercial/settings
+  if (method === "patch" && path === "/commercial/settings") {
+    const body = parseBody<UpdateCommercialSettingsPayload>(config.data);
+    commercialSettingsState = {
+      ...commercialSettingsState,
+      ...body,
+    };
+    return buildOkResponse(config, {
+      success: true,
+      message: "Kommersiýa sazlamalary üstünlikli ýatda saklandy",
+      settings: { ...commercialSettingsState },
+    });
+  }
+
+  // POST /api/v1/commercial/logo-tiger/test-connection
+  if (method === "post" && path === "/commercial/logo-tiger/test-connection") {
+    return buildOkResponse(config, {
+      success: true,
+      latencyMs: 38,
+      message:
+        "Logo Tiger v3 API (192.168.1.50) baglanyşygy üstünlikli barlandy — 38 ms",
+    });
+  }
+
+  // GET /api/v1/commercial/profile
+  if (method === "get" && path === "/commercial/profile") {
+    return buildOkResponse(config, buildProfilePayload());
+  }
+
+  // PATCH /api/v1/commercial/profile
+  if (method === "patch" && path === "/commercial/profile") {
+    const body = parseBody<UpdateCommercialProfilePayload>(config.data);
+    commercialProfileContact = {
+      phone: body.phone?.trim() || commercialProfileContact.phone,
+      email: body.email?.trim() || commercialProfileContact.email,
+    };
+    return buildOkResponse(config, {
+      success: true,
+      message: "Profil maglumatlary üstünlikli täzelendi",
+    });
   }
 
   return null;

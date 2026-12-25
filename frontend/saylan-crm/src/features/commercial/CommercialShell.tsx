@@ -29,6 +29,9 @@ const IMPLEMENTED_ROUTES: Partial<Record<CommercialNavKey, string>> = {
   "logo-tiger-operator": "/commercial/logo-tiger-operator",
   "sales-pricing": "/commercial/sales-pricing",
   customers: "/commercial/customers",
+  reports: "/commercial/reports",
+  settings: "/commercial/settings",
+  profile: "/commercial/profile",
 };
 
 interface CommercialShellProps {

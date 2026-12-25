@@ -24,6 +24,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { Button } from "@/components/ui/Button";
+import { GlobalOverlayHost } from "@/components/overlays/GlobalOverlayHost";
 import {
   getAmbientCanvasStyle,
   getGlassSurfaceStyle,
@@ -740,6 +741,9 @@ export function AppShell({
           />
         </View>
       </ModalSheet>
+
+      {/* Global Overlays: Team Chat (all 8 roles) + Boss AI Assistant (BOSS only) */}
+      <GlobalOverlayHost />
     </View>
   );
 }
