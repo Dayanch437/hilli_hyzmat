@@ -85,13 +85,11 @@ export function CommercialDashboardView() {
   const [activeTab, setActiveTab] = useState<DashboardTabKey>("all");
   const [localSearch, setLocalSearch] = useState("");
 
-  // Modals
   const [directiveModalOpen, setDirectiveModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [inspectApproval, setInspectApproval] =
     useState<CommercialApprovalItem | null>(null);
 
-  // Directive / Plan form state
   const [selectedStaffId, setSelectedStaffId] = useState("comm-staff-1");
   const [directiveTitle, setDirectiveTitle] = useState("");
   const [directiveTarget, setDirectiveTarget] = useState("125000");
@@ -209,7 +207,6 @@ export function CommercialDashboardView() {
 
   return (
     <View className="gap-5">
-      {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -243,7 +240,6 @@ export function CommercialDashboardView() {
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
@@ -308,15 +304,12 @@ export function CommercialDashboardView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns (65% Left / 35% Right) */}
       <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
-        {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Satyjylar we Logo Tiger Operatorynyň Gözegçiligi
           </Text>
 
-          {/* Underline Tabs */}
           <View className="flex-row flex-wrap gap-5 border-b border-[#E2E8F0] mt-3">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
@@ -343,7 +336,6 @@ export function CommercialDashboardView() {
             })}
           </View>
 
-          {/* Search Bar */}
           <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10 mt-4">
             <Search size={15} color="#94A3B8" />
             <TextInput
@@ -355,7 +347,6 @@ export function CommercialDashboardView() {
             />
           </View>
 
-          {/* Staff Table (All / Sellers / Logo Tiger Operator) */}
           {activeTab !== "orders" ? (
             <ScrollView
               horizontal
@@ -544,9 +535,7 @@ export function CommercialDashboardView() {
           )}
         </Card>
 
-        {/* Right Column (35% — 2 Stacked Cards) */}
         <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
-          {/* Card 1: Pending Approvals */}
           <Card className="rounded-[12px]">
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Tassyklama Garaşýan Soraglar ({approvals.length})
@@ -620,13 +609,11 @@ export function CommercialDashboardView() {
             )}
           </Card>
 
-          {/* Card 2: Logo Tiger & Commercial Actions */}
           <Card className="rounded-[12px]">
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Logo Tiger & Kommersiýa Amallary
             </Text>
 
-            {/* Soft green status bar */}
             <View className="mt-3.5 px-3 py-2.5 rounded-[8px] bg-[#ECFDF5] border border-[#D1FAE5] flex-row items-center gap-2">
               <CheckCircle2 size={15} color="#15803D" />
               <Text className="text-[12.5px] font-semibold text-[#15803D] flex-1">
@@ -634,7 +621,6 @@ export function CommercialDashboardView() {
               </Text>
             </View>
 
-            {/* Stacked action buttons */}
             <View className="mt-3.5 gap-2.5">
               <Button
                 label="Satyja görkezme / Meýilnama ber"
@@ -660,7 +646,6 @@ export function CommercialDashboardView() {
         </View>
       </View>
 
-      {/* Modal 1: Directive / Sales Plan */}
       <ModalSheet
         visible={directiveModalOpen}
         title="Görkezme / Meýilnama ber"
@@ -755,7 +740,6 @@ export function CommercialDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Modal 2: Approval Detail ("Gör") */}
       <ModalSheet
         visible={Boolean(inspectApproval)}
         title="Tassyklama soragynyň jikme-jigi"
@@ -801,7 +785,6 @@ export function CommercialDashboardView() {
         ) : null}
       </ModalSheet>
 
-      {/* Modal 3: Boss Daily Report (PDF) */}
       <ModalSheet
         visible={reportModalOpen}
         title="Başlyk üçin Kommersiýa Hasabaty (PDF)"
