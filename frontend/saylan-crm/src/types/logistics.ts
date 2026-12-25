@@ -373,6 +373,29 @@ export interface AddCustomsExpensePayload {
   amountUsd: number;
 }
 
+export interface LogisticsSettingsData {
+  currencyOption: string;
+  exchangeRateTmt: number;
+  costAllocationRule: string;
+  discrepancyAlertRule: string;
+  templateFormat: string;
+  valuationApprover: string;
+  autoShortagePdf: boolean;
+  autoNotifyBossOnMatch: boolean;
+  autoPushToWarehouseAndTiger: boolean;
+  twoFactorWhatsApp: boolean;
+  lastLoginText: string;
+  logoTigerHost: string;
+  mainWarehouseLabel: string;
+  autoUpdateCustomsTir: boolean;
+  notifyBossValuationChat: boolean;
+}
+
+export interface LogisticsSettingsResponse {
+  settings: LogisticsSettingsData;
+}
+
+
 
 
 

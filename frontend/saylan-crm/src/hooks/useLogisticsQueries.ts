@@ -12,6 +12,8 @@ import {
   LogisticsOrderStage,
   LogisticsOrdersResponse,
   LogisticsReconciliationResponse,
+  LogisticsSettingsData,
+  LogisticsSettingsResponse,
   LogisticsValuationResponse,
   UpdateReconciliationItemPayload,
   UploadInvoiceExcelPayload,
@@ -368,6 +370,47 @@ export function useConfirmCustomsPaymentMutation() {
       queryClient.invalidateQueries({ queryKey: ["logistics-customs"] });
       queryClient.invalidateQueries({ queryKey: ["logistics-valuation"] });
       queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+    },
+  });
+}
+
+export function useLogisticsSettingsQuery() {
+  return useQuery({
+    queryKey: ["logistics-settings"],
+    queryFn: async () =>
+      (await apiClient.get<LogisticsSettingsResponse>("/logistics/settings"))
+        .data,
+  });
+}
+
+export function useUpdateLogisticsSettingsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<LogisticsSettingsData>) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+        settings: LogisticsSettingsData;
+      }>("/logistics/settings", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-valuation"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-customs"] });
+    },
+  });
+}
+
+export function useTestLogisticsIntegrationsMutation() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+        latencyMs: number;
+      }>("/logistics/integrations/test", {});
+      return data;
     },
   });
 }

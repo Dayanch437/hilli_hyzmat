@@ -17,6 +17,8 @@ import {
   LogisticsReconciliationBatchSummary,
   LogisticsReconciliationLineItem,
   LogisticsReconciliationResponse,
+  LogisticsSettingsData,
+  LogisticsSettingsResponse,
   LogisticsValuationBatchSummary,
   LogisticsValuationItem,
   LogisticsValuationResponse,
@@ -1409,6 +1411,36 @@ function buildCustomsPayload(): LogisticsCustomsResponse {
   };
 }
 
+let mockLogisticsSettings: LogisticsSettingsData = {
+  currencyOption: "USD ($) — 19.50 TMT (Hasaplaýyş kursy)",
+  exchangeRateTmt: 19.5,
+  costAllocationRule: "Invoice bahasyna proporsional (%)",
+  discrepancyAlertRule: "Islendik tapawutda (±1 sany) akt döret",
+  templateFormat: "Standart zawod şablony (Türkiýe / Hytaý)",
+  valuationApprover: "Döwran S. (Başlyk / Eýesi) — Esasy",
+  autoShortagePdf: true,
+  autoNotifyBossOnMatch: true,
+  autoPushToWarehouseAndTiger: true,
+  twoFactorWhatsApp: true,
+  lastLoginText: "Soňky giriş: Şu gün 08:45 • Ofis Wi-Fi",
+  logoTigerHost: "192.168.1.50 (Import moduly)",
+  mainWarehouseLabel: "01 — Baş Mebel Sklady (Myrat B.)",
+  autoUpdateCustomsTir: true,
+  notifyBossValuationChat: true,
+};
+
+function recalculateValuationBySettings(rate: number) {
+  Object.values(mockValuationByBatch).forEach((rec) => {
+    rec.batch.exchangeRateTmt = rate;
+    rec.batch.landedTotalTmt = Math.round(rec.batch.landedTotalUsd * rate);
+    rec.batch.avgUnitLandedTmt = Math.round(rec.batch.avgUnitLandedUsd * rate);
+    rec.items = rec.items.map((item) => ({
+      ...item,
+      landedUnitTmt: Math.round((item.invoiceUnitUsd + item.customsUnitUsd) * rate),
+    }));
+  });
+}
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -1550,6 +1582,45 @@ export function resolveLogisticsMockResponse(
       order: { ...target },
     };
     return buildOkResponse(config, response, 200);
+  }
+
+  // GET /api/v1/logistics/settings
+  if (method === "GET" && path === "/logistics/settings") {
+    const res: LogisticsSettingsResponse = {
+      settings: { ...mockLogisticsSettings },
+    };
+    return buildOkResponse(config, res);
+  }
+
+  // PATCH /api/v1/logistics/settings
+  if (method === "PATCH" && path === "/logistics/settings") {
+    const body = parseBody<Partial<LogisticsSettingsData>>(config.data);
+    mockLogisticsSettings = {
+      ...mockLogisticsSettings,
+      ...body,
+    };
+
+    if (typeof body.exchangeRateTmt === "number" && body.exchangeRateTmt > 0) {
+      recalculateValuationBySettings(body.exchangeRateTmt);
+    }
+
+    return buildOkResponse(config, {
+      success: true,
+      message: `Logistika sazlamalary ýatda saklandy (1 USD = ${mockLogisticsSettings.exchangeRateTmt.toFixed(
+        2
+      )} TMT) we öz bahasy täzelendi`,
+      settings: { ...mockLogisticsSettings },
+    });
+  }
+
+  // POST /api/v1/logistics/integrations/test
+  if (method === "POST" && path === "/logistics/integrations/test") {
+    return buildOkResponse(config, {
+      success: true,
+      latencyMs: 38,
+      message:
+        "Logo Tiger ERP (192.168.1.50) we Baş Mebel Sklady (01) baglanyşygy üstünlikli barlandy (38 ms)",
+    });
   }
 
   // GET /api/v1/logistics/customs
