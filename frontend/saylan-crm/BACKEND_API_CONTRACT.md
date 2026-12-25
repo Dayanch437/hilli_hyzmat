@@ -1,0 +1,397 @@
+# Saýlan Mebel CRM — Backend Integration & API Contract (`bahadev` → `main`)
+
+This document is the authoritative **Frontend ↔ Backend Contract** for **Saýlan Mebel CRM** (`frontend/saylan-crm/`).  
+Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and TypeScript response contract expected by the frontend is documented below so the backend can match the frontend 1-to-1 without breaking any screen.
+
+---
+
+## 1. Base Configuration, Auth & Error Handling
+
+| Item | Specification |
+| --- | --- |
+| **Base URL** | `EXPO_PUBLIC_API_URL` (default: `http://localhost:8080/api/v1`) |
+| **Auth Header** | `Authorization: Bearer <jwt_token>` |
+| **Locale Header** | `Accept-Language: tk-TM` |
+| **Content-Type** | `application/json` |
+| **401 Unauthorized** | Clears session and redirects user to `/login` (never masked by mock fallback). |
+| **403 Forbidden** | Displays permission-denied toast (`Bu sahypa girmäge ygtyýaryňyz ýok`) and blocks access. |
+| **400 / 422 Validation** | Surfaced directly to the UI (never masked by mock fallback). |
+| **Mock Fallback** | Only triggers on network failure / `404` / `5xx` via `src/lib/mockInterceptor.ts` while backend endpoints are still being rolled out. Once a real endpoint returns `200`/`201`, the frontend uses live backend data automatically. |
+
+### Canonical TypeScript Contract Files
+Exact request/response TypeScript interfaces live in:
+- `src/types/auth.ts` — `UserRole`, `AuthUser`, `LoginRequest`, `LoginResponse`
+- `src/types/crm.ts` — Boss, Seller, Cashier, Accountant, Delivery contracts
+- `src/types/commercial.ts` — Commercial Director (Kernels 55–62)
+- `src/types/warehouse.ts` — Warehouse / Skladçy (Kernels 47–54)
+- `src/types/logistics.ts` — Logistics / Import Manager (Kernels 63–70)
+- `src/lib/hrMockHandlers.ts` & `src/hooks/useHrQueries.ts` — HR / Otdel Kadr (Kernels 39–46)
+- `src/lib/bossManagementApi.ts` — Boss Management Center v2 (RBAC & Live Dashboard Config)
+- `src/lib/chatApi.ts` — Global Team Chat (`Işgärler çaty`)
+- `src/config/externalAiApi.ts` — Decoupled External AI / Web-Order Server (Boss-only)
+
+---
+
+## 2. Roles (`UserRole`), Landing Routes & RBAC
+
+### 2.1. Exact Role Enum (`UserRole`)
+Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these exact uppercase strings:
+
+| `UserRole` Enum | Turkmen Label | Default Landing Route | Demo User (Seed Reference) |
+| --- | --- | --- | --- |
+| `BOSS` | Başlyk (Eýesi) | `/boss/dashboard` | Döwran S. (`+993 65 10-00-01`) |
+| `KOMMERSIYA_DIR` | Kommersiýa Dir. | `/commercial/dashboard` | Aman G. (`+993 65 90-00-02`) |
+| `LOGISTIKACY` | Logistikaçy | `/logistics/dashboard` | Begenç A. (`+993 65 91-00-03`) |
+| `SKLADCY` | Skladçy | `/warehouse/dashboard` | Myrat B. (`+993 65 88-99-00`) |
+| `SATYJY` | Satyjy | `/seller/dashboard` | Merdan K. (`+993 65 12-34-56`) |
+| `KASSIR` | Kassir | `/cashier/dashboard` | Aýna M. (`+993 65 22-44-66`) |
+| `BUHGALTER` | Buhgalter | `/accountant/dashboard` | Maral O. (`+993 65 33-55-77`) |
+| `ELTIP_BERIJI` | Eltip beriji / Ussa | `/delivery/dashboard` | Serdar N. (`+993 65 44-66-88`) |
+| `HR` | Otdel Kadr | `/hr/dashboard` | Gözel M. (`+993 65 77-88-99`) |
+
+### 2.2. `AuthUser` Payload Shape
+```json
+{
+  "id": "emp-logistics-01",
+  "name": "Begenç A.",
+  "role": "LOGISTIKACY",
+  "avatar": null,
+  "phone": "+993 65 91-00-03",
+  "titleTm": "Logistika we Import Müdiri",
+  "shiftStart": "08:45",
+  "statusText": "Işde (08:45-den bäri)"
+}
+```
+
+### 2.3. RBAC Enforcement Rules (`RoleGuard`)
+1. Every panel layout (`app/<panel>/_layout.tsx`) enforces strict role matching (`allowedRoles`).
+2. **Panel ON/OFF Switch**: Controlled by Boss in `/boss/management`. If a role is toggled `enabled: false`, backend should return `403` (and frontend `RoleGuard` immediately signs out and redirects to `/login`). `BOSS` can never be disabled.
+3. **Per-Employee Revocation**: If an employee is deactivated (`active: false`), backend should reject requests with `401`/`403`.
+4. **10 RBAC Permission Keys** (`RbacPermissions`):
+   - `salesOrders`, `pricesDiscounts`, `logoTigerErp`, `warehouseStock`, `cashRegister`
+   - `accountingPayroll`, `createEdit`, `exportExcelPdf`, `deleteData`, `createPanel`
+
+---
+
+## 3. Authentication & Session Endpoints
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/auth/login` | Login with `{ username, password }` (phone `+993 ...` or Employee ID). Returns `{ success, token, user }`. |
+| `GET` | `/auth/me` | Returns current authenticated `AuthUser`. |
+| `POST` | `/auth/change-password` | Changes password `{ currentPassword, newPassword }`. |
+| `POST` | `/auth/sessions/revoke-others` | Revokes all active sessions/devices except current token. |
+
+---
+
+## 4. Global Overlays (All Panels + Boss-Only AI)
+
+### 4.1. Global Collapsible Team Chat (`Işgärler çaty`) — Mounted on ALL 9 Roles
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/chat/channels` | Returns `{ channels, staff, onlineCount, totalUnread }` (supports General, Department, and Direct Message channels). |
+| `GET` | `/chat/channels/:id/messages` | Fetches messages for channel `:id` and marks channel unread count as `0`. |
+| `POST` | `/chat/channels/:id/messages` | Sends `{ text, attachmentLabel? }` to channel `:id`. |
+
+### 4.2. Boss-Only External AI Assistant (`BossAiAssistantDrawer`)
+- **Visibility**: Rendered **ONLY** when `user.role === "BOSS"`. Never mounted for any other role.
+- **Separate Server Base URL**: `VITE_EXTERNAL_AI_API_URL` / `EXPO_PUBLIC_EXTERNAL_AI_API_URL` with `X-API-Key` + `Authorization: Bearer <key>`.
+  - `GET ${EXTERNAL_AI_API_URL}/boss/web-orders-summary`
+  - `GET ${EXTERNAL_AI_API_URL}/boss/daily-staff-digest`
+  - `POST ${EXTERNAL_AI_API_URL}/boss/assistant/query`
+- **Planned CRM Webhook**: `POST /api/v1/webhooks/external-web-order` (receives incoming website orders into CRM).
+
+---
+
+## 5. Complete Panel-by-Panel API Reference
+
+### 5.1. Boss / Başlyk Panel (`BOSS` — `/boss/*`)
+**Screens**: `/boss/dashboard`, `/boss/management`, `/boss/staff`, `/boss/directives`, `/boss/attendance`, `/boss/bonuses`, `/boss/sales-archive`, `/boss/monthly-report`, `/boss/settings`, `/boss/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/boss/dashboard` | Executive KPIs, revenue summary, staff status, alerts. |
+| `GET` | `/boss/directives` | List all directives assigned to staff. |
+| `POST` | `/boss/directives` | Create new directive `{ title, assigneeId, priority, dueDate, description }`. |
+| `GET` | `/boss/rbac/roles` | List all RBAC roles & permission matrices (`/boss/management`). |
+| `POST` | `/boss/rbac/roles` | Create/clone custom role panel `{ name, permissions, clonedFromId? }`. |
+| `PATCH` | `/boss/rbac/roles/:id/toggle` | Toggle role panel ON/OFF `{ enabled }`. |
+| `PUT` | `/boss/rbac/roles/:id/permissions` | Update 10-key permission matrix `{ permissions }`. |
+| `DELETE` | `/boss/rbac/roles/:id` | Delete custom (non-core) role. |
+| `GET` | `/boss/employees?search=` | List quick-manageable employees in Management Center. |
+| `POST` | `/boss/employees` | Add employee `{ fullName, phone, roleLabel, roleKey }`. |
+| `PATCH` | `/boss/employees/:id/toggle-status` | Activate/revoke employee account `{ active }`. |
+| `PUT` | `/boss/employees/:id/permissions` | Save per-employee permission overrides `{ permissions }`. |
+| `GET` | `/boss/dashboard-config` | Get Boss dashboard widget/KPI layout configuration. |
+| `PATCH` | `/boss/dashboard-config` | Save Boss dashboard live layout configuration. |
+| `GET` | `/attendance/today` | Today's company-wide attendance feed. |
+| `GET` | `/employees` | Full employee directory. |
+| `GET` | `/sales/weekly` | 7-day sales chart data. |
+| `GET` | `/bonuses` | Company-wide bonuses list. |
+
+---
+
+### 5.2. Logistics & Import Manager Panel (`LOGISTIKACY` — `/logistics/*`, Kernels 63–70)
+**Screens**: `/logistics/dashboard`, `/logistics/orders`, `/logistics/invoices`, `/logistics/reconciliation`, `/logistics/valuation`, `/logistics/customs`, `/logistics/settings`, `/logistics/profile`.
+
+**CRITICAL BUSINESS RULES**:
+1. **End-to-End Pipeline**: Order (`#IMP-YYYY-XX`) → Invoice PDF & Packing List Excel → Item-by-Item Reconciliation (0 diff OR Shortage Act PDF switching accounting base to Actual Received Qty) → Customs & Logistics Expenses (allocated proportionally into Landed Cost) → Boss Valuation.
+2. **Retail Price Lock**: `LOGISTIKACY` **NEVER** sets or edits final retail prices (`bossPriceTmt` is strictly read-only on `/logistics/valuation`). Only `BOSS` (Döwran S.) approves retail prices, which then pushes the batch to Commercial Director catalog, Logo Tiger ERP, and Warehouse (`Myrat B.`) receiving queue.
+3. **Dynamic Recalculation**: Updating `exchangeRateTmt` or `costAllocationRule` via `PATCH /logistics/settings` MUST dynamically recalculate TMT landed costs in `/logistics/valuation`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/logistics/dashboard` | 4 KPIs (`inTransitContainers`, `pendingReconciliationCount`, `bossValuationCount`, `receivedThisMonthCount`), `pendingInvoicesBadgeCount`, and import batches table. |
+| `POST` | `/logistics/batches` | Add new import shipment batch `{ invoiceNo, containerNo, country, factoryName, transportMode, invoiceQty, invoiceTotalUsd, customsLogisticsUsd }`. |
+| `POST` | `/logistics/batches/:id/submit-valuation` | Submit reconciled batch landed cost to Boss for retail pricing. |
+| `POST` | `/logistics/batches/:id/notify-warehouse` | Send receiving notification to Warehouse Manager (`SKLADCY` — Myrat B.). |
+| `GET` | `/logistics/orders?status=&country=` | Foreign orders list, KPIs, country filter (`Türkiýe`, `Hytaý`), 4-stage progress. |
+| `POST` | `/logistics/orders` | Create foreign factory order `{ supplierName, country, qty, transportType, totalUsd?, etaShort? }`. |
+| `PATCH` | `/logistics/orders/:id/stage` | Advance/update shipment stage `{ stage: 1 \| 2 \| 3 \| 4 }` (`Sargyt` → `Ýüklendi` → `Gümrük` → `Sklad`). |
+| `GET` | `/logistics/invoices?status=&supplier=` | Invoice PDF & Packing List Excel documents, KPIs, supplier filter. |
+| `POST` | `/logistics/invoices/upload` | Upload/attach Invoice PDF & Packing List Excel/CSV; parses line items into reconciliation store. |
+| `GET` | `/logistics/reconciliation/:batchId` | Item-by-item Invoice vs Packing List comparison for `:batchId` (plus `availableBatches`). |
+| `PATCH` | `/logistics/reconciliation/:batchId/items/:sku` | Confirm discrepancy resolution `{ resolution, actualLoadedQty?, actConfirmed? }`. |
+| `POST` | `/logistics/reconciliation/:batchId/discrepancy-act` | Generate Shortage Act PDF claim for supplier. |
+| `POST` | `/logistics/reconciliation/:batchId/finalize` | Finalize reconciliation `{ useActualQtyBase }` and route batch to `/logistics/valuation`. |
+| `GET` | `/logistics/valuations/:batchId` | Landed cost breakdown (USD & TMT) + read-only Boss retail prices for `:batchId`. |
+| `POST` | `/logistics/valuations/:batchId/submit-to-boss` | Submit landed cost + `{ note }` to Boss (Döwran S.). |
+| `POST` | `/logistics/valuations/:batchId/remind-boss` | Send Chat/WhatsApp reminder to Boss for pending valuation. |
+| `GET` | `/logistics/customs` | Customs declarations, duties, TIR freight, broker/terminal fees & breakdown. |
+| `POST` | `/logistics/customs/expenses` | Add expense `{ recordId, category, amountUsd }` and sync into Landed Cost. |
+| `PATCH` | `/logistics/customs/:id/confirm-payment` | Confirm customs payment; auto-syncs landed cost to Valuation and expense ledger to Accountant. |
+| `GET` | `/logistics/settings` | Exchange rate, cost allocation rule, discrepancy alert rule, automation & ERP toggles. |
+| `PATCH` | `/logistics/settings` | Save settings and recalculate `/logistics/valuation` TMT costs. |
+| `POST` | `/logistics/integrations/test` | Test connectivity to Logo Tiger ERP (`192.168.1.50`) and Main Warehouse (`01`). |
+| `GET` | `/logistics/profile` | Logistics Manager profile, KPIs, official PDF docs, RBAC list, active sessions. |
+| `PATCH` | `/logistics/profile` | Update editable profile fields (`fullName`, `email`, `phone`, `workSchedule`). |
+
+---
+
+### 5.3. Commercial Director Panel (`KOMMERSIYA_DIR` — `/commercial/*`, Kernels 55–62)
+**Screens**: `/commercial/dashboard`, `/commercial/sellers`, `/commercial/logo-tiger-operator`, `/commercial/sales-pricing`, `/commercial/customers`, `/commercial/reports`, `/commercial/settings`, `/commercial/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/commercial/dashboard` | KPIs, subordinate staff (sellers & Logo Tiger operator), pending approvals, sync banner. |
+| `POST` | `/commercial/approvals/:id/approve` | Approve discount / pricing / special order request. |
+| `POST` | `/commercial/approvals/:id/reject` | Reject request with optional reason. |
+| `POST` | `/commercial/directives` | Issue directive or monthly sales plan to subordinate. |
+| `POST` | `/commercial/logo-tiger/refresh-prices` | Pull latest catalog prices from Logo Tiger ERP. |
+| `GET` | `/commercial/sellers?month=` | Seller KPIs, targets, conversion rates, commission tiers. |
+| `PATCH` | `/commercial/sellers/:id/target` | Update seller monthly sales target. |
+| `POST` | `/commercial/sellers/:id/directive` | Send direct coaching/directive to specific seller. |
+| `GET` | `/commercial/logo-tiger/operations` | Logo Tiger operator queue, invoice sync logs, error flags. |
+| `POST` | `/commercial/logo-tiger/sync` | Trigger manual Logo Tiger ERP synchronization. |
+| `POST` | `/commercial/logo-tiger/operations/:id/approve` | Approve Logo Tiger ERP document operation. |
+| `POST` | `/commercial/logo-tiger/operations/:id/reject` | Reject Logo Tiger ERP document operation. |
+| `GET` | `/commercial/pricing` | Price list, margin rules, pending discount requests. |
+| `POST` | `/commercial/discounts/:id/decision` | Approve/reject discount `{ decision: "approve" \| "reject", note? }`. |
+| `PATCH` | `/commercial/pricing/:sku` | Update catalog pricing policy for SKU. |
+| `GET` | `/commercial/customers` | B2B/B2C CRM customer directory & corporate contracts. |
+| `POST` | `/commercial/customers` | Create new customer record. |
+| `POST` | `/commercial/contracts` | Create B2B/installment contract. |
+| `GET` | `/commercial/reports?period=` | Commercial analytics, revenue by seller & category. |
+| `POST` | `/commercial/reports/send-to-boss` | Send executive commercial report to Boss. |
+| `GET` | `/commercial/reports/export?format=` | Export PDF/Excel commercial report. |
+| `GET` | `/commercial/settings` | Commercial discount thresholds, Logo Tiger & notification settings. |
+| `PATCH` | `/commercial/settings` | Update commercial settings. |
+| `POST` | `/commercial/logo-tiger/test-connection` | Test Logo Tiger ERP connection. |
+| `GET` | `/commercial/profile` | Commercial Director profile & RBAC summary. |
+| `PATCH` | `/commercial/profile` | Update profile fields. |
+
+---
+
+### 5.4. Warehouse / Skladçy Panel (`SKLADCY` — `/warehouse/*`, Kernels 47–54)
+**Screens**: `/warehouse/dashboard`, `/warehouse/inventory`, `/warehouse/movements`, `/warehouse/loading`, `/warehouse/logo-tiger`, `/warehouse/audit`, `/warehouse/settings`, `/warehouse/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/warehouse/dashboard` | Warehouse KPIs, pending outbound orders, low stock alerts. |
+| `POST` | `/warehouse/orders/:id/prepare` | Mark sales order as picked/prepared for loading. |
+| `POST` | `/warehouse/inbound` | Receive inbound furniture batch into warehouse stock. |
+| `POST` | `/warehouse/supplier-order` | Request replenishment order from supplier/logistics. |
+| `GET` | `/warehouse/inventory` | Filterable stock list by zone/rack/category/status. |
+| `POST` | `/warehouse/inventory` | Register new SKU/stock item. |
+| `PATCH` | `/warehouse/inventory/:sku/location` | Update rack/zone/shelf location for SKU. |
+| `GET` | `/warehouse/movements` | Inbound/outbound/transfer movement log. |
+| `POST` | `/warehouse/movements` | Record stock movement. |
+| `GET` | `/warehouse/movements/:id/waybill` | Generate/download waybill PDF (`Nakladnoý`). |
+| `GET` | `/warehouse/loading` | Delivery vehicles loading queue & checklists. |
+| `PATCH` | `/warehouse/loading/:id/checklist` | Toggle item loaded check on delivery vehicle. |
+| `POST` | `/warehouse/loading/:id/dispatch` | Dispatch loaded vehicle to `ELTIP_BERIJI`. |
+| `GET` | `/warehouse/logo-tiger/status` | Stock sync status with Logo Tiger ERP. |
+| `POST` | `/warehouse/logo-tiger/sync` | Run warehouse-to-Logo Tiger sync. |
+| `GET` | `/warehouse/logo-tiger/export` | Export stock reconciliation report. |
+| `GET` | `/warehouse/audit` | Inventory audit / stocktaking session. |
+| `POST` | `/warehouse/audit/scan` | Submit barcode/QR scanned count. |
+| `POST` | `/warehouse/audit/:id/finalize` | Finalize audit and record variances. |
+| `GET` | `/warehouse/settings` | Warehouse zones, barcode scanner & ERP settings. |
+| `PATCH` | `/warehouse/settings` | Update warehouse settings. |
+| `POST` | `/warehouse/logo-tiger/test-connection` | Test Logo Tiger ERP connection. |
+| `GET` | `/warehouse/profile` | Warehouse Manager profile. |
+| `PATCH` | `/warehouse/profile` | Update profile. |
+
+---
+
+### 5.5. Seller / Satyjy Panel (`SATYJY` — `/seller/*`)
+**Screens**: `/seller/dashboard`, `/seller/sales`, `/seller/inventory`, `/seller/directives`, `/seller/checklist`, `/seller/bonuses`, `/seller/settings`, `/seller/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/seller/dashboard` | Seller daily KPIs, sales target progress, recent orders. |
+| `GET` | `/seller/sales` | Seller's orders & payment statuses. |
+| `POST` | `/seller/sales` | Create new furniture sale order (queues payment to Cashier). |
+| `POST` | `/seller/quick-lead` | Log quick walk-in customer lead. |
+| `POST` | `/seller/customers` | Log customer visit/inquiry `{ type, phone, item_id? }`. |
+| `GET` | `/inventory?category=&search=&status=` | Browse live showroom & warehouse inventory. |
+| `GET` | `/inventory/:code` | Get single product details by SKU/code. |
+| `GET` | `/seller/directives` | View directives assigned by Boss or Commercial Director. |
+| `PATCH` | `/seller/directives/:id/status` | Update directive status. |
+| `POST` | `/seller/directives/:id/report` | Submit directive completion report. |
+| `GET` | `/seller/checklist` | Daily shift checklist & subtasks. |
+| `PATCH` | `/seller/checklist/:id/subtasks` | Toggle checklist subtasks. |
+| `POST` | `/seller/checklist/:id/complete` | Complete checklist task. |
+| `GET` | `/seller/tasks` | Seller tasks list. |
+| `PATCH` | `/seller/tasks/:id` | Update task state. |
+| `GET` | `/seller/bonuses` | Monthly commission & bonus breakdown. |
+| `GET` | `/seller/bonuses/export-pdf` | Export bonus statement PDF. |
+| `GET` | `/seller/profile` | Seller profile. |
+| `PATCH` | `/seller/profile` | Update seller profile. |
+
+---
+
+### 5.6. Cashier / Kassir Panel (`KASSIR` — `/cashier/*`)
+**Screens**: `/cashier/dashboard`, `/cashier/pending-payments`, `/cashier/z-report`, `/cashier/tiger-sync`, `/cashier/checklist`, `/cashier/bonuses`, `/cashier/settings`, `/cashier/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/cashier/dashboard` | Cash drawer balance, today's cash/card/transfer totals, pending queue. |
+| `GET` | `/cashier/pending-payments` | Orders awaiting payment confirmation from sellers. |
+| `POST` | `/cashier/payments/:orderId/accept` | Quick accept payment for order. |
+| `POST` | `/cashier/payments/:orderId/confirm` | Confirm payment with method/split/receipt details. |
+| `POST` | `/cashier/payments/:orderId/reject` | Reject pending payment with reason. |
+| `POST` | `/cashier/payments/manual` | Record manual cash/card/terminal payment. |
+| `GET` | `/cashier/transactions` | Confirmed cashier transactions list. |
+| `GET` | `/cashier/z-report` | Z-report shift summary & archive. |
+| `GET` | `/cashier/x-report` | Mid-shift X-report snapshot. |
+| `POST` | `/cashier/z-report/close` | Close shift Z-report and post summary to Accountant. |
+| `GET` | `/cashier/tiger-sync` | Cashier receipts sync queue with Logo Tiger ERP. |
+| `POST` | `/cashier/tiger-sync` / `/cashier/tiger-sync/run` | Push receipts to Logo Tiger ERP. |
+| `GET` | `/cashier/tiger-sync/export` | Export Logo Tiger sync log. |
+| `GET` | `/cashier/checklist` | Shift checklist (`/checklists/kassir` legacy alias). |
+| `POST` | `/cashier/checklist/:id/complete` | Complete shift checklist task. |
+| `GET` | `/cashier/bonuses` | Cashier bonus calculation. |
+| `GET` | `/cashier/bonuses/export-pdf` | Export bonus PDF. |
+| `GET` | `/cashier/settings` | Receipt printer, POS terminal & shift settings. |
+| `PATCH` | `/cashier/settings` | Update cashier settings. |
+| `POST` | `/cashier/printer/test` | Send test print command to thermal receipt printer. |
+| `GET` | `/cashier/profile` | Cashier profile. |
+| `PATCH` | `/cashier/profile` | Update cashier profile. |
+
+---
+
+### 5.7. Accountant / Buhgalter Panel (`BUHGALTER` — `/accountant/*`)
+**Screens**: `/accountant/dashboard`, `/accountant/accounts`, `/accountant/sales-revenue`, `/accountant/expenses`, `/accountant/payroll`, `/accountant/reports-tax`, `/accountant/tiger-sync`, `/accountant/settings`, `/accountant/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/accountant/dashboard` | Financial KPIs, cashflow, profit/loss overview. |
+| `GET` | `/accountant/balance` | Consolidated cash & bank balances. |
+| `GET` | `/accountant/transactions` | General ledger transactions. |
+| `POST` | `/accountant/transactions` | Create ledger journal entry. |
+| `GET` | `/accountant/accounts` | Cashboxes & bank accounts list. |
+| `POST` | `/accountant/accounts` | Create new cashbox/bank account. |
+| `POST` | `/accountant/transfers` | Internal transfer between accounts. |
+| `GET` | `/accountant/sales-revenue` | Sales revenue ledger. |
+| `POST` | `/accountant/revenue` | Record additional revenue entry. |
+| `GET` | `/accountant/expenses` | Operating & import expenses ledger. |
+| `POST` | `/accountant/expenses` | Log new expense entry. |
+| `GET` | `/accountant/payroll` | Staff payroll calculation (salary + bonuses − advances). |
+| `POST` | `/accountant/payroll/approve` | Approve monthly payroll run. |
+| `POST` | `/accountant/payroll/advance` | Issue salary advance (`Awans`) to employee. |
+| `GET` | `/accountant/reports-tax` | Financial statements & tax filings. |
+| `POST` | `/accountant/tax/submit` | Mark tax filing as submitted. |
+| `POST` | `/accountant/report/send` | Send monthly financial report to Boss. |
+| `GET` | `/accountant/tiger-sync` | Logo Tiger accounting sync status. |
+| `POST` | `/accountant/tiger-sync/force` | Force full accounting sync with Logo Tiger ERP. |
+| `POST` | `/accountant/tiger-sync/export` | Export Logo Tiger reconciliation file. |
+| `POST` | `/accountant/tiger-test` | Test Logo Tiger DB/API connectivity. |
+| `POST` | `/accountant/backup` | Trigger accounting database backup. |
+| `GET` | `/accountant/settings` | Tax rates, fiscal year & ERP settings. |
+| `PATCH` | `/accountant/settings` | Update accountant settings. |
+| `GET` | `/accountant/profile` | Accountant profile. |
+| `PATCH` | `/accountant/profile` | Update accountant profile. |
+
+---
+
+### 5.8. Delivery & Installer Panel (`ELTIP_BERIJI` — `/delivery/*`)
+**Screens**: `/delivery/dashboard`, `/delivery/orders`, `/delivery/route`, `/delivery/photos`, `/delivery/vehicle-tools`, `/delivery/bonuses`, `/delivery/settings`, `/delivery/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/delivery/dashboard` | Today's assigned deliveries, assembly progress, active vehicle. |
+| `GET` | `/delivery/orders` | Full assigned delivery/installation orders list. |
+| `PATCH` | `/delivery/orders/:orderId/step` | Advance delivery step (`Ýüklenýär` → `Ýolda` → `Gurnalýar` → `Tamamlandy`). |
+| `PATCH` | `/delivery/checklist/:itemId` | Toggle assembly/delivery checklist item (`/checklists/eltip_beriji` alias). |
+| `POST` | `/delivery/orders/:orderId/complete` | Mark delivery & furniture installation complete. |
+| `POST` | `/delivery/orders/:orderId/signature` | Save customer digital handover signature. |
+| `GET` | `/delivery/route` | Ordered delivery stops & distance summary. |
+| `POST` | `/delivery/route/optimize` | Optimize stop order to minimize km. |
+| `GET` | `/delivery/photos` | Photo proof archive per order. |
+| `POST` | `/delivery/photos/:orderId/upload` | Upload installed furniture photo proof. |
+| `GET` | `/delivery/vehicle-tools` | Assigned vehicle info, mileage & tool kit checklist. |
+| `GET` | `/delivery/vehicles` | Fleet vehicles list. |
+| `POST` | `/delivery/vehicle/report-issue` | Report vehicle maintenance/fuel issue. |
+| `POST` | `/delivery/tools/confirm` | Confirm daily tool kit handover. |
+| `GET` | `/delivery/bonuses` | Per-delivery & installation bonus earnings. |
+| `GET` | `/delivery/bonuses/export-pdf` | Export bonus PDF. |
+| `GET` | `/delivery/settings` | Navigation & shift notification settings. |
+| `PUT` | `/delivery/settings` | Update delivery settings. |
+| `GET` | `/delivery/profile` | Delivery/installer profile. |
+| `PUT` | `/delivery/profile` | Update delivery profile. |
+
+---
+
+### 5.9. HR / Otdel Kadr Panel (`HR` — `/hr/*`, Kernels 39–46)
+**Screens**: `/hr/dashboard`, `/hr/employees`, `/hr/attendance`, `/hr/leave-documents`, `/hr/recruitment`, `/hr/payroll-kpi`, `/hr/settings`, `/hr/profile`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/hr/dashboard` | Headcount, attendance rate, open vacancies, pending leave requests. |
+| `GET` | `/hr/employees` | Full HR employee roster with contract & department metadata. |
+| `GET` | `/hr/employees/:id` | Single employee HR dossier. |
+| `POST` | `/hr/employees` | Onboard new employee. |
+| `PATCH` | `/hr/employees/:id` | Update employee HR record. |
+| `GET` | `/hr/attendance` | Daily/monthly attendance sheet (`Tabel`). |
+| `POST` | `/hr/attendance/mark` | Mark check-in/check-out/late/absent status. |
+| `POST` | `/hr/attendance/notify-late` | Send late-arrival warning notification. |
+| `PATCH` | `/hr/attendance/schedule` | Update shift schedule hours. |
+| `GET` | `/hr/tabel/export` | Export monthly `Tabel` (Excel/PDF). |
+| `GET` | `/hr/leave-documents` | Vacation/sick leave requests & HR documents. |
+| `POST` | `/hr/leave-documents` | Create leave request or HR order. |
+| `POST` | `/hr/leave-documents/:id/:action` | Approve/reject leave request (`approve` / `reject`). |
+| `POST` | `/hr/documents/upload` | Upload employee contract/ID document. |
+| `GET` | `/hr/recruitment` | Open vacancies & candidate pipeline. |
+| `POST` | `/hr/vacancies` | Publish new job vacancy. |
+| `POST` | `/hr/candidates/:id/:action` | Advance/hire/reject candidate. |
+| `GET` | `/hr/payroll-kpi` | HR KPI scores & payroll input sheet for Accountant. |
+| `POST` | `/hr/payroll-kpi/send-to-accountant` | Submit finalized attendance/KPI sheet to Accountant (`BUHGALTER`). |
+| `GET` | `/hr/settings` | Workday calendar, probation rules, HR notification toggles. |
+| `PATCH` / `PUT` | `/hr/settings` | Update HR settings. |
+| `GET` | `/hr/profile` | HR Manager profile. |
+| `PATCH` / `PUT` | `/hr/profile` | Update HR profile. |
+
+---
+
+## 6. Cross-Panel Data Flows (Must Stay Synchronized in Backend)
+
+1. **Import → Valuation → Catalog & Warehouse**:
+   - `LOGISTIKACY` creates order (`/logistics/orders`) → uploads Invoice + Packing List (`/logistics/invoices`) → reconciles (`/logistics/reconciliation`, generating Shortage Act if qty differs and switching base to Actual Received Qty) → logs customs & freight (`/logistics/customs`, synced to Accountant expenses) → submits Landed Cost to Boss (`/logistics/valuation`).
+   - `BOSS` sets & approves final retail prices → unlocks items into `KOMMERSIYA_DIR` catalog, Logo Tiger ERP, and `SKLADCY` inbound queue.
+2. **Sale → Payment → Warehouse → Delivery → Accounting**:
+   - `SATYJY` creates sale (`/seller/sales`) → appears in `KASSIR` pending payments (`/cashier/pending-payments`) → upon confirmation, syncs to Logo Tiger ERP & `BUHGALTER` revenue ledger, and queues picking in `SKLADCY` (`/warehouse/dashboard`) → `SKLADCY` loads & dispatches (`/warehouse/loading`) → `ELTIP_BERIJI` delivers, installs, captures photo & signature (`/delivery/*`).
+3. **HR → Accounting**:
+   - `HR` tracks attendance (`Tabel`) and KPIs (`/hr/payroll-kpi`) → sends finalized sheet to `BUHGALTER` (`/accountant/payroll`) for salary & bonus payout.
+4. **Boss RBAC Control → All Panels**:
+   - `BOSS` toggles any role panel or employee in `/boss/management` → backend immediately enforces access control across all endpoints for that role/user.

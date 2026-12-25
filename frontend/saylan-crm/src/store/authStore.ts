@@ -83,6 +83,16 @@ export const DEMO_USERS: Record<UserRole, AuthUser> = {
     shiftStart: "08:40",
     statusText: "Işde (08:40-den bäri)",
   },
+  LOGISTIKACY: {
+    id: "emp-logistics-01",
+    name: "Begenç A.",
+    role: "LOGISTIKACY",
+    avatar: null,
+    phone: "+993 65 91-00-03",
+    titleTm: "Logistika we Import Müdiri",
+    shiftStart: "08:45",
+    statusText: "Işde (08:45-den bäri)",
+  },
 };
 
 interface AuthState {
