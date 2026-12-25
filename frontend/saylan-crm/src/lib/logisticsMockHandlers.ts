@@ -1,11 +1,16 @@
 import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
   CreateImportBatchPayload,
+  CreateLogisticsOrderPayload,
   LogisticsActionResponse,
   LogisticsBatchItem,
   LogisticsDashboardResponse,
   LogisticsInvoiceDocItem,
   LogisticsInvoicesResponse,
+  LogisticsOrderActionResponse,
+  LogisticsOrderItem,
+  LogisticsOrderStage,
+  LogisticsOrdersResponse,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
 
@@ -489,6 +494,186 @@ function buildInvoicesPayload(
   };
 }
 
+let mockLogisticsOrders: LogisticsOrderItem[] = [
+  {
+    id: "IMP-2026-48",
+    orderCode: "#IMP-2026-48",
+    supplierName: "Istikbal Mebel",
+    supplierCityCountry: "Kayseri, Türkiýe",
+    country: "Türkiýe",
+    transportLabel: "TIR",
+    qty: 48,
+    totalUsd: 24800,
+    paidPercent: 100,
+    customsUsd: 3450,
+    customsPoint: "Aşgabat gümrügi",
+    etaShort: "26 Dekabr",
+    etaFull: "26 Dekabr 2026",
+    containerDriver: "34-TR-812 (Mehmet K.)",
+    invoiceNo: "#INV-TR-208",
+    statusKey: "customs",
+    statusLabel: "Gümrükde",
+    stage: 3,
+    supplierPhone: "+90 352 322 14 80",
+    supplierContactName: "Hakan Ýylmaz (Export Manager)",
+  },
+  {
+    id: "IMP-2026-47",
+    orderCode: "#IMP-2026-47",
+    supplierName: "Foshan Loft Factory",
+    supplierCityCountry: "Foshan, Hytaý",
+    country: "Hytaý",
+    transportLabel: "Deňiz/TIR",
+    qty: 62,
+    totalUsd: 31200,
+    paidPercent: 100,
+    customsUsd: 4920,
+    customsPoint: "Türkmenbaşy porty",
+    etaShort: "29 Dekabr",
+    etaFull: "29 Dekabr 2026",
+    containerDriver: "CONT-MSCU-44 (Lin W.)",
+    invoiceNo: "#INV-CN-114",
+    statusKey: "in_transit",
+    statusLabel: "Ýolda",
+    stage: 2,
+    supplierPhone: "+86 757 8220 4419",
+    supplierContactName: "Chen Wei (Export Desk)",
+  },
+  {
+    id: "IMP-2026-46",
+    orderCode: "#IMP-2026-46",
+    supplierName: "Bellona Factory",
+    supplierCityCountry: "Kayseri, Türkiýe",
+    country: "Türkiýe",
+    transportLabel: "TIR",
+    qty: 35,
+    totalUsd: 19400,
+    paidPercent: 80,
+    customsUsd: 2850,
+    customsPoint: "Aşgabat gümrügi",
+    etaShort: "04 Ýanwar",
+    etaFull: "04 Ýanwar 2027",
+    containerDriver: "06-AN-490 (Murat A.)",
+    invoiceNo: "#INV-TR-209",
+    statusKey: "in_transit",
+    statusLabel: "Ýolda",
+    stage: 2,
+    supplierPhone: "+90 352 322 18 00",
+    supplierContactName: "Emre Demir",
+  },
+  {
+    id: "IMP-2026-45",
+    orderCode: "#IMP-2026-45",
+    supplierName: "Alfemo Furniture",
+    supplierCityCountry: "Izmir, Türkiýe",
+    country: "Türkiýe",
+    transportLabel: "TIR",
+    qty: 40,
+    totalUsd: 22500,
+    paidPercent: 50,
+    customsUsd: 3100,
+    customsPoint: "Aşgabat gümrügi",
+    etaShort: "12 Ýanwar",
+    etaFull: "12 Ýanwar 2027",
+    containerDriver: "TIR bellenilýär",
+    invoiceNo: "#INV-TR-212",
+    statusKey: "in_production",
+    statusLabel: "Önümçilikde",
+    stage: 1,
+    supplierPhone: "+90 232 854 61 00",
+    supplierContactName: "Selin Kaya",
+  },
+  {
+    id: "IMP-2026-44",
+    orderCode: "#IMP-2026-44",
+    supplierName: "Guangzhou Modern",
+    supplierCityCountry: "Guangzhou, Hytaý",
+    country: "Hytaý",
+    transportLabel: "Konteýner",
+    qty: 38,
+    totalUsd: 20500,
+    paidPercent: 50,
+    customsUsd: 4200,
+    customsPoint: "Türkmenbaşy porty",
+    etaShort: "18 Ýanwar",
+    etaFull: "18 Ýanwar 2027",
+    containerDriver: "CONT-COSU-71 (Taýýarlanýar)",
+    invoiceNo: "#INV-CN-118",
+    statusKey: "in_production",
+    statusLabel: "Önümçilikde",
+    stage: 1,
+    supplierPhone: "+86 20 8456 9012",
+    supplierContactName: "Li Ming",
+  },
+  {
+    id: "IMP-2026-43",
+    orderCode: "#IMP-2026-43",
+    supplierName: "Doğtaş Mebel",
+    supplierCityCountry: "Çanakkale, Türkiýe",
+    country: "Türkiýe",
+    transportLabel: "TIR",
+    qty: 28,
+    totalUsd: 16200,
+    paidPercent: 100,
+    customsUsd: 2300,
+    customsPoint: "Aşgabat gümrügi",
+    etaShort: "02 Ýanwar",
+    etaFull: "02 Ýanwar 2027",
+    containerDriver: "34-IZ-604 (Kerem T.)",
+    invoiceNo: "#INV-TR-211",
+    statusKey: "in_transit",
+    statusLabel: "Ýolda",
+    stage: 2,
+    supplierPhone: "+90 286 316 14 20",
+    supplierContactName: "Burak Şahin",
+  },
+];
+
+function buildOrdersPayload(
+  statusFilter?: string,
+  countryFilter?: string
+): LogisticsOrdersResponse {
+  const all = mockLogisticsOrders;
+  const countries = Array.from(new Set(all.map((o) => o.country)));
+  const trCount = all.filter((o) => o.country === "Türkiýe").length;
+  const cnCount = all.filter((o) => o.country === "Hytaý").length;
+  const inProd = all.filter((o) => o.statusKey === "in_production");
+  const inTransit = all.filter((o) => o.statusKey === "in_transit");
+  const customs = all.filter((o) => o.statusKey === "customs");
+  const inProdQty = inProd.reduce((sum, o) => sum + o.qty, 0);
+  const tirTransit = inTransit.filter((o) => o.transportLabel === "TIR").length;
+  const seaTransit = inTransit.length - tirTransit;
+
+  let filtered = all;
+  if (statusFilter && statusFilter !== "all") {
+    filtered = filtered.filter((o) => o.statusKey === statusFilter);
+  }
+  if (countryFilter && countryFilter !== "all") {
+    filtered = filtered.filter((o) => o.country === countryFilter);
+  }
+
+  return {
+    kpi: {
+      activeOrdersCount: all.length,
+      activeOrdersSub: `Türkiýe (${trCount}), Hytaý (${cnCount}) • Aktiw`,
+      inProductionCount: inProd.length,
+      inProductionSub: `Taýýarlanýar • ${inProdQty} mebel toplumy`,
+      inTransitContainers: inTransit.length,
+      inTransitSub: `TIR (${tirTransit}), Deňiz (${seaTransit}) • Gümrüge barýar`,
+      totalOrdersValueUsd: 118400,
+      totalOrdersValueSub: "Dekabr import meýilnamasy",
+    },
+    countries,
+    counts: {
+      all: all.length,
+      inProduction: inProd.length,
+      inTransit: inTransit.length,
+      customs: customs.length,
+    },
+    items: filtered.map((o) => ({ ...o })),
+  };
+}
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -533,6 +718,103 @@ export function resolveLogisticsMockResponse(
       config,
       buildInvoicesPayload(queryParams.status, queryParams.supplier)
     );
+  }
+
+  // GET /api/v1/logistics/orders?status=&country=
+  if (method === "GET" && path === "/logistics/orders") {
+    const queryParams = (config.params ?? {}) as {
+      status?: string;
+      country?: string;
+    };
+    return buildOkResponse(
+      config,
+      buildOrdersPayload(queryParams.status, queryParams.country)
+    );
+  }
+
+  // POST /api/v1/logistics/orders
+  if (method === "POST" && path === "/logistics/orders") {
+    const body = parseBody<CreateLogisticsOrderPayload>(config.data);
+    const nextNum = 49 + (mockLogisticsOrders.length - 6);
+    const id = `IMP-2026-${nextNum}`;
+    const qty = Math.max(1, Number(body.qty) || 30);
+    const totalUsd = Number(body.totalUsd) || qty * 540;
+    const isChina = (body.country || "").toLowerCase().includes("hyta");
+    const transportLabel = (body.transportType || "TIR").includes("Deňiz")
+      ? "Deňiz/TIR"
+      : (body.transportType || "TIR").includes("Konteýner")
+      ? "Konteýner"
+      : "TIR";
+
+    const created: LogisticsOrderItem = {
+      id,
+      orderCode: `#${id}`,
+      supplierName: (body.supplierName || "Istikbal Mebel").trim(),
+      supplierCityCountry: isChina
+        ? "Foshan, Hytaý"
+        : "Kayseri, Türkiýe",
+      country: isChina ? "Hytaý" : "Türkiýe",
+      transportLabel,
+      qty,
+      totalUsd,
+      paidPercent: 50,
+      customsUsd: Math.round(totalUsd * 0.14),
+      customsPoint: isChina ? "Türkmenbaşy porty" : "Aşgabat gümrügi",
+      etaShort: body.etaShort || "24 Ýanwar",
+      etaFull: `${body.etaShort || "24 Ýanwar"} 2027`,
+      containerDriver: transportLabel === "TIR" ? "TIR bellenilýär" : "Konteýner bronlandy",
+      invoiceNo: `#INV-${isChina ? "CN" : "TR"}-${215 + mockLogisticsOrders.length}`,
+      statusKey: "in_production",
+      statusLabel: "Önümçilikde",
+      stage: 1,
+      supplierPhone: isChina ? "+86 757 8220 4419" : "+90 352 322 14 80",
+      supplierContactName: isChina ? "Export Desk" : "Export Manager",
+    };
+    mockLogisticsOrders = [created, ...mockLogisticsOrders];
+
+    const response: LogisticsOrderActionResponse = {
+      success: true,
+      message: `${created.orderCode} (${created.supplierName} • ${created.qty} toplum) täze daşary ýurt sargydy döredildi`,
+      order: { ...created },
+    };
+    return buildOkResponse(config, response, 201);
+  }
+
+  // PATCH /api/v1/logistics/orders/:id/stage
+  const stageMatch = path.match(/^\/logistics\/orders\/([^/]+)\/stage$/);
+  if (method === "PATCH" && stageMatch) {
+    const orderId = decodeURIComponent(stageMatch[1]);
+    const target = mockLogisticsOrders.find((o) => o.id === orderId);
+    if (!target) {
+      return buildOkResponse(
+        config,
+        { success: false, message: "Sargyt tapylmady" },
+        404
+      );
+    }
+    const body = parseBody<{ stage?: LogisticsOrderStage }>(config.data);
+    const nextStage = (body.stage ?? 3) as LogisticsOrderStage;
+    target.stage = nextStage;
+    if (nextStage === 1) {
+      target.statusKey = "in_production";
+      target.statusLabel = "Önümçilikde";
+    } else if (nextStage === 2) {
+      target.statusKey = "in_transit";
+      target.statusLabel = "Ýolda";
+    } else if (nextStage === 3) {
+      target.statusKey = "customs";
+      target.statusLabel = "Gümrükde";
+    } else {
+      target.statusKey = "warehouse";
+      target.statusLabel = "Skladda ✓";
+    }
+
+    const response: LogisticsOrderActionResponse = {
+      success: true,
+      message: `${target.orderCode} tapgyry "${target.statusLabel}" hökmünde täzelendi`,
+      order: { ...target },
+    };
+    return buildOkResponse(config, response, 200);
   }
 
   // POST /api/v1/logistics/batches/:id/submit-valuation

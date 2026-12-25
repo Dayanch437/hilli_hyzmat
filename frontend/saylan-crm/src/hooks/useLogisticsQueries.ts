@@ -2,9 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import {
   CreateImportBatchPayload,
+  CreateLogisticsOrderPayload,
   LogisticsActionResponse,
   LogisticsDashboardResponse,
   LogisticsInvoicesResponse,
+  LogisticsOrderActionResponse,
+  LogisticsOrderStage,
+  LogisticsOrdersResponse,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
 
@@ -96,6 +100,68 @@ export function useUploadInvoiceExcelMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["logistics-invoices"] });
+    },
+  });
+}
+
+export function useLogisticsOrdersQuery(params?: {
+  status?: string;
+  country?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "logistics-orders",
+      params?.status ?? "all",
+      params?.country ?? "all",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<LogisticsOrdersResponse>("/logistics/orders", {
+          params: {
+            status: params?.status || undefined,
+            country: params?.country || undefined,
+          },
+        })
+      ).data,
+  });
+}
+
+export function useCreateLogisticsOrderMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateLogisticsOrderPayload) => {
+      const { data } = await apiClient.post<LogisticsOrderActionResponse>(
+        "/logistics/orders",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+    },
+  });
+}
+
+export function useUpdateLogisticsOrderStageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      stage,
+    }: {
+      id: string;
+      stage: LogisticsOrderStage;
+    }) => {
+      const { data } = await apiClient.patch<LogisticsOrderActionResponse>(
+        `/logistics/orders/${encodeURIComponent(id)}/stage`,
+        { stage }
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
     },
   });
 }

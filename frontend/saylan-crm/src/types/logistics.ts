@@ -143,3 +143,73 @@ export interface LogisticsInvoicesResponse {
   items: LogisticsInvoiceDocItem[];
 }
 
+export type LogisticsOrderStatusKey =
+  | "in_production"
+  | "in_transit"
+  | "customs"
+  | "warehouse";
+
+export type LogisticsOrderStage = 1 | 2 | 3 | 4;
+
+export interface LogisticsOrderItem {
+  id: string;
+  orderCode: string;
+  supplierName: string;
+  supplierCityCountry: string;
+  country: string;
+  transportLabel: string;
+  qty: number;
+  totalUsd: number;
+  paidPercent: number;
+  customsUsd: number;
+  customsPoint: string;
+  etaShort: string;
+  etaFull: string;
+  containerDriver: string;
+  invoiceNo: string;
+  statusKey: LogisticsOrderStatusKey;
+  statusLabel: string;
+  stage: LogisticsOrderStage;
+  supplierPhone: string;
+  supplierContactName: string;
+}
+
+export interface LogisticsOrdersKpi {
+  activeOrdersCount: number;
+  activeOrdersSub: string;
+  inProductionCount: number;
+  inProductionSub: string;
+  inTransitContainers: number;
+  inTransitSub: string;
+  totalOrdersValueUsd: number;
+  totalOrdersValueSub: string;
+}
+
+export interface LogisticsOrdersResponse {
+  kpi: LogisticsOrdersKpi;
+  countries: string[];
+  counts: {
+    all: number;
+    inProduction: number;
+    inTransit: number;
+    customs: number;
+  };
+  items: LogisticsOrderItem[];
+}
+
+export interface CreateLogisticsOrderPayload {
+  supplierName: string;
+  country: string;
+  qty: number;
+  transportType: string;
+  totalUsd?: number;
+  etaShort?: string;
+}
+
+export interface LogisticsOrderActionResponse {
+  success: boolean;
+  message: string;
+  order: LogisticsOrderItem;
+}
+
+
