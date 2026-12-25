@@ -100,6 +100,8 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+let isHandlingUnauthorized = false;
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -107,11 +109,20 @@ apiClient.interceptors.response.use(
     const isLoginAttempt = error.config?.url?.includes("/auth/login");
 
     if (status === 401 && !isLoginAttempt) {
-      await useAuthStore.getState().clearSession();
-      useUiStore
-        .getState()
-        .showToast("Sessiýaňyz tamamlandy. Täzeden ulgama giriň.", "warning");
-      router.replace("/login");
+      if (!isHandlingUnauthorized) {
+        isHandlingUnauthorized = true;
+        try {
+          await useAuthStore.getState().clearSession();
+          useUiStore
+            .getState()
+            .showToast("Sessiýaňyz tamamlandy. Täzeden ulgama giriň.", "warning");
+          router.replace("/login");
+        } finally {
+          setTimeout(() => {
+            isHandlingUnauthorized = false;
+          }, 1500);
+        }
+      }
       return Promise.reject(error);
     }
 
