@@ -112,6 +112,18 @@ const DEFAULT_EMPLOYEE_PERMS: Record<UserRole, RbacPermissions> = {
     deleteData: false,
     createPanel: false,
   },
+  UPJUNCILIK: {
+    salesOrders: false,
+    pricesDiscounts: true,
+    logoTigerErp: true,
+    warehouseStock: true,
+    cashRegister: false,
+    accountingPayroll: false,
+    createEdit: true,
+    exportExcelPdf: true,
+    deleteData: false,
+    createPanel: false,
+  },
   BOSS: {
     salesOrders: true,
     pricesDiscounts: true,
@@ -232,6 +244,15 @@ const INITIAL_EMPLOYEES: QuickEmployeeItem[] = [
     roleLabel: "Satyjy",
     roleKey: "SATYJY",
     active: false,
+  },
+  {
+    id: "qemp-13",
+    authUserId: "emp-procurement-01",
+    fullName: "Guwanç Mämmedow",
+    phone: "+993 65 92-00-04",
+    roleLabel: "Üpjünçilik",
+    roleKey: "UPJUNCILIK",
+    active: true,
   },
 ];
 
