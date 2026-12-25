@@ -190,7 +190,12 @@ export function WarehouseSettingsView() {
   };
 
   const handleUpdatePassword = async () => {
+    const currentCleaned = currentPassword.trim();
     const cleaned = newPassword.trim();
+    if (!currentCleaned) {
+      showToast("Häzirki paroly giriziň", "error");
+      return;
+    }
     if (cleaned.length < 4) {
       showToast("Täze parol azyndan 4 simwol bolmaly", "error");
       return;
@@ -198,7 +203,7 @@ export function WarehouseSettingsView() {
     setChangingPw(true);
     try {
       await apiClient.post("/auth/change-password", {
-        currentPassword: currentPassword.trim() || "saylan2026",
+        currentPassword: currentCleaned,
         newPassword: cleaned,
       });
       setCurrentPassword("");

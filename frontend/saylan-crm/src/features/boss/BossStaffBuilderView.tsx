@@ -200,7 +200,7 @@ export function BossStaffBuilderView({
   const [role, setRole] = useState("Satyjy (Salesperson)");
   const [department, setDepartment] = useState("Mebel dükany (Merkez)");
   const [shift, setShift] = useState("08:30 – 19:00");
-  const [password, setPassword] = useState("saylan2026");
+  const [password, setPassword] = useState("");
   const [template, setTemplate] = useState<TemplateId>("satyjy");
   const [perms, setPerms] = useState<Record<PermissionKey, boolean>>(
     TEMPLATES.satyjy.perms

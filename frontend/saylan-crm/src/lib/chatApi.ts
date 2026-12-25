@@ -444,10 +444,11 @@ function getCurrentTimeHHMM(): string {
 }
 
 export async function resolveChatMockResponse(
-  method: string,
+  rawMethod: string,
   path: string,
   config: InternalAxiosRequestConfig
 ): Promise<AxiosResponse | null> {
+  const method = rawMethod.toLowerCase();
   await new Promise((r) => setTimeout(r, 140));
 
   // GET /chat/channels

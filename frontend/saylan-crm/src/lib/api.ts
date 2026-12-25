@@ -1,5 +1,6 @@
 import axios, { AxiosError } from "axios";
 import { router } from "expo-router";
+import { API_BASE_URL, ENABLE_MOCK_FALLBACK } from "@/config/env";
 import { resolveMockResponse } from "@/lib/mockInterceptor";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
@@ -82,9 +83,6 @@ import {
   UpdateSellerTaskPayload,
 } from "@/types/crm";
 
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080/api/v1";
-
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 6000,
@@ -124,10 +122,12 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Structured 400ms mock interceptor fallback when live endpoints fail or are pending
-    const mockResponse = await resolveMockResponse(error);
-    if (mockResponse) {
-      return mockResponse;
+    // Structured 400ms mock interceptor fallback when enabled and live endpoints fail or are pending
+    if (ENABLE_MOCK_FALLBACK) {
+      const mockResponse = await resolveMockResponse(error);
+      if (mockResponse) {
+        return mockResponse;
+      }
     }
 
     return Promise.reject(error);
@@ -146,7 +146,10 @@ export async function fetchWithMockFallback<T>(
   } catch (error) {
     const axiosErr = error as AxiosError;
     const status = axiosErr.response?.status;
-    if (status === 401 || status === 403) {
+    if (
+      !ENABLE_MOCK_FALLBACK ||
+      (status && [400, 401, 403, 409, 422, 429].includes(status))
+    ) {
       throw error;
     }
     return mockData;
