@@ -16,7 +16,6 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
-  ChevronDown,
   Eye,
   EyeOff,
   Lock,
@@ -36,7 +35,7 @@ const loginSchema = z.object({
   username: z
     .string()
     .trim()
-    .min(1, "Telefon belgi ýa-da Işgär ID boş bolup bilmez"),
+    .min(1, "Telefon belgi ýa-da Işgär ID giriziň"),
   password: z
     .string()
     .min(4, "Parol azyndan 4 simwoldan ybarat bolmaly"),
@@ -57,7 +56,6 @@ export default function LoginScreen() {
   const [focusedField, setFocusedField] = useState<"username" | "password" | null>(
     null
   );
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
 
   const {
@@ -111,14 +109,14 @@ export default function LoginScreen() {
     Platform.OS === "web"
       ? ({
           backgroundImage:
-            "linear-gradient(105deg, rgba(138, 12, 22, 0.94) 0%, rgba(116, 14, 22, 0.78) 42%, rgba(44, 18, 16, 0.42) 100%)",
+            "linear-gradient(108deg, rgba(128, 14, 22, 0.92) 0%, rgba(104, 14, 20, 0.76) 46%, rgba(36, 16, 16, 0.44) 100%)",
         } as object)
-      : { backgroundColor: "rgba(116, 14, 22, 0.74)" };
+      : { backgroundColor: "rgba(116, 14, 22, 0.76)" };
 
   const cardShadowStyle =
     Platform.OS === "web"
       ? ({
-          boxShadow: "0 12px 42px rgba(15, 23, 42, 0.08)",
+          boxShadow: "0 14px 40px rgba(15, 23, 42, 0.08)",
         } as object)
       : {
           shadowColor: "#0F172A",
@@ -128,17 +126,8 @@ export default function LoginScreen() {
           elevation: 4,
         };
 
-  const heroLogoGlowStyle =
-    Platform.OS === "web"
-      ? ({
-          filter:
-            "drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 2px rgba(255,255,255,0.7))",
-        } as object)
-      : undefined;
-
   return (
     <View className="flex-1 flex-row bg-white">
-      {/* Left Brand Hero Panel (Desktop) */}
       {isDesktop && (
         <View className="w-1/2 relative overflow-hidden">
           <ImageBackground
@@ -146,51 +135,47 @@ export default function LoginScreen() {
             resizeMode="cover"
             className="flex-1 justify-between px-12 py-10"
           >
-            {/* Deep burgundy left-to-right gradient matching mockup */}
             <View className="absolute inset-0" style={heroOverlayStyle} />
 
-            {/* Top Brand Lockup using official S emblem + Saýlan wordmark */}
-            <View className="relative z-10 flex-row items-center gap-3">
+            {/* Pure white transparent assets avoid dark-on-dark halo artifacts */}
+            <View className="relative z-10 flex-row items-center gap-3.5">
               <Image
-                source={require("../assets/images/logo-saylan.png")}
-                style={[{ width: 52, height: 64 }, heroLogoGlowStyle]}
+                source={require("../assets/images/logo-saylan-white.png")}
+                style={{ width: 46, height: 58 }}
                 resizeMode="contain"
-                accessibilityLabel="Saýlan S emblem"
+                accessibilityLabel="Saýlan logotipi"
               />
               <View className="justify-center">
                 <Image
-                  source={require("../assets/images/saylan-wordmark.png")}
-                  style={[{ width: 158, height: 42 }, heroLogoGlowStyle]}
+                  source={require("../assets/images/saylan-wordmark-white.png")}
+                  style={{ width: 152, height: 42 }}
                   resizeMode="contain"
                   accessibilityLabel="Saýlan since 2020"
                 />
-                <Text className="text-[12px] text-white/85 font-normal tracking-wide mt-0.5 ml-0.5">
-                  since 2020 • Mebel CRM
+                <Text className="text-[12px] text-white/80 font-medium tracking-wide mt-0.5 ml-0.5">
+                  Mebel CRM
                 </Text>
               </View>
             </View>
 
-            {/* Center Headline */}
-            <View className="relative z-10 max-w-[440px]">
-              <Text className="text-[44px] font-bold text-white leading-[50px] tracking-tight">
+            <View className="relative z-10 max-w-[420px]">
+              <Text className="text-[42px] font-bold text-white leading-[48px] tracking-tight">
                 Döwrebap{"\n"}Işgärler Ulgamy
               </Text>
-              <Text className="text-[15px] text-white/90 font-normal mt-4 leading-6">
-                Saylan Mebel dükanynyň dolandyryş we işgär platformasy.
+              <Text className="text-[15px] text-white/85 font-normal mt-4 leading-6">
+                Saýlan Mebel dükanynyň gündelik iş we dolandyryş ulgamy.
               </Text>
             </View>
 
-            {/* Bottom Footer Caption */}
-            <View className="relative z-10 border-t border-white/20 pt-4">
-              <Text className="text-[12px] text-white/80">
-                Dükanyňyzy we işgärleriňizi islendik ýerden dolandyryň.
+            <View className="relative z-10 border-t border-white/15 pt-4">
+              <Text className="text-[12px] text-white/75">
+                © 2020–2026 Saýlan Mebel
               </Text>
             </View>
           </ImageBackground>
         </View>
       )}
 
-      {/* Right Auth Panel */}
       <ScrollView
         style={getAmbientCanvasStyle()}
         className="flex-1"
@@ -202,88 +187,46 @@ export default function LoginScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Top Bar: Mobile Logo + Language Selector */}
-        <View className="flex-row items-center justify-between relative z-20">
+        <View className="flex-row items-center justify-between">
           {!isDesktop ? (
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row items-center gap-2.5">
               <Image
                 source={require("../assets/images/logo-saylan.png")}
-                style={{ width: 30, height: 36 }}
+                style={{ width: 30, height: 38 }}
                 resizeMode="contain"
-                accessibilityLabel="Saýlan S emblem"
+                accessibilityLabel="Saýlan logotipi"
               />
-              <View>
-                <Image
-                  source={require("../assets/images/saylan-wordmark.png")}
-                  style={{ width: 96, height: 26 }}
-                  resizeMode="contain"
-                  accessibilityLabel="Saýlan since 2020"
-                />
-                <Text className="text-[10px] text-slate-muted leading-none mt-0.5">
-                  since 2020 • Mebel CRM
-                </Text>
-              </View>
+              <Image
+                source={require("../assets/images/saylan-wordmark.png")}
+                style={{ width: 102, height: 28 }}
+                resizeMode="contain"
+                accessibilityLabel="Saýlan"
+              />
             </View>
           ) : (
             <View />
           )}
 
-          <View className="relative">
-            <Pressable
-              onPress={() => setLangMenuOpen((prev) => !prev)}
-              accessibilityRole="button"
-              accessibilityLabel="Dil saýlamak"
-              style={getGlassSurfaceStyle("pill")}
-              className="liquid-btn flex-row items-center gap-2 px-3.5 py-2 rounded-full border min-h-[38px]"
-            >
-              <View className="w-3.5 h-2.5 rounded-[2px] bg-[#10B981]" />
-              <Text className="text-[12px] font-medium text-slate-ink">
-                Türkmençe (TM)
-              </Text>
-              <ChevronDown size={14} color="#64748B" />
-            </Pressable>
-
-            {langMenuOpen && (
-              <View className="absolute right-0 top-[44px] w-[170px] bg-white border border-slate-border rounded-[10px] py-1 shadow-sm z-30">
-                <Pressable
-                  onPress={() => setLangMenuOpen(false)}
-                  accessibilityRole="button"
-                  className="flex-row items-center justify-between px-3 py-2.5 bg-brand-light"
-                >
-                  <Text className="text-[12px] font-semibold text-brand">
-                    Türkmençe (TM)
-                  </Text>
-                  <Check size={14} color="#991B1B" />
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    setLangMenuOpen(false);
-                    showToast("Rus dili ýakynda goşular", "info");
-                  }}
-                  accessibilityRole="button"
-                  className="px-3 py-2.5"
-                >
-                  <Text className="text-[12px] text-slate-muted">
-                    Русский (RU) · ýakynda
-                  </Text>
-                </Pressable>
-              </View>
-            )}
+          <View
+            style={getGlassSurfaceStyle("pill")}
+            className="flex-row items-center gap-2 px-3.5 py-2 rounded-full border min-h-[36px]"
+          >
+            <View className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
+            <Text className="text-[12px] font-medium text-slate-ink">
+              Türkmençe (TM)
+            </Text>
           </View>
         </View>
 
-        {/* Centered Liquid Glass Auth Card */}
         <View className="items-center justify-center my-8">
           <View
-            className="liquid-surface w-full max-w-[440px] border rounded-[22px] px-7 sm:px-9 pt-12 pb-9"
+            className="liquid-surface w-full max-w-[432px] border rounded-[20px] px-6 sm:px-9 pt-10 pb-8"
             style={[cardShadowStyle, getGlassSurfaceStyle("modal")]}
           >
-            {/* Heading matching mockup typography (Inter Bold 700) */}
-            <Text className="text-[34px] font-bold text-[#111827] text-center mb-12 tracking-tight">
+            <Text className="text-[30px] font-bold text-[#111827] text-center mb-8 tracking-tight">
               Giriş
             </Text>
 
-            {/* Field 1: Telefon belgi ya-da Isgar ID */}
             <View className="mb-4">
               <Text className="text-[12px] font-semibold text-slate-ink mb-1.5">
                 Telefon belgi ýa-da Işgär ID
@@ -293,7 +236,7 @@ export default function LoginScreen() {
                 name="username"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View
-                    className={`flex-row items-center border rounded-[8px] px-3 h-11 bg-white ${
+                    className={`flex-row items-center border rounded-[10px] px-3.5 h-12 bg-white ${
                       errors.username
                         ? "border-status-danger"
                         : focusedField === "username"
@@ -315,7 +258,7 @@ export default function LoginScreen() {
                       autoCapitalize="none"
                       autoCorrect={false}
                       returnKeyType="next"
-                      className="flex-1 ml-2.5 text-[13px] text-slate-ink outline-none"
+                      className="flex-1 ml-2.5 text-[14px] text-slate-ink outline-none"
                     />
                   </View>
                 )}
@@ -327,7 +270,6 @@ export default function LoginScreen() {
               ) : null}
             </View>
 
-            {/* Field 2: Giris paroly */}
             <View className="mb-3">
               <Text className="text-[12px] font-semibold text-slate-ink mb-1.5">
                 Giriş paroly
@@ -337,7 +279,7 @@ export default function LoginScreen() {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View
-                    className={`flex-row items-center border rounded-[8px] px-3 h-11 bg-white ${
+                    className={`flex-row items-center border rounded-[10px] px-3.5 h-12 bg-white ${
                       errors.password
                         ? "border-status-danger"
                         : focusedField === "password"
@@ -359,7 +301,7 @@ export default function LoginScreen() {
                       placeholderTextColor="#94A3B8"
                       returnKeyType="done"
                       onSubmitEditing={handleSubmit(onSubmit)}
-                      className="flex-1 ml-2.5 text-[13px] text-slate-ink outline-none"
+                      className="flex-1 ml-2.5 text-[14px] text-slate-ink outline-none"
                     />
                     <Pressable
                       onPress={() => setShowPassword((prev) => !prev)}
@@ -383,8 +325,7 @@ export default function LoginScreen() {
               ) : null}
             </View>
 
-            {/* Remember Me & Forgot Password */}
-            <View className="flex-row items-center justify-between mb-5">
+            <View className="flex-row items-center justify-between mb-6">
               <Controller
                 control={control}
                 name="rememberMe"
@@ -421,7 +362,6 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            {/* Primary Button #991B1B */}
             <Button
               label="Ulgama gir"
               onPress={handleSubmit(onSubmit)}
@@ -436,17 +376,16 @@ export default function LoginScreen() {
         <View />
       </ScrollView>
 
-      {/* Forgot Password Modal */}
       <ModalSheet
         visible={forgotModalOpen}
         title="Paroly dikeltmek"
-        subtitle="Täze parol almak üçin Başlyk ýa-da administrator bilen habarlaşyň"
+        subtitle="Täze parol almak üçin ýolbaşçyňyza ýüz tutuň"
         onClose={() => setForgotModalOpen(false)}
       >
         <View className="gap-4">
           <Text className="text-[14px] text-slate-600 leading-5">
-            Howpsuzlyk sebäpli işgär parollary diňe Saýlan Mebel admin paneli
-            arkaly Başlyk ýa-da administrator tarapyndan täzelenýär.
+            Howpsuzlyk sebäpli işgär parollary diňe administrator ýa-da Başlyk
+            tarapyndan täzelenýär.
           </Text>
           <Button
             label="Düşnükli"
