@@ -213,12 +213,10 @@ export function DeliveryProfileView() {
       className="gap-5"
       style={{ flexDirection: isWide ? "row" : "column" }}
     >
-      {/* Left Column (36%): Profile Identity & Performance Card */}
       <Card
         className="rounded-[12px] gap-5"
         style={isWide ? { flex: 36 } : undefined}
       >
-        {/* Avatar & Name */}
         <View className="items-center gap-2.5 pt-2">
           <Pressable
             onPress={() =>
@@ -269,7 +267,6 @@ export function DeliveryProfileView() {
           </View>
         </View>
 
-        {/* Quick Performance KPI Grid */}
         <View className="flex-row flex-wrap gap-2.5">
           <View className="flex-1 min-w-[120px] p-3 rounded-[10px] bg-[#F8FAFC] border border-slate-border">
             <Text className="text-[11.5px] text-slate-muted">
@@ -297,7 +294,6 @@ export function DeliveryProfileView() {
           </View>
         </View>
 
-        {/* Contact & Work Details */}
         <View className="gap-2.5 border-t border-slate-border pt-4">
           <View className="flex-row items-center gap-2.5">
             <Phone size={15} color="#64748B" />
@@ -330,7 +326,6 @@ export function DeliveryProfileView() {
         </View>
       </Card>
 
-      {/* Right Column (64%): Editable Profile Form + Security */}
       <View className="gap-5" style={isWide ? { flex: 64 } : undefined}>
         <Card className="rounded-[12px] gap-4">
           <View className="flex-row items-center justify-between pb-3 border-b border-slate-border">
@@ -346,7 +341,6 @@ export function DeliveryProfileView() {
           </View>
 
           <View className="flex-row flex-wrap gap-4">
-            {/* Full Name */}
             <View className="flex-1 min-w-[230px] gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Doly ady we familiýasy
@@ -369,7 +363,6 @@ export function DeliveryProfileView() {
               ) : null}
             </View>
 
-            {/* Phone */}
             <View className="flex-1 min-w-[230px] gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Telefon belgisi
@@ -392,7 +385,6 @@ export function DeliveryProfileView() {
               ) : null}
             </View>
 
-            {/* Telegram */}
             <View className="flex-1 min-w-[230px] gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Telegram
@@ -410,7 +402,6 @@ export function DeliveryProfileView() {
               />
             </View>
 
-            {/* Email */}
             <View className="flex-1 min-w-[230px] gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 E-poçta
@@ -429,7 +420,6 @@ export function DeliveryProfileView() {
               />
             </View>
 
-            {/* Driver License */}
             <View className="flex-1 min-w-[230px] gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Sürüjilik şahadatnamasy
@@ -450,7 +440,6 @@ export function DeliveryProfileView() {
               />
             </View>
 
-            {/* Language Select */}
             <View className="flex-1 min-w-[230px] gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Ulgam dili
@@ -504,7 +493,6 @@ export function DeliveryProfileView() {
             </View>
           </View>
 
-          {/* Notification Switches */}
           <View className="gap-3 border-t border-slate-border pt-4">
             <Text className="text-[14px] font-bold text-slate-ink">
               Şahsy habarnama sazlamalary
@@ -571,7 +559,6 @@ export function DeliveryProfileView() {
           </View>
         </Card>
 
-        {/* Security Card */}
         <Card className="rounded-[12px] flex-row items-center justify-between flex-wrap gap-3">
           <View className="flex-row items-center gap-3 flex-1 min-w-[220px]">
             <View className="w-10 h-10 rounded-[10px] bg-[#FEF2F2] items-center justify-center">
@@ -599,7 +586,6 @@ export function DeliveryProfileView() {
         </Card>
       </View>
 
-      {/* Change Password Modal */}
       <ModalSheet
         visible={passwordModalOpen}
         title="Açar sözi üýtgetmek"

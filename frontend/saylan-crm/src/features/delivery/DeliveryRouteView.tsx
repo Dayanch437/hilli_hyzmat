@@ -121,7 +121,6 @@ export function DeliveryRouteView() {
 
   return (
     <View className="gap-5">
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -187,12 +186,10 @@ export function DeliveryRouteView() {
         </Card>
       </View>
 
-      {/* Split View: Left 48% / Right 52% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card (48%): Ordered Route Stops */}
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 48 } : undefined}
@@ -221,7 +218,6 @@ export function DeliveryRouteView() {
             </Pressable>
           </View>
 
-          {/* Vertical Timeline Stop Cards */}
           <View className="gap-3">
             {stops.map((stop, idx) => {
               const isSelected = stop.id === selectedStop?.id;
@@ -231,7 +227,6 @@ export function DeliveryRouteView() {
 
               return (
                 <View key={stop.id} className="relative">
-                  {/* Vertical connecting line */}
                   {idx < stops.length - 1 ? (
                     <View
                       pointerEvents="none"
@@ -251,7 +246,6 @@ export function DeliveryRouteView() {
                   >
                     <View className="flex-row items-start justify-between gap-2.5">
                       <View className="flex-row items-start gap-2.5 flex-1">
-                        {/* Step Status Icon */}
                         <View className="mt-0.5 items-center gap-1">
                           {isCompleted ? (
                             <View className="w-5 h-5 rounded-full bg-[#10B981] items-center justify-center">
@@ -271,7 +265,6 @@ export function DeliveryRouteView() {
                           )}
                         </View>
 
-                        {/* Stop Details */}
                         <View className="flex-1 gap-0.5">
                           <Text className="text-[14px] font-bold text-slate-ink">
                             {stop.title}
@@ -298,7 +291,6 @@ export function DeliveryRouteView() {
                             </>
                           )}
 
-                          {/* Quick Action Buttons for Active Stop */}
                           {isActiveRoute ? (
                             <View className="flex-row flex-wrap items-center gap-2 mt-2">
                               <Pressable
@@ -330,7 +322,6 @@ export function DeliveryRouteView() {
                         </View>
                       </View>
 
-                      {/* Status Badge */}
                       <View
                         className={`px-2.5 py-1 rounded-[6px] ${
                           isCompleted
@@ -360,7 +351,6 @@ export function DeliveryRouteView() {
           </View>
         </Card>
 
-        {/* Right Card (52%): Interactive Ashgabat City Map */}
         <Card
           className="rounded-[12px] justify-between"
           style={isWide ? { flex: 52 } : undefined}
@@ -380,7 +370,6 @@ export function DeliveryRouteView() {
               ) : null}
             </View>
 
-            {/* Interactive Vector Ashgabat Map */}
             <View className="relative w-full h-[430px] rounded-[12px] border border-slate-border overflow-hidden bg-[#E5EAF0]">
               <Svg
                 width="100%"
@@ -388,7 +377,6 @@ export function DeliveryRouteView() {
                 viewBox="0 0 600 430"
                 preserveAspectRatio="none"
               >
-                {/* City Blocks & Parks */}
                 <Rect x="0" y="0" width="600" height="430" fill="#E8EDF2" />
                 <Polygon
                   points="10,120 120,105 140,210 15,220"
@@ -407,7 +395,6 @@ export function DeliveryRouteView() {
                   fill="#DFE6EC"
                 />
 
-                {/* Secondary Street Grid */}
                 <Line
                   x1="0"
                   y1="75"
@@ -441,15 +428,12 @@ export function DeliveryRouteView() {
                   strokeWidth="4"
                 />
 
-                {/* Major Ashgabat Avenues */}
-                {/* Magtymguly sayoly */}
                 <Path
                   d="M 0 148 Q 180 165 360 198 T 600 242"
                   stroke="#FFFFFF"
                   strokeWidth="10"
                   fill="none"
                 />
-                {/* Andalyp kocesi */}
                 <Line
                   x1="56"
                   y1="0"
@@ -458,21 +442,18 @@ export function DeliveryRouteView() {
                   stroke="#FFFFFF"
                   strokeWidth="9"
                 />
-                {/* Bitarap Turkmenistan sayoly */}
                 <Path
                   d="M 275 430 L 285 275 L 330 145 L 420 0"
                   stroke="#FFFFFF"
                   strokeWidth="11"
                   fill="none"
                 />
-                {/* 10 yyl Abadancylyk sayoly */}
                 <Path
                   d="M 0 345 L 310 355 L 600 385"
                   stroke="#FFFFFF"
                   strokeWidth="10"
                   fill="none"
                 />
-                {/* Gurbansoltan eje sayoly */}
                 <Path
                   d="M 330 145 L 485 0"
                   stroke="#F8FAFC"
@@ -480,7 +461,6 @@ export function DeliveryRouteView() {
                   fill="none"
                 />
 
-                {/* Upcoming Dashed Route: #1024 -> #1025 -> #1026 -> #1027 */}
                 <Polyline
                   points="324,138 450,70 504,172 438,340"
                   fill="none"
@@ -491,7 +471,6 @@ export function DeliveryRouteView() {
                   strokeLinejoin="round"
                 />
 
-                {/* Active Route Polyline: 1. Ammar -> 2. Sargyt #1024 */}
                 <Polyline
                   points="114,314 148,314 148,266 282,272 288,210 324,138"
                   fill="none"
@@ -510,7 +489,6 @@ export function DeliveryRouteView() {
                   strokeLinejoin="round"
                 />
 
-                {/* Active Truck Halo */}
                 <Circle
                   cx="324"
                   cy="138"
@@ -520,7 +498,6 @@ export function DeliveryRouteView() {
                 />
               </Svg>
 
-              {/* Street & District Labels */}
               <View pointerEvents="none" className="absolute inset-0">
                 <Text
                   className="absolute text-[10.5px] font-medium text-slate-500"
@@ -554,7 +531,6 @@ export function DeliveryRouteView() {
                 </Text>
               </View>
 
-              {/* Floating Top-Left ETA Overlay Card */}
               <View className="absolute top-3 left-3 bg-white/95 border border-slate-border rounded-[12px] px-3.5 py-2.5 shadow-sm max-w-[235px]">
                 <Text className="text-[13.5px] font-bold text-slate-ink">
                   {activeOverlayTitle}
@@ -567,7 +543,6 @@ export function DeliveryRouteView() {
                 </Text>
               </View>
 
-              {/* Interactive Map Pins */}
               {stops.map((stop) => {
                 const isSelected = stop.id === selectedStop?.id;
                 const isActive = stop.status === "active";
@@ -626,7 +601,6 @@ export function DeliveryRouteView() {
             </View>
           </View>
 
-          {/* Bottom Navigation Bar (4 Outline Buttons) */}
           <View className="flex-row flex-wrap gap-2 mt-4">
             <Pressable
               onPress={() => handleOpenExternalMap("google")}

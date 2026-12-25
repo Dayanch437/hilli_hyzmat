@@ -38,17 +38,14 @@ function ToyotaHiAceThumb() {
       <Svg width="74" height="48" viewBox="0 0 74 48">
         <Rect x="0" y="0" width="74" height="34" fill="#E2E8F0" />
         <Rect x="0" y="34" width="74" height="14" fill="#CBD5E1" />
-        {/* White Toyota HiAce silhouette */}
         <Path
           d="M 10 34 L 10 18 Q 10 14 15 14 L 50 14 Q 56 14 60 20 L 64 25 L 64 34 Z"
           fill="#FFFFFF"
           stroke="#475569"
           strokeWidth="1.5"
         />
-        {/* Windshield & side window */}
         <Path d="M 46 16 L 56 16 L 61 23 L 46 23 Z" fill="#334155" />
         <Rect x="15" y="17" width="27" height="6" rx="1" fill="#64748B" />
-        {/* Grille & wheels */}
         <Rect x="58" y="27" width="5" height="3" rx="0.5" fill="#1E293B" />
         <Circle cx="21" cy="34" r="5" fill="#1E293B" />
         <Circle cx="21" cy="34" r="2" fill="#CBD5E1" />
@@ -116,7 +113,6 @@ export function DeliveryVehicleToolsView() {
 
   return (
     <View className="gap-5">
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -179,12 +175,10 @@ export function DeliveryVehicleToolsView() {
         </Card>
       </View>
 
-      {/* Split View: Left 48% / Right 52% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card (48%): Vehicle Technical Condition */}
         <Card
           className="rounded-[12px] justify-between"
           style={isWide ? { flex: 48 } : undefined}
@@ -194,7 +188,6 @@ export function DeliveryVehicleToolsView() {
               {data.vehicleTitle}
             </Text>
 
-            {/* Vehicle Header Banner */}
             <View className="flex-row items-center gap-3.5 bg-[#F8FAFC] border border-slate-border rounded-[12px] p-3">
               <ToyotaHiAceThumb />
               <Text className="text-[15px] font-bold text-slate-ink flex-1">
@@ -202,7 +195,6 @@ export function DeliveryVehicleToolsView() {
               </Text>
             </View>
 
-            {/* Specs Key-Value Table */}
             <View className="rounded-[12px] border border-slate-border bg-white overflow-hidden">
               {data.specs.map((spec, idx) => (
                 <View
@@ -223,7 +215,6 @@ export function DeliveryVehicleToolsView() {
               ))}
             </View>
 
-            {/* Daily Vehicle Inspection Checklist */}
             <View className="gap-2.5">
               <Text className="text-[14.5px] font-bold text-slate-ink">
                 Gündelik ulag barlagy (Check-list)
@@ -244,7 +235,6 @@ export function DeliveryVehicleToolsView() {
             </View>
           </View>
 
-          {/* Footer Buttons */}
           <View className="flex-row flex-wrap gap-2.5 pt-5">
             <Pressable
               onPress={() => setIssueModalCategory("vehicle")}
@@ -273,7 +263,6 @@ export function DeliveryVehicleToolsView() {
           </View>
         </Card>
 
-        {/* Right Card (52%): Installation Tools List */}
         <Card
           className="rounded-[12px] justify-between"
           style={isWide ? { flex: 52 } : undefined}
@@ -283,7 +272,6 @@ export function DeliveryVehicleToolsView() {
               {data.toolBagTitle}
             </Text>
 
-            {/* Sub-header */}
             <View className="flex-row items-center justify-between flex-wrap gap-2">
               <Text className="text-[14px] font-semibold text-slate-ink">
                 {data.toolKitSub}
@@ -295,13 +283,11 @@ export function DeliveryVehicleToolsView() {
               </View>
             </View>
 
-            {/* Tools Table */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View
                 className="rounded-[12px] border border-slate-border bg-white overflow-hidden"
                 style={{ minWidth: 500, width: "100%" }}
               >
-                {/* Header */}
                 <View className="flex-row items-center bg-[#F8FAFC] border-b border-slate-border px-3.5 py-2.5">
                   <Text className="flex-[2.2] text-[12px] font-semibold text-slate-ink pr-2">
                     Gural / Enjam
@@ -317,7 +303,6 @@ export function DeliveryVehicleToolsView() {
                   </Text>
                 </View>
 
-                {/* Rows */}
                 {data.tools.map((tool, idx) => (
                   <View
                     key={tool.id}
@@ -350,7 +335,6 @@ export function DeliveryVehicleToolsView() {
               </View>
             </ScrollView>
 
-            {/* Info Note Box */}
             <View className="flex-row items-start gap-2.5 bg-[#F8FAFC] border border-slate-border rounded-[10px] p-3">
               <Info size={16} color="#64748B" style={{ marginTop: 1 }} />
               <Text className="text-[12.5px] text-slate-600 flex-1 leading-[18px]">
@@ -359,7 +343,6 @@ export function DeliveryVehicleToolsView() {
             </View>
           </View>
 
-          {/* Footer Buttons */}
           <View className="flex-row flex-wrap gap-2.5 pt-5">
             <Pressable
               onPress={handleConfirmTools}
@@ -394,7 +377,6 @@ export function DeliveryVehicleToolsView() {
         </Card>
       </View>
 
-      {/* Report Issue / Tool Shortage Modal */}
       <ModalSheet
         visible={Boolean(issueModalCategory)}
         title={
@@ -454,7 +436,6 @@ export function DeliveryVehicleToolsView() {
         </View>
       </ModalSheet>
 
-      {/* Vehicle Documents Modal */}
       <ModalSheet
         visible={docsModalOpen}
         title="Teh-pasport & Resminamalar"
