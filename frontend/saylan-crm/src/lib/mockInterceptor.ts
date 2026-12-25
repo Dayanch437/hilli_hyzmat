@@ -1,4 +1,5 @@
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { ENABLE_MOCK_FALLBACK } from "@/config/env";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
 import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
 import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
@@ -2887,12 +2888,14 @@ function resolveUserFromAuthHeader(config: InternalAxiosRequestConfig): AuthUser
 export async function resolveMockResponse(
   error: AxiosError
 ): Promise<AxiosResponse | null> {
+  if (!ENABLE_MOCK_FALLBACK) return null;
+
   const config = error.config;
   if (!config) return null;
 
   const status = error.response?.status;
-  // Never mask real backend auth/validation rejections (400/401/403/422)
-  if (status && [400, 401, 403, 422].includes(status)) {
+  // Never mask real backend auth/validation/rate-limit rejections
+  if (status && [400, 401, 403, 409, 422, 429].includes(status)) {
     return null;
   }
 

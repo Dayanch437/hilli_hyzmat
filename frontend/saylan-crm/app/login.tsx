@@ -27,6 +27,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ENABLE_DEMO_LOGIN } from "@/config/env";
 import { loginRequest } from "@/lib/api";
 import { getAmbientCanvasStyle, getGlassSurfaceStyle } from "@/lib/liquidGlass";
 import { DEMO_USERS, useAuthStore } from "@/store/authStore";
@@ -506,36 +507,44 @@ export default function LoginScreen() {
           <Text className="text-[13px] text-slate-muted text-center">
             QR kod 60 sekuntdan täzelenýär.
           </Text>
-          <Button
-            label="Başlyk hökmünde tassykla (Döwran S.)"
-            onPress={() => handleQrConfirmRole("BOSS")}
-            fullWidth
-          />
-          <View className="flex-row flex-wrap justify-center gap-2 pt-1">
-            {(
-              [
-                "SATYJY",
-                "KASSIR",
-                "BUHGALTER",
-                "ELTIP_BERIJI",
-                "HR",
-                "SKLADCY",
-                "KOMMERSIYA_DIR",
-                "LOGISTIKACY",
-              ] as UserRole[]
-            ).map((role) => (
-              <Pressable
-                key={role}
-                onPress={() => handleQrConfirmRole(role)}
-                accessibilityRole="button"
-                className="px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-slate-canvas"
-              >
-                <Text className="text-[12px] font-medium text-slate-ink">
-                  {ROLE_LABELS[role]}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          {ENABLE_DEMO_LOGIN ? (
+            <>
+              <Button
+                label="Başlyk hökmünde tassykla (Döwran S.)"
+                onPress={() => handleQrConfirmRole("BOSS")}
+                fullWidth
+              />
+              <View className="flex-row flex-wrap justify-center gap-2 pt-1">
+                {(
+                  [
+                    "SATYJY",
+                    "KASSIR",
+                    "BUHGALTER",
+                    "ELTIP_BERIJI",
+                    "HR",
+                    "SKLADCY",
+                    "KOMMERSIYA_DIR",
+                    "LOGISTIKACY",
+                  ] as UserRole[]
+                ).map((role) => (
+                  <Pressable
+                    key={role}
+                    onPress={() => handleQrConfirmRole(role)}
+                    accessibilityRole="button"
+                    className="px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-slate-canvas"
+                  >
+                    <Text className="text-[12px] font-medium text-slate-ink">
+                      {ROLE_LABELS[role]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : (
+            <Text className="text-[12px] text-slate-muted text-center">
+              Mobil enjamyňyzda tassyklanylandan soň ulgama awtomatiki giriler.
+            </Text>
+          )}
         </View>
       </ModalSheet>
 
