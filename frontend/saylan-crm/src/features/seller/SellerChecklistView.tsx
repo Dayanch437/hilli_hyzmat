@@ -149,7 +149,6 @@ export function SellerChecklistView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Page Heading */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
@@ -173,7 +172,6 @@ export function SellerChecklistView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Şu günki tabşyryklar"
@@ -201,15 +199,12 @@ export function SellerChecklistView() {
         />
       </View>
 
-      {/* Split View: Left 58% / Right 42% */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Card: Daily Checklist */}
         <Card className="w-full lg:flex-[1.38]">
           <Text className="text-[18px] font-bold text-slate-ink mb-3">
             Şu günki iş porýadogy (Check-list)
           </Text>
 
-          {/* Underline Tabs */}
           <View className="flex-row flex-wrap gap-5 border-b border-slate-border mb-4">
             {(
               [
@@ -250,7 +245,6 @@ export function SellerChecklistView() {
             })}
           </View>
 
-          {/* Search Bar + Filter Pills */}
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
             <View className="flex-1 min-w-[180px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
@@ -290,7 +284,6 @@ export function SellerChecklistView() {
             )}
           </View>
 
-          {/* Selectable Checklist Rows */}
           <View className="gap-2.5">
             {filteredItems.length === 0 ? (
               <EmptyState
@@ -353,7 +346,6 @@ export function SellerChecklistView() {
           </View>
         </Card>
 
-        {/* Right Card: Selected Task Detail */}
         <Card className="w-full lg:flex-1">
           <Text className="text-[18px] font-bold text-slate-ink mb-3">
             Saýlanan tabşyryk jikme-jikligi
@@ -363,7 +355,6 @@ export function SellerChecklistView() {
             <EmptyState title="Tabşyryk saýlaň" />
           ) : (
             <View className="gap-4">
-              {/* Task Title & Status Pill */}
               <View className="gap-2">
                 <Text className="text-[15px] font-bold text-slate-ink leading-5">
                   {selectedTask.title}
@@ -409,7 +400,6 @@ export function SellerChecklistView() {
                 </View>
               </View>
 
-              {/* Metadata Box */}
               <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 gap-1.5">
                 <Text className="text-[13px] text-slate-ink">
                   <Text className="font-bold">Ugur: </Text>
@@ -425,7 +415,6 @@ export function SellerChecklistView() {
                 </Text>
               </View>
 
-              {/* Sub-Items Verification List */}
               <View className="gap-2">
                 {subTasks.map((sub) => (
                   <Pressable
@@ -466,7 +455,6 @@ export function SellerChecklistView() {
                 ))}
               </View>
 
-              {/* Hidden Web File Input */}
               {Platform.OS === "web" ? (
                 // @ts-ignore web-only native input element
                 <input
@@ -478,7 +466,6 @@ export function SellerChecklistView() {
                 />
               ) : null}
 
-              {/* Upload Photo Button */}
               <View className="gap-2">
                 <Pressable
                   onPress={handleAttachPhoto}
@@ -509,7 +496,6 @@ export function SellerChecklistView() {
                 ) : null}
               </View>
 
-              {/* Notes Textarea */}
               <TextInput
                 value={note}
                 onChangeText={setNote}
@@ -521,7 +507,6 @@ export function SellerChecklistView() {
                 className="border border-slate-border rounded-[10px] p-3 min-h-[84px] text-[13px] text-slate-ink bg-white outline-none"
               />
 
-              {/* Primary Complete & WhatsApp Buttons */}
               <View className="gap-2.5">
                 <Button
                   label="Tabşyrygy ýerine ýetirdim diýip belle"
