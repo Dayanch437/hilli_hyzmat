@@ -6,7 +6,7 @@ Status on 25 December 2026, branch `dayanch_dev`.
 
 Every endpoint is described in [`backend/API_DOCS.md`](../backend/API_DOCS.md) and in Swagger at `/api/docs/`.
 
-> The test server still runs an older version without these endpoints. Deploy first (section 7).
+> The backend is live on the test server. To connect and test the app in order, follow [`FRONTEND_TESTING.md`](FRONTEND_TESTING.md).
 
 ---
 
@@ -294,6 +294,6 @@ Run `git checkout main` before the next deploy. Talk to Dayanch before restoring
 
 ### 7.8 Test accounts
 
-Ask Dayanch for a Başlyk login. Use it to add one employee per role through `POST /api/v1/boss/employees`. Each reply contains a temporary password.
+There is one test login per role. The usernames are in [`FRONTEND_TESTING.md`](FRONTEND_TESTING.md); ask Dayanch for the passwords.
 
 The server hosts only the API. Run the web app on your own computer.
