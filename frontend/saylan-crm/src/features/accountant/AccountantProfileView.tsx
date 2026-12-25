@@ -206,7 +206,6 @@ export function AccountantProfileView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -224,7 +223,6 @@ export function AccountantProfileView() {
         </Text>
       </View>
 
-      {/* Main Content: 2 Columns */}
       <View
         className="gap-5"
         style={{
@@ -232,7 +230,6 @@ export function AccountantProfileView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Identity Card */}
         <Card
           className="w-full"
           style={isWide ? { width: 340 } : undefined}
@@ -280,7 +277,6 @@ export function AccountantProfileView() {
             </Text>
           </View>
 
-          {/* Mini KPI Row */}
           <View className="flex-row gap-2.5 mt-5">
             <View className="flex-1 bg-slate-50 border border-slate-200 rounded-[10px] p-3 items-center">
               <ShieldCheck size={16} color="#059669" />
@@ -303,7 +299,6 @@ export function AccountantProfileView() {
             </View>
           </View>
 
-          {/* Contact & Work Details */}
           <View className="border-t border-slate-200 mt-5 pt-4 gap-3">
             <View className="flex-row items-center gap-2.5">
               <Phone size={15} color="#64748B" />
@@ -341,7 +336,6 @@ export function AccountantProfileView() {
           </View>
         </Card>
 
-        {/* Right Edit Form Card */}
         <Card className="w-full flex-1">
           <Text className="text-[16px] font-bold text-slate-ink">
             Şahsy maglumatlary redaktirlemek
@@ -353,7 +347,6 @@ export function AccountantProfileView() {
 
           <View className="gap-4 mt-5">
             <View className="flex-row flex-wrap gap-3">
-              {/* Full Name */}
               <View className="flex-1 min-w-[220px]">
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   Ady we familiýasy
@@ -378,7 +371,6 @@ export function AccountantProfileView() {
                 ) : null}
               </View>
 
-              {/* Phone */}
               <View className="flex-1 min-w-[220px]">
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   Telefon belgisi
@@ -405,7 +397,6 @@ export function AccountantProfileView() {
             </View>
 
             <View className="flex-row flex-wrap gap-3">
-              {/* Telegram */}
               <View className="flex-1 min-w-[220px]">
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   Telegram ulanyjy ady
@@ -430,7 +421,6 @@ export function AccountantProfileView() {
                 ) : null}
               </View>
 
-              {/* Email */}
               <View className="flex-1 min-w-[220px]">
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   E-poçta (Email)
@@ -458,7 +448,6 @@ export function AccountantProfileView() {
               </View>
             </View>
 
-            {/* Language Select */}
             <View className="max-w-[320px]">
               <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                 Ulgam dili
@@ -508,7 +497,6 @@ export function AccountantProfileView() {
               />
             </View>
 
-            {/* Notifications */}
             <View className="border-t border-slate-200 pt-4 gap-3.5">
               <Text className="text-[14px] font-bold text-slate-ink">
                 Şahsy duýduryş sazlamalary
@@ -581,7 +569,6 @@ export function AccountantProfileView() {
               />
             </View>
 
-            {/* Footer Action Buttons */}
             <View className="border-t border-slate-200 pt-4 flex-row flex-wrap items-center justify-between gap-3">
               <Button
                 label="Paroly üýtgetmek"
@@ -604,7 +591,6 @@ export function AccountantProfileView() {
         </Card>
       </View>
 
-      {/* Change Password Modal */}
       <ModalSheet
         visible={passwordModalOpen}
         onClose={() => setPasswordModalOpen(false)}

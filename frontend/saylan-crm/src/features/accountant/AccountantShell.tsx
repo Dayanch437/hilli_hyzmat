@@ -36,6 +36,18 @@ const ACCOUNTANT_ROUTES: Record<AccountantNavKey, string> = {
   profile: "/accountant/profile",
 };
 
+const ACCOUNTANT_TITLES: Record<AccountantNavKey, string> = {
+  dashboard: "Buhgalter Paneli",
+  accounts: "Maliýe & Hasaplar",
+  "sales-revenue": "Satuwlar & Gelir",
+  expenses: "Çykdajylar & Tölegler",
+  payroll: "Aýlyk & Bonuslar",
+  "tiger-sync": "Logo Tiger Swerka",
+  "reports-tax": "Hasabatlar & Salgyt",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 interface AccountantShellProps {
   activeNav: AccountantNavKey;
   panelTitle?: string;
@@ -46,7 +58,7 @@ interface AccountantShellProps {
 
 export function AccountantShell({
   activeNav,
-  panelTitle = "",
+  panelTitle,
   panelSubtitle,
   activeNavStyle = "solid",
   children,
@@ -59,32 +71,32 @@ export function AccountantShell({
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Buhgalter)",
+      label: "Esasy",
       icon: (color) => <Home size={18} color={color} />,
     },
     {
       key: "accounts",
-      label: "Maliýe & Hasaplar",
+      label: "Hasaplar",
       icon: (color) => <Wallet size={18} color={color} />,
     },
     {
       key: "sales-revenue",
-      label: "Satuwlar & Gelir",
+      label: "Satuwlar",
       icon: (color) => <Receipt size={18} color={color} />,
     },
     {
       key: "expenses",
-      label: "Çykdajylar & Tölegler",
+      label: "Çykdajylar",
       icon: (color) => <CreditCard size={18} color={color} />,
     },
     {
       key: "payroll",
-      label: "Aýlyk & Bonuslar",
+      label: "Aýlyklar",
       icon: (color) => <Users size={18} color={color} />,
     },
     {
       key: "tiger-sync",
-      label: "Logo Tiger Swerka",
+      label: "Logo Tiger",
       icon: (color) => <Database size={18} color={color} />,
       badgeCount: tigerBadgeCount,
       badgeVariant: tigerBadgeCount > 0 ? "solid" : "neutral",
@@ -92,7 +104,7 @@ export function AccountantShell({
     },
     {
       key: "reports-tax",
-      label: "Hasabatlar & Salgyt",
+      label: "Hasabatlar",
       icon: (color) => <FileBarChart2 size={18} color={color} />,
     },
   ];
@@ -109,12 +121,12 @@ export function AccountantShell({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle={panelTitle}
+      panelTitle={panelTitle || ACCOUNTANT_TITLES[activeNav]}
       panelSubtitle={panelSubtitle}
       hasSettingsView
       hasProfileView
       showSearch
-      searchPlaceholder="Maliýe, sargyt, kontragent boýunça gözleg..."
+      searchPlaceholder="Maliýe, sargyt ýa-da kontragent gözle..."
       useProfileDropdown
       profileDisplayName="Aýjemal G."
       profileRoleLabel="Buhgalter"

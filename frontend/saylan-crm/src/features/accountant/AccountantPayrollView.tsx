@@ -171,7 +171,6 @@ export function AccountantPayrollView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -189,7 +188,6 @@ export function AccountantPayrollView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -264,7 +262,6 @@ export function AccountantPayrollView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns — Left 66% / Right 34% */}
       <View
         className="gap-5"
         style={{
@@ -272,7 +269,6 @@ export function AccountantPayrollView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Column (66%) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 2, minWidth: 0 } : undefined}
@@ -281,7 +277,6 @@ export function AccountantPayrollView() {
             Işgärleriň Aýlyk we Bonus Hasabat Sanawy (Dekabr)
           </Text>
 
-          {/* Underline Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -314,7 +309,6 @@ export function AccountantPayrollView() {
             })}
           </ScrollView>
 
-          {/* Search + Filter Pills + Export */}
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
             <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[185px]">
               <Search size={15} color="#94A3B8" />
@@ -374,7 +368,6 @@ export function AccountantPayrollView() {
             </Pressable>
           </View>
 
-          {/* Payroll Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -382,7 +375,6 @@ export function AccountantPayrollView() {
             contentContainerStyle={{ flexGrow: 1 }}
           >
             <View className="flex-1 min-w-[740px] border border-slate-200 rounded-[10px] overflow-hidden">
-              {/* Header */}
               <View className="flex-row bg-slate-50 border-b border-slate-200 px-3.5 py-2.5">
                 <Text className="flex-[1.55] text-[12px] font-semibold text-slate-600 pr-2">
                   Işgär / Wezipesi
@@ -407,7 +399,6 @@ export function AccountantPayrollView() {
                 </Text>
               </View>
 
-              {/* Rows */}
               {filteredEmployees.length === 0 ? (
                 <View className="p-6">
                   <EmptyState
@@ -508,12 +499,10 @@ export function AccountantPayrollView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column (34% — 2 Stacked Cards) */}
         <View
           className="w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 315 } : undefined}
         >
-          {/* Card 1: Zähmet haky we Bonus Tassyklama (Dekabr) */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Zähmet haky we Bonus Tassyklama (Dekabr)
@@ -603,7 +592,6 @@ export function AccountantPayrollView() {
             </View>
           </Card>
 
-          {/* Card 2: Awans we Bonus bermek düzgünleri */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink mb-2.5">
               Awans we Bonus bermek düzgünleri
@@ -634,7 +622,6 @@ export function AccountantPayrollView() {
         </View>
       </View>
 
-      {/* Modal: + Awans / Gyssagly töleg goşmak */}
       <ModalSheet
         visible={advanceModalOpen}
         onClose={() => setAdvanceModalOpen(false)}

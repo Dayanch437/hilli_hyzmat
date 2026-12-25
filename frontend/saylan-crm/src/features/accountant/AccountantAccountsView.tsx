@@ -253,7 +253,6 @@ export function AccountantAccountsView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -271,7 +270,6 @@ export function AccountantAccountsView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -346,7 +344,6 @@ export function AccountantAccountsView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns — Left 64% / Right 36% */}
       <View
         className="gap-5"
         style={{
@@ -354,7 +351,6 @@ export function AccountantAccountsView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Column (64%) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 1.78, minWidth: 0 } : undefined}
@@ -363,7 +359,6 @@ export function AccountantAccountsView() {
             Bank we Kassa Hasaplarynyň Sanawy
           </Text>
 
-          {/* Underline Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -396,7 +391,6 @@ export function AccountantAccountsView() {
             })}
           </ScrollView>
 
-          {/* Search + Export */}
           <View className="flex-row flex-wrap items-center justify-between gap-2.5 mt-4">
             <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[200px] max-w-[320px]">
               <Search size={15} color="#94A3B8" />
@@ -421,7 +415,6 @@ export function AccountantAccountsView() {
             </Pressable>
           </View>
 
-          {/* Accounts Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -429,7 +422,6 @@ export function AccountantAccountsView() {
             contentContainerStyle={{ flexGrow: 1 }}
           >
             <View className="flex-1 min-w-[710px] border border-slate-200 rounded-[10px] overflow-hidden">
-              {/* Header */}
               <View className="flex-row bg-slate-50 border-b border-slate-200 px-3.5 py-2.5">
                 <Text className="flex-[1.55] text-[12px] font-semibold text-slate-600 pr-2">
                   Hasap ady / Belgisi
@@ -451,7 +443,6 @@ export function AccountantAccountsView() {
                 </Text>
               </View>
 
-              {/* Rows */}
               {filteredAccounts.length === 0 ? (
                 <View className="p-6">
                   <EmptyState
@@ -543,7 +534,6 @@ export function AccountantAccountsView() {
             </View>
           </ScrollView>
 
-          {/* Bottom Buttons Row */}
           <View className="flex-row flex-wrap gap-3 mt-4">
             <View className="flex-1 min-w-[220px]">
               <Button
@@ -568,12 +558,10 @@ export function AccountantAccountsView() {
           </View>
         </Card>
 
-        {/* Right Column (36% — 2 Stacked Cards) */}
         <View
           className="w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 320 } : undefined}
         >
-          {/* Card 1: Hasapara Pul Transferi (Içki Transfer) */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Hasapara Pul Transferi (Içki Transfer)
@@ -586,7 +574,6 @@ export function AccountantAccountsView() {
             </Text>
 
             <View className="gap-3 mt-3.5">
-              {/* Select: From Account */}
               <View>
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   Ugradýan hasap (From)
@@ -646,7 +633,6 @@ export function AccountantAccountsView() {
                 ) : null}
               </View>
 
-              {/* Select: To Account */}
               <View>
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   Kabul edýän hasap (To)
@@ -706,7 +692,6 @@ export function AccountantAccountsView() {
                 ) : null}
               </View>
 
-              {/* 2-Col Row: Amount & Date/Time */}
               <View className="flex-row gap-2.5">
                 <View className="flex-1">
                   <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
@@ -752,7 +737,6 @@ export function AccountantAccountsView() {
                 </View>
               </View>
 
-              {/* Input: Note */}
               <View>
                 <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
                   Düşündiriş / Bellik
@@ -777,7 +761,6 @@ export function AccountantAccountsView() {
                 ) : null}
               </View>
 
-              {/* Buttons */}
               <View className="gap-2.5 pt-1">
                 <Button
                   label="Pul transferini tassyklamaga iber"
@@ -800,7 +783,6 @@ export function AccountantAccountsView() {
             </View>
           </Card>
 
-          {/* Card 2: Maliýe Serişdeleriniň Bölünişi */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Maliýe Serişdeleriniň Bölünişi
@@ -831,7 +813,6 @@ export function AccountantAccountsView() {
               </View>
             </View>
 
-            {/* Stacked Horizontal Bar */}
             <View className="flex-row h-2.5 rounded-full overflow-hidden bg-slate-100 mt-3">
               <View
                 style={{
@@ -862,7 +843,6 @@ export function AccountantAccountsView() {
         </View>
       </View>
 
-      {/* Modal: + Täze hasap ýa-da kassa goşmak */}
       <ModalSheet
         visible={addModalOpen}
         onClose={() => setAddModalOpen(false)}
