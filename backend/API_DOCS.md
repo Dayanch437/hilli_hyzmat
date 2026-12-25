@@ -97,7 +97,7 @@ Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login
 
 | Method | Path | Access | Body / Response |
 |---|---|---|---|
-| `GET` | `/api/v1/boss/dashboard` | `Baslyk` | `kpi`, `recent_sales` (Tiger), `live_staff` (empty until attendance). `net_profit` = today's sales minus cost of goods |
+| `GET` | `/api/v1/boss/dashboard` | `Baslyk` | `kpi`, `recent_sales` (Tiger), `live_staff` (empty until attendance). `net_profit` = today's sales minus cost of goods; `0` with `cost_missing: true` while Tiger has no cost prices |
 | `GET` | `/api/v1/sales/weekly` | `Baslyk` | Last 7 days ending today: `{day, date, amount, label, highlight}` |
 | `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr` |
 | `GET` | `/api/v1/seller/directives` | Auth | The signed-in person's own directives, for any role; marks them as seen |
@@ -194,6 +194,35 @@ Always `409` `not_available`: `reports/export`.
 |---|---|---|
 | `GET`, `POST` | `/api/v1/seller/discount-requests` | `{"item_id", "quantity", "percent", "customer_name", "reason"}` |
 | `POST` | `/api/v1/seller/sales` | Add `discount_request_id` of an approved request: one sale, same product, no more pieces than asked |
+
+**Step 6: logistics.** One shipment is both the "order" and the "batch". Its id is `IMP-2026-48`; the invoice number works too.
+
+`orders` → `invoices/upload` → `reconciliation/{id}/finalize` → `valuations/{id}/submit-to-boss` → `boss/valuations/{id}/approve`. A step out of order returns `409` `shipment_state`, and `detail` says what is missing.
+
+| Path (`/api/v1/logistics/...`) | Notes |
+|---|---|
+| `dashboard`, `orders`, `invoices`, `customs` | Lists and figures |
+| `POST orders`, `POST batches` | `batches` with `orderId` gives an invoice to an order made earlier. `customsLogisticsUsd` is a plan; the first real expense replaces it |
+| `PATCH orders/{id}/stage` | `1` factory, `2` on the road, `3` customs, `4` warehouse |
+| `POST invoices/upload` | JSON with `parsedLineItems`, or `multipart/form-data` with `invoice` (PDF) and `packingList` (XLSX, CSV; max 10 MB) |
+| `batches/{id}/files/invoice`, `/packing-list` | The uploaded files |
+| `reconciliation/{id}` | An unknown id answers with the next shipment to count |
+| `reconciliation/{id}/items/{sku}`, `/discrepancy-act`, `/finalize` | With a difference, `finalize` needs the act and every differing line confirmed. The act is recorded; there is no PDF, so `actFileName` is empty |
+| `valuations/{id}`, `/submit-to-boss`, `/remind-boss` | Submitting needs a product list, not only a total quantity |
+| `batches/{id}/submit-valuation`, `/notify-warehouse` | The first is the same as `submit-to-boss`; the second gives the warehouse a task |
+| `customs/expenses`, `customs/{id}/confirm-payment` | Paying notes the sum in TMT for the accountant, who sees it as a waiting expense |
+| `settings` | One set for the company. A new rate or rule recalculates every shipment Baslyk has not approved |
+| `integrations/test`, `profile` | |
+
+Columns of the product file: `sku`, `name`, `invoice_qty`, `packing_qty`, `price_usd`, and `weight_kg` and `volume_m3` of one piece. A later file with only `sku` and `qty` counts what was loaded.
+
+**Import prices** (`Baslyk`; not in the app's contract)
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/v1/boss/valuations` | Shipments waiting for prices, with `items`; `?approved=true` for finished ones |
+| `POST` | `/api/v1/boss/valuations/{id}/approve` | `{"prices": [{"sku", "priceTmt"}]}` for every product. New prices go to the operator's list and the warehouse gets a task |
+| `POST` | `/api/v1/boss/valuations/{id}/return` | `{"note"}`: back to logistics for correction |
 
 **For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
 

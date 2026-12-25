@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "hr",
     "attendance",
     "crm",
+    "logistics",
     "chat",
     "tiger",
 ]

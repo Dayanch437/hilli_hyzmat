@@ -2,7 +2,7 @@
 
 Status on 25 December 2026, branch `dayanch_dev`.
 
-**158 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
+**182 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
 
 Every endpoint is described in [`backend/API_DOCS.md`](../backend/API_DOCS.md) and in Swagger at `/api/docs/`.
 
@@ -74,8 +74,8 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 | Driver (`ELTIP_BERIJI`) | 19 / 20 | The missing one is a path the app does not use |
 | Accountant (`BUHGALTER`) | 26 / 26 | |
 | Commercial director (`KOMMERSIYA_DIR`) | 26 / 26 | |
-| **Logistics** (`LOGISTIKACY`) | **0 / 24** | Next |
-| **HR** (`HR`) | **0 / 25** | Attendance and leave come later |
+| Logistics (`LOGISTIKACY`) | 24 / 24 | |
+| **HR** (`HR`) | **0 / 25** | Next. Attendance and leave come later |
 
 ### How a sale moves
 
@@ -166,7 +166,7 @@ The "sync" buttons only check that Tiger answers.
 13. **Sale form:** add a separate address field. Today the driver sees the delivery note (`note`).
 14. **Chat:** reload messages every few seconds while the chat is open. There is no WebSocket yet.
 15. **Exports:** the app expects only a file name. Exports answer `409` until the app can download a file.
-16. **Import prices:** the contract says Başlyk approves them, but the app has no call for it. Please propose one before logistics is built.
+16. **Import prices:** Başlyk needs a page for them. See "Logistics" below.
 
 ### Commercial director
 
@@ -186,14 +186,44 @@ The "sync" buttons only check that Tiger answers.
 22. **Promotions** have no API in the contract; the list is empty. The month menu must use `availableMonths` and `availablePeriods`.
 23. **Long lists:** `pricing` returns about 1,500 products. Show them in a virtual list. `customers` returns 500; use `?search=` to find the others.
 
+### Logistics
+
+24. **Başlyk needs a page for import prices.** Without it an import never gets its retail prices.
+
+    | Call | Use |
+    |---|---|
+    | `GET /api/v1/boss/valuations` | Imports that wait, each with `items` and the landed cost |
+    | `POST /api/v1/boss/valuations/{id}/approve` | `{ "prices": [{ "sku": "S1", "priceTmt": 8500 }] }`, one price for every product |
+    | `POST /api/v1/boss/valuations/{id}/return` | `{ "note": "..." }` sends it back to logistics |
+
+25. **Upload the real files.** The app sends only file names, so the server has no product list, and an import without one cannot go to Başlyk.
+
+    ```js
+    const form = new FormData();
+    form.append("batchId", batchId);
+    form.append("invoice", pdf);          // PDF
+    form.append("packingList", sheet);    // XLSX or CSV
+    await apiClient.post("/logistics/invoices/upload", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    ```
+
+    Columns: `sku`, `name`, `invoice_qty`, `packing_qty`, `price_usd`, `weight_kg`, `volume_m3`. The answer names the row when something is wrong.
+
+26. **Do not send `actualLoadedQty` with a product list.** The form always sends `35`. Leave it out unless the person typed it.
+27. **One shipment, one id.** An order and its batch are the same thing: `IMP-2026-48`. To add an invoice to an existing order, send its id as `orderId` in `POST /logistics/batches`.
+28. **Fixed lists:** suppliers in the order form, and the resolution text "-$1 066". Use an input or the server's values.
+29. **Settings:** remove the EUR option; all amounts are in USD and the server refuses it. Only the rate, the sharing rule and "notify Başlyk in chat" do something.
+30. **Shortage act:** there is no PDF yet and `actFileName` is empty. Show the lines on the screen instead.
+31. **Missing cost:** `boss/dashboard` and `accountant/dashboard` now have `cost_missing`. When it is `true`, show "no cost yet" instead of profit `0`.
+
 ---
 
 ## 5. What is left in the backend
 
 | Order | Work |
 |---|---|
-| 1 | Logistics: `/logistics/*` |
-| 2 | HR: `/hr/*`, without attendance and leave |
+| 1 | HR: `/hr/*`, without attendance and leave |
 | Later | `/attendance/today`, attendance and leave |
 | Waiting for rules from Dayanch | Bonuses. The pages answer, but every value is `0` |
 
