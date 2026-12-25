@@ -22,17 +22,15 @@ import {
   Lock,
   LogIn,
   Phone,
-  QrCode,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
-import { ENABLE_DEMO_LOGIN } from "@/config/env";
 import { loginRequest } from "@/lib/api";
 import { getAmbientCanvasStyle, getGlassSurfaceStyle } from "@/lib/liquidGlass";
-import { DEMO_USERS, useAuthStore } from "@/store/authStore";
+import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
-import { ROLE_LABELS, ROLE_ROUTES, UserRole } from "@/types/auth";
+import { ROLE_ROUTES } from "@/types/auth";
 
 const loginSchema = z.object({
   username: z
@@ -60,7 +58,6 @@ export default function LoginScreen() {
     null
   );
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
 
   const {
@@ -96,28 +93,6 @@ export default function LoginScreen() {
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Telefon belgi ýa-da parol nädogry";
-      showToast(msg, "error");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQrConfirmRole = async (role: UserRole) => {
-    const demoUser = DEMO_USERS[role];
-    setQrModalOpen(false);
-    setSubmitting(true);
-    try {
-      const result = await loginRequest({
-        username: demoUser.phone,
-        password: "saylan2026",
-        rememberMe: true,
-      });
-      await setSession(result.token, result.user, true);
-      showToast(`${ROLE_LABELS[role]} paneline girildi`, "success");
-      router.replace(ROLE_ROUTES[result.user.role]);
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Girişde näsazlyk ýüze çykdy";
       showToast(msg, "error");
     } finally {
       setSubmitting(false);
@@ -455,98 +430,11 @@ export default function LoginScreen() {
               size="lg"
               fullWidth
             />
-
-            {/* Divider: ye-da */}
-            <View className="flex-row items-center gap-3 my-4">
-              <View className="flex-1 h-[1px] bg-slate-border" />
-              <Text className="text-[11px] text-slate-muted">ýa-da</Text>
-              <View className="flex-1 h-[1px] bg-slate-border" />
-            </View>
-
-            {/* Secondary QR Code Button */}
-            <Button
-              label="QR-kod arkaly çalt giriş"
-              variant="secondary"
-              icon={<QrCode size={16} color="#1E293B" />}
-              onPress={() => setQrModalOpen(true)}
-              fullWidth
-            />
-
-            {/* Footer Link */}
-            <Pressable
-              onPress={() =>
-                showToast(
-                  "WhatsApp tassyklama kody telefonyňyza ugradyldy",
-                  "success"
-                )
-              }
-              accessibilityRole="button"
-              className="mt-4 items-center py-1.5"
-            >
-              <Text className="text-[11px] font-medium text-slate-600">
-                WhatsApp arkaly tassyklama bilen gir
-              </Text>
-            </Pressable>
           </View>
         </View>
 
         <View />
       </ScrollView>
-
-      {/* QR Code Quick Login Modal */}
-      <ModalSheet
-        visible={qrModalOpen}
-        title="QR-kod arkaly çalt giriş"
-        subtitle="Mobil telefonyňyzdan Saýlan CRM programmasyny açyp skanirläň"
-        onClose={() => setQrModalOpen(false)}
-      >
-        <View className="items-center py-4 gap-4">
-          <View className="w-44 h-44 rounded-[14px] border-2 border-brand/25 bg-slate-canvas items-center justify-center">
-            <QrCode size={108} color="#991B1B" />
-          </View>
-          <Text className="text-[13px] text-slate-muted text-center">
-            QR kod 60 sekuntdan täzelenýär.
-          </Text>
-          {ENABLE_DEMO_LOGIN ? (
-            <>
-              <Button
-                label="Başlyk hökmünde tassykla (Döwran S.)"
-                onPress={() => handleQrConfirmRole("BOSS")}
-                fullWidth
-              />
-              <View className="flex-row flex-wrap justify-center gap-2 pt-1">
-                {(
-                  [
-                    "SATYJY",
-                    "KASSIR",
-                    "BUHGALTER",
-                    "ELTIP_BERIJI",
-                    "HR",
-                    "SKLADCY",
-                    "KOMMERSIYA_DIR",
-                    "LOGISTIKACY",
-                  ] as UserRole[]
-                ).map((role) => (
-                  <Pressable
-                    key={role}
-                    onPress={() => handleQrConfirmRole(role)}
-                    accessibilityRole="button"
-                    className="px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-slate-canvas"
-                  >
-                    <Text className="text-[12px] font-medium text-slate-ink">
-                      {ROLE_LABELS[role]}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          ) : (
-            <Text className="text-[12px] text-slate-muted text-center">
-              Mobil enjamyňyzda tassyklanylandan soň ulgama awtomatiki giriler.
-            </Text>
-          )}
-        </View>
-      </ModalSheet>
 
       {/* Forgot Password Modal */}
       <ModalSheet
@@ -558,15 +446,12 @@ export default function LoginScreen() {
         <View className="gap-4">
           <Text className="text-[14px] text-slate-600 leading-5">
             Howpsuzlyk sebäpli işgär parollary diňe Saýlan Mebel admin paneli
-            ýa-da WhatsApp tassyklama arkaly täzelenýär.
+            arkaly Başlyk ýa-da administrator tarapyndan täzelenýär.
           </Text>
           <Button
-            label="WhatsApp arkaly kod ugrat"
-            variant="whatsapp"
-            onPress={() => {
-              setForgotModalOpen(false);
-              showToast("Dikeltme kody WhatsApp arkaly ugradyldy", "success");
-            }}
+            label="Düşnükli"
+            variant="secondary"
+            onPress={() => setForgotModalOpen(false)}
             fullWidth
           />
         </View>

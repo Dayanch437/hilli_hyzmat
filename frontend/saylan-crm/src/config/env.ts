@@ -28,9 +28,3 @@ export const ENABLE_MOCK_FALLBACK: boolean =
     : rawMockFlag === "false"
     ? false
     : isDevRuntime;
-
-/**
- * Demo one-click role login buttons on /login are only shown when mock fallback
- * is enabled (local dev / staging preview), never in hardened production builds.
- */
-export const ENABLE_DEMO_LOGIN: boolean = ENABLE_MOCK_FALLBACK;

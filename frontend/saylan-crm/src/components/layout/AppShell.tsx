@@ -441,7 +441,7 @@ export function AppShell({
                 <Avatar name={profileDisplayName || user?.name || "SM"} accent />
                 <View className="hidden md:flex">
                   <Text className="text-[13px] font-semibold text-slate-ink leading-tight">
-                    {profileDisplayName || user?.name || "Döwran S."}
+                    {profileDisplayName || user?.name || "Işgär"}
                   </Text>
                   <Text className="text-[11px] text-slate-muted leading-tight">
                     ({profileRoleLabel || (user?.role === "BOSS" ? "Eýesi" : user?.titleTm || (user ? ROLE_LABELS[user.role] : ""))})
@@ -458,7 +458,7 @@ export function AppShell({
                   {/* Dropdown Header: Avatar + Full Name + Role */}
                   <View className="flex-row items-center gap-2.5 px-3.5 py-2.5 border-b border-slate-200/70 mb-1">
                     <Avatar
-                      name={profileFullName || user?.name || "Aýna M."}
+                      name={profileFullName || user?.name || "SM"}
                       accent
                     />
                     <View className="flex-1">
@@ -466,13 +466,13 @@ export function AppShell({
                         className="text-[13px] font-bold text-slate-ink leading-tight"
                         numberOfLines={1}
                       >
-                        {profileFullName || user?.name || "Aýna Meredowa"}
+                        {profileFullName || user?.name || "Işgär"}
                       </Text>
                       <Text
                         className="text-[11px] text-slate-muted mt-0.5"
                         numberOfLines={1}
                       >
-                        {user?.titleTm || (user ? ROLE_LABELS[user.role] : "Kassir")}
+                        {user?.titleTm || (user ? ROLE_LABELS[user.role] : "")}
                       </Text>
                     </View>
                   </View>
