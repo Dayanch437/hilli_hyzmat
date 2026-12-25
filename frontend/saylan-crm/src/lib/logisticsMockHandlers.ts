@@ -11,6 +11,10 @@ import {
   LogisticsOrderItem,
   LogisticsOrderStage,
   LogisticsOrdersResponse,
+  LogisticsReconciliationBatchSummary,
+  LogisticsReconciliationLineItem,
+  LogisticsReconciliationResponse,
+  UpdateReconciliationItemPayload,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
 
@@ -674,6 +678,313 @@ function buildOrdersPayload(
   };
 }
 
+interface MockReconciliationRecord {
+  batch: LogisticsReconciliationBatchSummary;
+  items: LogisticsReconciliationLineItem[];
+  useActualQtyBase: boolean;
+  discrepancyActGenerated: boolean;
+  finalized: boolean;
+}
+
+const mockReconciliationByBatch: Record<string, MockReconciliationRecord> = {
+  "INV-CN-114": {
+    batch: {
+      id: "INV-CN-114",
+      label: "#INV-CN-114 (Foshan Loft)",
+      invoiceNo: "#INV-CN-114",
+      country: "Hytaý",
+      supplierName: "Foshan Loft",
+      containerNo: "CONT-MSCU-44",
+      invoiceQtyTotal: 62,
+      actualLoadedQtyTotal: 60,
+      diffQtyTotal: -2,
+      diffUsdTotal: -1066,
+      invoiceTotalUsd: 31200,
+      statusLabel: "Tapawut bar",
+    },
+    useActualQtyBase: true,
+    discrepancyActGenerated: false,
+    finalized: false,
+    items: [
+      {
+        sku: "CN-402",
+        name: "Ugolok Diwan Loft (Çal)",
+        shortTitle: "Ugolok Diwan Loft",
+        categoryIcon: "sofa",
+        invoiceQty: 18,
+        actualLoadedQty: 16,
+        diffQty: -2,
+        unitPriceUsd: 533,
+        totalUsd: 9600,
+        diffUsd: -1066,
+        actualNote: "2 korobka ýok",
+        auditNote: "Foshan Loft zawodyna arza",
+        resolution: "Zawod hasabyndan aýyr (-$1 066)",
+        actConfirmed: false,
+      },
+      {
+        sku: "CN-118",
+        name: "Krowat Modern Premium",
+        shortTitle: "Krowat Modern Premium",
+        categoryIcon: "bed",
+        invoiceQty: 12,
+        actualLoadedQty: 12,
+        diffQty: 0,
+        unitPriceUsd: 533,
+        totalUsd: 6400,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — kabul etmäge taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "CN-205",
+        name: "Aşhana Stoly Mermer (6 ot.)",
+        shortTitle: "Aşhana Stoly Mermer",
+        categoryIcon: "table",
+        invoiceQty: 10,
+        actualLoadedQty: 10,
+        diffQty: 0,
+        unitPriceUsd: 520,
+        totalUsd: 5200,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — kabul etmäge taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "CN-504",
+        name: "Şkaf-kupe 4 gapy Loft",
+        shortTitle: "Şkaf-kupe 4 gapy Loft",
+        categoryIcon: "wardrobe",
+        invoiceQty: 12,
+        actualLoadedQty: 12,
+        diffQty: 0,
+        unitPriceUsd: 567,
+        totalUsd: 6800,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — kabul etmäge taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "CN-312",
+        name: "Žurnal stoly we Tumba",
+        shortTitle: "Žurnal stoly we Tumba",
+        categoryIcon: "cabinet",
+        invoiceQty: 10,
+        actualLoadedQty: 10,
+        diffQty: 0,
+        unitPriceUsd: 320,
+        totalUsd: 3200,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — kabul etmäge taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+    ],
+  },
+  "INV-TR-208": {
+    batch: {
+      id: "INV-TR-208",
+      label: "#INV-TR-208 (Istikbal Mebel)",
+      invoiceNo: "#INV-TR-208",
+      country: "Türkiýe",
+      supplierName: "Istikbal Mebel",
+      containerNo: "TIR 34-TR-812",
+      invoiceQtyTotal: 48,
+      actualLoadedQtyTotal: 48,
+      diffQtyTotal: 0,
+      diffUsdTotal: 0,
+      invoiceTotalUsd: 24800,
+      statusLabel: "✓ 100% Deň",
+    },
+    useActualQtyBase: true,
+    discrepancyActGenerated: false,
+    finalized: false,
+    items: [
+      {
+        sku: "TR-208-01",
+        name: "Istikbal Bella Diwan Toplumy (3+3+1)",
+        shortTitle: "Istikbal Bella Diwan",
+        categoryIcon: "sofa",
+        invoiceQty: 18,
+        actualLoadedQty: 18,
+        diffQty: 0,
+        unitPriceUsd: 620,
+        totalUsd: 11160,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — Başlyk bahalandyrmasyna taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "TR-208-02",
+        name: "Istikbal Palma Ýatylýan Otag",
+        shortTitle: "Istikbal Palma Krowat",
+        categoryIcon: "bed",
+        invoiceQty: 16,
+        actualLoadedQty: 16,
+        diffQty: 0,
+        unitPriceUsd: 540,
+        totalUsd: 8640,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — Başlyk bahalandyrmasyna taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "TR-208-03",
+        name: "Istikbal Mira Nahar Stoly + 6 ot.",
+        shortTitle: "Istikbal Mira Nahar Stoly",
+        categoryIcon: "table",
+        invoiceQty: 14,
+        actualLoadedQty: 14,
+        diffQty: 0,
+        unitPriceUsd: 357,
+        totalUsd: 5000,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tapawut ýok — Başlyk bahalandyrmasyna taýýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+    ],
+  },
+  "INV-TR-209": {
+    batch: {
+      id: "INV-TR-209",
+      label: "#INV-TR-209 (Bellona Factory)",
+      invoiceNo: "#INV-TR-209",
+      country: "Türkiýe",
+      supplierName: "Bellona Factory",
+      containerNo: "TIR 06-AN-490",
+      invoiceQtyTotal: 35,
+      actualLoadedQtyTotal: 35,
+      diffQtyTotal: 0,
+      diffUsdTotal: 0,
+      invoiceTotalUsd: 19400,
+      statusLabel: "Gümrükde",
+    },
+    useActualQtyBase: true,
+    discrepancyActGenerated: false,
+    finalized: false,
+    items: [
+      {
+        sku: "TR-209-01",
+        name: "Bellona Mavenna Myhman Otagy",
+        shortTitle: "Bellona Mavenna",
+        categoryIcon: "sofa",
+        invoiceQty: 20,
+        actualLoadedQty: 20,
+        diffQty: 0,
+        unitPriceUsd: 580,
+        totalUsd: 11600,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Gümrük barlagy tamamlanýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "TR-209-02",
+        name: "Bellona Vienza Krowat + Şkaf",
+        shortTitle: "Bellona Vienza",
+        categoryIcon: "bed",
+        invoiceQty: 15,
+        actualLoadedQty: 15,
+        diffQty: 0,
+        unitPriceUsd: 520,
+        totalUsd: 7800,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Gümrük barlagy tamamlanýar",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+    ],
+  },
+  "INV-TR-204": {
+    batch: {
+      id: "INV-TR-204",
+      label: "#INV-TR-204 (Mondi Mebel)",
+      invoiceNo: "#INV-TR-204",
+      country: "Türkiýe",
+      supplierName: "Mondi Mebel",
+      containerNo: "TIR 34-MK-215",
+      invoiceQtyTotal: 41,
+      actualLoadedQtyTotal: 41,
+      diffQtyTotal: 0,
+      diffUsdTotal: 0,
+      invoiceTotalUsd: 21500,
+      statusLabel: "Tassyklanan ✓",
+    },
+    useActualQtyBase: true,
+    discrepancyActGenerated: false,
+    finalized: true,
+    items: [
+      {
+        sku: "TR-204-01",
+        name: "Mondi Alessa Ýumşak Toplum",
+        shortTitle: "Mondi Alessa",
+        categoryIcon: "sofa",
+        invoiceQty: 25,
+        actualLoadedQty: 25,
+        diffQty: 0,
+        unitPriceUsd: 540,
+        totalUsd: 13500,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tassyklanan ✓",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+      {
+        sku: "TR-204-02",
+        name: "Mondi Vera Nahar Toplumy",
+        shortTitle: "Mondi Vera",
+        categoryIcon: "table",
+        invoiceQty: 16,
+        actualLoadedQty: 16,
+        diffQty: 0,
+        unitPriceUsd: 500,
+        totalUsd: 8000,
+        diffUsd: 0,
+        actualNote: "100% gabat geldi",
+        auditNote: "Tassyklanan ✓",
+        resolution: "Gabat geldi (Tapawut ýok)",
+        actConfirmed: true,
+      },
+    ],
+  },
+};
+
+function buildReconciliationPayload(
+  batchId: string
+): LogisticsReconciliationResponse {
+  const cleanId = batchId.replace(/^#/, "");
+  const record =
+    mockReconciliationByBatch[cleanId] ??
+    mockReconciliationByBatch["INV-CN-114"];
+  const availableBatches = Object.values(mockReconciliationByBatch).map(
+    (r) => ({ ...r.batch })
+  );
+  return {
+    batch: { ...record.batch },
+    availableBatches,
+    items: record.items.map((item) => ({ ...item })),
+    useActualQtyBase: record.useActualQtyBase,
+    discrepancyActGenerated: record.discrepancyActGenerated,
+    finalized: record.finalized,
+  };
+}
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -815,6 +1126,87 @@ export function resolveLogisticsMockResponse(
       order: { ...target },
     };
     return buildOkResponse(config, response, 200);
+  }
+
+  // GET /api/v1/logistics/reconciliation/:batchId
+  const recGetMatch = path.match(/^\/logistics\/reconciliation\/([^/]+)$/);
+  if (method === "GET" && recGetMatch) {
+    const batchId = decodeURIComponent(recGetMatch[1]);
+    return buildOkResponse(config, buildReconciliationPayload(batchId));
+  }
+
+  // PATCH /api/v1/logistics/reconciliation/:batchId/items/:sku
+  const recItemMatch = path.match(
+    /^\/logistics\/reconciliation\/([^/]+)\/items\/([^/]+)$/
+  );
+  if (method === "PATCH" && recItemMatch) {
+    const batchId = decodeURIComponent(recItemMatch[1]).replace(/^#/, "");
+    const sku = decodeURIComponent(recItemMatch[2]);
+    const record =
+      mockReconciliationByBatch[batchId] ??
+      mockReconciliationByBatch["INV-CN-114"];
+    const item = record.items.find((i) => i.sku === sku);
+    if (!item) {
+      return buildOkResponse(
+        config,
+        { success: false, message: "Haryt tapylmady" },
+        404
+      );
+    }
+    const body = parseBody<UpdateReconciliationItemPayload>(config.data);
+    item.resolution = body.resolution || item.resolution;
+    item.actConfirmed = body.actConfirmed ?? true;
+    return buildOkResponse(config, {
+      success: true,
+      message: `${item.shortTitle} (${item.sku}) boýunça tapawut akty tassyklandy: ${item.resolution}`,
+    });
+  }
+
+  // POST /api/v1/logistics/reconciliation/:batchId/discrepancy-act
+  const recActMatch = path.match(
+    /^\/logistics\/reconciliation\/([^/]+)\/discrepancy-act$/
+  );
+  if (method === "POST" && recActMatch) {
+    const batchId = decodeURIComponent(recActMatch[1]).replace(/^#/, "");
+    const record =
+      mockReconciliationByBatch[batchId] ??
+      mockReconciliationByBatch["INV-CN-114"];
+    record.discrepancyActGenerated = true;
+    const actFileName = `Tapawut_Akty_${record.batch.id}.pdf`;
+    return buildOkResponse(config, {
+      success: true,
+      actFileName,
+      message: `${record.batch.invoiceNo} üçin zawoda arza (${actFileName}) döredildi`,
+    });
+  }
+
+  // POST /api/v1/logistics/reconciliation/:batchId/finalize
+  const recFinalizeMatch = path.match(
+    /^\/logistics\/reconciliation\/([^/]+)\/finalize$/
+  );
+  if (method === "POST" && recFinalizeMatch) {
+    const batchId = decodeURIComponent(recFinalizeMatch[1]).replace(/^#/, "");
+    const record =
+      mockReconciliationByBatch[batchId] ??
+      mockReconciliationByBatch["INV-CN-114"];
+    const body = parseBody<{ useActualQtyBase?: boolean }>(config.data);
+    record.useActualQtyBase = body.useActualQtyBase ?? true;
+    record.finalized = true;
+    record.batch.statusLabel = "Bahalandyrma ugradyldy ✓";
+
+    const dashBatch = mockLogisticsBatches.find((b) => b.id === record.batch.id);
+    if (dashBatch) {
+      dashBatch.status = "Bahalandyrma";
+      dashBatch.inValuation = true;
+      dashBatch.pendingReconciliation = false;
+      dashBatch.valuationState = "awaiting_boss";
+      dashBatch.valuationStatusLabel = "Başlyk (Döwran S.) tassyklamasy";
+    }
+
+    return buildOkResponse(config, {
+      success: true,
+      message: `${record.batch.invoiceNo} (${record.batch.actualLoadedQtyTotal} toplum esasynda) swerkasy tassyklandy we Başlyga bahalandyrmaga ugradyldy`,
+    });
   }
 
   // POST /api/v1/logistics/batches/:id/submit-valuation

@@ -212,4 +212,52 @@ export interface LogisticsOrderActionResponse {
   order: LogisticsOrderItem;
 }
 
+export interface LogisticsReconciliationLineItem {
+  sku: string;
+  name: string;
+  shortTitle: string;
+  categoryIcon: "sofa" | "bed" | "table" | "wardrobe" | "cabinet";
+  invoiceQty: number;
+  actualLoadedQty: number;
+  diffQty: number;
+  unitPriceUsd: number;
+  totalUsd: number;
+  diffUsd: number;
+  actualNote: string;
+  auditNote: string;
+  resolution: string;
+  actConfirmed: boolean;
+}
+
+export interface LogisticsReconciliationBatchSummary {
+  id: string;
+  label: string;
+  invoiceNo: string;
+  country: string;
+  supplierName: string;
+  containerNo: string;
+  invoiceQtyTotal: number;
+  actualLoadedQtyTotal: number;
+  diffQtyTotal: number;
+  diffUsdTotal: number;
+  invoiceTotalUsd: number;
+  statusLabel: string;
+}
+
+export interface LogisticsReconciliationResponse {
+  batch: LogisticsReconciliationBatchSummary;
+  availableBatches: LogisticsReconciliationBatchSummary[];
+  items: LogisticsReconciliationLineItem[];
+  useActualQtyBase: boolean;
+  discrepancyActGenerated: boolean;
+  finalized: boolean;
+}
+
+export interface UpdateReconciliationItemPayload {
+  resolution: string;
+  actualLoadedQty?: number;
+  actConfirmed?: boolean;
+}
+
+
 

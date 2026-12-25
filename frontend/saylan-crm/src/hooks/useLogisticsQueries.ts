@@ -9,6 +9,8 @@ import {
   LogisticsOrderActionResponse,
   LogisticsOrderStage,
   LogisticsOrdersResponse,
+  LogisticsReconciliationResponse,
+  UpdateReconciliationItemPayload,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
 
@@ -162,6 +164,103 @@ export function useUpdateLogisticsOrderStageMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["logistics-orders"] });
       queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+    },
+  });
+}
+
+export function useLogisticsReconciliationQuery(batchId: string) {
+  return useQuery({
+    queryKey: ["logistics-reconciliation", batchId],
+    queryFn: async () =>
+      (
+        await apiClient.get<LogisticsReconciliationResponse>(
+          `/logistics/reconciliation/${encodeURIComponent(batchId)}`
+        )
+      ).data,
+    enabled: Boolean(batchId),
+  });
+}
+
+export function useUpdateReconciliationItemMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      batchId,
+      sku,
+      payload,
+    }: {
+      batchId: string;
+      sku: string;
+      payload: UpdateReconciliationItemPayload;
+    }) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(
+        `/logistics/reconciliation/${encodeURIComponent(
+          batchId
+        )}/items/${encodeURIComponent(sku)}`,
+        payload
+      );
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: ["logistics-reconciliation", vars.batchId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+    },
+  });
+}
+
+export function useGenerateDiscrepancyActMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (batchId: string) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+        actFileName: string;
+      }>(
+        `/logistics/reconciliation/${encodeURIComponent(
+          batchId
+        )}/discrepancy-act`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: (_data, batchId) => {
+      queryClient.invalidateQueries({
+        queryKey: ["logistics-reconciliation", batchId],
+      });
+    },
+  });
+}
+
+export function useFinalizeReconciliationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      batchId,
+      useActualQtyBase,
+    }: {
+      batchId: string;
+      useActualQtyBase: boolean;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(`/logistics/reconciliation/${encodeURIComponent(batchId)}/finalize`, {
+        useActualQtyBase,
+      });
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: ["logistics-reconciliation", vars.batchId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-invoices"] });
     },
   });
 }
