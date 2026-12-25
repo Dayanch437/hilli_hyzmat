@@ -33,6 +33,7 @@ services:
     volumes:
       - static_volume:/app/backend/staticfiles
       - media_volume:/app/backend/media
+      - private_media_volume:/app/backend/private_media
     depends_on:
       db:
         condition: service_healthy
@@ -61,3 +62,4 @@ volumes:
   postgres_data:
   static_volume:
   media_volume:
+  private_media_volume:

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -310,3 +311,134 @@ class Order(BaseModel):
 
     def __str__(self):
         return f"{self.code} {self.item_name}"
+
+
+def private_storage() -> FileSystemStorage:
+    return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT, base_url=None)
+
+
+class OrderPhoto(models.Model):
+    """Proof of delivery. Files are private: they show customers' homes."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="photos")
+    file = models.FileField(upload_to="orders/%Y/%m/", storage=private_storage)
+    label = models.CharField(max_length=255, blank=True)
+    is_signature = models.BooleanField(default=False)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+class StockMovement(models.Model):
+    """Goods noted by the warehouse. Tiger's stock changes only when its operator enters them."""
+
+    is_inbound = models.BooleanField()
+    item_code = models.CharField(max_length=64, blank=True)
+    item_name = models.CharField(max_length=255)
+    quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    source = models.CharField(max_length=255, blank=True)
+    zone = models.CharField(max_length=100, blank=True)
+    waybill_no = models.CharField(max_length=64, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="stock_movements"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    tiger_entered_at = models.DateTimeField(null=True, blank=True)
+    tiger_entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    tiger_fiche_no = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    @property
+    def code(self) -> str:
+        return f"{'GR' if self.is_inbound else 'ÇK'}-{self.pk}"
+
+
+class ItemPlace(models.Model):
+    """Where a Tiger product lies in the warehouse."""
+
+    item_code = models.CharField(max_length=64, unique=True)
+    zone = models.CharField(max_length=100, blank=True)
+    min_limit = models.PositiveIntegerField(default=1)
+
+
+class InventoryCount(models.Model):
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(
+                models.Value(1),
+                condition=Q(finished_at__isnull=True),
+                name="only_one_open_inventory_count",
+            )
+        ]
+
+    @property
+    def code(self) -> str:
+        return f"INV-{self.started_at.year}-{self.pk}"
+
+
+class CountLine(models.Model):
+    count = models.ForeignKey(InventoryCount, on_delete=models.CASCADE, related_name="lines")
+    item_code = models.CharField(max_length=64)
+    item_name = models.CharField(max_length=255)
+    system_qty = models.DecimalField(max_digits=12, decimal_places=2)
+    physical_qty = models.DecimalField(max_digits=12, decimal_places=2)
+    counted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    counted_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["item_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["count", "item_code"], name="unique_item_per_count")
+        ]
+
+
+class Vehicle(models.Model):
+    name = models.CharField(max_length=100)
+    plate = models.CharField(max_length=20, unique=True)
+    driver = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="vehicle",
+    )
+    details = models.TextField(blank=True, help_text="One per line, e.g. Model: Toyota HiAce 2018")
+    tools = models.TextField(blank=True, help_text="One tool per line")
+
+    def __str__(self):
+        return f"{self.name} ({self.plate})"
+
+
+class VehicleIssue(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, null=True, blank=True)
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    is_tools = models.BooleanField(default=False)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ToolsCheck(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="tool_checks")
+    staff = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    checked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-checked_at"]

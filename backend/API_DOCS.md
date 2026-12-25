@@ -125,8 +125,28 @@ A directive for several people completes when all of them finish. Tiger being do
 | `PATCH` | `/api/v1/warehouse/loading/{id}/checklist` | Warehouse | `{"itemId", "checked"}` |
 | `POST` | `/api/v1/warehouse/loading/{id}/dispatch`, `/warehouse/orders/{id}/prepare` | Warehouse | |
 | `GET` | `/api/v1/delivery/dashboard`, `/delivery/orders` | Driver | Free loaded orders plus own ones |
-| `PATCH` | `/api/v1/delivery/orders/{id}/step` | Driver | `loaded` or `departed` makes the order theirs; `photo_uploaded` returns `400` for now |
+| `PATCH` | `/api/v1/delivery/orders/{id}/step` | Driver | `loaded` or `departed` makes the order theirs; `photo_uploaded` needs an uploaded photo first |
 | `POST` | `/api/v1/delivery/orders/{id}/complete`, `/signature` | Driver | The signature is a name and time, no image |
+
+**Other pages of these four panels**
+
+| Path (`/api/v1/...`) | Notes |
+|---|---|
+| `seller/checklist`, `seller/tasks`, `cashier/checklist`, `delivery/checklist/{id}` | Daily duties; everyone gets a fresh copy each day. `Baslyk` edits them in the admin site |
+| `seller/profile`, `cashier/profile`, `warehouse/profile`, `delivery/profile` | Name, phone (also the login), email and preferences |
+| `cashier/settings`, `warehouse/settings`, `delivery/settings` | Saved per person. Switches nothing implements (2FA, auto-sync, WhatsApp, GPS) always stay off |
+| `seller/bonuses`, `cashier/bonuses`, `delivery/bonuses` | Zeros until bonus rules exist |
+| `cashier/tiger-sync`, `/run`, `warehouse/logo-tiger/status`, `/sync`, `/test-connection` | Show what the operator has entered; sync only checks that Tiger answers |
+| `warehouse/inventory`, `warehouse/inventory/{code}/location` | Tiger stock plus shelf places. Changing stock or adding a product is refused |
+| `warehouse/movements`, `warehouse/inbound` | Notes for the Tiger operator; they do not change stock |
+| `warehouse/supplier-order` | Becomes a task for `Satyn Alma` and `Logistikacy`, or `Baslyk` if there are none |
+| `warehouse/audit`, `/scan`, `/{id}/finalize` | Inventory count against Tiger; the first scan starts one |
+| `delivery/photos`, `delivery/orders/{id}/photos` | Upload is `multipart/form-data` with `file` (JPG, PNG, WEBP, max 10 MB) |
+| `delivery/photos/{id}/file` | The picture; only for the driver, the seller and `Baslyk` |
+| `delivery/vehicle-tools`, `/tools/confirm`, `/vehicle/report-issue` | Vehicles are entered in the admin site |
+| `delivery/route`, `delivery/vehicles` | Empty lists: no map positions or GPS |
+
+Not possible yet, always `409` with `code: "not_available"`: every `export` and `export-pdf`, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `POST warehouse/inventory`.
 
 **For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
 
@@ -134,6 +154,7 @@ A directive for several people completes when all of them finish. Tiger being do
 |---|---|---|
 | `GET` | `/api/v1/crm/tiger-queue/` | Paid sales not in Tiger yet; `?entered=true` for finished ones |
 | `POST` | `/api/v1/crm/tiger-queue/{id}/entered/` | `{"fiche_no"}` after typing the sale into Tiger |
+| `GET` | `/api/v1/crm/tiger-queue/movements/` | Goods noted by the warehouse; same `/{id}/entered/` |
 
 **Enforced now:** `salesOrders` (leads, Tiger invoices, seller panel), `warehouseStock` (stock, warehouse panel), `cashRegister` (cashier panel), `logoTigerErp` (Tiger queue), `createEdit` (saving in those panels), `deleteData` (deleting leads, deliveries, tasks). The other switches take effect when their modules are built.
 

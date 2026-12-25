@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from api.v1.common.permissions import has_access, has_role
 from crm.enums import OrderStatus
-from crm.models import Order
+from crm.models import Order, StockMovement
 from users.enums import AccessKey, Roles
 
 
@@ -89,3 +89,58 @@ class TigerQueueEnteredView(APIView):
             update_fields=["tiger_entered_at", "tiger_entered_by", "tiger_fiche_no", "updated_at"]
         )
         return Response(queue_payload(order))
+
+
+def movement_payload(movement: StockMovement) -> dict:
+    return {
+        "id": movement.pk,
+        "code": movement.code,
+        "direction": "in" if movement.is_inbound else "out",
+        "item_code": movement.item_code,
+        "item_name": movement.item_name,
+        "quantity": movement.quantity,
+        "source": movement.source,
+        "waybill_no": movement.waybill_no,
+        "created_by": str(movement.created_by),
+        "created_at": movement.created_at,
+        "tiger_fiche_no": movement.tiger_fiche_no,
+        "tiger_entered_at": movement.tiger_entered_at,
+    }
+
+
+@extend_schema(tags=["CRM Tiger queue"], responses={200: OpenApiTypes.OBJECT})
+class TigerMovementQueueView(APIView):
+    """Goods the warehouse noted that are not in Tiger yet."""
+
+    permission_classes = (IsTigerOperator,)
+
+    def get(self, request):
+        entered = request.query_params.get("entered") in ("true", "1")
+        rows = (
+            StockMovement.objects.filter(tiger_entered_at__isnull=not entered)
+            .select_related("created_by")
+            .order_by("-tiger_entered_at" if entered else "created_at")
+        )
+        return Response({"count": rows.count(), "results": [movement_payload(m) for m in rows[:200]]})
+
+
+@extend_schema(tags=["CRM Tiger queue"], responses={200: OpenApiTypes.OBJECT})
+class TigerMovementEnteredView(APIView):
+    permission_classes = (IsTigerOperator,)
+
+    @extend_schema(request=EnteredInput)
+    @transaction.atomic
+    def post(self, request, pk: int):
+        data = EnteredInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        movement = get_object_or_404(StockMovement.objects.select_for_update(), pk=pk)
+        if movement.tiger_entered_at is not None:
+            return Response(
+                {"detail": f"Already entered as {movement.tiger_fiche_no}."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        movement.tiger_entered_at = timezone.now()
+        movement.tiger_entered_by = request.user
+        movement.tiger_fiche_no = data.validated_data["fiche_no"]
+        movement.save(update_fields=["tiger_entered_at", "tiger_entered_by", "tiger_fiche_no"])
+        return Response(movement_payload(movement))

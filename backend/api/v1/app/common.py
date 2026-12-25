@@ -2,6 +2,7 @@
 
 from django.utils import timezone
 from rest_framework import permissions, status
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -62,3 +63,25 @@ class AppView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
         return super().handle_exception(exc)
+
+
+class NotAvailable(APIException):
+    """The app offers it but nothing real stands behind it, so never answer "success"."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "not_available"
+
+
+class UnavailableView(AppView):
+    """Base for actions that are not possible yet; subclasses set `panel` and `reason`."""
+
+    permission_classes = (PanelAccess,)
+    write_access = ()
+    reason = ""
+
+    def refuse(self, request, *args, **kwargs):
+        return Response(
+            {"success": False, "detail": self.reason, "message": self.reason,
+             "code": "not_available"},
+            status=status.HTTP_409_CONFLICT,
+        )

@@ -2,9 +2,81 @@
 
 from django.urls import path
 
-from . import auth, boss, cashier, chat, delivery, directives, home, seller, warehouse
+from . import (
+    auth,
+    boss,
+    cashier,
+    chat,
+    checklists,
+    delivery,
+    directives,
+    home,
+    profiles,
+    seller,
+    stock,
+    unavailable,
+    warehouse,
+)
 
-urlpatterns = [
+
+
+def route(url, view):
+    """Name the path after itself: `seller/profile` becomes `app-seller-profile`."""
+    name = "-".join(part for part in url.split("/") if not part.startswith("<"))
+    return path(url, view.as_view(), name=f"app-{name}")
+
+
+extra_pages = [
+    route("seller/checklist", checklists.SellerChecklistView),
+    route("seller/checklist/<int:pk>/subtasks", checklists.SellerSubtasksView),
+    route("seller/checklist/<int:pk>/complete", checklists.SellerCompleteView),
+    route("seller/tasks", checklists.SellerTasksView),
+    path("seller/tasks/<int:pk>", checklists.SellerTaskView.as_view(), name="app-seller-task"),
+    route("seller/bonuses", profiles.SellerBonusesView),
+    route("seller/bonuses/export-pdf", unavailable.SellerBonusPdf),
+    route("seller/profile", profiles.SellerProfileView),
+    route("cashier/checklist", checklists.CashierChecklistView),
+    route("cashier/checklist/<int:pk>/complete", checklists.CashierCompleteView),
+    route("cashier/bonuses", profiles.CashierBonusesView),
+    route("cashier/bonuses/export-pdf", unavailable.CashierBonusPdf),
+    route("cashier/profile", profiles.CashierProfileView),
+    route("cashier/settings", profiles.CashierSettingsView),
+    route("cashier/printer/test", unavailable.PrinterTest),
+    route("cashier/tiger-sync", cashier.TigerSyncView),
+    route("cashier/tiger-sync/run", cashier.TigerSyncRunView),
+    route("cashier/tiger-sync/export", unavailable.CashierTigerExport),
+    route("warehouse/inventory", stock.InventoryView),
+    route("warehouse/inventory/<str:code>/location", stock.PlaceView),
+    route("warehouse/inbound", stock.InboundView),
+    route("warehouse/supplier-order", stock.SupplierOrderView),
+    route("warehouse/movements", stock.MovementsView),
+    route("warehouse/movements/<str:pk>/waybill-pdf", unavailable.Waybill),
+    route("warehouse/logo-tiger/status", stock.TigerStatusView),
+    route("warehouse/logo-tiger/sync", stock.TigerCheckView),
+    route("warehouse/logo-tiger/test-connection", stock.TigerCheckView),
+    route("warehouse/logo-tiger/export", unavailable.WarehouseTigerExport),
+    route("warehouse/audit", stock.AuditView),
+    route("warehouse/audit/scan", stock.AuditScanView),
+    route("warehouse/audit/<int:pk>/finalize", stock.AuditFinalizeView),
+    route("warehouse/settings", profiles.WarehouseSettingsView),
+    route("warehouse/profile", profiles.WarehouseProfileView),
+    route("delivery/checklist/<int:pk>", checklists.DriverChecklistItemView),
+    route("delivery/photos", delivery.PhotosView),
+    path("delivery/photos/<int:pk>/file", delivery.PhotoFileView.as_view(), name="app-photo-file"),
+    route("delivery/orders/<int:pk>/photos", delivery.PhotoUploadView),
+    route("delivery/route", delivery.RouteView),
+    route("delivery/route/optimize", unavailable.RouteOptimize),
+    route("delivery/vehicles", delivery.VehiclesView),
+    route("delivery/vehicle-tools", delivery.VehicleToolsView),
+    route("delivery/vehicle/report-issue", delivery.ReportIssueView),
+    route("delivery/tools/confirm", delivery.ToolsConfirmView),
+    route("delivery/bonuses", profiles.DriverBonusesView),
+    route("delivery/bonuses/export-pdf", unavailable.DriverBonusPdf),
+    route("delivery/settings", profiles.DriverSettingsView),
+    route("delivery/profile", profiles.DriverProfileView),
+]
+
+urlpatterns = extra_pages + [
     path("auth/login", auth.LoginView.as_view(), name="app-login"),
     path("auth/me", auth.MeView.as_view(), name="app-me"),
     path("auth/change-password", auth.ChangePasswordView.as_view(), name="app-change-password"),

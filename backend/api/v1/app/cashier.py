@@ -16,6 +16,7 @@ from users.enums import AccessKey, Panel
 
 from .auth import display_name
 from .common import AppView, PanelAccess, money, short_time
+from .checks import tiger_latency_ms
 from .orders import PAID_STATUSES, PEOPLE, SALE_METHODS, get_order, product_label, sale_payload
 from .seller import start_of_day
 
@@ -372,3 +373,81 @@ class CloseZReportView(CashierView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+@extend_schema(tags=["App: Cashier"], responses={200: OpenApiTypes.OBJECT})
+class TigerSyncView(CashierView):
+    """Which receipts of the open shift the Tiger operator has already entered."""
+
+    write_access = ()
+
+    def get(self, request):
+        shift = open_shift(request.user)
+        totals, orders = shift_totals(shift), list(shift[:300])
+        waiting = totals["count"] - totals["entered"]
+        entered_at = max((o.tiger_entered_at for o in orders if o.tiger_entered_at), default=None)
+        return Response(
+            {
+                "summary": {
+                    "status_label": "Garaşylýar" if waiting else "Gabat gelýär",
+                    "status_subtitle": f"{waiting} çek girizilmeli" if waiting else "Hemmesi girizildi",
+                    "crm_receipts_count": totals["count"],
+                    "crm_total_tmt": money(totals["total"]),
+                    "tiger_synced_count": totals["entered"],
+                    "tiger_synced_pct": self.percent(totals),
+                    "last_sync_label": short_time(entered_at),
+                    "next_sync_label": "Operator el bilen girizýär",
+                    "counts": {
+                        "all": totals["count"],
+                        "matched": totals["entered"],
+                        "mismatch": 0,
+                        "pending": waiting,
+                    },
+                },
+                "integration": {
+                    "erp_status": "Logo Tiger: diňe okamak",
+                    "api_status": "",
+                    "last_sync_full": short_time(entered_at),
+                    "online": True,
+                },
+                "records": [
+                    {
+                        "id": str(o.pk),
+                        "receiptCode": o.code,
+                        "timeLabel": short_time(o.paid_at),
+                        "productName": product_label(o),
+                        "customerName": o.customer_name,
+                        "sellerName": display_name(o.seller),
+                        "amountTmt": money(o.amount),
+                        "tigerRef": o.tiger_fiche_no,
+                        "status": "matched" if o.tiger_entered_at else "pending",
+                    }
+                    for o in orders
+                ],
+                "stock_comparison": [],
+            }
+        )
+
+    @staticmethod
+    def percent(totals: dict) -> int:
+        return round(100 * totals["entered"] / totals["count"]) if totals["count"] else 100
+
+    @extend_schema(request=None)
+    def post(self, request):
+        """Nothing is pushed to Tiger: this checks the connection and reports progress."""
+        latency = tiger_latency_ms()
+        totals = shift_totals(open_shift(request.user))
+        waiting = totals["count"] - totals["entered"]
+        return Response(
+            {
+                "success": True,
+                "last_sync_time": short_time(timezone.now()),
+                "synced_percent": self.percent(totals),
+                "message": f"Logo Tiger jogap berýär ({latency} ms). "
+                + (f"Operator ýene {waiting} çek girizmeli." if waiting else "Ähli çekler girizildi."),
+            }
+        )
+
+
+class TigerSyncRunView(TigerSyncView):
+    http_method_names = ["post", "options"]

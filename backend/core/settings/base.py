@@ -96,6 +96,8 @@ STORAGES = {
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Delivery photos: never served by Nginx, only through an endpoint that checks the login
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 
 ALLOW_PREVIEW_UI = os.environ.get("ALLOW_PREVIEW_UI", "false").lower() == "true"
 

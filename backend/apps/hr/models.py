@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from users.enums import Panel
 from utils.models import BaseModel
 from .enums import Status
 
@@ -119,3 +120,51 @@ class TaskProgress(models.Model):
 
     def __str__(self):
         return f"{self.task} - {self.staff} ({self.status})"
+
+
+class ChecklistTemplate(models.Model):
+    """A daily duty of everyone in a panel. Baslyk edits these in the admin site."""
+
+    class Phase(models.TextChoices):
+        MORNING = "morning", "Morning"
+        MIDDAY = "midday", "Midday"
+        CLOSING = "closing", "Closing"
+
+    panel = models.CharField(max_length=20, choices=Panel.choices, db_index=True)
+    title = models.CharField(max_length=255)
+    goal = models.CharField(max_length=500, blank=True)
+    category = models.CharField(max_length=50, blank=True)
+    department = models.CharField(max_length=100, blank=True)
+    phase = models.CharField(max_length=10, choices=Phase.choices, default=Phase.MORNING)
+    deadline = models.TimeField(null=True, blank=True)
+    steps = models.TextField(blank=True, help_text="One step per line")
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.panel}: {self.title}"
+
+
+class ChecklistEntry(models.Model):
+    """One person's copy of a duty for one day."""
+
+    template = models.ForeignKey(ChecklistTemplate, on_delete=models.CASCADE, related_name="entries")
+    staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="checklist_entries"
+    )
+    date = models.DateField(db_index=True)
+    steps = models.JSONField(default=list)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    note = models.TextField(blank=True)
+    photo_name = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["template__order", "template_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["template", "staff", "date"], name="unique_checklist_entry_per_day"
+            )
+        ]

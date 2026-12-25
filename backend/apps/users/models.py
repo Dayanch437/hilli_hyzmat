@@ -60,6 +60,8 @@ class Staff(AbstractUser):
     kept_session = models.CharField(max_length=255, blank=True)
     dashboard_config = models.JSONField(default=dict, blank=True)
     last_seen = models.DateTimeField(null=True, blank=True)
+    # Preferences of the app's profile and settings pages, by page name
+    app_data = models.JSONField(default=dict, blank=True)
 
     REQUIRED_FIELDS = []
 
