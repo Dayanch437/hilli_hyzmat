@@ -2,7 +2,7 @@
 
 Status on 25 December 2026, branch `dayanch_dev`.
 
-**182 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
+**199 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
 
 Every endpoint is described in [`backend/API_DOCS.md`](../backend/API_DOCS.md) and in Swagger at `/api/docs/`.
 
@@ -75,7 +75,7 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 | Accountant (`BUHGALTER`) | 26 / 26 | |
 | Commercial director (`KOMMERSIYA_DIR`) | 26 / 26 | |
 | Logistics (`LOGISTIKACY`) | 24 / 24 | |
-| **HR** (`HR`) | **0 / 25** | Next. Attendance and leave come later |
+| HR (`HR`) | 17 / 25 | Attendance and leave come later; those calls answer `409 not_available` |
 
 ### How a sale moves
 
@@ -217,14 +217,21 @@ The "sync" buttons only check that Tiger answers.
 30. **Shortage act:** there is no PDF yet and `actFileName` is empty. Show the lines on the screen instead.
 31. **Missing cost:** `boss/dashboard` and `accountant/dashboard` now have `cost_missing`. When it is `true`, show "no cost yet" instead of profit `0`.
 
+### HR
+
+32. **New employee: show `temporaryPassword`** after "add employee" and after "hire". It is shown only once. When it is `null`, the person has no login until Başlyk gives a role.
+33. **Upload the real document.** The app sends only a title. Send `multipart/form-data` with `file`, `title` and `employeeId`. To open a file, use `documentFiles[].url` with the login header.
+34. **Add a "new candidate" form.** The contract has no call for it: `POST /api/v1/hr/candidates` with `vacancyId`, `fullName`, `phone`. To close a vacancy: `PATCH /api/v1/hr/vacancies/{id}` with `{ "status": "Ýapyk" }`.
+35. **Hide what is in `hidden`.** `attendance` and `leave` are empty for everyone, and the app would show an empty `dailyStatus` as "Rugsatda" (on leave). `salary` is empty without permission; leave out `baseSalaryTmt` then, because the form always sends `4000`.
+36. **Months:** use `availableMonths` from `payroll-kpi`, and send the chosen `month` to `send-to-accountant`.
+
 ---
 
 ## 5. What is left in the backend
 
 | Order | Work |
 |---|---|
-| 1 | HR: `/hr/*`, without attendance and leave |
-| Later | `/attendance/today`, attendance and leave |
+| Later | Attendance and leave: `/attendance/today`, `/hr/attendance/*`, `/hr/leave-documents/*`, `/hr/tabel/export` |
 | Waiting for rules from Dayanch | Bonuses. The pages answer, but every value is `0` |
 
 **These answer `409 not_available`:** all `export` and `export-pdf` calls, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `accountant/backup`, `POST /accountant/accounts` and `POST /warehouse/inventory`.

@@ -71,6 +71,7 @@ from .sellers import (
     read_month,
     recent_months,
     set_plan,
+    short_name,
     sold_today,
     this_month,
 )
@@ -544,11 +545,6 @@ def directive_rows(sellers: list[Seller]) -> list[dict]:
                     }
                 )
     return rows
-
-
-def short_name(name: str) -> str:
-    first, _, last = name.partition(" ")
-    return f"{first} {last[0]}." if last else first
 
 
 def seller_payload(seller: Seller) -> dict:

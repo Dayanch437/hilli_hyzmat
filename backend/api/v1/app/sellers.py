@@ -25,6 +25,11 @@ MONTHS_OFFERED = 12
 RECENT = timedelta(days=60)
 
 
+def short_name(name: str) -> str:
+    first, _, last = name.partition(" ")
+    return f"{first} {last[0]}." if last else first
+
+
 def month_label(month: date) -> str:
     return f"{MONTHS[month.month - 1]} {month.year}"
 

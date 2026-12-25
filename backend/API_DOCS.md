@@ -216,6 +216,24 @@ Always `409` `not_available`: `reports/export`.
 
 Columns of the product file: `sku`, `name`, `invoice_qty`, `packing_qty`, `price_usd`, and `weight_kg` and `volume_m3` of one piece. A later file with only `sku` and `qty` counts what was loaded.
 
+**Step 7: HR** (salaries need `accountingPayroll`)
+
+| Path (`/api/v1/hr/...`) | Notes |
+|---|---|
+| `dashboard`, `employees`, `employees/{id}` | Active people except `Baslyk`. `hidden` lists empty fields: `attendance` and `leave` for everyone, `salary` without the switch |
+| `POST employees` | A seller, warehouse worker or driver gets a login and a `temporaryPassword`, shown once. For any other position `temporaryPassword` is `null`, and `Baslyk` gives the role |
+| `PATCH employees/{id}` | Also `department`, `hiredDate`, `contractNumber`. A new title does not change the role |
+| `documents/upload` | `multipart/form-data`: `file` (PDF, JPG, PNG; max 10 MB), `title`, `employeeId`, `kind` (`passport`, `contract`, `other`) |
+| `documents/{id}/file`, `candidates/{id}/resume` | Only for HR and `Baslyk` |
+| `recruitment`, `POST vacancies`, `PATCH vacancies/{id}` | `{"status": "Aktiw" \| "Ýapyk"}` opens or closes a vacancy |
+| `POST candidates` | `{"vacancyId", "fullName", "phone", "experience", "city"}` and an optional `resume` file |
+| `candidates/{id}/interview`, `/hire`, `/reject` | Hiring creates the employee and may return `temporaryPassword` |
+| `payroll-kpi?month=` | KPI is the plan completion of sellers; other people have `0` |
+| `payroll-kpi/send-to-accountant` | Freezes the month's KPI, without salaries, and gives the accountant a task. The accountant sees it as `hrSheet` in `accountant/payroll` |
+| `settings`, `profile` | Working rules are notes |
+
+Attendance, leave and `tabel/export` answer `409` `not_available`.
+
 **Import prices** (`Baslyk`; not in the app's contract)
 
 | Method | Path | Notes |

@@ -13,7 +13,8 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from crm.models import FinanceEntry, PriceChange, private_storage
+from crm.models import FinanceEntry, PriceChange
+from utils.files import private_storage
 from utils.models import BaseModel
 
 ZERO = Decimal(0)

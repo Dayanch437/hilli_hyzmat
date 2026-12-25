@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from api.v1.common.permissions import has_access
 from crm.enums import OrderStatus, PaymentMethod
 from crm.models import FinanceEntry, Order, PayrollApproval, TaxFiling
+from hr.models import KpiSheet
 from tiger.services import (
     get_collections,
     get_expenses,
@@ -733,9 +734,17 @@ class PayrollListView(PayrollView):
                     month=timezone.localdate().replace(day=1)
                 ).exists(),
                 "employees": rows,
+                "hrSheet": self.hr_sheet(),
                 "rules": [],
             }
         )
+
+
+    @staticmethod
+    def hr_sheet() -> dict | None:
+        """The month's KPI as HR sent it, or None."""
+        sheet = KpiSheet.objects.filter(month=timezone.localdate().replace(day=1)).first()
+        return sheet and {"sentAt": short_time(sheet.sent_at), "rows": sheet.rows}
 
 
 @extend_schema(tags=["App: Accountant"], responses={200: OpenApiTypes.OBJECT})

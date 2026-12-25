@@ -1,10 +1,10 @@
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from utils.files import private_storage
 from utils.models import BaseModel
 from .enums import (
     CustomerKind,
@@ -313,10 +313,6 @@ class Order(BaseModel):
 
     def __str__(self):
         return f"{self.code} {self.item_name}"
-
-
-def private_storage() -> FileSystemStorage:
-    return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT, base_url=None)
 
 
 class OrderPhoto(models.Model):
