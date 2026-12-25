@@ -7,6 +7,7 @@ import {
   CommercialDiscountDecisionPayload,
   CommercialLogoTigerResponse,
   CommercialPricingResponse,
+  CommercialReportsResponse,
   CommercialSellersResponse,
   CreateCommercialContractPayload,
   CreateCommercialCustomerPayload,
@@ -344,6 +345,43 @@ export function useCreateCommercialContractMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["commercial-customers"] });
+    },
+  });
+}
+
+// Kernel 60: Commercial Reports & Analytics
+export function useCommercialReportsQuery(period = "2026-12") {
+  return useQuery({
+    queryKey: ["commercial-reports", period],
+    queryFn: async () =>
+      (
+        await apiClient.get<CommercialReportsResponse>("/commercial/reports", {
+          params: { period },
+        })
+      ).data,
+  });
+}
+
+export function useSendCommercialReportToBossMutation() {
+  return useMutation({
+    mutationFn: async (period: string) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/commercial/reports/send-to-boss", { period });
+      return data;
+    },
+  });
+}
+
+export function useExportCommercialReportMutation() {
+  return useMutation({
+    mutationFn: async (format: "pdf" | "xlsx") => {
+      const { data } = await apiClient.get<{
+        success: boolean;
+        message: string;
+      }>("/commercial/reports/export", { params: { format } });
+      return data;
     },
   });
 }

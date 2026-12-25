@@ -352,3 +352,64 @@ export interface CreateCommercialContractPayload {
   plannedAmountTmt: number;
   discountPercent: number;
 }
+
+// Kernel 60: Commercial Reports & Analytics (/commercial/reports)
+export interface CommercialReportCategoryRow {
+  id: string;
+  shortLabel: string;
+  categoryName: string;
+  ordersCount: number;
+  salesTmt: number;
+  marginPercent: number;
+  netProfitTmt: number;
+}
+
+export interface CommercialReportChannelBar {
+  id: string;
+  label: string;
+  valueText: string;
+  subValueText?: string;
+  percent: number;
+  color: string;
+}
+
+export interface CommercialReportsResponse {
+  period: string;
+  periodLabel: string;
+  availablePeriods: { value: string; label: string }[];
+  kpi: {
+    totalSalesTmt: number;
+    salesDeltaText: string;
+    planCompletionPercent: number;
+    netProfitTmt: number;
+    avgMarginPercent: number;
+    marginDeltaText: string;
+    avgCheckTmt: number;
+    ordersCount: number;
+    vipSharePercent: number;
+    vipSalesTmt: number;
+    vipActiveCount: number;
+  };
+  categories: CommercialReportCategoryRow[];
+  channels: CommercialReportChannelBar[];
+  bossChecklist: {
+    id: string;
+    label: string;
+    statusText: string;
+  }[];
+  sellerBreakdown: {
+    id: string;
+    name: string;
+    ordersCount: number;
+    salesTmt: number;
+    kpiPercent: number;
+    bonusTmt: number;
+  }[];
+  logoTigerReconciliation: {
+    crmTotalTmt: number;
+    erpTotalTmt: number;
+    invoicesCount: number;
+    discrepanciesCount: number;
+    lastVerified: string;
+  };
+}
