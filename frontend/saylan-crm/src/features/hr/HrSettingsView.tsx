@@ -85,8 +85,8 @@ export function HrSettingsView() {
   const [emailOnNewResume, setEmailOnNewResume] = useState(true);
   const [soundOnDailyTabel, setSoundOnDailyTabel] = useState(true);
 
-  const [currentPassword, setCurrentPassword] = useState("saylan2026");
-  const [newPassword, setNewPassword] = useState("saylan2026");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
 

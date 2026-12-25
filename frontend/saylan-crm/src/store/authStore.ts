@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { queryClient } from "@/lib/queryClient";
 import { sessionStorage } from "@/lib/storage";
 import { AuthUser, UserRole } from "@/types/auth";
 
@@ -119,6 +120,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   clearSession: async () => {
+    queryClient.clear();
     await sessionStorage.clearSession();
     set({ token: null, user: null, isHydrated: true });
   },

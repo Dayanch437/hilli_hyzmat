@@ -1145,10 +1145,11 @@ function buildProfilePayload(): CommercialProfileResponse {
 }
 
 export function resolveCommercialMockResponse(
-  method: string,
+  rawMethod: string,
   path: string,
   config: InternalAxiosRequestConfig
 ): AxiosResponse | null {
+  const method = rawMethod.toLowerCase();
   // GET /api/v1/commercial/dashboard
   if (method === "get" && path === "/commercial/dashboard") {
     return buildOkResponse(config, buildDashboardPayload());
