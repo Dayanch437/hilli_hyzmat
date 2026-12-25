@@ -395,6 +395,48 @@ export interface LogisticsSettingsResponse {
   settings: LogisticsSettingsData;
 }
 
+export interface LogisticsProfileDocument {
+  id: string;
+  label: string;
+  fileName: string;
+  statusSuffix: string;
+}
+
+export interface LogisticsProfileSession {
+  id: string;
+  deviceLabel: string;
+  isCurrent: boolean;
+}
+
+export interface LogisticsProfileData {
+  fullName: string;
+  email: string;
+  phone: string;
+  roleTitleReadOnly: string;
+  startDateText: string;
+  workSchedule: string;
+  avatarRemoved?: boolean;
+  kpi: {
+    roleTitle: string;
+    roleSub: string;
+    monthlyShipments: string;
+    monthlyShipmentsSub: string;
+    reconciliationAccuracy: string;
+    reconciliationAccuracySub: string;
+    workStatus: string;
+    workStatusSub: string;
+  };
+  documents: LogisticsProfileDocument[];
+  permissionsGranted: string[];
+  permissionsRestricted: string[];
+  sessions: LogisticsProfileSession[];
+}
+
+export interface LogisticsProfileResponse {
+  profile: LogisticsProfileData;
+}
+
+
 
 
 

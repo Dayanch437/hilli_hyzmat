@@ -5201,7 +5201,7 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   }
 
   // Logistics / Import Manager endpoints (Kernels 63-70)
-  if (path.startsWith("/logistics/")) {
+  if (path.startsWith("/logistics/") || path === "/auth/sessions/revoke-others") {
     return resolveLogisticsMockResponse(method, path, config);
   }
 

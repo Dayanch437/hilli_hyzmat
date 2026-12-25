@@ -11,6 +11,8 @@ import {
   LogisticsOrderActionResponse,
   LogisticsOrderStage,
   LogisticsOrdersResponse,
+  LogisticsProfileData,
+  LogisticsProfileResponse,
   LogisticsReconciliationResponse,
   LogisticsSettingsData,
   LogisticsSettingsResponse,
@@ -411,6 +413,55 @@ export function useTestLogisticsIntegrationsMutation() {
         latencyMs: number;
       }>("/logistics/integrations/test", {});
       return data;
+    },
+  });
+}
+
+export function useLogisticsProfileQuery() {
+  return useQuery({
+    queryKey: ["logistics-profile"],
+    queryFn: async () =>
+      (await apiClient.get<LogisticsProfileResponse>("/logistics/profile"))
+        .data,
+  });
+}
+
+export function useUpdateLogisticsProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      payload: Partial<
+        Pick<
+          LogisticsProfileData,
+          "fullName" | "email" | "phone" | "workSchedule" | "avatarRemoved"
+        >
+      >
+    ) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+        profile: LogisticsProfileData;
+      }>("/logistics/profile", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-profile"] });
+    },
+  });
+}
+
+export function useRevokeOtherSessionsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/auth/sessions/revoke-others", {});
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-profile"] });
     },
   });
 }

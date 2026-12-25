@@ -14,6 +14,8 @@ import {
   LogisticsOrderItem,
   LogisticsOrderStage,
   LogisticsOrdersResponse,
+  LogisticsProfileData,
+  LogisticsProfileResponse,
   LogisticsReconciliationBatchSummary,
   LogisticsReconciliationLineItem,
   LogisticsReconciliationResponse,
@@ -1441,6 +1443,65 @@ function recalculateValuationBySettings(rate: number) {
   });
 }
 
+let mockLogisticsProfile: LogisticsProfileData = {
+  fullName: "Begenç Amanow",
+  email: "begenc.a@saylanmebel.com",
+  phone: "+993 65 12-34-56",
+  roleTitleReadOnly: "Logistika we Import Müdiri (LOGISTIKACY)",
+  startDateText: "01.06.2021 (3.5 ýyl tejribe)",
+  workSchedule: "Duşenbe - Şenbe • 09:00 - 18:00",
+  avatarRemoved: false,
+  kpi: {
+    roleTitle: "Logistika müdiri",
+    roleSub: "Daşary ýurt import & Swerka",
+    monthlyShipments: "6 partiýa / 223 toplum",
+    monthlyShipmentsSub: "48 500 TMT çykdajy barlanyldy",
+    reconciliationAccuracy: "99.2% takyklyk",
+    reconciliationAccuracySub: "1 tapawut akty taýýarlandy",
+    workStatus: "Aktiw • Işde",
+    workStatusSub: "Soňky giriş: Şu gün 08:45",
+  },
+  documents: [
+    {
+      id: "doc-1",
+      label: "Pasport we ID kartasy",
+      fileName: "Begenç_Amanow.pdf",
+      statusSuffix: "Tassyklanan ✓",
+    },
+    {
+      id: "doc-2",
+      label: "Gümrük & Broker şahadatnamasy",
+      fileName: "Broker_Cert_2024.pdf",
+      statusSuffix: "Aktiw ✓",
+    },
+  ],
+  permissionsGranted: [
+    "Daşary ýurt sargytlaryny yzarlamak",
+    "Invoice we Packing List resmileşdirmek",
+    "Ýük swerkasyny we tapawut aktyny barlamak",
+    "Öz bahasyny hasaplap Başlyga ibermek",
+    "Gümrük töleglerini we çykdajylary hasaba almak",
+  ],
+  permissionsRestricted: ["Baha kesgitlemek (Diňe Başlyk tassyklamasy)"],
+  sessions: [
+    {
+      id: "sess-1",
+      deviceLabel: "Chrome • MacOS • Aşgabat (Şu gün 08:45)",
+      isCurrent: true,
+    },
+    {
+      id: "sess-2",
+      deviceLabel: "Safari • iPhone 15 • Aşgabat (Düýn 19:20)",
+      isCurrent: false,
+    },
+    {
+      id: "sess-3",
+      deviceLabel: "Chrome • Windows PC • Ofis (23 Dekabr 09:12)",
+      isCurrent: false,
+    },
+  ],
+};
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -1582,6 +1643,60 @@ export function resolveLogisticsMockResponse(
       order: { ...target },
     };
     return buildOkResponse(config, response, 200);
+  }
+
+  // GET /api/v1/logistics/profile
+  if (method === "GET" && path === "/logistics/profile") {
+    const res: LogisticsProfileResponse = {
+      profile: {
+        ...mockLogisticsProfile,
+        documents: mockLogisticsProfile.documents.map((d) => ({ ...d })),
+        sessions: mockLogisticsProfile.sessions.map((s) => ({ ...s })),
+      },
+    };
+    return buildOkResponse(config, res);
+  }
+
+  // PATCH /api/v1/logistics/profile
+  if (method === "PATCH" && path === "/logistics/profile") {
+    const body = parseBody<Partial<LogisticsProfileData>>(config.data);
+    mockLogisticsProfile = {
+      ...mockLogisticsProfile,
+      fullName: body.fullName ?? mockLogisticsProfile.fullName,
+      email: body.email ?? mockLogisticsProfile.email,
+      phone: body.phone ?? mockLogisticsProfile.phone,
+      workSchedule: body.workSchedule ?? mockLogisticsProfile.workSchedule,
+      avatarRemoved:
+        typeof body.avatarRemoved === "boolean"
+          ? body.avatarRemoved
+          : mockLogisticsProfile.avatarRemoved,
+    };
+    return buildOkResponse(config, {
+      success: true,
+      message: "Şahsy profil maglumatlary üstünlikli ýatda saklandy",
+      profile: {
+        ...mockLogisticsProfile,
+        documents: mockLogisticsProfile.documents.map((d) => ({ ...d })),
+        sessions: mockLogisticsProfile.sessions.map((s) => ({ ...s })),
+      },
+    });
+  }
+
+  // POST /api/v1/auth/sessions/revoke-others
+  if (method === "POST" && path === "/auth/sessions/revoke-others") {
+    const removedCount = mockLogisticsProfile.sessions.filter(
+      (s) => !s.isCurrent
+    ).length;
+    mockLogisticsProfile.sessions = mockLogisticsProfile.sessions.filter(
+      (s) => s.isCurrent
+    );
+    return buildOkResponse(config, {
+      success: true,
+      message:
+        removedCount > 0
+          ? `${removedCount} sany beýleki enjamdaky sessiýa üstünlikli ýapyldy`
+          : "Başga aktiw sessiýa ýok — diňe häzirki enjam aktiw",
+    });
   }
 
   // GET /api/v1/logistics/settings
