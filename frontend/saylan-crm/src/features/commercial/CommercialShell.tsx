@@ -30,6 +30,7 @@ const IMPLEMENTED_ROUTES: Partial<Record<CommercialNavKey, string>> = {
   "sales-pricing": "/commercial/sales-pricing",
   customers: "/commercial/customers",
   reports: "/commercial/reports",
+  settings: "/commercial/settings",
 };
 
 interface CommercialShellProps {

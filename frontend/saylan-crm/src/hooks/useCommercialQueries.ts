@@ -9,11 +9,13 @@ import {
   CommercialPricingResponse,
   CommercialReportsResponse,
   CommercialSellersResponse,
+  CommercialSettingsResponse,
   CreateCommercialContractPayload,
   CreateCommercialCustomerPayload,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
   UpdateCommercialPricePayload,
+  UpdateCommercialSettingsPayload,
   UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
@@ -381,6 +383,46 @@ export function useExportCommercialReportMutation() {
         success: boolean;
         message: string;
       }>("/commercial/reports/export", { params: { format } });
+      return data;
+    },
+  });
+}
+
+// Kernel 61: Commercial Settings
+export function useCommercialSettingsQuery() {
+  return useQuery({
+    queryKey: ["commercial-settings"],
+    queryFn: async () =>
+      (
+        await apiClient.get<CommercialSettingsResponse>("/commercial/settings")
+      ).data,
+  });
+}
+
+export function useUpdateCommercialSettingsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: UpdateCommercialSettingsPayload) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>("/commercial/settings", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-settings"] });
+    },
+  });
+}
+
+export function useTestLogoTigerConnectionMutation() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        latencyMs: number;
+        message: string;
+      }>("/commercial/logo-tiger/test-connection", {});
       return data;
     },
   });

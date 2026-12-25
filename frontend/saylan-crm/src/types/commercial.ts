@@ -413,3 +413,43 @@ export interface CommercialReportsResponse {
     lastVerified: string;
   };
 }
+
+// Kernel 61: Commercial Settings (/commercial/settings)
+export interface CommercialSettingsData {
+  mainPriceList: string;
+  maxSellerDiscount: string;
+  vipDiscountRule: string;
+  monthlyPlanSplit: string;
+  bonusRule: string;
+  autoApprovalOnLimitExceed: boolean;
+  alertBelow85Plan: boolean;
+  autoSyncPriceListToErp: boolean;
+  twoFactorWhatsApp: boolean;
+  erpSyncEvery15Min: boolean;
+  erpAutoUpdatePriceList: boolean;
+}
+
+export interface CommercialSettingsResponse {
+  kpi: {
+    pricePolicyValue: string;
+    pricePolicySub: string;
+    discountLimitValue: string;
+    discountLimitSub: string;
+    sellersKpiValue: string;
+    sellersKpiSub: string;
+    logoTigerApiValue: string;
+    logoTigerApiSub: string;
+  };
+  account: {
+    fullName: string;
+    roleTitle: string;
+    lastLoginText: string;
+  };
+  erpInfo: {
+    apiServer: string;
+    cashWarehouse: string;
+  };
+  settings: CommercialSettingsData;
+}
+
+export type UpdateCommercialSettingsPayload = Partial<CommercialSettingsData>;

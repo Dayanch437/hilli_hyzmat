@@ -19,12 +19,15 @@ import {
   CommercialSellerDirectiveItem,
   CommercialSellerPlanItem,
   CommercialSellersResponse,
+  CommercialSettingsData,
+  CommercialSettingsResponse,
   CommercialStaffItem,
   CreateCommercialContractPayload,
   CreateCommercialCustomerPayload,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
   UpdateCommercialPricePayload,
+  UpdateCommercialSettingsPayload,
   UpdateSellerTargetPayload,
 } from "@/types/commercial";
 
@@ -1044,6 +1047,45 @@ function buildReportsPayload(periodParam?: string): CommercialReportsResponse {
   };
 }
 
+let commercialSettingsState: CommercialSettingsData = {
+  mainPriceList: "01 — Baş Mebel Katalogy (TMT)",
+  maxSellerDiscount: "3% (Senior satyjylar: 5%)",
+  vipDiscountRule: "5% – 10% aralygy (Kommersiýa Dir. tassyklamaly)",
+  monthlyPlanSplit: "Satyjy Senior: 120 000 TMT • Satyjy: 100 000 TMT",
+  bonusRule: "Meýilnama ≥ 90% ýerine ýetende: +1% bonus",
+  autoApprovalOnLimitExceed: true,
+  alertBelow85Plan: true,
+  autoSyncPriceListToErp: true,
+  twoFactorWhatsApp: true,
+  erpSyncEvery15Min: true,
+  erpAutoUpdatePriceList: true,
+};
+
+function buildSettingsPayload(): CommercialSettingsResponse {
+  return {
+    kpi: {
+      pricePolicyValue: "01 — Baş katalog (TMT)",
+      pricePolicySub: "Baş bahalar listi aktiw",
+      discountLimitValue: "Maks. 5% (VIP: 10%)",
+      discountLimitSub: "Kommersiýa Dir. rugsady gerek",
+      sellersKpiValue: "3 satyjy • 1 meýilnama",
+      sellersKpiSub: "Dekabr: 550 000 TMT",
+      logoTigerApiValue: "Baglanyşyk aktiw",
+      logoTigerApiSub: "192.168.1.50 (Tiger v3)",
+    },
+    account: {
+      fullName: "Aman Geldiýew",
+      roleTitle: "Kommersiýa Direktory",
+      lastLoginText: "Soňky giriş: Şu gün 08:40 • Ofis Wi-Fi",
+    },
+    erpInfo: {
+      apiServer: "192.168.1.50 (Logo Tiger v3)",
+      cashWarehouse: "01 — Baş Ammar / Baş Kassa",
+    },
+    settings: { ...commercialSettingsState },
+  };
+}
+
 export function resolveCommercialMockResponse(
   method: string,
   path: string,
@@ -1439,6 +1481,35 @@ export function resolveCommercialMockResponse(
     return buildOkResponse(config, {
       success: true,
       message: `Kommersiýa hasabaty ${fmt} formatynda taýýarlanyp ýüklendi`,
+    });
+  }
+
+  // GET /api/v1/commercial/settings
+  if (method === "get" && path === "/commercial/settings") {
+    return buildOkResponse(config, buildSettingsPayload());
+  }
+
+  // PATCH /api/v1/commercial/settings
+  if (method === "patch" && path === "/commercial/settings") {
+    const body = parseBody<UpdateCommercialSettingsPayload>(config.data);
+    commercialSettingsState = {
+      ...commercialSettingsState,
+      ...body,
+    };
+    return buildOkResponse(config, {
+      success: true,
+      message: "Kommersiýa sazlamalary üstünlikli ýatda saklandy",
+      settings: { ...commercialSettingsState },
+    });
+  }
+
+  // POST /api/v1/commercial/logo-tiger/test-connection
+  if (method === "post" && path === "/commercial/logo-tiger/test-connection") {
+    return buildOkResponse(config, {
+      success: true,
+      latencyMs: 38,
+      message:
+        "Logo Tiger v3 API (192.168.1.50) baglanyşygy üstünlikli barlandy — 38 ms",
     });
   }
 
