@@ -12,6 +12,7 @@ from api.v1.users.serializers import resolve_login_name
 from users.authentication import PANEL_DISABLED_MESSAGE
 from users.enums import Panel
 from users.models import Staff
+from users.phones import format_phone
 
 PANEL_TITLES = {
     Panel.BOSS: "Eýesi / Başlyk",
@@ -41,7 +42,7 @@ def auth_user_payload(staff: Staff) -> dict | None:
         "name": display_name(staff),
         "role": panel,
         "avatar": None,
-        "phone": staff.phone_number or "",
+        "phone": format_phone(staff.phone_number),
         "titleTm": PANEL_TITLES[panel],
         # Extra fields the app may start using
         "panels": panels,

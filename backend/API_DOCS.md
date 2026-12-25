@@ -108,7 +108,34 @@ Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login
 
 A directive for several people completes when all of them finish. Tiger being down returns `503` with `code: "tiger_unavailable"`, never zeros. WhatsApp messages are not sent.
 
-**Enforced now:** `salesOrders` (leads, Tiger invoices, creating deliveries), `createEdit` (saving leads and deliveries), `deleteData` (deleting leads, deliveries, tasks). The other switches are saved and take effect when their modules are built.
+**Step 3: one order through four panels**
+
+`pending_payment` → `paid` → `prepared` → `loaded` → `on_way` → `installed` → `completed` (or `rejected` by the cashier). A step out of order returns `409` with `code: "order_state"`.
+
+| Method | Path | Panel | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/inventory`, `/inventory/{code}` | Seller, warehouse, commercial | Products in stock (all matches with `?search=`); `?category=`, `?status=`. Stock = Tiger minus app sales not yet entered in Tiger |
+| `GET`, `POST` | `/api/v1/seller/sales` | Seller | Own sales. The price always comes from Tiger |
+| `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` and bonuses are 0 until rules exist |
+| `POST` | `/api/v1/seller/quick-lead`, `/seller/customers` | Seller | Quick sale, visit or price inquiry |
+| `GET` | `/api/v1/cashier/dashboard`, `/pending-payments`, `/transactions`, `/x-report`, `/z-report` | Cashier | Own shift; `Baslyk` sees everyone's |
+| `POST` | `/api/v1/cashier/payments/{id}/accept`, `/confirm`, `/reject`, `/payments/manual` | Cashier | |
+| `POST` | `/api/v1/cashier/z-report/close` | Cashier | Closes own shift; opening balance is always 0 |
+| `GET` | `/api/v1/warehouse/dashboard`, `/warehouse/loading` | Warehouse | Waiting orders and those loaded today |
+| `PATCH` | `/api/v1/warehouse/loading/{id}/checklist` | Warehouse | `{"itemId", "checked"}` |
+| `POST` | `/api/v1/warehouse/loading/{id}/dispatch`, `/warehouse/orders/{id}/prepare` | Warehouse | |
+| `GET` | `/api/v1/delivery/dashboard`, `/delivery/orders` | Driver | Free loaded orders plus own ones |
+| `PATCH` | `/api/v1/delivery/orders/{id}/step` | Driver | `loaded` or `departed` makes the order theirs; `photo_uploaded` returns `400` for now |
+| `POST` | `/api/v1/delivery/orders/{id}/complete`, `/signature` | Driver | The signature is a name and time, no image |
+
+**For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/v1/crm/tiger-queue/` | Paid sales not in Tiger yet; `?entered=true` for finished ones |
+| `POST` | `/api/v1/crm/tiger-queue/{id}/entered/` | `{"fiche_no"}` after typing the sale into Tiger |
+
+**Enforced now:** `salesOrders` (leads, Tiger invoices, seller panel), `warehouseStock` (stock, warehouse panel), `cashRegister` (cashier panel), `logoTigerErp` (Tiger queue), `createEdit` (saving in those panels), `deleteData` (deleting leads, deliveries, tasks). The other switches take effect when their modules are built.
 
 ### A. Auth & Profile (`/api/v1/users/`)
 

@@ -47,7 +47,7 @@ class AppAuthTests(AppBase):
         user = res.data["user"]
         self.assertEqual(user["id"], str(self.seller.pk))
         self.assertEqual((user["name"], user["role"]), ("Merdan K.", "SATYJY"))
-        self.assertEqual((user["phone"], user["titleTm"]), ("+99365123456", "Satyjy"))
+        self.assertEqual((user["phone"], user["titleTm"]), ("+993 65 12-34-56", "Satyjy"))
         self.use(res.data["token"])
         self.assertEqual(self.call("get", "/auth/me").data, user)
 

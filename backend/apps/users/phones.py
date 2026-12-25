@@ -14,3 +14,11 @@ def normalize_phone(value: str | None) -> str:
     if len(digits) == 11 and digits.startswith("993"):
         return f"+{digits}"
     return value
+
+
+def format_phone(value: str | None) -> str:
+    """+99365123456 -> +993 65 12-34-56, the way the app shows it."""
+    phone = normalize_phone(value)
+    if re.fullmatch(r"\+993\d{8}", phone):
+        return f"+993 {phone[4:6]} {phone[6:8]}-{phone[8:10]}-{phone[10:12]}"
+    return phone

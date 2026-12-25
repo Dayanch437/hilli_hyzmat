@@ -1,11 +1,14 @@
 """Formatting and error handling shared by the Saýlan app endpoints."""
 
 from django.utils import timezone
-from rest_framework import status
+from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.v1.common.permissions import has_access
+from crm.models import OrderConflict
 from tiger.client import TigerConnectionError
+from users.enums import AccessKey
 
 
 def short_time(value) -> str:
@@ -15,6 +18,28 @@ def short_time(value) -> str:
     local = timezone.localtime(value)
     same_day = local.date() == timezone.localdate()
     return local.strftime("%H:%M" if same_day else "%d.%m %H:%M")
+
+
+def money(value) -> int | float:
+    """Whole amounts without decimals: the app prints numbers exactly as they arrive."""
+    number = round(float(value or 0), 2)
+    return int(number) if number.is_integer() else number
+
+
+class PanelAccess(permissions.BasePermission):
+    """
+    Needs the view's `panel` and its `read_access` switches; saving also needs
+    `write_access` (createEdit unless the view says otherwise). Baslyk passes.
+    """
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated or view.panel not in user.get_panels():
+            return False
+        keys = tuple(getattr(view, "read_access", ()))
+        if request.method not in permissions.SAFE_METHODS:
+            keys += tuple(getattr(view, "write_access", (AccessKey.CREATE_EDIT,)))
+        return has_access(user, *keys)
 
 
 class AppView(APIView):
@@ -29,5 +54,11 @@ class AppView(APIView):
             return Response(
                 {"detail": "Logo Tiger bilen baglanyşyk ýok.", "code": "tiger_unavailable"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if isinstance(exc, OrderConflict):
+            return Response(
+                {"success": False, "detail": f"Sargydyň ýagdaýy eýýäm üýtgedi. {exc}",
+                 "code": "order_state"},
+                status=status.HTTP_409_CONFLICT,
             )
         return super().handle_exception(exc)

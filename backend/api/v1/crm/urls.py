@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from .tiger_queue import TigerQueueEnteredView, TigerQueueView
 from .views import (
     DeliveryViewSet,
     LeadViewSet,
@@ -18,6 +19,10 @@ urlpatterns = [
         "tiger-invoices/<int:invoice_ref>/",
         TigerInvoiceDetailView.as_view(),
         name="crm-tiger-invoice-detail",
+    ),
+    path("tiger-queue/", TigerQueueView.as_view(), name="tiger-queue"),
+    path(
+        "tiger-queue/<int:pk>/entered/", TigerQueueEnteredView.as_view(), name="tiger-queue-entered"
     ),
     path("", include(router.urls)),
 ]

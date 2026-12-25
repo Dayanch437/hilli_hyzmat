@@ -18,6 +18,7 @@ from api.v1.users.serializers import (
 )
 from users.enums import AccessKey, Panel, Roles
 from users.models import Role, Staff, clean_access
+from users.phones import format_phone
 
 from .auth import PANEL_TITLES, display_name
 
@@ -106,7 +107,7 @@ def employee_payload(staff: Staff) -> dict:
         "id": str(staff.pk),
         "authUserId": str(staff.pk),
         "fullName": display_name(staff),
-        "phone": staff.phone_number or "",
+        "phone": format_phone(staff.phone_number),
         "roleLabel": ", ".join(r.name for r in roles),
         "roleKey": main.panel if main else "",
         "accentPill": bool(main and main.panel == Panel.KOMMERSIYA_DIR),
