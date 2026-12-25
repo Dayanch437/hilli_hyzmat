@@ -453,3 +453,45 @@ export interface CommercialSettingsResponse {
 }
 
 export type UpdateCommercialSettingsPayload = Partial<CommercialSettingsData>;
+
+// Kernel 62: Commercial Director Profile (/commercial/profile)
+export interface CommercialProfileField {
+  key: string;
+  label: string;
+  value: string;
+  editable?: boolean;
+}
+
+export interface CommercialProfileResponse {
+  kpi: {
+    positionValue: string;
+    positionSub: string;
+    tenureValue: string;
+    tenureSub: string;
+    kpiValue: string;
+    kpiSub: string;
+    leaveValue: string;
+    leaveSub: string;
+  };
+  identity: {
+    fullName: string;
+    roleTitle: string;
+    statusText: string;
+    employeeCode: string;
+    location: string;
+  };
+  fields: CommercialProfileField[];
+  documents: { id: string; title: string }[];
+  session: {
+    currentSession: string;
+    device: string;
+    ipAddress: string;
+    twoFactorStatus: string;
+  };
+  activity: { id: string; time: string; text: string }[];
+}
+
+export interface UpdateCommercialProfilePayload {
+  phone?: string;
+  email?: string;
+}

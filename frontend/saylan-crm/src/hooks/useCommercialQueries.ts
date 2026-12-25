@@ -7,6 +7,7 @@ import {
   CommercialDiscountDecisionPayload,
   CommercialLogoTigerResponse,
   CommercialPricingResponse,
+  CommercialProfileResponse,
   CommercialReportsResponse,
   CommercialSellersResponse,
   CommercialSettingsResponse,
@@ -15,6 +16,7 @@ import {
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
   UpdateCommercialPricePayload,
+  UpdateCommercialProfilePayload,
   UpdateCommercialSettingsPayload,
   UpdateSellerTargetPayload,
 } from "@/types/commercial";
@@ -424,6 +426,32 @@ export function useTestLogoTigerConnectionMutation() {
         message: string;
       }>("/commercial/logo-tiger/test-connection", {});
       return data;
+    },
+  });
+}
+
+// Kernel 62: Commercial Director Profile
+export function useCommercialProfileQuery() {
+  return useQuery({
+    queryKey: ["commercial-profile"],
+    queryFn: async () =>
+      (await apiClient.get<CommercialProfileResponse>("/commercial/profile"))
+        .data,
+  });
+}
+
+export function useUpdateCommercialProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: UpdateCommercialProfilePayload) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>("/commercial/profile", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-profile"] });
     },
   });
 }
