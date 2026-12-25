@@ -181,7 +181,6 @@ export function SellerOverview() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Meniň şu günki satuwym"
@@ -209,9 +208,7 @@ export function SellerOverview() {
         />
       </View>
 
-      {/* Row 2: Boss Directive + Daily Checklist */}
       <View className="flex-col lg:flex-row gap-5">
-        {/* Left: Boss's Urgent Directive */}
         <Card
           padded={false}
           className="flex-1 overflow-hidden border-t-[3px] border-t-brand"
@@ -294,7 +291,6 @@ export function SellerOverview() {
           </View>
         </Card>
 
-        {/* Right: Daily Checklist */}
         <Card className="flex-1">
           <Text className="text-[18px] font-semibold text-slate-ink">
             Gündelik iş porýadogy (Check-list)
@@ -341,9 +337,7 @@ export function SellerOverview() {
         </Card>
       </View>
 
-      {/* Row 3: Customer Registration & Quick Stock Lookup */}
       <View className="flex-col lg:flex-row gap-5">
-        {/* Left: Customer Registration & New Sale */}
         <Card className="flex-1">
           <Text className="text-[18px] font-semibold text-slate-ink">
             Müşderi hasaba almak & Täze satuw
@@ -352,7 +346,6 @@ export function SellerOverview() {
             Dükana gelen müşderini bellige al
           </Text>
 
-          {/* 3 Quick Action Mode Buttons */}
           <View className="flex-row flex-wrap gap-2 mb-4">
             <Pressable
               onPress={() => setSaleMode("visit")}
@@ -417,9 +410,7 @@ export function SellerOverview() {
             </Pressable>
           </View>
 
-          {/* 2-Column Dropdown Selectors */}
           <View className="flex-col sm:flex-row gap-3 mb-4">
-            {/* Furniture Selector */}
             <View className="flex-1">
               <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
                 Saýlan mebeli
@@ -478,7 +469,6 @@ export function SellerOverview() {
               ) : null}
             </View>
 
-            {/* Sale Status Selector */}
             <View className="flex-1">
               <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
                 Söwda statusy
@@ -532,7 +522,6 @@ export function SellerOverview() {
             </View>
           </View>
 
-          {/* Phone Input + Submit Button */}
           <View className="flex-col sm:flex-row sm:items-end gap-3">
             <View className="flex-1">
               <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
@@ -558,7 +547,6 @@ export function SellerOverview() {
           </View>
         </Card>
 
-        {/* Right: Quick Stock & Price Search */}
         <Card className="flex-1">
           <Text className="text-[18px] font-semibold text-slate-ink">
             Sklad & Bahalar (Çalt gözleg)

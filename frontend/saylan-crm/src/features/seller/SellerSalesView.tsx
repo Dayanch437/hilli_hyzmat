@@ -187,7 +187,6 @@ export function SellerSalesView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
@@ -211,7 +210,6 @@ export function SellerSalesView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Şu günki satuwym"
@@ -239,15 +237,12 @@ export function SellerSalesView() {
         />
       </View>
 
-      {/* Split View: Left 58% / Right 42% */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Card: Sales & Orders Archive Table */}
         <Card className="w-full lg:flex-[1.38]">
           <Text className="text-[18px] font-bold text-slate-ink mb-3">
             Söwdalaryň we Zakazlaryň sanawy (Arhiw)
           </Text>
 
-          {/* Underline Tabs */}
           <View className="flex-row flex-wrap gap-5 border-b border-slate-border mb-4">
             {(
               [
@@ -288,7 +283,6 @@ export function SellerSalesView() {
             })}
           </View>
 
-          {/* Search Bar + Payment Filter Pills */}
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
             <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
@@ -326,10 +320,8 @@ export function SellerSalesView() {
             })}
           </View>
 
-          {/* Responsive Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[660px] flex-1">
-              {/* Table Header */}
               <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
                 <Text className="w-[62px] text-[12px] font-semibold text-slate-600">
                   Sargyt #
@@ -410,7 +402,6 @@ export function SellerSalesView() {
           </ScrollView>
         </Card>
 
-        {/* Right Card: New Sale Registration Form (RHF + Zod) */}
         <Card className="w-full lg:flex-1">
           <Text className="text-[18px] font-bold text-slate-ink">
             + Täze söwda hasaba almak
@@ -419,7 +410,6 @@ export function SellerSalesView() {
             Dükana gelen müşderini we satylan mebeli hasaba alyň
           </Text>
 
-          {/* 3 Mode Toggle Buttons */}
           <View className="flex-row flex-wrap gap-2 mb-4">
             <Pressable
               onPress={() => setSaleMode("visit")}
@@ -485,7 +475,6 @@ export function SellerSalesView() {
           </View>
 
           <View className="gap-3.5">
-            {/* Customer Name */}
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 Müşderiniň ady, familiýasy
@@ -510,7 +499,6 @@ export function SellerSalesView() {
               ) : null}
             </View>
 
-            {/* Phone */}
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 Telefon belgi
@@ -536,7 +524,6 @@ export function SellerSalesView() {
               ) : null}
             </View>
 
-            {/* Product Dropdown */}
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 Saýlan mebeli
@@ -594,9 +581,7 @@ export function SellerSalesView() {
               ) : null}
             </View>
 
-            {/* Two-Column Row: Quantity & Payment Method */}
             <View className="flex-row gap-3">
-              {/* Quantity */}
               <View className="flex-1">
                 <Text className="text-[12px] font-medium text-slate-600 mb-1">
                   Sany
@@ -645,7 +630,6 @@ export function SellerSalesView() {
                 ) : null}
               </View>
 
-              {/* Payment Method */}
               <View className="flex-1">
                 <Text className="text-[12px] font-medium text-slate-600 mb-1">
                   Töleg görnüşi
@@ -693,7 +677,6 @@ export function SellerSalesView() {
               </View>
             </View>
 
-            {/* Delivery Note */}
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 Eltip bermek barada bellik
@@ -716,7 +699,6 @@ export function SellerSalesView() {
               />
             </View>
 
-            {/* Action Buttons */}
             <View className="gap-2.5 pt-1">
               <Button
                 label="Söwdany hasaba al we Kassire ugrat"

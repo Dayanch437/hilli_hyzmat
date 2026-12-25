@@ -185,7 +185,6 @@ export function AccountantTigerSyncView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -203,7 +202,6 @@ export function AccountantTigerSyncView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -281,7 +279,6 @@ export function AccountantTigerSyncView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns — Left 66% / Right 34% */}
       <View
         className="gap-5"
         style={{
@@ -289,7 +286,6 @@ export function AccountantTigerSyncView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Column (66%) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 2, minWidth: 0 } : undefined}
@@ -298,7 +294,6 @@ export function AccountantTigerSyncView() {
             Amallar boýunça Logo Tiger Deňeşdirme Hasabaty (Swerka)
           </Text>
 
-          {/* Underline Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -331,7 +326,6 @@ export function AccountantTigerSyncView() {
             })}
           </ScrollView>
 
-          {/* Search + Filter Pills + Export */}
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
             <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[180px]">
               <Search size={15} color="#94A3B8" />
@@ -391,7 +385,6 @@ export function AccountantTigerSyncView() {
             </Pressable>
           </View>
 
-          {/* Reconciliation Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -399,7 +392,6 @@ export function AccountantTigerSyncView() {
             contentContainerStyle={{ flexGrow: 1 }}
           >
             <View className="flex-1 min-w-[760px] border border-slate-200 rounded-[10px] overflow-hidden">
-              {/* Header */}
               <View className="flex-row bg-slate-50 border-b border-slate-200 px-3.5 py-2.5">
                 <Text className="w-[100px] text-[12px] font-semibold text-slate-600 pr-2">
                   Sene / Amal #
@@ -424,7 +416,6 @@ export function AccountantTigerSyncView() {
                 </Text>
               </View>
 
-              {/* Rows */}
               {filteredRecords.length === 0 ? (
                 <View className="p-6">
                   <EmptyState
@@ -495,7 +486,6 @@ export function AccountantTigerSyncView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column (34% — Logo Tiger ERP Baglanyşyk Statusy Card) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 1, minWidth: 320 } : undefined}
@@ -507,7 +497,6 @@ export function AccountantTigerSyncView() {
             Ulgam Baglanyşygy
           </Text>
 
-          {/* Green Online Status Pill */}
           <View className="self-start flex-row items-center gap-2 bg-[#ECFDF5] border border-emerald-200 rounded-full px-3 py-1.5 mt-3">
             <View className="w-2 h-2 rounded-full bg-[#10B981]" />
             <Text className="text-[12px] font-semibold text-[#047857]">
@@ -515,7 +504,6 @@ export function AccountantTigerSyncView() {
             </Text>
           </View>
 
-          {/* Metadata Rows */}
           <View className="gap-2.5 mt-3.5">
             <View className="flex-row items-center justify-between gap-2">
               <Text className="text-[12.5px] text-slate-600">• API Server</Text>
@@ -557,7 +545,6 @@ export function AccountantTigerSyncView() {
             </View>
           </View>
 
-          {/* Action Buttons */}
           <View className="gap-2.5 mt-4">
             <Button
               label="Häzir sinhronizirle (Force Sync)"
@@ -579,7 +566,6 @@ export function AccountantTigerSyncView() {
             />
           </View>
 
-          {/* Section: Kategoriýalar boýunça Swerka ýagdaýy */}
           <View className="border-t border-slate-200 mt-4 pt-4">
             <Text className="text-[14px] font-bold text-slate-ink mb-2.5">
               Kategoriýalar boýunça Swerka ýagdaýy
@@ -604,7 +590,6 @@ export function AccountantTigerSyncView() {
             </View>
           </View>
 
-          {/* Section: Swerka Duýduryşlary */}
           <View className="border-t border-slate-200 mt-4 pt-4">
             <Text className="text-[14px] font-bold text-slate-ink mb-2">
               Swerka Duýduryşlary

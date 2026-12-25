@@ -133,7 +133,6 @@ export function DeliveryDashboardView() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -197,12 +196,10 @@ export function DeliveryDashboardView() {
         </Card>
       </View>
 
-      {/* Row 2: Middle Section — Left 64% / Right 36% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card (64%): Today's Deliveries & Orders Table */}
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 64 } : undefined}
@@ -211,7 +208,6 @@ export function DeliveryDashboardView() {
             Şu günki eltip bermeler we sargytlar
           </Text>
 
-          {/* Underline Filter Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -243,10 +239,8 @@ export function DeliveryDashboardView() {
             </View>
           </ScrollView>
 
-          {/* Structured Orders Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ minWidth: 640, width: "100%" }}>
-              {/* Table Header */}
               <View className="flex-row items-center bg-[#F8FAFC] border-y border-slate-border px-3 py-2.5 rounded-t-[8px]">
                 <Text className="w-[74px] text-[12px] font-semibold text-slate-ink">
                   Sargyt #
@@ -268,7 +262,6 @@ export function DeliveryDashboardView() {
                 </Text>
               </View>
 
-              {/* Table Rows */}
               {filteredOrders.length === 0 ? (
                 <View className="py-8">
                   <EmptyState title="Bu bölümde sargyt ýok" />
@@ -400,7 +393,6 @@ export function DeliveryDashboardView() {
           </ScrollView>
         </Card>
 
-        {/* Right Card (36%): Active Delivery & Installation */}
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 36 } : undefined}
@@ -411,7 +403,6 @@ export function DeliveryDashboardView() {
 
           {activeOrder ? (
             <View className="gap-4">
-              {/* Order Summary Box */}
               <View className="bg-[#F8FAFC] border border-slate-border rounded-[12px] p-3.5">
                 <Text className="text-[15px] font-bold text-slate-ink pb-2.5 border-b border-slate-border">
                   Aktiw: Sargyt {activeOrder.code}
@@ -437,9 +428,7 @@ export function DeliveryDashboardView() {
                 </View>
               </View>
 
-              {/* Vertical Stepper Checklist */}
               <View className="px-0.5">
-                {/* Step 1 */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-3 flex-1">
                     <View
@@ -464,7 +453,6 @@ export function DeliveryDashboardView() {
 
                 <View className="ml-[9px] h-4 w-[1.5px] bg-slate-200 my-0.5" />
 
-                {/* Step 2 */}
                 <Pressable
                   onPress={() => {
                     if (!isDepartedDone) {
@@ -496,7 +484,6 @@ export function DeliveryDashboardView() {
 
                 <View className="ml-[9px] h-4 w-[1.5px] bg-slate-200 my-0.5" />
 
-                {/* Step 3 */}
                 <Pressable
                   onPress={() => {
                     if (!isInstalledDone) {
@@ -535,7 +522,6 @@ export function DeliveryDashboardView() {
                 </Pressable>
               </View>
 
-              {/* Action Buttons Row */}
               <View className="flex-row flex-wrap gap-2.5 pt-1">
                 <Pressable
                   onPress={() => setPhotoUploadOrder(activeOrder)}
@@ -575,7 +561,6 @@ export function DeliveryDashboardView() {
         </Card>
       </View>
 
-      {/* Row 3: Bottom Full-Width Daily Checklist & Monitoring Card */}
       <Card className="rounded-[12px]">
         <View className="flex-row items-start justify-between flex-wrap gap-2 mb-4">
           <View>
@@ -599,7 +584,6 @@ export function DeliveryDashboardView() {
           </Text>
         </View>
 
-        {/* 3-Column Checkbox Grid */}
         <View
           className="gap-x-7 gap-y-3"
           style={{
@@ -663,7 +647,6 @@ export function DeliveryDashboardView() {
         </View>
       </Card>
 
-      {/* Photo Proof Upload Modal */}
       <ModalSheet
         visible={Boolean(photoUploadOrder)}
         title="Gurnalan mebeliň suratyny ýüklemek"
@@ -697,7 +680,6 @@ export function DeliveryDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Photo Proof Preview Modal */}
       <ModalSheet
         visible={Boolean(photoPreviewOrder)}
         title="Foto subutnama tassyknamasy"

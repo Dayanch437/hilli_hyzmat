@@ -25,6 +25,18 @@ import {
 import { useUiStore } from "@/store/uiStore";
 import { Directive } from "@/types/crm";
 
+const BOSS_TITLES: Record<string, string> = {
+  overview: "Başlyk Paneli",
+  directives: "Görkezmeler",
+  attendance: "Gelip-gitmek",
+  employees: "Işgärler & Dolandyryş",
+  sales: "Satuw & Arhiw",
+  bonuses: "Bonuslar",
+  reports: "Aýlyk Atçot",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 export default function BossDashboardScreen({
   initialNav = "overview",
 }: {
@@ -97,15 +109,11 @@ export default function BossDashboardScreen({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={setActiveNav}
-      panelTitle={
-        activeNav === "employees"
-          ? "Esasy > Işgärler & Dolandyryş"
-          : undefined
-      }
+      panelTitle={BOSS_TITLES[activeNav] || "Başlyk Paneli"}
       searchPlaceholder={
         activeNav === "employees"
-          ? "Işgär, rol, panel ýa-da hukuk boýunça gözleg..."
-          : "Search"
+          ? "Işgär, rol ýa-da bölüm gözle..."
+          : "Gözleg..."
       }
       hasSettingsView
       hasProfileView
@@ -126,7 +134,7 @@ export default function BossDashboardScreen({
                 d.id === id ? { ...d, status: "Tamamlandy" } : d
               )
             );
-            showToast("Görkezme tamamlandy hökmünde bellendi", "success");
+            showToast("Görkezme tamamlandy bellendi", "success");
           }}
         />
       )}

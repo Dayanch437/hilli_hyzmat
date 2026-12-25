@@ -185,7 +185,6 @@ export function HrDashboardView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] text-slate-muted">Esasy</Text>
@@ -203,7 +202,6 @@ export function HrDashboardView() {
         </Text>
       </View>
 
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
@@ -267,12 +265,10 @@ export function HrDashboardView() {
         </Card>
       </View>
 
-      {/* Row 2: Left 65% Table / Right 35% Requests & Quick Actions */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card */}
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 65 } : undefined}
@@ -281,7 +277,6 @@ export function HrDashboardView() {
             Işgärler bazasy we Gündelik Tabel
           </Text>
 
-          {/* Filter Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -313,7 +308,6 @@ export function HrDashboardView() {
             </View>
           </ScrollView>
 
-          {/* Table Search */}
           <View className="flex-row items-center gap-2 px-3 py-2 rounded-[10px] border border-slate-border bg-white mb-3">
             <Search size={15} color="#94A3B8" />
             <TextInput
@@ -325,7 +319,6 @@ export function HrDashboardView() {
             />
           </View>
 
-          {/* Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={{ minWidth: 580, width: "100%" }}>
               <View className="flex-row items-center bg-[#F8FAFC] border-y border-slate-border px-3 py-2.5">
@@ -393,9 +386,7 @@ export function HrDashboardView() {
           </ScrollView>
         </Card>
 
-        {/* Right Stack */}
         <View className="gap-5" style={isWide ? { flex: 35 } : undefined}>
-          {/* Pending Requests Card */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Rugsat we Arza Soraglary ({pendingRequests.length})
@@ -452,7 +443,6 @@ export function HrDashboardView() {
             )}
           </Card>
 
-          {/* Quick Actions Card */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Kadrlar Amallary (Çalt)
@@ -496,7 +486,6 @@ export function HrDashboardView() {
         </View>
       </View>
 
-      {/* Hire New Employee Modal */}
       <ModalSheet
         visible={hireModalOpen}
         title="Täze işgär kabul et (Resmileşdir)"

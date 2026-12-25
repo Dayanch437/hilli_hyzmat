@@ -87,7 +87,6 @@ export function DeliverySettingsView() {
   const updateSettingsMutation = useUpdateDeliverySettingsMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
-  // Navigation state
   const [defaultNavApp, setDefaultNavApp] =
     useState<DeliverySettingsResponse["navigation"]["defaultNavApp"]>(
       "Google Maps"
@@ -101,7 +100,6 @@ export function DeliverySettingsView() {
   const [delayAlertToBoss, setDelayAlertToBoss] = useState(true);
   const [liveGpsTracking, setLiveGpsTracking] = useState(true);
 
-  // Photos state
   const [imageQuality, setImageQuality] =
     useState<DeliverySettingsResponse["photos"]["imageQuality"]>(
       "Ýokary (HD • 2-5 MB)"
@@ -112,13 +110,11 @@ export function DeliverySettingsView() {
     useState(true);
   const [offlineQueueUpload, setOfflineQueueUpload] = useState(true);
 
-  // Notifications state
   const [soundOnNewOrder, setSoundOnNewOrder] = useState(true);
   const [pushOnAddressChange, setPushOnAddressChange] = useState(true);
   const [telegramOnBonus, setTelegramOnBonus] = useState(true);
   const [vehicleMaintenanceAlert, setVehicleMaintenanceAlert] = useState(true);
 
-  // Security state
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -233,7 +229,6 @@ export function DeliverySettingsView() {
 
   return (
     <View className="gap-5">
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -296,14 +291,11 @@ export function DeliverySettingsView() {
         </Card>
       </View>
 
-      {/* Main 2-Column Settings Grid */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Column (52%): Navigation & Photo Proof Settings */}
         <View className="gap-5" style={isWide ? { flex: 52 } : undefined}>
-          {/* Card 1: GPS & Navigation */}
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center gap-2.5 pb-3 border-b border-slate-border">
               <View className="w-8 h-8 rounded-[8px] bg-[#FEF2F2] items-center justify-center">
@@ -319,7 +311,6 @@ export function DeliverySettingsView() {
               </View>
             </View>
 
-            {/* Default Nav App Select */}
             <View className="gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Esasy nawigasiýa programmasy
@@ -366,7 +357,6 @@ export function DeliverySettingsView() {
               ) : null}
             </View>
 
-            {/* Route Optimization Mode Select */}
             <View className="gap-1.5">
               <Text className="text-[12.5px] font-semibold text-slate-ink">
                 Marşrut tertipleme usuly
@@ -437,7 +427,6 @@ export function DeliverySettingsView() {
             </View>
           </Card>
 
-          {/* Card 2: Photo Proofs & Signature */}
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center gap-2.5 pb-3 border-b border-slate-border">
               <View className="w-8 h-8 rounded-[8px] bg-[#FEF2F2] items-center justify-center">
@@ -526,9 +515,7 @@ export function DeliverySettingsView() {
           </Card>
         </View>
 
-        {/* Right Column (48%): Notifications & Account Security */}
         <View className="gap-5" style={isWide ? { flex: 48 } : undefined}>
-          {/* Card 3: Notifications */}
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center gap-2.5 pb-3 border-b border-slate-border">
               <View className="w-8 h-8 rounded-[8px] bg-[#FEF2F2] items-center justify-center">
@@ -568,7 +555,6 @@ export function DeliverySettingsView() {
             </View>
           </Card>
 
-          {/* Card 4: Security & Password */}
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center gap-2.5 pb-3 border-b border-slate-border">
               <View className="w-8 h-8 rounded-[8px] bg-[#FEF2F2] items-center justify-center">
@@ -584,7 +570,6 @@ export function DeliverySettingsView() {
               </View>
             </View>
 
-            {/* 2FA Toggle */}
             <View className="flex-row items-center justify-between bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3.5 py-3">
               <View className="flex-1 pr-3">
                 <Text className="text-[13.5px] font-semibold text-slate-ink">
@@ -602,7 +587,6 @@ export function DeliverySettingsView() {
               />
             </View>
 
-            {/* Password Fields */}
             <View className="gap-3">
               <View className="gap-1.5">
                 <Text className="text-[12.5px] font-medium text-slate-ink">
@@ -645,7 +629,6 @@ export function DeliverySettingsView() {
               </Pressable>
             </View>
 
-            {/* Quick Link to Profile */}
             <Pressable
               onPress={() => router.push("/delivery/profile" as never)}
               className="flex-row items-center justify-between bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3.5 py-3 active:bg-slate-100"
@@ -664,7 +647,6 @@ export function DeliverySettingsView() {
         </View>
       </View>
 
-      {/* Bottom Save Bar */}
       <Card className="rounded-[12px] flex-row items-center justify-between flex-wrap gap-3">
         <Text className="text-[13px] text-slate-muted">
           Üýtgeşmeler diňe Serdar N. (Eltip beriji / Ussa) hasaby üçin saklanýar.

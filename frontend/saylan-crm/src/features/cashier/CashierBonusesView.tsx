@@ -81,9 +81,7 @@ export function CashierBonusesView() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
-        {/* Card 1: Monthly total with green delta inline */}
         <Card className="flex-1 min-w-[210px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -112,7 +110,6 @@ export function CashierBonusesView() {
           icon={<Banknote size={18} color="#64748B" />}
         />
 
-        {/* Card 3: Green 100% KPI */}
         <Card className="flex-1 min-w-[210px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -139,9 +136,7 @@ export function CashierBonusesView() {
         />
       </View>
 
-      {/* Row 2: Split View (Left 62% / Right 38%) */}
       <View className="flex-col xl:flex-row gap-5 items-start">
-        {/* Left Card: Bonus History Table */}
         <Card className="w-full xl:flex-[62]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Bonuslaryň taryhy (Dekabr 2026)
@@ -171,7 +166,6 @@ export function CashierBonusesView() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[600px] w-full">
-                  {/* Table Header */}
                   <View className="flex-row items-center py-2.5 bg-slate-canvas px-3 rounded-t-[8px] border-b border-slate-border">
                     <Text className="w-[140px] text-[12px] font-semibold text-slate-muted">
                       Sene / Amal
@@ -187,7 +181,6 @@ export function CashierBonusesView() {
                     </Text>
                   </View>
 
-                  {/* Rows */}
                   {filteredItems.map((row, idx) => (
                     <View
                       key={row.id}
@@ -219,7 +212,6 @@ export function CashierBonusesView() {
               </ScrollView>
             )}
 
-            {/* Footer Pagination */}
             <View className="pt-3.5 mt-2 border-t border-slate-100">
               <Text className="text-[12px] text-slate-muted">
                 Jemi {summary.counts.all} ýazgy görkezilýär • 1 / 2 sahypa
@@ -228,13 +220,11 @@ export function CashierBonusesView() {
           </View>
         </Card>
 
-        {/* Right Card: Monthly Goal & Rules */}
         <Card className="w-full xl:flex-[38]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
             Aýlyk bonus maksady & Kadalary
           </Text>
 
-          {/* Progress Section */}
           <Text className="text-[13px] text-slate-ink mb-2">
             Dekabr meýilnamasy:{" "}
             <Text className="font-bold">
@@ -253,7 +243,6 @@ export function CashierBonusesView() {
             />
           </View>
 
-          {/* Yellow Motivation Alert */}
           <View className="bg-[#FFFBEB] border border-[#FDE68A] rounded-[10px] p-3.5 flex-row items-start gap-2.5 mb-5">
             <Lightbulb
               size={16}
@@ -265,7 +254,6 @@ export function CashierBonusesView() {
             </Text>
           </View>
 
-          {/* Bonus Calculation Rules */}
           <Text className="text-[13.5px] font-semibold text-slate-ink mb-2.5">
             Bonus hasaplama kadalary
           </Text>
@@ -283,7 +271,6 @@ export function CashierBonusesView() {
             ))}
           </View>
 
-          {/* Action Buttons Row */}
           <View className="flex-row flex-wrap gap-2.5">
             <View className="flex-1 min-w-[175px]">
               <Button
@@ -306,7 +293,6 @@ export function CashierBonusesView() {
         </Card>
       </View>
 
-      {/* Ask Boss Modal */}
       <ModalSheet
         visible={questionModalOpen}
         title="Başlyga sorag iber"

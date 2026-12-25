@@ -33,6 +33,17 @@ const HR_ROUTES: Record<HrNavKey, string> = {
   profile: "/hr/profile",
 };
 
+const HR_TITLES: Record<HrNavKey, string> = {
+  dashboard: "Kadrlar Paneli (HR)",
+  employees: "Işgärler bazasy",
+  attendance: "Gelip-gitmek & Tabel",
+  "leave-documents": "Rugsat & Resminamalar",
+  recruitment: "Işe almak (Wakansiýa)",
+  "payroll-kpi": "Aýlyk & KPI hasabaty",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 interface HrShellProps {
   activeNav: HrNavKey;
   children: React.ReactNode;
@@ -47,34 +58,34 @@ export function HrShell({ activeNav, children }: HrShellProps) {
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Kadrlar)",
+      label: "Esasy",
       icon: (color) => <Home size={18} color={color} />,
     },
     {
       key: "employees",
-      label: "Işgärler bazasy",
+      label: "Işgärler",
       icon: (color) => <Users size={18} color={color} />,
     },
     {
       key: "attendance",
-      label: "Gelip-gitmek & Tabel",
+      label: "Tabel",
       icon: (color) => <CalendarClock size={18} color={color} />,
     },
     {
       key: "leave-documents",
-      label: "Rugsat & Resminamalar",
+      label: "Rugsatlar",
       icon: (color) => <FileText size={18} color={color} />,
     },
     {
       key: "recruitment",
-      label: "Işe almak (Wakansiýa)",
+      label: "Wakansiýalar",
       icon: (color) => <Briefcase size={18} color={color} />,
       badgeCount: openVacanciesBadge,
       badgeVariant: "solid",
     },
     {
       key: "payroll-kpi",
-      label: "Aýlyk & KPI hasabaty",
+      label: "Aýlyk & KPI",
       icon: (color) => <BarChart2 size={18} color={color} />,
     },
   ];
@@ -91,11 +102,11 @@ export function HrShell({ activeNav, children }: HrShellProps) {
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle=""
+      panelTitle={HR_TITLES[activeNav]}
       hasSettingsView
       hasProfileView
       showSearch
-      searchPlaceholder="Işgär, ID, resminama boýunça gözleg..."
+      searchPlaceholder="Işgär, ID ýa-da resminama gözle..."
       useProfileDropdown
       profileDisplayName="Gözel M."
       profileRoleLabel="Otdel Kadr"

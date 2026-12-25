@@ -189,7 +189,6 @@ export function BossBonusesView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Bonuslar</Text>
@@ -206,7 +205,6 @@ export function BossBonusesView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
@@ -269,15 +267,12 @@ export function BossBonusesView() {
         </Card>
       </View>
 
-      {/* Main Content: Left Table (68%) + Right Rules & Quick Bonus (32%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Table Card */}
         <Card className="w-full lg:flex-[68]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
             Işgärleriň aýlyk bonus hasabaty ({period})
           </Text>
 
-          {/* Toolbar: Period Dropdown, Search, + Bonus Button */}
           <View className="flex-row flex-wrap items-center gap-2.5 mb-3.5 relative z-20">
             <View className="relative">
               <Pressable
@@ -345,7 +340,6 @@ export function BossBonusesView() {
             </Pressable>
           </View>
 
-          {/* Department Filter Pills */}
           <View className="flex-row flex-wrap gap-2 mb-4">
             {deptFilters.map((f) => {
               const active = f.key === deptFilter;
@@ -372,7 +366,6 @@ export function BossBonusesView() {
             })}
           </View>
 
-          {/* Bonus Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[700px] flex-1">
               <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-[8px] mb-1">
@@ -473,13 +466,11 @@ export function BossBonusesView() {
           </ScrollView>
         </Card>
 
-        {/* Right Box: Bonus Rules & Quick Bonus Form */}
         <Card className="w-full lg:flex-[32] gap-4">
           <Text className="text-[17px] font-semibold text-slate-ink">
             Bonus Düzgünleri & Tiz Sylag
           </Text>
 
-          {/* Bullet Rules */}
           <View className="gap-1.5">
             <Text className="text-[13px] font-semibold text-slate-ink mb-1">
               Bonus düzgünleri (Aýlyk)
@@ -494,13 +485,11 @@ export function BossBonusesView() {
             ))}
           </View>
 
-          {/* Quick Bonus Form */}
           <View className="gap-3 pt-3 border-t border-slate-100">
             <Text className="text-[13px] font-semibold text-slate-ink">
               + Tiz sylag / Bonus goşmak
             </Text>
 
-            {/* Employee Select */}
             <View>
               <Text className="text-[11px] font-medium text-slate-muted mb-1">
                 Işgäri saýlaň
@@ -543,7 +532,6 @@ export function BossBonusesView() {
               )}
             </View>
 
-            {/* Amount + Reason Row */}
             <View className="flex-row gap-2.5">
               <View className="w-[115px]">
                 <Text className="text-[11px] font-medium text-slate-muted mb-1">

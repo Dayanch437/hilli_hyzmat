@@ -145,12 +145,10 @@ export function LogisticsDashboardView() {
   const [localSearch, setLocalSearch] = useState("");
   const [selectedBatchId, setSelectedBatchId] = useState<string>("INV-TR-208");
 
-  // Modals
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [shortageActModalOpen, setShortageActModalOpen] = useState(false);
 
-  // Create shipment form
   const [newInvoiceNo, setNewInvoiceNo] = useState("INV-TR-212");
   const [newContainerNo, setNewContainerNo] = useState("TIR 34-TR-905");
   const [newCountry, setNewCountry] = useState("Türkiýe");
@@ -160,7 +158,6 @@ export function LogisticsDashboardView() {
   const [newInvoiceUsd, setNewInvoiceUsd] = useState("22400");
   const [newCustomsUsd, setNewCustomsUsd] = useState("3100");
 
-  // Upload invoice/excel form
   const [uploadTargetId, setUploadTargetId] = useState("INV-TR-209");
   const [invoiceFileName, setInvoiceFileName] = useState("INV-TR-209_factory.pdf");
   const [packingFileName, setPackingFileName] = useState("PackingList_TR209.xlsx");
@@ -313,7 +310,6 @@ export function LogisticsDashboardView() {
 
   return (
     <View className="gap-5">
-      {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -355,7 +351,6 @@ export function LogisticsDashboardView() {
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
@@ -418,11 +413,9 @@ export function LogisticsDashboardView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns (Left 65% / Right 35%) */}
       <View
         className={isWide ? "flex-row items-start gap-5" : "gap-5"}
       >
-        {/* Left Card: Shipments & Invoice Reconciliation Table */}
         <Card
           className={
             isWide
@@ -435,7 +428,6 @@ export function LogisticsDashboardView() {
               Daşary Ýurt Ýükleri we Invoice Swerkasy
             </Text>
 
-            {/* Underline Tabs */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -468,7 +460,6 @@ export function LogisticsDashboardView() {
               })}
             </ScrollView>
 
-            {/* Search Input */}
             <View className="mt-3.5 flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
               <Search size={15} color="#94A3B8" />
               <TextInput
@@ -481,7 +472,6 @@ export function LogisticsDashboardView() {
             </View>
           </View>
 
-          {/* Selectable Table */}
           {filteredBatches.length === 0 ? (
             <View className="px-5 pb-6">
               <EmptyState
@@ -492,7 +482,6 @@ export function LogisticsDashboardView() {
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="min-w-[680px] flex-1">
-                {/* Table Header */}
                 <View className="flex-row items-center px-5 py-2.5 bg-[#F8FAFC] border-y border-[#E2E8F0]">
                   <Text className="w-[140px] text-[12px] font-semibold text-slate-600">
                     Invoice / Konteýner
@@ -514,7 +503,6 @@ export function LogisticsDashboardView() {
                   </Text>
                 </View>
 
-                {/* Table Rows */}
                 {filteredBatches.map((batch, idx) => {
                   const isSelected = selectedBatch?.id === batch.id;
                   return (
@@ -604,9 +592,7 @@ export function LogisticsDashboardView() {
           )}
         </Card>
 
-        {/* Right Column: 2 Stacked Cards */}
         <View className={isWide ? "flex-[35] gap-4" : "gap-4"}>
-          {/* Card 1: Selected Batch Reconciliation & Boss Valuation */}
           {selectedBatch ? (
             <Card className="rounded-[12px] gap-4">
               <Text className="text-[15.5px] font-bold text-slate-ink leading-snug">
@@ -697,7 +683,6 @@ export function LogisticsDashboardView() {
             </Card>
           ) : null}
 
-          {/* Card 2: Quick Logistics Actions */}
           <Card className="rounded-[12px] gap-3">
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Logistika Çalt Amallary
@@ -740,7 +725,6 @@ export function LogisticsDashboardView() {
         </View>
       </View>
 
-      {/* Modal: Upload Invoice / Packing List */}
       <ModalSheet
         visible={uploadModalOpen}
         title="Invoice & Packing List ýükle"
@@ -835,7 +819,6 @@ export function LogisticsDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Modal: Add New Import Shipment */}
       <ModalSheet
         visible={createModalOpen}
         title="Täze import ýüki goş"
@@ -971,7 +954,6 @@ export function LogisticsDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Modal: Shortage Act PDF Preview */}
       <ModalSheet
         visible={shortageActModalOpen}
         title="Swerka Tapawut Akty (PDF)"

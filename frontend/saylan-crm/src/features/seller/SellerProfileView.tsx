@@ -187,7 +187,6 @@ export function SellerProfileView() {
 
   return (
     <View className="gap-5">
-      {/* Header Row with Breadcrumb + Save CTA */}
       <View className="flex-row items-start justify-between flex-wrap gap-3">
         <View className="flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5 mb-1">
@@ -221,17 +220,13 @@ export function SellerProfileView() {
         />
       </View>
 
-      {/* Main 2-Column Layout: Left 54% / Right 46% */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* LEFT COLUMN */}
         <View className="w-full lg:flex-[1.17] gap-5">
-          {/* Card 1: Şahsy maglumatlar */}
           <Card>
             <Text className="text-[18px] font-bold text-slate-ink mb-4">
               Şahsy maglumatlar
             </Text>
 
-            {/* Hidden web file input */}
             {Platform.OS === "web" ? (
               // @ts-ignore web-only native input element
               <input
@@ -243,7 +238,6 @@ export function SellerProfileView() {
               />
             ) : null}
 
-            {/* Profile Header Row */}
             <View className="flex-row items-center gap-4 flex-wrap mb-5 pb-4 border-b border-slate-100">
               <View className="relative">
                 {avatarUri ? (
@@ -310,9 +304,7 @@ export function SellerProfileView() {
               </View>
             </View>
 
-            {/* 2-Column Profile Form */}
             <View className="gap-4">
-              {/* Row 1 */}
               <View className="flex-col sm:flex-row gap-3.5">
                 <View className="flex-1">
                   <Text className="text-[12px] font-medium text-slate-600 mb-1">
@@ -348,7 +340,6 @@ export function SellerProfileView() {
                 </View>
               </View>
 
-              {/* Row 2 */}
               <View className="flex-col sm:flex-row gap-3.5">
                 <View className="flex-1">
                   <Text className="text-[12px] font-medium text-slate-600 mb-1">
@@ -398,7 +389,6 @@ export function SellerProfileView() {
                 </View>
               </View>
 
-              {/* Row 3 */}
               <View className="flex-col sm:flex-row gap-3.5">
                 <View className="flex-1">
                   <Text className="text-[12px] font-medium text-slate-600 mb-1">
@@ -458,14 +448,12 @@ export function SellerProfileView() {
             </View>
           </Card>
 
-          {/* Card 2: Giriş we Howpsuzlyk */}
           <Card>
             <Text className="text-[18px] font-bold text-slate-ink mb-4">
               Giriş we Howpsuzlyk
             </Text>
 
             <View className="gap-4">
-              {/* Password Row */}
               <View>
                 <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
                   Giriş paroly
@@ -486,7 +474,6 @@ export function SellerProfileView() {
                 </View>
               </View>
 
-              {/* 2FA Toggle */}
               <View className="flex-row items-center justify-between gap-3 py-2 border-y border-slate-100">
                 <Text className="text-[13px] font-semibold text-slate-ink flex-1">
                   Iki basgançakly barlag (2FA - WhatsApp / SMS)
@@ -499,7 +486,6 @@ export function SellerProfileView() {
                 />
               </View>
 
-              {/* Session Metadata Footer */}
               <View className="flex-col sm:flex-row gap-4 pt-0.5">
                 <View className="flex-1">
                   <Text className="text-[11px] font-medium text-slate-muted">
@@ -524,9 +510,7 @@ export function SellerProfileView() {
           </Card>
         </View>
 
-        {/* RIGHT COLUMN */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Card 3: Bildiriş Sazlamalary */}
           <Card>
             <Text className="text-[18px] font-bold text-slate-ink mb-2">
               Bildiriş Sazlamalary
@@ -583,13 +567,11 @@ export function SellerProfileView() {
             </View>
           </Card>
 
-          {/* Card 4: Satyjynyň CRM Aktiwligi we Iş Hasabaty */}
           <Card>
             <Text className="text-[18px] font-bold text-slate-ink mb-4">
               Satyjynyň CRM Aktiwligi we Iş Hasabaty
             </Text>
 
-            {/* 3 Mini KPI Boxes */}
             <View className="flex-row flex-wrap gap-2.5 mb-4">
               <View className="flex-1 min-w-[110px] bg-slate-canvas border border-slate-border rounded-[10px] p-3">
                 <Text className="text-[11px] text-slate-muted">
@@ -617,7 +599,6 @@ export function SellerProfileView() {
               </View>
             </View>
 
-            {/* Recent Activity Timeline */}
             <Text className="text-[13px] font-bold text-slate-ink mb-2.5">
               Soňky amallar
             </Text>
@@ -647,7 +628,6 @@ export function SellerProfileView() {
         </View>
       </View>
 
-      {/* Change Password Modal */}
       <ModalSheet
         visible={passwordModalOpen}
         title="Giriş parolyny üýtgetmek"
@@ -700,7 +680,6 @@ export function SellerProfileView() {
         </View>
       </ModalSheet>
 
-      {/* Full Activity History Modal */}
       <ModalSheet
         visible={activityModalOpen}
         title="Ähli aktiwlik taryhy"

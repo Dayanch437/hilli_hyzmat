@@ -100,7 +100,6 @@ export function AccountantSettingsView() {
   const backupMutation = useTriggerAccountantBackupMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
-  // Finance state
   const [baseCurrency, setBaseCurrency] = useState(CURRENCY_OPTIONS[0]);
   const [fiscalYearStart, setFiscalYearStart] = useState("01.01.2026");
   const [taxMethod, setTaxMethod] = useState(TAX_METHOD_OPTIONS[0]);
@@ -109,7 +108,6 @@ export function AccountantSettingsView() {
   const [autoSendCashier, setAutoSendCashier] = useState(true);
   const [alertPendingPayments, setAlertPendingPayments] = useState(true);
 
-  // Logo Tiger ERP state
   const [apiBaseUrl, setApiBaseUrl] = useState(
     "http://192.168.1.50:8080/TigerREST"
   );
@@ -118,7 +116,6 @@ export function AccountantSettingsView() {
   const [periodNo, setPeriodNo] = useState("01 (2026)");
   const [syncInterval, setSyncInterval] = useState(SYNC_INTERVAL_OPTIONS[1]);
 
-  // Security & Notifications state
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const [currentPassword, setCurrentPassword] = useState("••••••••••••");
   const [newPassword, setNewPassword] = useState("••••••••••••");
@@ -246,7 +243,6 @@ export function AccountantSettingsView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -264,7 +260,6 @@ export function AccountantSettingsView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -342,7 +337,6 @@ export function AccountantSettingsView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns — Left 64% / Right 36% */}
       <View
         className="gap-5"
         style={{
@@ -350,7 +344,6 @@ export function AccountantSettingsView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Card (64%): Maliýe & Logo Tiger ERP Sazlamalary */}
         <Card
           className="w-full"
           style={isWide ? { flex: 1.78, minWidth: 0 } : undefined}
@@ -359,14 +352,12 @@ export function AccountantSettingsView() {
             Maliýe &amp; Logo Tiger ERP Sazlamalary
           </Text>
 
-          {/* Section 1 */}
           <View className="mt-4">
             <Text className="text-[13.5px] font-bold text-slate-800 mb-3">
               1. Maliýe we Hasaplaşyk Sazlamalary
             </Text>
 
             <View className="flex-row flex-wrap gap-3">
-              {/* Esasy walýuta */}
               <View className="flex-[1.8] min-w-[220px]">
                 <Text className="text-[12px] font-semibold text-slate-600 mb-1.5">
                   Esasy walýuta
@@ -413,7 +404,6 @@ export function AccountantSettingsView() {
                 ) : null}
               </View>
 
-              {/* Maliýe ýylynyň başy */}
               <View className="flex-1 min-w-[150px]">
                 <Text className="text-[12px] font-semibold text-slate-600 mb-1.5">
                   Maliýe ýylynyň başy
@@ -432,7 +422,6 @@ export function AccountantSettingsView() {
             </View>
 
             <View className="flex-row flex-wrap gap-3 mt-3">
-              {/* Salgyt usuly / Şertler */}
               <View className="flex-[1.8] min-w-[220px]">
                 <Text className="text-[12px] font-semibold text-slate-600 mb-1.5">
                   Salgyt usuly / Şertler
@@ -479,7 +468,6 @@ export function AccountantSettingsView() {
                 ) : null}
               </View>
 
-              {/* Aýlyk hasaplaşyk güni */}
               <View className="flex-1 min-w-[150px]">
                 <Text className="text-[12px] font-semibold text-slate-600 mb-1.5">
                   Aýlyk hasaplaşyk güni
@@ -529,7 +517,6 @@ export function AccountantSettingsView() {
               </View>
             </View>
 
-            {/* 3 Green Checkboxes */}
             <View className="gap-1.5 mt-3.5">
               <GreenCheckbox
                 checked={autoPushTiger}
@@ -549,7 +536,6 @@ export function AccountantSettingsView() {
             </View>
           </View>
 
-          {/* Section 2: Logo Tiger ERP Integrasiýa Sazlamalary */}
           <View className="border-t border-slate-200 mt-5 pt-4">
             <Text className="text-[13.5px] font-bold text-slate-800 mb-3">
               2. Logo Tiger ERP Integrasiýa Sazlamalary
@@ -659,7 +645,6 @@ export function AccountantSettingsView() {
               </View>
             </View>
 
-            {/* Status + Action Buttons */}
             <View className="flex-row flex-wrap items-center justify-between gap-3 mt-4">
               <View className="flex-row items-center gap-2">
                 <View className="w-2 h-2 rounded-full bg-[#10B981]" />
@@ -688,7 +673,6 @@ export function AccountantSettingsView() {
             </View>
           </View>
 
-          {/* Section 3: Kassa we Bank Hasaplary Konfigurasiýasy */}
           <View className="border-t border-slate-200 mt-5 pt-4">
             <Text className="text-[13.5px] font-bold text-slate-800 mb-3">
               3. Kassa we Bank Hasaplary Konfigurasiýasy
@@ -714,7 +698,6 @@ export function AccountantSettingsView() {
           </View>
         </Card>
 
-        {/* Right Card (36%): Howpsuzlyk & Giriş Sazlamalary */}
         <Card
           className="w-full"
           style={isWide ? { flex: 1, minWidth: 320 } : undefined}
@@ -727,7 +710,6 @@ export function AccountantSettingsView() {
             {data?.security.position || "Baş buhgalter"})
           </Text>
 
-          {/* 2FA Toggle */}
           <View className="flex-row items-center justify-between gap-3 mt-4 pb-4 border-b border-slate-100">
             <View className="flex-1">
               <Text className="text-[13px] font-semibold text-slate-ink">
@@ -745,7 +727,6 @@ export function AccountantSettingsView() {
             />
           </View>
 
-          {/* Password Inputs */}
           <View className="flex-row gap-2.5 mt-4">
             <View className="flex-1">
               <Text className="text-[12px] font-semibold text-slate-600 mb-1.5">
@@ -793,7 +774,6 @@ export function AccountantSettingsView() {
               "Windows PC (Aşgabat), iPhone 14 Pro"}
           </Text>
 
-          {/* Duýduryşlar (Notifications) */}
           <View className="border-t border-slate-200 mt-4 pt-4">
             <Text className="text-[14px] font-bold text-slate-ink mb-2">
               Duýduryşlar (Notifications)
@@ -822,7 +802,6 @@ export function AccountantSettingsView() {
             </View>
           </View>
 
-          {/* Ätiýaçlyk nusga (Backup) */}
           <View className="border-t border-slate-200 mt-4 pt-4">
             <Text className="text-[14px] font-bold text-slate-ink">
               Ätiýaçlyk nusga (Backup)

@@ -11,7 +11,6 @@ import {
 import { AppShell, NavItem } from "@/components/layout/AppShell";
 import { useWarehouseDashboardQuery } from "@/hooks/useWarehouseQueries";
 import { useAuthStore } from "@/store/authStore";
-import { useUiStore } from "@/store/uiStore";
 
 export type WarehouseNavKey =
   | "dashboard"
@@ -23,7 +22,7 @@ export type WarehouseNavKey =
   | "settings"
   | "profile";
 
-const IMPLEMENTED_ROUTES: Partial<Record<WarehouseNavKey, string>> = {
+const WAREHOUSE_ROUTES: Record<WarehouseNavKey, string> = {
   dashboard: "/warehouse/dashboard",
   inventory: "/warehouse/inventory",
   movements: "/warehouse/movements",
@@ -34,6 +33,17 @@ const IMPLEMENTED_ROUTES: Partial<Record<WarehouseNavKey, string>> = {
   profile: "/warehouse/profile",
 };
 
+const WAREHOUSE_TITLES: Record<WarehouseNavKey, string> = {
+  dashboard: "Sklad Paneli",
+  inventory: "Harytlar & Galyndy",
+  movements: "Giriş & Çykyş",
+  loading: "Sargyt ýüklemek",
+  "logo-tiger": "Logo Tiger Sklad",
+  audit: "Inwentarizasiýa",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 interface WarehouseShellProps {
   activeNav: WarehouseNavKey;
   children: React.ReactNode;
@@ -41,7 +51,6 @@ interface WarehouseShellProps {
 
 export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
   const user = useAuthStore((s) => s.user);
-  const showToast = useUiStore((s) => s.showToast);
   const { data: dashboard } = useWarehouseDashboardQuery();
 
   const loadingBadgeCount = dashboard?.kpi.pendingLoadingCount ?? 4;
@@ -49,12 +58,12 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Sklad)",
+      label: "Esasy",
       icon: (color) => <Home size={18} color={color} />,
     },
     {
       key: "inventory",
-      label: "Harytlar & Galyndy",
+      label: "Harytlar",
       icon: (color) => <Package size={18} color={color} />,
     },
     {
@@ -64,14 +73,14 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
     },
     {
       key: "loading",
-      label: "Sargyt ýüklemek",
+      label: "Ýüklemek",
       icon: (color) => <Truck size={18} color={color} />,
       badgeCount: loadingBadgeCount,
       badgeVariant: "solid",
     },
     {
       key: "logo-tiger",
-      label: "Logo Tiger Sklad",
+      label: "Logo Tiger",
       icon: (color) => <Database size={18} color={color} />,
     },
     {
@@ -82,14 +91,10 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
   ];
 
   const handleSelectNav = (key: string) => {
-    const navKey = key as WarehouseNavKey;
-    if (navKey === activeNav) return;
-    const target = IMPLEMENTED_ROUTES[navKey];
-    if (target) {
+    const target = WAREHOUSE_ROUTES[key as WarehouseNavKey];
+    if (target && key !== activeNav) {
       router.push(target as never);
-      return;
     }
-    showToast("Bu bölüm indiki tapgyrda goşular", "info");
   };
 
   return (
@@ -97,11 +102,11 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle=""
+      panelTitle={WAREHOUSE_TITLES[activeNav]}
       hasSettingsView
       hasProfileView
       showSearch
-      searchPlaceholder="Haryt, SKU, sargyt ýa-da sklad boýunça gözleg..."
+      searchPlaceholder="Haryt, SKU ýa-da sargyt gözle..."
       useProfileDropdown
       profileDisplayName="Myrat B."
       profileRoleLabel="Skladçy"

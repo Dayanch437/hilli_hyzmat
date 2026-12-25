@@ -73,7 +73,6 @@ export function BossMonthlyReportView() {
   const [period, setPeriod] = useState("Dekabr 2026");
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
 
-  // SVG chart coordinate system
   const chartW = 540;
   const chartH = 190;
   const padLeft = 58;
@@ -111,7 +110,6 @@ export function BossMonthlyReportView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb + Header + Export Controls */}
       <View className="flex-col md:flex-row md:items-end justify-between gap-3 relative z-20">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -130,7 +128,6 @@ export function BossMonthlyReportView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          {/* Month Dropdown */}
           <View className="relative">
             <Pressable
               onPress={() => setPeriodMenuOpen((o) => !o)}
@@ -200,7 +197,6 @@ export function BossMonthlyReportView() {
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
@@ -268,11 +264,8 @@ export function BossMonthlyReportView() {
         </Card>
       </View>
 
-      {/* Main Content: Left Column (66%) + Right Column (34%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Column */}
         <View className="w-full lg:flex-[66] gap-5">
-          {/* Left Top: Double Bar + Trend Line Chart */}
           <Card>
             <View className="flex-row items-center justify-between flex-wrap gap-2 mb-3">
               <Text className="text-[16px] font-semibold text-slate-ink">
@@ -320,7 +313,6 @@ export function BossMonthlyReportView() {
                   );
                 })}
 
-                {/* Bars */}
                 {points.map((p) => {
                   const baseY = yFor(0);
                   return (
@@ -364,7 +356,6 @@ export function BossMonthlyReportView() {
                   );
                 })}
 
-                {/* Trend Line */}
                 <Path
                   d={trendPath}
                   fill="none"
@@ -375,7 +366,6 @@ export function BossMonthlyReportView() {
             </ScrollView>
           </Card>
 
-          {/* Left Bottom: Category Monthly Summary Table */}
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-3">
               Kategoriýalar boýunça Aýlyk Jemleme
@@ -421,9 +411,7 @@ export function BossMonthlyReportView() {
           </Card>
         </View>
 
-        {/* Right Column */}
         <View className="w-full lg:flex-[34] gap-5">
-          {/* Right Top: Why Customers Didn't Buy Analysis */}
           <Card className="gap-3.5">
             <View>
               <Text className="text-[16px] font-semibold text-slate-ink">
@@ -459,7 +447,6 @@ export function BossMonthlyReportView() {
             </View>
           </Card>
 
-          {/* Right Bottom: Final Export & Logo Tiger */}
           <Card className="gap-3.5">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Jemleýji Eksport & Logo Tiger
