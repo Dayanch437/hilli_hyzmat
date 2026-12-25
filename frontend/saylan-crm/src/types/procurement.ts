@@ -101,3 +101,42 @@ export interface CreateProcurementOrderResponse {
   message: string;
   order: ProcurementOrderItem;
 }
+
+export interface ProcurementSettingsData {
+  maxOrderLimitTmt: number;
+  minQuotesRequired: number;
+  priceCheckIntervalDays: number;
+  mergeRequestsWindow: "12h" | "24h" | "48h" | "manual";
+  urgentAlertRule: "below_limit" | "zero_only" | "daily_digest";
+  notifyWhatsappOnRequest: boolean;
+  autoGeneratePoPdf: boolean;
+  autoRouteInvoiceToFinanceBoss: boolean;
+  twoFactorWhatsapp: boolean;
+  lastLoginText: string;
+  erpSystemLabel: string;
+  mainWarehouseLabel: string;
+  autoSyncStockHourly: boolean;
+  notifyOnSupplierQuote: boolean;
+}
+
+export interface ProcurementSettingsResponse {
+  settings: ProcurementSettingsData;
+  updatedAt: string;
+}
+
+export interface UpdateProcurementSettingsResponse {
+  success: boolean;
+  message: string;
+  settings: ProcurementSettingsData;
+  updatedAt: string;
+}
+
+export interface TestProcurementIntegrationsResponse {
+  success: boolean;
+  message: string;
+  erpStatus: string;
+  warehouseStatus: string;
+  latencyMs: number;
+  checkedAt: string;
+}
+

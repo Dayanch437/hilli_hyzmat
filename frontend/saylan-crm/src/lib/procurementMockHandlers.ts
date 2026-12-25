@@ -6,7 +6,11 @@ import {
   CreateProcurementOrderResponse,
   ProcurementDashboardResponse,
   ProcurementOrderItem,
+  ProcurementSettingsData,
+  ProcurementSettingsResponse,
   SubmitProcurementApprovalResponse,
+  TestProcurementIntegrationsResponse,
+  UpdateProcurementSettingsResponse,
   UrgentWarehouseRequest,
 } from "@/types/procurement";
 
@@ -245,6 +249,28 @@ let mockUrgentRequests: UrgentWarehouseRequest[] = [
 let mockMonthlySpendTmt = 142600;
 const MOCK_MONTHLY_BUDGET_TMT = 180000;
 
+let mockProcurementSettings: ProcurementSettingsData = {
+  maxOrderLimitTmt: 50000,
+  minQuotesRequired: 3,
+  priceCheckIntervalDays: 30,
+  mergeRequestsWindow: "24h",
+  urgentAlertRule: "below_limit",
+  notifyWhatsappOnRequest: true,
+  autoGeneratePoPdf: true,
+  autoRouteInvoiceToFinanceBoss: true,
+  twoFactorWhatsapp: true,
+  lastLoginText: "Şu gün 08:30 • Ofis Wi-Fi",
+  erpSystemLabel: "Logo Tiger (Satyn alyş moduly)",
+  mainWarehouseLabel: "01 — Baş Sklad (Myrat B.)",
+  autoSyncStockHourly: true,
+  notifyOnSupplierQuote: true,
+};
+let mockSettingsUpdatedAt = "Şu gün 08:30";
+
+export function getLiveProcurementSettings(): ProcurementSettingsData {
+  return { ...mockProcurementSettings };
+}
+
 function buildDashboardPayload(): ProcurementDashboardResponse {
   const budgetPct = Number(
     ((mockMonthlySpendTmt / MOCK_MONTHLY_BUDGET_TMT) * 100).toFixed(1)
@@ -368,7 +394,7 @@ export function resolveProcurementMockResponse(
       target.status = "Başlyk tassyk.";
       target.statusTone = "yellow";
       target.approvalStatusLabel =
-        target.totalPriceTmt > 50000
+        target.totalPriceTmt > mockProcurementSettings.maxOrderLimitTmt
           ? "Başlyk (Döwran S.) hökmany tassyklama ugradyldy"
           : "Başlyk & Buhgalter töleg nobatyna ugradyldy";
       if (!target.tabCategories.includes("payments")) {
@@ -400,6 +426,51 @@ export function resolveProcurementMockResponse(
       message:
         "18 aktiw üpjünçä gyssagly baha soragy (RFQ) üstünlikli ugradyldy",
       sentCount: 18,
+    });
+  }
+
+  // GET /api/v1/procurement/settings
+  if (method === "GET" && path === "/procurement/settings") {
+    return buildOkResponse<ProcurementSettingsResponse>(config, {
+      settings: { ...mockProcurementSettings },
+      updatedAt: mockSettingsUpdatedAt,
+    });
+  }
+
+  // PATCH /api/v1/procurement/settings
+  if (method === "PATCH" && path === "/procurement/settings") {
+    const patch = parseBody<Partial<ProcurementSettingsData>>(config.data);
+    mockProcurementSettings = {
+      ...mockProcurementSettings,
+      ...patch,
+    };
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    mockSettingsUpdatedAt = `Şu gün ${hh}:${mm}`;
+
+    return buildOkResponse<UpdateProcurementSettingsResponse>(config, {
+      success: true,
+      message: "Üpjünçilik we satyn alyş sazlamalary üstünlikli ýatda saklandy",
+      settings: { ...mockProcurementSettings },
+      updatedAt: mockSettingsUpdatedAt,
+    });
+  }
+
+  // POST /api/v1/procurement/integrations/test
+  if (method === "POST" && path === "/procurement/integrations/test") {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+
+    return buildOkResponse<TestProcurementIntegrationsResponse>(config, {
+      success: true,
+      message:
+        "Logo Tiger ERP we 01 — Baş Sklad (Myrat B.) baglanyşygy üstünlikli tassyklanyldy (42 ms)",
+      erpStatus: "Baglanan (Logo Tiger v2.86)",
+      warehouseStatus: "Sinhronlandy (01 — Baş Sklad)",
+      latencyMs: 42,
+      checkedAt: `${hh}:${mm}`,
     });
   }
 
