@@ -14,6 +14,9 @@ import {
   LogisticsReconciliationBatchSummary,
   LogisticsReconciliationLineItem,
   LogisticsReconciliationResponse,
+  LogisticsValuationBatchSummary,
+  LogisticsValuationItem,
+  LogisticsValuationResponse,
   UpdateReconciliationItemPayload,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
@@ -985,6 +988,252 @@ function buildReconciliationPayload(
   };
 }
 
+interface MockValuationRecord {
+  batch: LogisticsValuationBatchSummary;
+  items: LogisticsValuationItem[];
+}
+
+const mockValuationByBatch: Record<string, MockValuationRecord> = {
+  "INV-TR-208": {
+    batch: {
+      id: "INV-TR-208",
+      dropdownLabel: "#INV-TR-208 (48 toplum)",
+      invoiceNo: "#INV-TR-208",
+      supplierName: "Istikbal Mebel",
+      reconciliationSummary: "Istikbal Mebel • ✓ 48/48 deň",
+      invoiceTotalUsd: 24800,
+      customsTotalUsd: 3450,
+      customsPercentLabel: "+13.9% goşmaça",
+      landedTotalUsd: 28250,
+      landedTotalTmt: 550875,
+      avgUnitLandedUsd: 588.5,
+      avgUnitLandedTmt: 11475,
+      exchangeRateTmt: 19.5,
+      responsibleName: "Döwran S. (Başlyk / Eýesi)",
+      statusLabel: "Bahalandyrma",
+      submittedToBoss: false,
+      bossNoteDefault:
+        "Swerka 100% deň, gümrük tölegi goşuldy. Satuw bahasyny tassyklaň.",
+    },
+    items: [
+      {
+        sku: "TR-402",
+        name: "Ugolok Diwan Loft (Çal)",
+        categoryIcon: "sofa",
+        qty: 14,
+        invoiceUnitUsd: 520,
+        customsUnitUsd: 72,
+        landedUnitTmt: 11544,
+        bossPriceTmt: null,
+        statusKey: "pending_boss",
+        statusLabel: "Başlykda",
+        syncedToLogoTiger: false,
+      },
+      {
+        sku: "TR-118",
+        name: "Ýatylýan mebel MDF",
+        categoryIcon: "bed",
+        qty: 12,
+        invoiceUnitUsd: 680,
+        customsUnitUsd: 95,
+        landedUnitTmt: 15112,
+        bossPriceTmt: 24500,
+        statusKey: "approved",
+        statusLabel: "✓ Tassyklanan",
+        syncedToLogoTiger: true,
+      },
+      {
+        sku: "TR-205",
+        name: "Aşhana stoly (6 oturgyç)",
+        categoryIcon: "table",
+        qty: 12,
+        invoiceUnitUsd: 310,
+        customsUnitUsd: 43,
+        landedUnitTmt: 6883,
+        bossPriceTmt: 9800,
+        statusKey: "approved",
+        statusLabel: "✓ Tassyklanan",
+        syncedToLogoTiger: true,
+      },
+      {
+        sku: "TR-501",
+        name: "Şkaf-kupe 3 gapy Ak",
+        categoryIcon: "wardrobe",
+        qty: 10,
+        invoiceUnitUsd: 440,
+        customsUnitUsd: 61,
+        landedUnitTmt: 9769,
+        bossPriceTmt: null,
+        statusKey: "pending_boss",
+        statusLabel: "Başlykda",
+        syncedToLogoTiger: false,
+      },
+    ],
+  },
+  "INV-CN-114": {
+    batch: {
+      id: "INV-CN-114",
+      dropdownLabel: "#INV-CN-114 (60 toplum)",
+      invoiceNo: "#INV-CN-114",
+      supplierName: "Foshan Loft",
+      reconciliationSummary: "Foshan Loft • 60/62 (Tapawut akty bar)",
+      invoiceTotalUsd: 30134,
+      customsTotalUsd: 4920,
+      customsPercentLabel: "+16.3% goşmaça",
+      landedTotalUsd: 35054,
+      landedTotalTmt: 683553,
+      avgUnitLandedUsd: 584.2,
+      avgUnitLandedTmt: 11392,
+      exchangeRateTmt: 19.5,
+      responsibleName: "Döwran S. (Başlyk / Eýesi)",
+      statusLabel: "Bahalandyrma",
+      submittedToBoss: false,
+      bossNoteDefault:
+        "Hakyky kabul edilen 60 toplum boýunça hasaplandy (-$1 066 tapawut akty goşuldy).",
+    },
+    items: [
+      {
+        sku: "CN-402",
+        name: "Ugolok Diwan Loft (Çal)",
+        categoryIcon: "sofa",
+        qty: 16,
+        invoiceUnitUsd: 533,
+        customsUnitUsd: 87,
+        landedUnitTmt: 12090,
+        bossPriceTmt: null,
+        statusKey: "pending_boss",
+        statusLabel: "Başlykda",
+        syncedToLogoTiger: false,
+      },
+      {
+        sku: "CN-118",
+        name: "Krowat Modern Premium",
+        categoryIcon: "bed",
+        qty: 12,
+        invoiceUnitUsd: 533,
+        customsUnitUsd: 87,
+        landedUnitTmt: 12090,
+        bossPriceTmt: null,
+        statusKey: "pending_boss",
+        statusLabel: "Başlykda",
+        syncedToLogoTiger: false,
+      },
+      {
+        sku: "CN-205",
+        name: "Aşhana Stoly Mermer (6 ot.)",
+        categoryIcon: "table",
+        qty: 10,
+        invoiceUnitUsd: 520,
+        customsUnitUsd: 85,
+        landedUnitTmt: 11798,
+        bossPriceTmt: 16900,
+        statusKey: "approved",
+        statusLabel: "✓ Tassyklanan",
+        syncedToLogoTiger: true,
+      },
+      {
+        sku: "CN-504",
+        name: "Şkaf-kupe 4 gapy Loft",
+        categoryIcon: "wardrobe",
+        qty: 12,
+        invoiceUnitUsd: 567,
+        customsUnitUsd: 92,
+        landedUnitTmt: 12850,
+        bossPriceTmt: 18500,
+        statusKey: "approved",
+        statusLabel: "✓ Tassyklanan",
+        syncedToLogoTiger: true,
+      },
+    ],
+  },
+  "INV-TR-204": {
+    batch: {
+      id: "INV-TR-204",
+      dropdownLabel: "#INV-TR-204 (41 toplum)",
+      invoiceNo: "#INV-TR-204",
+      supplierName: "Mondi Mebel",
+      reconciliationSummary: "Mondi Mebel • ✓ 41/41 deň",
+      invoiceTotalUsd: 21400,
+      customsTotalUsd: 3120,
+      customsPercentLabel: "+14.6% goşmaça",
+      landedTotalUsd: 24520,
+      landedTotalTmt: 478140,
+      avgUnitLandedUsd: 598.05,
+      avgUnitLandedTmt: 11662,
+      exchangeRateTmt: 19.5,
+      responsibleName: "Döwran S. (Başlyk / Eýesi)",
+      statusLabel: "Tassyklanan ✓",
+      submittedToBoss: true,
+      bossNoteDefault:
+        "Başlyk Döwran S. tarapyndan doly tassyklandy we Logo Tiger kataloga geçirildi.",
+    },
+    items: [
+      {
+        sku: "MND-SOF-05",
+        name: "Mondi Alessa Ýumşak Toplum",
+        categoryIcon: "sofa",
+        qty: 25,
+        invoiceUnitUsd: 540,
+        customsUnitUsd: 79,
+        landedUnitTmt: 12070,
+        bossPriceTmt: 18900,
+        statusKey: "approved",
+        statusLabel: "✓ Tassyklanan",
+        syncedToLogoTiger: true,
+      },
+      {
+        sku: "MND-DIN-02",
+        name: "Mondi Vera Nahar Toplumy",
+        categoryIcon: "table",
+        qty: 16,
+        invoiceUnitUsd: 500,
+        customsUnitUsd: 73,
+        landedUnitTmt: 11174,
+        bossPriceTmt: 15800,
+        statusKey: "approved",
+        statusLabel: "✓ Tassyklanan",
+        syncedToLogoTiger: true,
+      },
+    ],
+  },
+};
+
+function buildValuationPayload(batchId: string): LogisticsValuationResponse {
+  const cleanId = batchId.replace(/^#/, "");
+  const record =
+    mockValuationByBatch[cleanId] ?? mockValuationByBatch["INV-TR-208"];
+  const availableBatches = Object.values(mockValuationByBatch).map((r) => ({
+    id: r.batch.id,
+    dropdownLabel: r.batch.dropdownLabel,
+  }));
+
+  return {
+    kpi: {
+      pendingBatchesCount: 2,
+      pendingBatchesSub: "#INV-TR-208, #INV-CN-114 • 108 toplum",
+      selectedLandedUsd: record.batch.landedTotalUsd,
+      selectedLandedSub: `Invoice $${Math.round(record.batch.invoiceTotalUsd)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, " ")} + Çykdajy $${Math.round(
+        record.batch.customsTotalUsd
+      )
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`,
+      bossApprovedCount: 4,
+      bossApprovedSub: "Dekabr • 186 toplum Logo Tiger-de",
+      avgUnitUsd: record.batch.avgUnitLandedUsd,
+      avgUnitSub: `${Math.round(record.batch.avgUnitLandedTmt)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, " ")} TMT • 1 USD = ${record.batch.exchangeRateTmt.toFixed(
+        2
+      )} TMT`,
+    },
+    batch: { ...record.batch },
+    availableBatches,
+    items: record.items.map((item) => ({ ...item })),
+  };
+}
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -1126,6 +1375,51 @@ export function resolveLogisticsMockResponse(
       order: { ...target },
     };
     return buildOkResponse(config, response, 200);
+  }
+
+  // GET /api/v1/logistics/valuations/:batchId
+  const valGetMatch = path.match(/^\/logistics\/valuations\/([^/]+)$/);
+  if (method === "GET" && valGetMatch) {
+    const batchId = decodeURIComponent(valGetMatch[1]);
+    return buildOkResponse(config, buildValuationPayload(batchId));
+  }
+
+  // POST /api/v1/logistics/valuations/:batchId/submit-to-boss
+  const valSubmitMatch = path.match(
+    /^\/logistics\/valuations\/([^/]+)\/submit-to-boss$/
+  );
+  if (method === "POST" && valSubmitMatch) {
+    const batchId = decodeURIComponent(valSubmitMatch[1]).replace(/^#/, "");
+    const record =
+      mockValuationByBatch[batchId] ?? mockValuationByBatch["INV-TR-208"];
+    const body = parseBody<{ note?: string }>(config.data);
+    record.batch.submittedToBoss = true;
+    record.batch.statusLabel = "Başlyga ugradyldy ✓";
+    if (body.note?.trim()) {
+      record.batch.bossNoteDefault = body.note.trim();
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message: `${record.batch.invoiceNo} öz bahasy ($${Math.round(
+        record.batch.landedTotalUsd
+      )
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, " ")}) Başlyk Döwran S. paneline ugradyldy`,
+    });
+  }
+
+  // POST /api/v1/logistics/valuations/:batchId/remind-boss
+  const valRemindMatch = path.match(
+    /^\/logistics\/valuations\/([^/]+)\/remind-boss$/
+  );
+  if (method === "POST" && valRemindMatch) {
+    const batchId = decodeURIComponent(valRemindMatch[1]).replace(/^#/, "");
+    const record =
+      mockValuationByBatch[batchId] ?? mockValuationByBatch["INV-TR-208"];
+    return buildOkResponse(config, {
+      success: true,
+      message: `Başlyk Döwran S. üçin ${record.batch.invoiceNo} bahalandyrma ýatlatmasy (Çat / WhatsApp) iberildi`,
+    });
   }
 
   // GET /api/v1/logistics/reconciliation/:batchId

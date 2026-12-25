@@ -259,5 +259,58 @@ export interface UpdateReconciliationItemPayload {
   actConfirmed?: boolean;
 }
 
+export interface LogisticsValuationItem {
+  sku: string;
+  name: string;
+  categoryIcon: "sofa" | "bed" | "table" | "wardrobe" | "cabinet";
+  qty: number;
+  invoiceUnitUsd: number;
+  customsUnitUsd: number;
+  landedUnitTmt: number;
+  bossPriceTmt: number | null;
+  statusKey: "pending_boss" | "approved";
+  statusLabel: string;
+  syncedToLogoTiger: boolean;
+}
+
+export interface LogisticsValuationBatchSummary {
+  id: string;
+  dropdownLabel: string;
+  invoiceNo: string;
+  supplierName: string;
+  reconciliationSummary: string;
+  invoiceTotalUsd: number;
+  customsTotalUsd: number;
+  customsPercentLabel: string;
+  landedTotalUsd: number;
+  landedTotalTmt: number;
+  avgUnitLandedUsd: number;
+  avgUnitLandedTmt: number;
+  exchangeRateTmt: number;
+  responsibleName: string;
+  statusLabel: string;
+  submittedToBoss: boolean;
+  bossNoteDefault: string;
+}
+
+export interface LogisticsValuationKpi {
+  pendingBatchesCount: number;
+  pendingBatchesSub: string;
+  selectedLandedUsd: number;
+  selectedLandedSub: string;
+  bossApprovedCount: number;
+  bossApprovedSub: string;
+  avgUnitUsd: number;
+  avgUnitSub: string;
+}
+
+export interface LogisticsValuationResponse {
+  kpi: LogisticsValuationKpi;
+  batch: LogisticsValuationBatchSummary;
+  availableBatches: { id: string; dropdownLabel: string }[];
+  items: LogisticsValuationItem[];
+}
+
+
 
 

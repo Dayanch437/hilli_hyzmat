@@ -28,6 +28,7 @@ const IMPLEMENTED_ROUTES: Partial<Record<LogisticsNavKey, string>> = {
   orders: "/logistics/orders",
   invoices: "/logistics/invoices",
   reconciliation: "/logistics/reconciliation",
+  valuation: "/logistics/valuation",
 };
 
 interface LogisticsShellProps {

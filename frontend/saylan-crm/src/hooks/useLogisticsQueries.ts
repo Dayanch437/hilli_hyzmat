@@ -10,6 +10,7 @@ import {
   LogisticsOrderStage,
   LogisticsOrdersResponse,
   LogisticsReconciliationResponse,
+  LogisticsValuationResponse,
   UpdateReconciliationItemPayload,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
@@ -261,6 +262,62 @@ export function useFinalizeReconciliationMutation() {
       });
       queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["logistics-invoices"] });
+    },
+  });
+}
+
+export function useLogisticsValuationQuery(batchId: string) {
+  return useQuery({
+    queryKey: ["logistics-valuation", batchId],
+    queryFn: async () =>
+      (
+        await apiClient.get<LogisticsValuationResponse>(
+          `/logistics/valuations/${encodeURIComponent(batchId)}`
+        )
+      ).data,
+    enabled: Boolean(batchId),
+  });
+}
+
+export function useSubmitValuationToBossMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      batchId,
+      note,
+    }: {
+      batchId: string;
+      note: string;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(
+        `/logistics/valuations/${encodeURIComponent(batchId)}/submit-to-boss`,
+        { note }
+      );
+      return data;
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: ["logistics-valuation", vars.batchId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+    },
+  });
+}
+
+export function useRemindBossValuationMutation() {
+  return useMutation({
+    mutationFn: async (batchId: string) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(
+        `/logistics/valuations/${encodeURIComponent(batchId)}/remind-boss`,
+        {}
+      );
+      return data;
     },
   });
 }
