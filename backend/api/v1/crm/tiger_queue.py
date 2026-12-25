@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 
 from api.v1.common.permissions import has_access, has_role
 from crm.enums import OrderStatus
-from crm.models import Order, StockMovement
+from crm.models import FinanceEntry, Order, StockMovement
 from users.enums import AccessKey, Roles
 
 
@@ -108,39 +108,86 @@ def movement_payload(movement: StockMovement) -> dict:
     }
 
 
-@extend_schema(tags=["CRM Tiger queue"], responses={200: OpenApiTypes.OBJECT})
-class TigerMovementQueueView(APIView):
-    """Goods the warehouse noted that are not in Tiger yet."""
+def finance_payload(entry: FinanceEntry) -> dict:
+    return {
+        "id": entry.pk,
+        "code": entry.code,
+        "kind": entry.kind,
+        "amount": entry.amount,
+        "description": entry.description,
+        "counterparty": entry.counterparty,
+        "category": entry.category,
+        "account": entry.account,
+        "to_account": entry.to_account,
+        "payment_type": entry.payment_type,
+        "staff_account": entry.staff_account,
+        "created_by": str(entry.created_by),
+        "created_at": entry.created_at,
+        "tiger_fiche_no": entry.tiger_fiche_no,
+        "tiger_entered_at": entry.tiger_entered_at,
+    }
+
+
+class QueueView(APIView):
+    """Rows of `model` not in Tiger yet, oldest first; `?entered=true` shows finished ones."""
 
     permission_classes = (IsTigerOperator,)
+    model = None
+    payload = None
 
+    @extend_schema(tags=["CRM Tiger queue"], responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         entered = request.query_params.get("entered") in ("true", "1")
         rows = (
-            StockMovement.objects.filter(tiger_entered_at__isnull=not entered)
+            self.model.objects.filter(tiger_entered_at__isnull=not entered)
             .select_related("created_by")
             .order_by("-tiger_entered_at" if entered else "created_at")
         )
-        return Response({"count": rows.count(), "results": [movement_payload(m) for m in rows[:200]]})
+        return Response(
+            {"count": rows.count(), "results": [type(self).payload(row) for row in rows[:200]]}
+        )
 
 
-@extend_schema(tags=["CRM Tiger queue"], responses={200: OpenApiTypes.OBJECT})
-class TigerMovementEnteredView(APIView):
+class EnteredView(APIView):
     permission_classes = (IsTigerOperator,)
+    model = None
+    payload = None
 
-    @extend_schema(request=EnteredInput)
+    @extend_schema(
+        tags=["CRM Tiger queue"], request=EnteredInput, responses={200: OpenApiTypes.OBJECT}
+    )
     @transaction.atomic
     def post(self, request, pk: int):
         data = EnteredInput(data=request.data)
         data.is_valid(raise_exception=True)
-        movement = get_object_or_404(StockMovement.objects.select_for_update(), pk=pk)
-        if movement.tiger_entered_at is not None:
+        row = get_object_or_404(self.model.objects.select_for_update(), pk=pk)
+        if row.tiger_entered_at is not None:
             return Response(
-                {"detail": f"Already entered as {movement.tiger_fiche_no}."},
+                {"detail": f"Already entered as {row.tiger_fiche_no}."},
                 status=status.HTTP_409_CONFLICT,
             )
-        movement.tiger_entered_at = timezone.now()
-        movement.tiger_entered_by = request.user
-        movement.tiger_fiche_no = data.validated_data["fiche_no"]
-        movement.save(update_fields=["tiger_entered_at", "tiger_entered_by", "tiger_fiche_no"])
-        return Response(movement_payload(movement))
+        row.tiger_entered_at = timezone.now()
+        row.tiger_entered_by = request.user
+        row.tiger_fiche_no = data.validated_data["fiche_no"]
+        row.save(update_fields=["tiger_entered_at", "tiger_entered_by", "tiger_fiche_no"])
+        return Response(type(self).payload(row))
+
+
+class TigerMovementQueueView(QueueView):
+    """Goods the warehouse noted."""
+
+    model, payload = StockMovement, movement_payload
+
+
+class TigerMovementEnteredView(EnteredView):
+    model, payload = StockMovement, movement_payload
+
+
+class TigerFinanceQueueView(QueueView):
+    """Income, expenses, transfers and advances the accountant noted."""
+
+    model, payload = FinanceEntry, finance_payload
+
+
+class TigerFinanceEnteredView(EnteredView):
+    model, payload = FinanceEntry, finance_payload

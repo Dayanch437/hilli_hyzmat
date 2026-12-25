@@ -3,6 +3,7 @@
 from django.urls import path
 
 from . import (
+    accountant,
     auth,
     boss,
     cashier,
@@ -27,6 +28,27 @@ def route(url, view):
 
 
 extra_pages = [
+    route("accountant/dashboard", accountant.DashboardView),
+    route("accountant/balance", accountant.BalanceView),
+    route("accountant/transactions", accountant.TransactionsView),
+    route("accountant/accounts", accountant.AccountsView),
+    route("accountant/transfers", accountant.TransferView),
+    route("accountant/sales-revenue", accountant.SalesRevenueView),
+    route("accountant/revenue", accountant.RevenueView),
+    route("accountant/expenses", accountant.ExpensesView),
+    route("accountant/payroll", accountant.PayrollListView),
+    route("accountant/payroll/approve", accountant.PayrollApproveView),
+    route("accountant/payroll/advance", accountant.PayrollAdvanceView),
+    route("accountant/reports-tax", accountant.ReportsTaxView),
+    route("accountant/tax/submit", accountant.TaxSubmitView),
+    route("accountant/report/send", accountant.ReportSendView),
+    route("accountant/tiger-sync", accountant.TigerSyncView),
+    route("accountant/tiger-sync/force", accountant.TigerCheckView),
+    route("accountant/tiger-sync/export", unavailable.AccountantTigerExport),
+    route("accountant/tiger-test", accountant.TigerCheckView),
+    route("accountant/backup", unavailable.AccountantBackup),
+    route("accountant/settings", profiles.AccountantSettingsView),
+    route("accountant/profile", profiles.AccountantProfileView),
     route("seller/checklist", checklists.SellerChecklistView),
     route("seller/checklist/<int:pk>/subtasks", checklists.SellerSubtasksView),
     route("seller/checklist/<int:pk>/complete", checklists.SellerCompleteView),

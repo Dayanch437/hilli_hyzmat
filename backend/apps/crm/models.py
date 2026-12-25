@@ -442,3 +442,62 @@ class ToolsCheck(models.Model):
 
     class Meta:
         ordering = ["-checked_at"]
+
+
+class FinanceEntry(models.Model):
+    """
+    Money noted by the accountant in the app. Balances come from Tiger, so an entry
+    changes nothing until the Tiger operator has typed it in.
+    """
+
+    class Kind(models.TextChoices):
+        INCOME = "income", "Income"
+        EXPENSE = "expense", "Expense"
+        TRANSFER = "transfer", "Transfer between accounts"
+        ADVANCE = "advance", "Salary advance"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    description = models.TextField(blank=True)
+    counterparty = models.CharField(max_length=255, blank=True)
+    category = models.CharField(max_length=100, blank=True)
+    account = models.CharField(max_length=255, blank=True)
+    to_account = models.CharField(max_length=255, blank=True)
+    payment_type = models.CharField(max_length=50, blank=True)
+    staff_account = models.CharField(max_length=50, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="finance_entries"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    tiger_entered_at = models.DateTimeField(null=True, blank=True)
+    tiger_entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    tiger_fiche_no = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name_plural = "finance entries"
+
+    @property
+    def code(self) -> str:
+        return f"MB-{self.pk}"
+
+
+class PayrollApproval(models.Model):
+    """The accountant checked a month's payroll. Paying it happens in Tiger."""
+
+    month = models.DateField(unique=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+
+class TaxFiling(models.Model):
+    title = models.CharField(max_length=255)
+    period = models.CharField(max_length=100, blank=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    filed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    filed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-filed_at"]

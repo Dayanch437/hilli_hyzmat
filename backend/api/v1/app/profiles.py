@@ -47,6 +47,23 @@ SETTINGS = {
         "autoSyncWaybills": False,
         "syncEvery15Min": False,
     },
+    Panel.BUHGALTER: {
+        "finance": {
+            "baseCurrency": "TMT",
+            "fiscalYearStart": "",
+            "taxMethod": "",
+            "payrollDay": "",
+            "autoPushTiger": False,
+            "autoSendCashier": False,
+            "alertPendingPayments": True,
+        },
+        "notifications": {
+            "newSalePayment": True,
+            "newExpenseRequest": True,
+            "payrollApproval": True,
+            "tigerDisbalanceAlert": True,
+        },
+    },
     Panel.ELTIP_BERIJI: {
         "navigation": {
             "defaultNavApp": "Google Maps",
@@ -75,7 +92,7 @@ SETTINGS = {
 NOT_IMPLEMENTED = {
     "twoFactorEnabled", "twoFactorWhatsapp", "autoTigerSync", "autoSyncWaybills", "syncEvery15Min",
     "whatsappZReportToBoss", "notifyTigerOnLowStock", "autoSmsOnDepart", "delayAlertToBoss",
-    "liveGpsTracking", "autoSendReportToBoss", "telegramOnBonus",
+    "liveGpsTracking", "autoSendReportToBoss", "telegramOnBonus", "autoPushTiger", "autoSendCashier",
 }
 NOTIFICATIONS = {
     Panel.SATYJY: {
@@ -83,6 +100,9 @@ NOTIFICATIONS = {
     },
     Panel.KASSIR: {
         "whatsappDirectives": False, "telegramUrgent": False, "soundOnNewOrder": True,
+    },
+    Panel.BUHGALTER: {
+        "whatsappReports": False, "telegramTigerAlerts": False, "soundOnPayment": True,
     },
     Panel.ELTIP_BERIJI: {
         "whatsappCustomerUpdates": False, "telegramRouteAlerts": False, "soundOnNewOrder": True,
@@ -313,6 +333,64 @@ class CashierProfileView(ProfileView):
         }
 
     @extend_schema(request=ProfileInput)
+    def patch(self, request):
+        return self.save()
+
+
+@extend_schema(tags=["App: Accountant"])
+class AccountantProfileView(ProfileView):
+    panel = Panel.BUHGALTER
+
+    def payload(self) -> dict:
+        return {
+            **self.common(),
+            **employee_facts(self.request.user, self.panel),
+            "monthlyAccuracyPct": 0,
+            "monthlySalaryTmt": 0,
+        }
+
+    @extend_schema(request=ProfileInput)
+    def patch(self, request):
+        return self.save()
+
+
+@extend_schema(tags=["App: Accountant"])
+class AccountantSettingsView(SettingsView):
+    """Tiger's address and login are never sent to the app."""
+
+    panel = Panel.BUHGALTER
+
+    def extra(self):
+        staff, today = self.request.user, timezone.localdate()
+        return {
+            "kpi": {
+                "fiscal_period": f"{today:%m.%Y}",
+                "tiger_api_status": "Diňe okamak",
+                "tiger_api_host": "",
+                "security_label": "Parol",
+                "security_sub": "",
+                "lang_currency": "TMT",
+            },
+            "tiger": {
+                "apiBaseUrl": "",
+                "apiUser": "",
+                "companyNo": "",
+                "periodNo": "",
+                "syncInterval": "Göni okalýar",
+                "connectionOnline": True,
+                "connectionLabel": "Diňe okamak",
+            },
+            "configuredAccounts": [],
+            "security": {
+                "fullName": display_name(staff),
+                "position": PANEL_TITLES[self.panel],
+                "twoFactorEnabled": False,
+                "activeSessions": "",
+            },
+            "backup": {"lastBackupAt": ""},
+        }
+
+    @extend_schema(request=OpenApiTypes.OBJECT)
     def patch(self, request):
         return self.save()
 

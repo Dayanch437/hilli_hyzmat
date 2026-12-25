@@ -57,3 +57,10 @@ class PrinterTest(PostView):
 class RouteOptimize(PostView):
     panel, reason = Panel.ELTIP_BERIJI, "Salgylaryň kartadaky ýeri girizilmedi."
 
+
+class AccountantTigerExport(PostView):
+    panel, reason = Panel.BUHGALTER, NO_FILE
+
+
+class AccountantBackup(PostView):
+    panel, reason = Panel.BUHGALTER, "Ätiýaçlyk nusga programmadan döredilmeýär."

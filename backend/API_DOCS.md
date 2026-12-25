@@ -148,6 +148,23 @@ A directive for several people completes when all of them finish. Tiger being do
 
 Not possible yet, always `409` with `code: "not_available"`: every `export` and `export-pdf`, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `POST warehouse/inventory`.
 
+**Step 4: accountant** (`cashRegister` switch; payroll and profit also need `accountingPayroll`)
+
+| Path (`/api/v1/accountant/...`) | Notes |
+|---|---|
+| `dashboard`, `expenses` | `hidden` lists the figures this person may not see; their value is then `0` |
+| `balance`, `accounts` | Tiger cashboxes and bank accounts. USD accounts carry `balanceUsd` and stay out of the TMT totals |
+| `transactions`, `sales-revenue`, `expenses` | This month from Tiger, after the entries still waiting for the operator |
+| `POST transactions`, `transfers`, `revenue`, `expenses`, `payroll/advance` | Saved as a note for the Tiger operator; balances do not change until it is entered |
+| `payroll`, `payroll/approve` | Tiger accounts `335.*`. Approving records a check; it pays nobody |
+| `reports-tax`, `tax/submit` | Taxes paid this quarter. The tax owed is not calculated; submitting only makes a note |
+| `report/send` | Sends the month's figures to every `Baslyk` in the team chat |
+| `tiger-sync` | Compares each app sale with the invoice number and total the operator entered |
+| `tiger-sync/force`, `tiger-test` | Only check that Tiger answers |
+| `settings`, `profile` | Tiger's address and login are never sent |
+
+Always `409` `not_available`: `POST accounts`, `backup`, `tiger-sync/export`.
+
 **For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
 
 | Method | Path | Notes |
@@ -155,6 +172,7 @@ Not possible yet, always `409` with `code: "not_available"`: every `export` and 
 | `GET` | `/api/v1/crm/tiger-queue/` | Paid sales not in Tiger yet; `?entered=true` for finished ones |
 | `POST` | `/api/v1/crm/tiger-queue/{id}/entered/` | `{"fiche_no"}` after typing the sale into Tiger |
 | `GET` | `/api/v1/crm/tiger-queue/movements/` | Goods noted by the warehouse; same `/{id}/entered/` |
+| `GET` | `/api/v1/crm/tiger-queue/finance/` | Income, expenses, transfers and advances noted by the accountant; same `/{id}/entered/` |
 
 **Enforced now:** `salesOrders` (leads, Tiger invoices, seller panel), `warehouseStock` (stock, warehouse panel), `cashRegister` (cashier panel), `logoTigerErp` (Tiger queue), `createEdit` (saving in those panels), `deleteData` (deleting leads, deliveries, tasks). The other switches take effect when their modules are built.
 

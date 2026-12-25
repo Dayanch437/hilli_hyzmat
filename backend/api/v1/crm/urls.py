@@ -2,6 +2,8 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .tiger_queue import (
+    TigerFinanceEnteredView,
+    TigerFinanceQueueView,
     TigerMovementEnteredView,
     TigerMovementQueueView,
     TigerQueueEnteredView,
@@ -32,6 +34,12 @@ urlpatterns = [
         "tiger-queue/movements/<int:pk>/entered/",
         TigerMovementEnteredView.as_view(),
         name="tiger-queue-movement-entered",
+    ),
+    path("tiger-queue/finance/", TigerFinanceQueueView.as_view(), name="tiger-queue-finance"),
+    path(
+        "tiger-queue/finance/<int:pk>/entered/",
+        TigerFinanceEnteredView.as_view(),
+        name="tiger-queue-finance-entered",
     ),
     path("tiger-queue/", TigerQueueView.as_view(), name="tiger-queue"),
     path(
