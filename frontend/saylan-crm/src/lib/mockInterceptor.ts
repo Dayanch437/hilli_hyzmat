@@ -2,6 +2,7 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
 import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
 import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
+import { resolveChatMockResponse } from "@/lib/chatApi";
 import { resolveBossManagementMock } from "@/lib/bossManagementApi";
 import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
 import { useRbacStore } from "@/store/useRbacStore";
@@ -5183,6 +5184,11 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   // Commercial Director endpoints (Kernels 55-62)
   if (path.startsWith("/commercial/")) {
     return resolveCommercialMockResponse(method, path, config);
+  }
+
+  // Global Team Chat endpoints (/api/v1/chat/*)
+  if (path.startsWith("/chat/")) {
+    return resolveChatMockResponse(method, path, config);
   }
 
   return null;
