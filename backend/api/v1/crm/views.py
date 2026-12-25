@@ -8,19 +8,22 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.v1.common.permissions import has_perm_code, has_role
+from api.v1.common.permissions import has_access, has_perm_code, has_role
 from crm.enums import DeliveryStatus
 from crm.models import Delivery, Lead
 from tiger.client import TigerConnectionError
 from tiger.services import get_recent_sales_invoices, get_sales_invoice_detail
-from users.enums import Roles
+from users.enums import AccessKey, Roles
 from .serializers import DeliverySerializer, LeadSerializer
 
 
 def _is_crm_manager(user) -> bool:
     return (
         getattr(user, "is_baslyk", False)
-        or has_role(user, Roles.KOMMERSIAL_DIREKTOR)
+        or (
+            has_role(user, Roles.KOMMERSIAL_DIREKTOR)
+            and has_access(user, AccessKey.SALES_ORDERS)
+        )
         or has_perm_code(user, "crm.change_lead", "crm.change_delivery")
     )
 
@@ -28,17 +31,53 @@ def _is_crm_manager(user) -> bool:
 def _can_dispatch(user) -> bool:
     return (
         _is_crm_manager(user)
-        or has_role(user, Roles.OPERATOR_TIGER, Roles.SATYJY)
+        or has_access(user, AccessKey.SALES_ORDERS)
         or has_perm_code(user, "crm.add_delivery", "crm.view_delivery")
     )
 
 
 def _can_create_delivery(user) -> bool:
-    return (
-        _is_crm_manager(user)
-        or has_role(user, Roles.OPERATOR_TIGER, Roles.SATYJY)
-        or has_perm_code(user, "crm.add_delivery")
+    return has_access(user, AccessKey.SALES_ORDERS, AccessKey.CREATE_EDIT) or has_perm_code(
+        user, "crm.add_delivery"
     )
+
+
+class LeadAccess(permissions.BasePermission):
+    """Leads belong to sales: reading needs salesOrders, saving also needs createEdit."""
+
+    message = "Permission denied."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if request.method in permissions.SAFE_METHODS:
+            return has_access(user, AccessKey.SALES_ORDERS) or has_perm_code(
+                user, "crm.view_lead", "crm.add_lead", "crm.change_lead", "crm.delete_lead"
+            )
+        if request.method == "DELETE":
+            return has_access(user, AccessKey.SALES_ORDERS, AccessKey.DELETE_DATA) or has_perm_code(
+                user, "crm.delete_lead"
+            )
+        return has_access(user, AccessKey.SALES_ORDERS, AccessKey.CREATE_EDIT) or has_perm_code(
+            user, "crm.add_lead", "crm.change_lead"
+        )
+
+
+class DeliveryAccess(permissions.BasePermission):
+    """Editing needs createEdit and deleting needs deleteData; pickup/deliver are separate."""
+
+    message = "Permission denied."
+
+    def has_permission(self, request, view):
+        user = request.user
+        if view.action in ("update", "partial_update"):
+            return has_access(user, AccessKey.CREATE_EDIT) or has_perm_code(
+                user, "crm.change_delivery"
+            )
+        if view.action == "destroy":
+            return has_access(user, AccessKey.DELETE_DATA) or has_perm_code(
+                user, "crm.delete_delivery"
+            )
+        return True
 
 
 def _can_move_delivery(user, delivery: Delivery) -> bool:
@@ -63,7 +102,7 @@ def _parse_int(
 class LeadViewSet(viewsets.ModelViewSet):
     queryset = Lead.objects.all()
     serializer_class = LeadSerializer
-    permission_classes = (permissions.IsAuthenticated,)
+    permission_classes = (permissions.IsAuthenticated, LeadAccess)
 
     def get_queryset(self):
         user = self.request.user
@@ -200,13 +239,16 @@ class TigerInvoiceDetailView(APIView):
 class DeliveryViewSet(viewsets.ModelViewSet):
     queryset = Delivery.objects.all()
     serializer_class = DeliverySerializer
-    permission_classes = (permissions.IsAuthenticated,)
+    permission_classes = (permissions.IsAuthenticated, DeliveryAccess)
 
     def get_queryset(self):
         user = self.request.user
         qs = Delivery.objects.select_related("created_by").prefetch_related("assigned_staff")
 
-        if not (_is_crm_manager(user) or has_role(user, Roles.OPERATOR_TIGER)):
+        sees_all = _is_crm_manager(user) or (
+            has_role(user, Roles.OPERATOR_TIGER) and has_access(user, AccessKey.SALES_ORDERS)
+        )
+        if not sees_all:
             qs = qs.filter(Q(assigned_staff=user) | Q(created_by=user)).distinct()
 
         status_param = self.request.query_params.get("status")

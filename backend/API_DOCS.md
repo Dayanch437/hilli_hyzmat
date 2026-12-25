@@ -74,6 +74,108 @@ Content-Type: application/json
 
 ## 3. Ready Endpoints Reference
 
+### 0. Saýlan App Contract — Step 1 (no trailing slash)
+
+Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login token lasts 12 hours.
+
+| Method | Path | Access | Body / Response |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/login` | Public | `{"username", "password"}` (username or phone) → `{"success", "token", "user"}` |
+| `GET` | `/api/v1/auth/me` | Auth | `AuthUser` + `panels`, `permissions`, `mustChangePassword` |
+| `POST` | `/api/v1/auth/change-password` | Auth | `{"currentPassword", "newPassword"}`; ends the person's other sessions |
+| `POST` | `/api/v1/auth/sessions/revoke-others` | Auth | Ends every session except this one |
+| `GET`, `POST` | `/api/v1/boss/rbac/roles` | `Baslyk` | `POST`: `{"name", "permissions", "clonedFromId?"}` → `{"success", "role"}` |
+| `DELETE` | `/api/v1/boss/rbac/roles/{id}` | `Baslyk` | Custom roles without staff only |
+| `PATCH` | `/api/v1/boss/rbac/roles/{id}/toggle` | `Baslyk` | `{"enabled"}`; staff whose roles are all off cannot sign in |
+| `PUT` | `/api/v1/boss/rbac/roles/{id}/permissions` | `Baslyk` | `{"permissions": {...10 switches}}` |
+| `GET`, `POST` | `/api/v1/boss/employees` | `Baslyk` | `?search=`; `POST`: `{"fullName", "phone", "roleKey"}` → `{"success", "employee", "temporaryPassword"}` |
+| `PATCH` | `/api/v1/boss/employees/{id}/toggle-status` | `Baslyk` | `{"active"}` |
+| `PUT` | `/api/v1/boss/employees/{id}/permissions` | `Baslyk` | Personal switches; they replace the role's switches |
+| `GET`, `PATCH` | `/api/v1/boss/dashboard-config` | `Baslyk` | `{"chartType", "widgets"}` |
+
+**Step 2: home, tasks, chat**
+
+| Method | Path | Access | Body / Response |
+|---|---|---|---|
+| `GET` | `/api/v1/boss/dashboard` | `Baslyk` | `kpi`, `recent_sales` (Tiger), `live_staff` (empty until attendance). `net_profit` = today's sales minus cost of goods |
+| `GET` | `/api/v1/sales/weekly` | `Baslyk` | Last 7 days ending today: `{day, date, amount, label, highlight}` |
+| `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr` |
+| `GET` | `/api/v1/seller/directives` | Auth | The signed-in person's own directives, for any role; marks them as seen |
+| `PATCH` | `/api/v1/seller/directives/{id}/status` | Recipient | `{"status": "Ýerine ýetirilýär" \| "Tamamlandy"}` |
+| `POST` | `/api/v1/seller/directives/{id}/report` | Recipient | `{"note", "sub_steps", "photo_name"}`; completes the directive |
+| `GET` | `/api/v1/chat/channels` | Auth | `{channels, staff, onlineCount, totalUnread}` |
+| `GET`, `POST` | `/api/v1/chat/channels/{id}/messages` | Members | Ids: `ch-general`, `ch-sales-warehouse`, `ch-cashier`, `dm-{staffId}`, `room-{id}` |
+
+A directive for several people completes when all of them finish. Tiger being down returns `503` with `code: "tiger_unavailable"`, never zeros. WhatsApp messages are not sent.
+
+**Step 3: one order through four panels**
+
+`pending_payment` → `paid` → `prepared` → `loaded` → `on_way` → `installed` → `completed` (or `rejected` by the cashier). A step out of order returns `409` with `code: "order_state"`.
+
+| Method | Path | Panel | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/inventory`, `/inventory/{code}` | Seller, warehouse, commercial | Products in stock (all matches with `?search=`); `?category=`, `?status=`. Stock = Tiger minus app sales not yet entered in Tiger |
+| `GET`, `POST` | `/api/v1/seller/sales` | Seller | Own sales. The price always comes from Tiger |
+| `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` and bonuses are 0 until rules exist |
+| `POST` | `/api/v1/seller/quick-lead`, `/seller/customers` | Seller | Quick sale, visit or price inquiry |
+| `GET` | `/api/v1/cashier/dashboard`, `/pending-payments`, `/transactions`, `/x-report`, `/z-report` | Cashier | Own shift; `Baslyk` sees everyone's |
+| `POST` | `/api/v1/cashier/payments/{id}/accept`, `/confirm`, `/reject`, `/payments/manual` | Cashier | |
+| `POST` | `/api/v1/cashier/z-report/close` | Cashier | Closes own shift; opening balance is always 0 |
+| `GET` | `/api/v1/warehouse/dashboard`, `/warehouse/loading` | Warehouse | Waiting orders and those loaded today |
+| `PATCH` | `/api/v1/warehouse/loading/{id}/checklist` | Warehouse | `{"itemId", "checked"}` |
+| `POST` | `/api/v1/warehouse/loading/{id}/dispatch`, `/warehouse/orders/{id}/prepare` | Warehouse | |
+| `GET` | `/api/v1/delivery/dashboard`, `/delivery/orders` | Driver | Free loaded orders plus own ones |
+| `PATCH` | `/api/v1/delivery/orders/{id}/step` | Driver | `loaded` or `departed` makes the order theirs; `photo_uploaded` needs an uploaded photo first |
+| `POST` | `/api/v1/delivery/orders/{id}/complete`, `/signature` | Driver | The signature is a name and time, no image |
+
+**Other pages of these four panels**
+
+| Path (`/api/v1/...`) | Notes |
+|---|---|
+| `seller/checklist`, `seller/tasks`, `cashier/checklist`, `delivery/checklist/{id}` | Daily duties; everyone gets a fresh copy each day. `Baslyk` edits them in the admin site |
+| `seller/profile`, `cashier/profile`, `warehouse/profile`, `delivery/profile` | Name, phone (also the login), email and preferences |
+| `cashier/settings`, `warehouse/settings`, `delivery/settings` | Saved per person. Switches nothing implements (2FA, auto-sync, WhatsApp, GPS) always stay off |
+| `seller/bonuses`, `cashier/bonuses`, `delivery/bonuses` | Zeros until bonus rules exist |
+| `cashier/tiger-sync`, `/run`, `warehouse/logo-tiger/status`, `/sync`, `/test-connection` | Show what the operator has entered; sync only checks that Tiger answers |
+| `warehouse/inventory`, `warehouse/inventory/{code}/location` | Tiger stock plus shelf places. Changing stock or adding a product is refused |
+| `warehouse/movements`, `warehouse/inbound` | Notes for the Tiger operator; they do not change stock |
+| `warehouse/supplier-order` | Becomes a task for `Satyn Alma` and `Logistikacy`, or `Baslyk` if there are none |
+| `warehouse/audit`, `/scan`, `/{id}/finalize` | Inventory count against Tiger; the first scan starts one |
+| `delivery/photos`, `delivery/orders/{id}/photos` | Upload is `multipart/form-data` with `file` (JPG, PNG, WEBP, max 10 MB) |
+| `delivery/photos/{id}/file` | The picture; only for the driver, the seller and `Baslyk` |
+| `delivery/vehicle-tools`, `/tools/confirm`, `/vehicle/report-issue` | Vehicles are entered in the admin site |
+| `delivery/route`, `delivery/vehicles` | Empty lists: no map positions or GPS |
+
+Not possible yet, always `409` with `code: "not_available"`: every `export` and `export-pdf`, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `POST warehouse/inventory`.
+
+**Step 4: accountant** (`cashRegister` switch; payroll and profit also need `accountingPayroll`)
+
+| Path (`/api/v1/accountant/...`) | Notes |
+|---|---|
+| `dashboard`, `expenses` | `hidden` lists the figures this person may not see; their value is then `0` |
+| `balance`, `accounts` | Tiger cashboxes and bank accounts. USD accounts carry `balanceUsd` and stay out of the TMT totals |
+| `transactions`, `sales-revenue`, `expenses` | This month from Tiger, after the entries still waiting for the operator |
+| `POST transactions`, `transfers`, `revenue`, `expenses`, `payroll/advance` | Saved as a note for the Tiger operator; balances do not change until it is entered |
+| `payroll`, `payroll/approve` | Tiger accounts `335.*`. Approving records a check; it pays nobody |
+| `reports-tax`, `tax/submit` | Taxes paid this quarter. The tax owed is not calculated; submitting only makes a note |
+| `report/send` | Sends the month's figures to every `Baslyk` in the team chat |
+| `tiger-sync` | Compares each app sale with the invoice number and total the operator entered |
+| `tiger-sync/force`, `tiger-test` | Only check that Tiger answers |
+| `settings`, `profile` | Tiger's address and login are never sent |
+
+Always `409` `not_available`: `POST accounts`, `backup`, `tiger-sync/export`.
+
+**For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/v1/crm/tiger-queue/` | Paid sales not in Tiger yet; `?entered=true` for finished ones |
+| `POST` | `/api/v1/crm/tiger-queue/{id}/entered/` | `{"fiche_no"}` after typing the sale into Tiger |
+| `GET` | `/api/v1/crm/tiger-queue/movements/` | Goods noted by the warehouse; same `/{id}/entered/` |
+| `GET` | `/api/v1/crm/tiger-queue/finance/` | Income, expenses, transfers and advances noted by the accountant; same `/{id}/entered/` |
+
+**Enforced now:** `salesOrders` (leads, Tiger invoices, seller panel), `warehouseStock` (stock, warehouse panel), `cashRegister` (cashier panel), `logoTigerErp` (Tiger queue), `createEdit` (saving in those panels), `deleteData` (deleting leads, deliveries, tasks). The other switches take effect when their modules are built.
+
 ### A. Auth & Profile (`/api/v1/users/`)
 
 | Method | Path | Access | Body / Response |
@@ -81,7 +183,7 @@ Content-Type: application/json
 | `POST` | `/api/v1/users/login/` | Public | Body: `{"username", "password"}` → `{"access", "refresh", "user"}` |
 | `POST` | `/api/v1/users/refresh/` | Public | Body: `{"refresh"}` → `{"access", "refresh"}` |
 | `POST` | `/api/v1/users/logout/` | Auth | Body: `{"refresh"}` → `{"detail": "Successfully logged out."}` |
-| `GET` | `/api/v1/users/me/` | Auth | Returns current `user` profile |
+| `GET`, `PATCH` | `/api/v1/users/me/` | Auth | Current profile; `PATCH` accepts only `first_name`, `last_name`, `email`, `phone_number` |
 | `POST` | `/api/v1/users/change-password/` | Auth | Body: `{"old_password", "new_password"}` |
 
 ---
@@ -97,7 +199,7 @@ Content-Type: application/json
 | `GET` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.view_staff` | Query: `?search=`, `?role=Suruji`, `?is_active=true\|false` |
 | `POST` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.add_staff` | Body: `{"username", "password", "first_name", "last_name", "phone_number", "email", "role_ids": [1, 2], "tiger_salesman_ref", "tiger_account_code"}` |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/users/staff/{id}/` | `Baslyk` / HR / `users.*` | `DELETE` soft-deactivates (`is_active=false`). Only `Baslyk` can modify `Baslyk`/superuser accounts, assign the `Baslyk` role, or change `is_staff` |
-| `POST` | `/api/v1/users/staff/{id}/reset-password/` | `Baslyk` / HR | Body: `{"new_password"}` |
+| `POST` | `/api/v1/users/staff/{id}/reset-password/` | `Baslyk` / HR (finance staff: `Baslyk` only) | Body: `{"new_password"}`, or `{}` to get a `temporary_password` back |
 
 ---
 

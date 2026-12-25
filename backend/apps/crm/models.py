@@ -1,10 +1,20 @@
 from django.conf import settings
+from django.core.files.storage import FileSystemStorage
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
 from utils.models import BaseModel
-from .enums import DeliveryStatus, LeadSource, LeadStage
+from .enums import (
+    DeliveryStatus,
+    LeadSource,
+    LeadStage,
+    OrderSource,
+    OrderStatus,
+    PaymentMethod,
+    VisitKind,
+)
 
 
 class Lead(BaseModel):
@@ -33,6 +43,9 @@ class Lead(BaseModel):
     )
     notes = models.TextField(blank=True)
     next_follow_up = models.DateTimeField(null=True, blank=True)
+    # Filled when a seller logs a walk-in customer in the app
+    visit_kind = models.CharField(max_length=20, choices=VisitKind.choices, blank=True)
+    item_code = models.CharField(max_length=64, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -96,3 +109,395 @@ class Delivery(BaseModel):
 
     def __str__(self):
         return f"Delivery #{self.pk} ({self.tiger_fiche_no or self.tiger_invoice_ref} - {self.status})"
+
+
+class OrderConflict(Exception):
+    """The order is not at the stage this action needs."""
+
+
+def default_loading_checklist() -> list[dict]:
+    return [
+        {"id": "c1", "label": "Polkadan çykaryldy", "checked": False},
+        {"id": "c2", "label": "Bölekler we furnitura toplumy barlandy", "checked": False},
+        {"id": "c3", "label": "Gorag plýonkasy bilen gaplandy", "checked": False},
+        {"id": "c4", "label": "Ulaga ýüklendi", "checked": False},
+    ]
+
+
+class ZReport(models.Model):
+    """A cashier's closed shift. Totals are frozen when the shift is closed."""
+
+    cashier = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="z_reports"
+    )
+    closed_at = models.DateTimeField(default=timezone.now)
+    cash = models.DecimalField(max_digits=14, decimal_places=2)
+    terminal = models.DecimalField(max_digits=14, decimal_places=2)
+    online = models.DecimalField(max_digits=14, decimal_places=2)
+    receipts_count = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["-closed_at"]
+
+    @property
+    def total(self):
+        return self.cash + self.terminal + self.online
+
+    def __str__(self):
+        return f"Z-{self.pk} {self.cashier}"
+
+
+class Order(BaseModel):
+    """
+    A sale made in the app, shared by the seller, cashier, warehouse and driver panels.
+    Logo Tiger is never written to: `tiger_entered_at` stays empty until the Tiger
+    operator has typed the sale into Tiger and confirmed it here.
+    """
+
+    status = models.CharField(
+        max_length=20, choices=OrderStatus.choices, default=OrderStatus.PENDING_PAYMENT, db_index=True
+    )
+    source = models.CharField(
+        max_length=20, choices=OrderSource.choices, default=OrderSource.SELLER
+    )
+    seller = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders_sold"
+    )
+    customer_name = models.CharField(max_length=255, blank=True)
+    customer_phone = models.CharField(max_length=50, blank=True)
+    note = models.TextField(blank=True)  # the sale form asks for the delivery address here
+
+    # Product facts are copied from Tiger at the moment of sale, so later changes do not alter it
+    item_code = models.CharField(max_length=64, blank=True, db_index=True)
+    item_name = models.CharField(max_length=255)
+    unit = models.CharField(max_length=20, blank=True)
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    unit_price = models.DecimalField(max_digits=14, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+
+    payment_method = models.CharField(max_length=20, choices=PaymentMethod.choices)
+    cashier = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="orders_cashed",
+    )
+    paid_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    reject_reason = models.TextField(blank=True)
+    z_report = models.ForeignKey(
+        ZReport, on_delete=models.PROTECT, null=True, blank=True, related_name="orders"
+    )
+
+    checklist = models.JSONField(default=default_loading_checklist, blank=True)
+    prepared_at = models.DateTimeField(null=True, blank=True)
+    loaded_at = models.DateTimeField(null=True, blank=True)
+    loaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders_loaded",
+    )
+
+    driver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="orders_driven",
+    )
+    departed_at = models.DateTimeField(null=True, blank=True)
+    installed_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    signer_name = models.CharField(max_length=255, blank=True)
+    signed_at = models.DateTimeField(null=True, blank=True)
+    delivery_note = models.TextField(blank=True)
+
+    tiger_entered_at = models.DateTimeField(null=True, blank=True)
+    tiger_entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="orders_entered_in_tiger",
+    )
+    tiger_fiche_no = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    @property
+    def code(self) -> str:
+        return f"#{1000 + self.pk}"
+
+    def _need(self, *allowed: str) -> None:
+        if self.status not in allowed:
+            raise OrderConflict(f"{self.code}: {self.get_status_display()}")
+
+    def pay(self, cashier, method: str | None = None) -> None:
+        self._need(OrderStatus.PENDING_PAYMENT)
+        self.status = OrderStatus.PAID
+        self.cashier = cashier
+        self.payment_method = method or self.payment_method
+        self.paid_at = timezone.now()
+        self.updated_by = cashier
+        self.save()
+
+    def reject(self, cashier, reason: str = "") -> None:
+        self._need(OrderStatus.PENDING_PAYMENT)
+        self.status = OrderStatus.REJECTED
+        self.cashier = cashier
+        self.reject_reason = reason
+        self.updated_by = cashier
+        self.save()
+
+    def prepare(self, staff) -> None:
+        self._need(OrderStatus.PAID)
+        self.status = OrderStatus.PREPARED
+        self.prepared_at = timezone.now()
+        self.updated_by = staff
+        self.save()
+
+    def load(self, staff) -> None:
+        self._need(OrderStatus.PAID, OrderStatus.PREPARED)
+        now = timezone.now()
+        self.status = OrderStatus.LOADED
+        self.prepared_at = self.prepared_at or now
+        self.loaded_at = now
+        self.loaded_by = staff
+        self.checklist = [{**step, "checked": True} for step in self.checklist]
+        self.updated_by = staff
+        self.save()
+
+    def take(self, driver) -> None:
+        """The driver confirms the load is on their vehicle; it is theirs from now on."""
+        self._need(OrderStatus.LOADED)
+        self.driver = driver
+        self.updated_by = driver
+        self.save()
+
+    def depart(self, driver) -> None:
+        self._need(OrderStatus.LOADED)
+        self.driver = driver
+        self.status = OrderStatus.ON_WAY
+        self.departed_at = timezone.now()
+        self.updated_by = driver
+        self.save()
+
+    def install(self, driver) -> None:
+        self._need(OrderStatus.ON_WAY)
+        self.status = OrderStatus.INSTALLED
+        self.installed_at = timezone.now()
+        self.updated_by = driver
+        self.save()
+
+    def complete(self, driver, note: str = "") -> None:
+        self._need(OrderStatus.ON_WAY, OrderStatus.INSTALLED)
+        now = timezone.now()
+        self.status = OrderStatus.COMPLETED
+        self.installed_at = self.installed_at or now
+        self.completed_at = now
+        self.delivery_note = note or self.delivery_note
+        self.updated_by = driver
+        self.save()
+
+    def sign(self, driver, signer_name: str) -> None:
+        self._need(OrderStatus.ON_WAY, OrderStatus.INSTALLED, OrderStatus.COMPLETED)
+        self.signer_name = signer_name
+        self.signed_at = timezone.now()
+        self.updated_by = driver
+        self.save()
+
+    def __str__(self):
+        return f"{self.code} {self.item_name}"
+
+
+def private_storage() -> FileSystemStorage:
+    return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT, base_url=None)
+
+
+class OrderPhoto(models.Model):
+    """Proof of delivery. Files are private: they show customers' homes."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="photos")
+    file = models.FileField(upload_to="orders/%Y/%m/", storage=private_storage)
+    label = models.CharField(max_length=255, blank=True)
+    is_signature = models.BooleanField(default=False)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+class StockMovement(models.Model):
+    """Goods noted by the warehouse. Tiger's stock changes only when its operator enters them."""
+
+    is_inbound = models.BooleanField()
+    item_code = models.CharField(max_length=64, blank=True)
+    item_name = models.CharField(max_length=255)
+    quantity = models.DecimalField(
+        max_digits=12, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    source = models.CharField(max_length=255, blank=True)
+    zone = models.CharField(max_length=100, blank=True)
+    waybill_no = models.CharField(max_length=64, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="stock_movements"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    tiger_entered_at = models.DateTimeField(null=True, blank=True)
+    tiger_entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    tiger_fiche_no = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    @property
+    def code(self) -> str:
+        return f"{'GR' if self.is_inbound else 'ÇK'}-{self.pk}"
+
+
+class ItemPlace(models.Model):
+    """Where a Tiger product lies in the warehouse."""
+
+    item_code = models.CharField(max_length=64, unique=True)
+    zone = models.CharField(max_length=100, blank=True)
+    min_limit = models.PositiveIntegerField(default=1)
+
+
+class InventoryCount(models.Model):
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(
+                models.Value(1),
+                condition=Q(finished_at__isnull=True),
+                name="only_one_open_inventory_count",
+            )
+        ]
+
+    @property
+    def code(self) -> str:
+        return f"INV-{self.started_at.year}-{self.pk}"
+
+
+class CountLine(models.Model):
+    count = models.ForeignKey(InventoryCount, on_delete=models.CASCADE, related_name="lines")
+    item_code = models.CharField(max_length=64)
+    item_name = models.CharField(max_length=255)
+    system_qty = models.DecimalField(max_digits=12, decimal_places=2)
+    physical_qty = models.DecimalField(max_digits=12, decimal_places=2)
+    counted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    counted_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["item_name"]
+        constraints = [
+            models.UniqueConstraint(fields=["count", "item_code"], name="unique_item_per_count")
+        ]
+
+
+class Vehicle(models.Model):
+    name = models.CharField(max_length=100)
+    plate = models.CharField(max_length=20, unique=True)
+    driver = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="vehicle",
+    )
+    details = models.TextField(blank=True, help_text="One per line, e.g. Model: Toyota HiAce 2018")
+    tools = models.TextField(blank=True, help_text="One tool per line")
+
+    def __str__(self):
+        return f"{self.name} ({self.plate})"
+
+
+class VehicleIssue(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, null=True, blank=True)
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    is_tools = models.BooleanField(default=False)
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ToolsCheck(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="tool_checks")
+    staff = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    checked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-checked_at"]
+
+
+class FinanceEntry(models.Model):
+    """
+    Money noted by the accountant in the app. Balances come from Tiger, so an entry
+    changes nothing until the Tiger operator has typed it in.
+    """
+
+    class Kind(models.TextChoices):
+        INCOME = "income", "Income"
+        EXPENSE = "expense", "Expense"
+        TRANSFER = "transfer", "Transfer between accounts"
+        ADVANCE = "advance", "Salary advance"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    description = models.TextField(blank=True)
+    counterparty = models.CharField(max_length=255, blank=True)
+    category = models.CharField(max_length=100, blank=True)
+    account = models.CharField(max_length=255, blank=True)
+    to_account = models.CharField(max_length=255, blank=True)
+    payment_type = models.CharField(max_length=50, blank=True)
+    staff_account = models.CharField(max_length=50, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="finance_entries"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    tiger_entered_at = models.DateTimeField(null=True, blank=True)
+    tiger_entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    tiger_fiche_no = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name_plural = "finance entries"
+
+    @property
+    def code(self) -> str:
+        return f"MB-{self.pk}"
+
+
+class PayrollApproval(models.Model):
+    """The accountant checked a month's payroll. Paying it happens in Tiger."""
+
+    month = models.DateField(unique=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+
+class TaxFiling(models.Model):
+    title = models.CharField(max_length=255)
+    period = models.CharField(max_length=100, blank=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    filed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    filed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-filed_at"]

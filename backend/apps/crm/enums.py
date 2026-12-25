@@ -23,3 +23,34 @@ class DeliveryStatus(models.TextChoices):
     IN_TRANSIT = "in_transit", "In Transit"
     DELIVERED = "delivered", "Delivered"
     CANCELLED = "cancelled", "Cancelled"
+
+
+class VisitKind(models.TextChoices):
+    VISIT = "visit", "Visit"
+    INQUIRY = "inquiry", "Price inquiry"
+
+
+class OrderStatus(models.TextChoices):
+    """The path of a sale made in the app: seller, cashier, warehouse, driver."""
+
+    PENDING_PAYMENT = "pending_payment", "Waiting for payment"
+    PAID = "paid", "Paid, waiting for warehouse"
+    PREPARED = "prepared", "Being prepared"
+    LOADED = "loaded", "Loaded"
+    ON_WAY = "on_way", "On the way"
+    INSTALLED = "installed", "Installed"
+    COMPLETED = "completed", "Completed"
+    REJECTED = "rejected", "Rejected by cashier"
+
+
+class PaymentMethod(models.TextChoices):
+    CASH = "cash", "Nagt"
+    CARD_TERMINAL = "card_terminal", "Karta terminal"
+    CARD_ONLINE = "card_online", "Karta (Onlaýn)"
+    BANK_TRANSFER = "bank_transfer", "Bank geçirim"
+    INSTALLMENT = "installment", "Garaşaryna"
+
+
+class OrderSource(models.TextChoices):
+    SELLER = "seller", "Seller"
+    CASHIER = "cashier", "Entered by cashier"

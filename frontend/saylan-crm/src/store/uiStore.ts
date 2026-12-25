@@ -19,12 +19,15 @@ export interface NotificationItem {
 interface UiState {
   toasts: ToastItem[];
   sidebarOpen: boolean;
+  sidebarCollapsed: boolean;
   searchQuery: string;
   notifications: NotificationItem[];
   showToast: (message: string, type?: ToastType) => void;
   dismissToast: (id: string) => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleSidebarCollapsed: () => void;
   setSearchQuery: (query: string) => void;
   markAllNotificationsRead: () => void;
 }
@@ -32,6 +35,7 @@ interface UiState {
 export const useUiStore = create<UiState>((set) => ({
   toasts: [],
   sidebarOpen: false,
+  sidebarCollapsed: false,
   searchQuery: "",
   notifications: [
     {
@@ -73,6 +77,9 @@ export const useUiStore = create<UiState>((set) => ({
     })),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
+  toggleSidebarCollapsed: () =>
+    set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
   setSearchQuery: (query) => set({ searchQuery: query }),
   markAllNotificationsRead: () =>
     set((state) => ({

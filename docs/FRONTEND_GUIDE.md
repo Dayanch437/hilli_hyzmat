@@ -1,0 +1,299 @@
+# Saýlan CRM: backend guide for the frontend
+
+Status on 25 December 2026, branch `dayanch_dev`.
+
+**132 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
+
+Every endpoint is described in [`backend/API_DOCS.md`](../backend/API_DOCS.md) and in Swagger at `/api/docs/`.
+
+> The test server still runs an older version without these endpoints. Deploy first (section 7).
+
+---
+
+## 1. Connect the app
+
+Create `frontend/saylan-crm/.env`:
+
+```bash
+EXPO_PUBLIC_API_URL=http://162.62.62.80/api/v1
+EXPO_PUBLIC_ENABLE_MOCK_FALLBACK=false
+```
+
+Then restart Expo with an empty cache:
+
+```bash
+npx expo start --web --clear
+```
+
+**Keep the mock fallback off while you connect screens.** Otherwise a failing screen shows sample data and looks finished.
+
+### Run the backend on your own computer (optional)
+
+```bash
+cd backend
+uv sync
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+uv run python manage.py runserver 8080
+```
+
+You can test login, roles, tasks and chat this way. Stock, sales and accounting answer `503` because the Logo Tiger database is only on the server.
+
+---
+
+## 2. Rules for every call
+
+- Paths have no slash at the end: `/api/v1/auth/login`, not `/auth/login/`.
+- Send `Authorization: Bearer <token>`. The token lasts 12 hours and cannot be refreshed, so send the person to login after a `401`.
+- Money is a number in TMT.
+- Phone numbers come back as `+993 65 12-34-56`. You can send them in any common format.
+- Times are text you can show as it is: `16:00` for today, `24.12 16:00` for other days.
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `400` | Wrong input. The message is in `detail` or under the field name | Show the message |
+| `401` | Not logged in, blocked, or the role was switched off | Go to login |
+| `403` | This role or permission switch does not allow it | Show "no access" |
+| `404` | Not found, or it belongs to someone else | |
+| `409`, `code: "order_state"` | The order has already moved on, for example another cashier took it | Reload the list |
+| `409`, `code: "not_available"` | The feature does not exist yet | Show the message, never a success |
+| `503`, `code: "tiger_unavailable"` | Logo Tiger is not answering | Show an error, never `0` |
+
+---
+
+## 3. What is done
+
+| Panel | Calls | Notes |
+|---|---|---|
+| Login and sessions | 4 / 4 | |
+| Team chat | 3 / 3 | |
+| Başlyk (`BOSS`) | 15 / 18 | |
+| Seller (`SATYJY`) | 19 / 19 | Live Logo Tiger products and prices |
+| Cashier (`KASSIR`) | 23 / 23 | |
+| Warehouse (`SKLADCY`) | 23 / 24 | The missing one is a path the app does not use |
+| Driver (`ELTIP_BERIJI`) | 19 / 20 | The missing one is a path the app does not use |
+| Accountant (`BUHGALTER`) | 26 / 26 | |
+| **Commercial director** (`KOMMERSIYA_DIR`) | **0 / 26** | Next |
+| **Logistics** (`LOGISTIKACY`) | **0 / 24** | |
+| **HR** (`HR`) | **0 / 25** | Attendance and leave come later |
+
+### How a sale moves
+
+```text
+Seller            Cashier           Warehouse             Driver
+POST /seller/     POST /cashier/    POST /warehouse/      PATCH /delivery/
+  sales             payments/         orders/{id}/          orders/{id}/step
+                    {id}/confirm      prepare             POST /delivery/
+                                    POST /warehouse/        orders/{id}/
+                                      loading/{id}/         complete
+                                      dispatch
+```
+
+All four panels work on the same order, so its `id` never changes. A step out of order answers `409`.
+
+### Logo Tiger is read-only
+
+The app never writes to Logo Tiger. Sales, stock movements and money entries wait until the Tiger operator types them into Tiger and saves the receipt number. Until then:
+
+- `logoTigerSynced` and `tiger_synced` stay `false`.
+- A new expense or transfer does not change any balance.
+
+The "sync" buttons only check that Tiger answers.
+
+---
+
+## 4. What must change in the app
+
+### Needed before people can use it
+
+1. **Management page ignores the server.** It requests roles and employees but shows its built-in list. Save the replies with `setRoles`, `setEmployees` and `setConfig`.
+
+2. **New employee: show the temporary password.** The server returns it only once, and the new employee cannot log in without it.
+
+   ```json
+   POST /api/v1/boss/employees
+   { "fullName": "Batyr Kakajanow", "phone": "+993 65 71-22-33", "roleKey": "SATYJY" }
+
+   201
+   { "success": true, "employee": { "id": "14" }, "temporaryPassword": "..." }
+   ```
+
+   When `user.mustChangePassword` is `true` after login, open a "change password" screen first (`POST /api/v1/auth/change-password`).
+
+3. **Editing an employee is not sent.** The form changes only the screen. Send `PATCH /api/v1/users/staff/{id}/` (this path does end with a slash) with `first_name`, `last_name`, `phone_number` or `role_ids`.
+
+4. **Tasks need real employee ids.** The app sends `emp-1`, which answers `400`. Take the ids from `GET /api/v1/boss/employees`. These group ids also work: `all`, `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr`.
+
+5. **Photos: send the file.** The app sends only a label.
+
+   ```js
+   const form = new FormData();
+   form.append("file", file);       // JPG, PNG or WEBP, up to 10 MB
+   form.append("label", "Diwan");
+   form.append("kind", "photo");    // or "signature"
+   await apiClient.post(`/delivery/orders/${id}/photos`, form, {
+     headers: { "Content-Type": "multipart/form-data" },
+   });
+   ```
+
+   Each photo has a `url`. Request it with the login header; a plain image tag will not load it.
+
+6. **Başlyk must be able to open every panel.** `RoleGuard` blocks it. The allowed panels are in `user.panels`.
+
+7. **The Tiger operator needs a screen.** Without it, nothing recorded in the app reaches Tiger.
+
+   | List | Mark as entered: `{ "fiche_no": "..." }` |
+   |---|---|
+   | `GET /api/v1/crm/tiger-queue/` | `POST /api/v1/crm/tiger-queue/{id}/entered/` |
+   | `GET /api/v1/crm/tiger-queue/movements/` | `POST /api/v1/crm/tiger-queue/movements/{id}/entered/` |
+   | `GET /api/v1/crm/tiger-queue/finance/` | `POST /api/v1/crm/tiger-queue/finance/{id}/entered/` |
+
+   This role has no panel code yet, so its login answers `403` with `code: "no_panel"`. Choose a code and tell Dayanch, so the backend can add it.
+
+### Wrong information on screen
+
+8. **Başlyk home page has fixed numbers:** 34 customers, 92% finished work, 92 800 TMT profit, +14.2%. Today's sales also shows 48 500 when the server gives an error.
+9. **Bank names:** the accountant's page shows Halkbank and Senagat. The company uses other banks. Take their names from `GET /api/v1/accountant/accounts`.
+10. **`hidden` list:** `accountant/dashboard` and `accountant/expenses` name the figures this person may not see. Hide them instead of showing `0`.
+11. **WhatsApp:** the app says a task was sent by WhatsApp. Nothing is sent.
+12. **Completing a task** on the Başlyk page changes only the screen. There is no call for it yet.
+
+### Improvements
+
+13. **Sale form:** add a separate address field. Today the driver sees the delivery note (`note`).
+14. **Chat:** reload messages every few seconds while the chat is open. There is no WebSocket yet.
+15. **Exports:** the app expects only a file name. Exports answer `409` until the app can download a file.
+16. **Import prices:** the contract says Başlyk approves them, but the app has no call for it. Please propose one before logistics is built.
+
+---
+
+## 5. What is left in the backend
+
+| Order | Work |
+|---|---|
+| 1 | Commercial director: `/commercial/*` |
+| 2 | Logistics: `/logistics/*` |
+| 3 | HR: `/hr/*`, without attendance and leave |
+| Later | `/attendance/today`, attendance and leave |
+| Waiting for rules from Dayanch | Bonuses and sales plans. The pages answer, but every value is `0` |
+
+**These answer `409 not_available`:** all `export` and `export-pdf` calls, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `accountant/backup`, `POST /accountant/accounts` and `POST /warehouse/inventory`.
+
+**These answer an empty list:** `delivery/vehicles` and the stops of `delivery/route`, because no GPS or map positions are recorded.
+
+---
+
+## 6. Where the contract and the app differ
+
+The backend follows the app's code:
+
+| Contract | App and backend |
+|---|---|
+| `/delivery/photos/{id}/upload` | `/delivery/orders/{id}/photos` |
+| `/warehouse/movements/{id}/waybill` | `/warehouse/movements/{id}/waybill-pdf` |
+| Directive: `title`, `assigneeId`, `dueDate` | `text`, `employee_id`, `deadline` |
+| `403` for a switched-off role | `403` at login, `401` for an open session, because the app signs out only on `401` |
+
+---
+
+## 7. Deploy to the development server
+
+| | |
+|---|---|
+| Server | `ssh root@162.62.62.80` |
+| Code | `/opt/hilli_hyzmat`, branch `main` |
+| Service | `hilli-backend` |
+| Check | `http://162.62.62.80/api/health/` |
+
+### 7.1 Get access (once)
+
+**The server does not accept passwords, only SSH keys.** It refuses even a correct password.
+
+1. Create a key on your computer and press Enter for the default file:
+
+   ```bash
+   ssh-keygen -t ed25519
+   ```
+
+2. Send Dayanch the **public** file, `~/.ssh/id_ed25519.pub`. Never send the file without `.pub`.
+
+3. Dayanch adds it:
+
+   ```bash
+   cat id_ed25519.pub | ssh root@162.62.62.80 'cat >> /root/.ssh/authorized_keys'
+   ```
+
+4. Test it:
+
+   ```bash
+   ssh root@162.62.62.80
+   ```
+
+Five failed attempts within 10 minutes block your address for one hour.
+
+### 7.2 Merge into `main`
+
+The server runs `main`. Open a pull request on GitHub from `dayanch_dev` to `main` and merge it. Do not edit code on the server.
+
+### 7.3 Back up the database
+
+Run this on the server before every deploy:
+
+```bash
+mkdir -p /var/backups/hilli && chmod 700 /var/backups/hilli
+runuser -u postgres -- pg_dump -Fc hilli_hyzmat > /var/backups/hilli/$(date +%F-%H%M).dump
+ls -lh /var/backups/hilli
+```
+
+The new file must not be 0 bytes.
+
+### 7.4 Deploy
+
+```bash
+cd /opt/hilli_hyzmat
+git rev-parse --short HEAD        # write this down: you need it to go back
+git pull --ff-only origin main
+cd backend
+/root/.local/bin/uv sync --python 3.12 --frozen --no-dev
+.venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py collectstatic --noinput
+systemctl restart hilli-backend
+```
+
+If one command fails, stop there and do not restart the service.
+
+### 7.5 Check
+
+```bash
+systemctl is-active hilli-backend                       # active
+curl http://162.62.62.80/api/health/                    # {"status": "ok"}
+curl -i http://162.62.62.80/api/v1/auth/me              # 401: the new version is running
+journalctl -u hilli-backend -n 50 --no-pager            # no Traceback
+```
+
+If `/api/v1/auth/me` answers `404`, the old version is still running.
+
+### 7.6 If something breaks
+
+Going back to the old code is usually enough:
+
+```bash
+cd /opt/hilli_hyzmat
+git checkout <the commit you wrote down>
+systemctl restart hilli-backend
+```
+
+Run `git checkout main` before the next deploy. Talk to Dayanch before restoring a database backup, because that erases everything entered since the backup.
+
+### 7.7 Be careful
+
+- The server holds a copy of the company's real finances and payroll. Do not copy the database or share screenshots of it.
+- Never change `/opt/hilli_hyzmat/backend/.env` or put its values in GitHub, chat or this file.
+- The connection is HTTP, not HTTPS. Do not reuse a password you use elsewhere.
+- The Tiger data is a copy from 21 December 2026, so today's sales are `0`.
+
+### 7.8 Test accounts
+
+Ask Dayanch for a Başlyk login. Use it to add one employee per role through `POST /api/v1/boss/employees`. Each reply contains a temporary password.
+
+The server hosts only the API. Run the web app on your own computer.

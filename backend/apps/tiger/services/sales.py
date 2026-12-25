@@ -2,6 +2,32 @@ from ..client import fetch_all, get_firm_nr, lg_table
 from .common import default_date_range
 
 
+def get_daily_sales(date_from: str, date_to: str) -> list[dict]:
+    """Net sales (returns subtracted) and cost per day. Days without sales are absent."""
+    stline = lg_table("STLINE", period=True)
+    invoice = lg_table("INVOICE", period=True)
+    return fetch_all(
+        f"""
+        SELECT
+            CONVERT(varchar(10), STL.DATE_, 120) AS date,
+            ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END), 0) AS net_revenue,
+            ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -(STL.AMOUNT * STL.OUTCOST) ELSE (STL.AMOUNT * STL.OUTCOST) END), 0) AS total_cost
+        FROM {stline} STL WITH (NOLOCK)
+        INNER JOIN {invoice} INV WITH (NOLOCK) ON INV.LOGICALREF = STL.INVOICEREF
+        WHERE STL.TRCODE IN (2, 3, 7, 8, 9)
+          AND STL.LINETYPE IN (0, 4)
+          AND STL.BILLED = 1
+          AND STL.CANCELLED = 0
+          AND INV.CANCELLED = 0
+          AND STL.DATE_ >= %s AND STL.DATE_ <= %s
+        GROUP BY CONVERT(varchar(10), STL.DATE_, 120)
+        ORDER BY date
+        """,
+        (date_from, date_to),
+        cache_prefix="daily_sales",
+    )
+
+
 def get_sales_dashboard(
     date_from: str | None = None,
     date_to: str | None = None,

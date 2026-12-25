@@ -1,9 +1,10 @@
 from django.contrib.auth.models import Permission
-from django.db.models import Q
+from django.db.models import Count, Q
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -15,11 +16,14 @@ from .serializers import (
     CustomTokenObtainPairSerializer,
     LogoutSerializer,
     PermissionSerializer,
+    ProfileUpdateSerializer,
     ResetPasswordSerializer,
     RoleSerializer,
     StaffManageSerializer,
     StaffPermissionUpdateSerializer,
     StaffProfileSerializer,
+    StaffTokenRefreshSerializer,
+    generate_temporary_password,
 )
 
 LOCAL_APP_LABELS = ("users", "hr", "attendance", "crm", "chat", "tiger")
@@ -32,6 +36,7 @@ class LoginView(TokenObtainPairView):
 
 class RefreshTokenView(TokenRefreshView):
     permission_classes = (permissions.AllowAny,)
+    serializer_class = StaffTokenRefreshSerializer
 
 
 class LogoutView(APIView):
@@ -51,6 +56,13 @@ class MeView(generics.RetrieveAPIView):
 
     def get_object(self):
         return self.request.user
+
+    @extend_schema(request=ProfileUpdateSerializer, responses={200: StaffProfileSerializer})
+    def patch(self, request):
+        serializer = ProfileUpdateSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(StaffProfileSerializer(request.user).data, status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(APIView):
@@ -77,7 +89,22 @@ class PermissionListView(generics.ListAPIView):
 class RoleViewSet(viewsets.ModelViewSet):
     permission_classes = (IsBaslyk,)
     serializer_class = RoleSerializer
-    queryset = Role.objects.prefetch_related("permissions__content_type").all()
+    queryset = (
+        Role.objects.prefetch_related("permissions__content_type")
+        .annotate(
+            active_staff_count=Count(
+                "staff_members", filter=Q(staff_members__is_active=True), distinct=True
+            )
+        )
+        .order_by("name")
+    )
+
+    def perform_destroy(self, instance):
+        if instance.is_system:
+            raise ValidationError({"detail": "Built-in roles cannot be deleted."})
+        if instance.staff_members.exists():
+            raise ValidationError({"detail": "Move its staff to another role first."})
+        instance.delete()
 
 
 class StaffPermissionUpdateView(generics.GenericAPIView):
@@ -143,8 +170,19 @@ class StaffViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="reset-password", permission_classes=[IsBaslykOrHR])
     def reset_password(self, request, pk=None):
         staff = self.get_object()
+        if staff.has_finance_access and not request.user.is_baslyk:
+            self.permission_denied(
+                request, message="Only Baslyk can reset the password of finance staff."
+            )
         serializer = ResetPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        staff.set_password(serializer.validated_data["new_password"])
-        staff.save(update_fields=["password"])
-        return Response({"detail": "Password reset successfully."}, status=status.HTTP_200_OK)
+        chosen = serializer.validated_data.get("new_password")
+        password = chosen or generate_temporary_password()
+        staff.set_password(password)
+        staff.must_change_password = True
+        staff.save(update_fields=["password", "must_change_password"])
+        staff.end_sessions()
+        data = {"detail": "Password reset successfully."}
+        if not chosen:
+            data["temporary_password"] = password
+        return Response(data, status=status.HTTP_200_OK)
