@@ -78,7 +78,6 @@ export function BossProfileView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb + Header + Save CTA */}
       <View className="flex-col sm:flex-row sm:items-end justify-between gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -106,17 +105,13 @@ export function BossProfileView() {
         />
       </View>
 
-      {/* Two-Column Layout */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Column */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Top Card: Personal Details */}
           <Card className="gap-4">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Şahsy maglumatlar
             </Text>
 
-            {/* Avatar & Photo Controls */}
             <View className="flex-row items-center gap-4">
               <View className="relative">
                 <Avatar name={fullName} size="lg" accent />
@@ -164,7 +159,6 @@ export function BossProfileView() {
               </View>
             </View>
 
-            {/* Form Grid */}
             <View className="gap-3">
               <View className="flex-col sm:flex-row gap-3">
                 <View className="flex-1">
@@ -268,7 +262,6 @@ export function BossProfileView() {
             </View>
           </Card>
 
-          {/* Bottom Card: Login & Security */}
           <Card className="gap-4">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Giriş we Howpsuzlyk
@@ -338,9 +331,7 @@ export function BossProfileView() {
           </Card>
         </View>
 
-        {/* Right Column */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Top Card: Notification Settings */}
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Bildiriş Sazlamalary
@@ -376,13 +367,11 @@ export function BossProfileView() {
             />
           </Card>
 
-          {/* Bottom Card: Boss CRM Activity & Audit */}
           <Card className="gap-4">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Başlygyň CRM Aktiwligi & Gözegçilik Hasabaty
             </Text>
 
-            {/* 3 KPI Metrics */}
             <View className="flex-row flex-wrap gap-3">
               <View className="flex-1 min-w-[115px] rounded-[10px] border border-slate-border bg-slate-canvas/70 p-3">
                 <Text className="text-[11px] text-slate-muted">
@@ -418,7 +407,6 @@ export function BossProfileView() {
               </View>
             </View>
 
-            {/* Recent Activity Timeline */}
             <View className="gap-2.5">
               <Text className="text-[13px] font-semibold text-slate-ink">
                 Soňky amallar
@@ -453,7 +441,6 @@ export function BossProfileView() {
         </View>
       </View>
 
-      {/* Password Update Modal */}
       <ModalSheet
         visible={passwordModalOpen}
         title="Giriş parolyny üýtgetmek"
@@ -485,7 +472,6 @@ export function BossProfileView() {
         </View>
       </ModalSheet>
 
-      {/* Full Activity Log Modal */}
       <ModalSheet
         visible={activityModalOpen}
         title="Aktiwlik taryhy"

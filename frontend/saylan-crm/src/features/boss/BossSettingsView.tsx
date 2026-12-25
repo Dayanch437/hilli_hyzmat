@@ -114,7 +114,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb + Header + Save CTA */}
       <View className="flex-col sm:flex-row sm:items-end justify-between gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -142,11 +141,8 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
         />
       </View>
 
-      {/* Two-Column Layout */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Column */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Top Card: Store Info & Work Schedule */}
           <Card className="gap-3.5">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Dükanyň maglumatlary we Iş tertibi
@@ -174,7 +170,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               />
             </View>
 
-            {/* Work Hours + Grace Period Row */}
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <Text className="text-[12px] font-medium text-slate-600 mb-1">
@@ -266,7 +261,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               </View>
             </View>
 
-            {/* AI Language Select */}
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 AI Dil sazlamasy
@@ -310,7 +304,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             </View>
           </Card>
 
-          {/* Bottom Card: Monitoring & Bonus Rules */}
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink mb-1">
               Gözegçilik we Bonus düzgünleri
@@ -338,9 +331,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
           </Card>
         </View>
 
-        {/* Right Column */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Top Card: Integrations */}
           <Card className="gap-1">
             <Text className="text-[16px] font-semibold text-slate-ink mb-2">
               Integrasiýalar (Logo Tiger, Messenjer & AI)
@@ -379,7 +370,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             ))}
           </Card>
 
-          {/* Bottom Card: Security & Daily Backup */}
           <Card className="gap-3.5">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Howpsuzlyk we Gündelik Arhiw (Backup)
@@ -443,7 +433,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
         </View>
       </View>
 
-      {/* Integration Config Modal */}
       <ModalSheet
         visible={Boolean(activeIntegration)}
         title={activeIntegration || "Integrasiýa"}
@@ -466,7 +455,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
         </View>
       </ModalSheet>
 
-      {/* Boss Password Update Modal */}
       <ModalSheet
         visible={passwordModalOpen}
         title="Başlyk giriş parolyny täzele"

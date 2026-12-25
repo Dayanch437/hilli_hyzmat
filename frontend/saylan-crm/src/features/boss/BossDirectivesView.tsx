@@ -167,7 +167,6 @@ export function BossDirectivesView({
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Page Heading */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Görkezmeler</Text>
@@ -184,7 +183,6 @@ export function BossDirectivesView({
         </Text>
       </View>
 
-      {/* Top Row: 4 Summary KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[190px]">
           <Text className="text-[13px] font-medium text-slate-600">
@@ -249,9 +247,7 @@ export function BossDirectivesView({
         </Card>
       </View>
 
-      {/* Two-Column Body: Left Create Form (38%) + Right List (62%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Form Card */}
         <Card className="w-full lg:flex-[38]">
           <Text className="text-[17px] font-semibold text-slate-ink">
             Täze görkezme döretmek
@@ -260,7 +256,6 @@ export function BossDirectivesView({
             Işgärlere gündelik täze tabşyryk bermek
           </Text>
 
-          {/* Recipient Dropdown */}
           <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
             Işgär ýa-da bölümi saýlaň
           </Text>
@@ -307,7 +302,6 @@ export function BossDirectivesView({
             </View>
           )}
 
-          {/* Quick Department Pills */}
           <View className="flex-row flex-wrap gap-2 mt-2.5 mb-4">
             {QUICK_DEPT_CHIPS.map((dept) => {
               const active = selectedAssignee === dept;
@@ -334,7 +328,6 @@ export function BossDirectivesView({
             })}
           </View>
 
-          {/* Directive Textarea */}
           <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
             Görkezme teksti
           </Text>
@@ -360,7 +353,6 @@ export function BossDirectivesView({
             </Text>
           ) : null}
 
-          {/* Priority + Deadline Row */}
           <View className="flex-row gap-3 mt-4">
             <View className="flex-1">
               <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
@@ -431,7 +423,6 @@ export function BossDirectivesView({
             </View>
           </View>
 
-          {/* Action Buttons */}
           <View className="flex-row gap-2.5 mt-5">
             <View className="flex-1">
               <Button
@@ -455,13 +446,11 @@ export function BossDirectivesView({
           </View>
         </Card>
 
-        {/* Right List Card */}
         <Card className="w-full lg:flex-[62]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Berlen görkezmeler we Statuslar
           </Text>
 
-          {/* Underline Filter Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -494,7 +483,6 @@ export function BossDirectivesView({
             })}
           </ScrollView>
 
-          {/* Directive Rows */}
           <View className="gap-3">
             {filteredDirectives.length === 0 ? (
               <EmptyState
@@ -507,7 +495,6 @@ export function BossDirectivesView({
                   key={item.id}
                   className="flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[12px] border border-slate-border bg-white"
                 >
-                  {/* Assignee Avatar & Name */}
                   <View className="flex-row items-center gap-3 sm:w-[150px]">
                     <Avatar name={item.assignee} size="sm" />
                     <View className="flex-1">
@@ -526,12 +513,10 @@ export function BossDirectivesView({
                     </View>
                   </View>
 
-                  {/* Directive Text */}
                   <Text className="flex-1 text-[13px] text-slate-700 leading-5">
                     {item.text}
                   </Text>
 
-                  {/* Deadline, Check Action & Status Pill */}
                   <View className="flex-row items-center justify-end gap-2.5">
                     <Text className="text-[12px] font-medium text-slate-600">
                       {item.deadline}

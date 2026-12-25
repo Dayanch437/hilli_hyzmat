@@ -54,7 +54,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
     return true;
   });
 
-  // SVG radial ring math (94.2%)
   const attendancePct = 94.2;
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
@@ -77,7 +76,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Gelip-gitmek</Text>
@@ -94,7 +92,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
         </Text>
       </View>
 
-      {/* Top Row: 4 Summary Stats */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[190px]">
           <Text className="text-[13px] font-medium text-slate-600">
@@ -150,15 +147,12 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
         </Card>
       </View>
 
-      {/* Main Content: Left Attendance Table (68%) + Right Analytics Card (32%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Table Card */}
         <Card className="w-full lg:flex-[68]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Gündelik gatnaşyk hasabaty (Şu gün, 17 Dekabr)
           </Text>
 
-          {/* Period Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -191,7 +185,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             })}
           </ScrollView>
 
-          {/* Search Bar + Department Filters */}
           <View className="flex-row flex-wrap items-center gap-2.5 mb-4">
             <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-10 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
@@ -231,7 +224,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             </View>
           </View>
 
-          {/* Attendance Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[660px] flex-1">
               <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-[8px] mb-1">
@@ -318,13 +310,11 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
           </ScrollView>
         </Card>
 
-        {/* Right Analytics & Settings Card */}
         <Card className="w-full lg:flex-[32] gap-5">
           <Text className="text-[17px] font-semibold text-slate-ink">
             Gatnaşyk Analitikasy & Sazlamalar
           </Text>
 
-          {/* Radial Progress Section */}
           <View>
             <Text className="text-[13px] font-medium text-slate-600 mb-3">
               Aýlyk gatnaşyk derejesi
@@ -378,7 +368,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             </View>
           </View>
 
-          {/* Late Alert Section */}
           <View className="gap-2.5 pt-2 border-t border-slate-100">
             <Text className="text-[13px] font-semibold text-slate-ink">
               Gijikme barada duýduryş
@@ -406,7 +395,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             </Pressable>
           </View>
 
-          {/* Work Hours Settings Section */}
           <View className="gap-2.5 pt-2 border-t border-slate-100">
             <Text className="text-[13px] font-semibold text-slate-ink">
               Iş wagty sazlamalary
@@ -458,7 +446,6 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
         </Card>
       </View>
 
-      {/* Edit Work Hours Settings Modal */}
       <ModalSheet
         visible={settingsOpen}
         title="Iş wagty sazlamalary"
