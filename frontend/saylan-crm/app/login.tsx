@@ -22,7 +22,6 @@ import {
   Lock,
   LogIn,
   Phone,
-  QrCode,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/DataState";
@@ -59,13 +58,11 @@ export default function LoginScreen() {
     null
   );
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
 
   const {
     control,
     handleSubmit,
-    getValues,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -433,66 +430,11 @@ export default function LoginScreen() {
               size="lg"
               fullWidth
             />
-
-            {/* Divider: ye-da */}
-            <View className="flex-row items-center gap-3 my-4">
-              <View className="flex-1 h-[1px] bg-slate-border" />
-              <Text className="text-[11px] text-slate-muted">ýa-da</Text>
-              <View className="flex-1 h-[1px] bg-slate-border" />
-            </View>
-
-            {/* Secondary QR Code Button */}
-            <Button
-              label="QR-kod arkaly çalt giriş"
-              variant="secondary"
-              icon={<QrCode size={16} color="#1E293B" />}
-              onPress={() => setQrModalOpen(true)}
-              fullWidth
-            />
-
-            {/* Footer Link */}
-            <Pressable
-              onPress={() => {
-                const phoneVal = (getValues("username") || "").trim();
-                if (!phoneVal) {
-                  showToast("Ilki bilen telefon belgiňizi giriziň", "warning");
-                  return;
-                }
-                showToast(
-                  "WhatsApp tassyklama hyzmaty serwer tarapyndan işjeňleşdirilenden soň elýeterli bolar",
-                  "info"
-                );
-              }}
-              accessibilityRole="button"
-              className="mt-4 items-center py-1.5"
-            >
-              <Text className="text-[11px] font-medium text-slate-600">
-                WhatsApp arkaly tassyklama bilen gir
-              </Text>
-            </Pressable>
           </View>
         </View>
 
         <View />
       </ScrollView>
-
-      {/* QR Code Quick Login Modal */}
-      <ModalSheet
-        visible={qrModalOpen}
-        title="QR-kod arkaly çalt giriş"
-        subtitle="Mobil telefonyňyzdan Saýlan CRM programmasyny açyp skanirläň"
-        onClose={() => setQrModalOpen(false)}
-      >
-        <View className="items-center py-4 gap-4">
-          <View className="w-44 h-44 rounded-[14px] border-2 border-brand/25 bg-slate-canvas items-center justify-center">
-            <QrCode size={108} color="#991B1B" />
-          </View>
-          <Text className="text-[13px] text-slate-muted text-center">
-            QR kod 60 sekuntdan täzelenýär. Mobil enjamyňyzda tassyklanylandan
-            soň ulgama awtomatiki giriler.
-          </Text>
-        </View>
-      </ModalSheet>
 
       {/* Forgot Password Modal */}
       <ModalSheet
@@ -504,15 +446,12 @@ export default function LoginScreen() {
         <View className="gap-4">
           <Text className="text-[14px] text-slate-600 leading-5">
             Howpsuzlyk sebäpli işgär parollary diňe Saýlan Mebel admin paneli
-            ýa-da WhatsApp tassyklama arkaly täzelenýär.
+            arkaly Başlyk ýa-da administrator tarapyndan täzelenýär.
           </Text>
           <Button
-            label="WhatsApp arkaly kod ugrat"
-            variant="whatsapp"
-            onPress={() => {
-              setForgotModalOpen(false);
-              showToast("Dikeltme kody WhatsApp arkaly ugradyldy", "success");
-            }}
+            label="Düşnükli"
+            variant="secondary"
+            onPress={() => setForgotModalOpen(false)}
             fullWidth
           />
         </View>
