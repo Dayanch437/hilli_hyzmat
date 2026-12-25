@@ -7,7 +7,8 @@ export type UserRole =
   | "HR"
   | "SKLADCY"
   | "KOMMERSIYA_DIR"
-  | "LOGISTIKACY";
+  | "LOGISTIKACY"
+  | "UPJUNCILIK";
 
 export interface AuthUser {
   id: string;
@@ -42,6 +43,7 @@ export const ROLE_ROUTES: Record<UserRole, string> = {
   SKLADCY: "/warehouse/dashboard",
   KOMMERSIYA_DIR: "/commercial/dashboard",
   LOGISTIKACY: "/logistics/dashboard",
+  UPJUNCILIK: "/procurement/dashboard",
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -54,6 +56,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   SKLADCY: "Skladçy",
   KOMMERSIYA_DIR: "Kommersiýa Dir.",
   LOGISTIKACY: "Logistikaçy",
+  UPJUNCILIK: "Üpjünçilik",
 };
 
 export const ROLE_PANEL_TITLES: Record<UserRole, string> = {
@@ -66,4 +69,5 @@ export const ROLE_PANEL_TITLES: Record<UserRole, string> = {
   SKLADCY: "Sklad & Ammar Paneli",
   KOMMERSIYA_DIR: "Kommersiýa Direktory Paneli",
   LOGISTIKACY: "Logistika we Import Paneli",
+  UPJUNCILIK: "Üpjünçilik we Satyn Alyş Paneli",
 };

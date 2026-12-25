@@ -94,6 +94,16 @@ export const DEMO_USERS: Record<UserRole, AuthUser> = {
     shiftStart: "08:45",
     statusText: "Işde (08:45-den bäri)",
   },
+  UPJUNCILIK: {
+    id: "emp-procurement-01",
+    name: "Guwanç M.",
+    role: "UPJUNCILIK",
+    avatar: null,
+    phone: "+993 65 92-00-04",
+    titleTm: "Satyn Alyş we Üpjünçilik Müdiri",
+    shiftStart: "08:30",
+    statusText: "Işde (08:30-den bäri)",
+  },
 };
 
 interface AuthState {
