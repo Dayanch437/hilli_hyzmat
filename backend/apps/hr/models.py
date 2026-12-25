@@ -4,6 +4,7 @@ from django.db import models
 from django.utils import timezone
 
 from users.enums import Panel
+from utils.files import private_storage
 from utils.models import BaseModel
 from .enums import Status
 
@@ -168,3 +169,125 @@ class ChecklistEntry(models.Model):
                 fields=["template", "staff", "date"], name="unique_checklist_entry_per_day"
             )
         ]
+
+
+class EmployeeFile(models.Model):
+    """What the HR department keeps about a person; the login account is the Staff itself."""
+
+    class Department(models.TextChoices):
+        SALES = "sales", "Sales"
+        OFFICE = "office", "Office"
+        DELIVERY = "delivery", "Delivery"
+
+    class Contract(models.TextChoices):
+        PERMANENT = "Möhletsiz", "Permanent"
+        TRIAL = "Synag 3 aý", "Three months of probation"
+
+    class State(models.TextChoices):
+        ACTIVE = "Aktiw", "Active"
+        TRIAL = "Synagda", "On probation"
+        AWAY = "Rugsatda", "On leave"
+
+    staff = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="hr_file"
+    )
+    department = models.CharField(max_length=10, choices=Department.choices, blank=True)
+    position = models.CharField(max_length=255, blank=True)
+    contract_type = models.CharField(
+        max_length=20, choices=Contract.choices, default=Contract.PERMANENT
+    )
+    contract_number = models.CharField(max_length=64, blank=True)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.ACTIVE)
+    hired_on = models.DateField(null=True, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
+    passport = models.CharField(max_length=64, blank=True)
+    base_salary = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.staff}: {self.position}"
+
+
+class EmployeeDocument(models.Model):
+    """A scan in private storage: only HR and Baslyk can open it."""
+
+    class Kind(models.TextChoices):
+        PASSPORT = "passport", "Passport"
+        CONTRACT = "contract", "Contract"
+        OTHER = "other", "Other"
+
+    staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="hr_documents"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER)
+    title = models.CharField(max_length=255)
+    file = models.FileField(upload_to="hr/%Y/%m/", storage=private_storage)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at", "-id"]
+
+
+class Vacancy(models.Model):
+    title = models.CharField(max_length=255)
+    salary_label = models.CharField(max_length=100, blank=True)
+    is_open = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_open", "-created_at", "-id"]
+        verbose_name_plural = "vacancies"
+
+    def __str__(self):
+        return self.title
+
+
+class Candidate(models.Model):
+    class State(models.TextChoices):
+        NEW = "Täze", "New"
+        INTERVIEW = "Söhbetdeşlik", "Interview"
+        HIRED = "Kabul edildi", "Hired"
+        REJECTED = "Ret edildi", "Rejected"
+
+    vacancy = models.ForeignKey(Vacancy, on_delete=models.PROTECT, related_name="candidates")
+    full_name = models.CharField(max_length=300)
+    phone = models.CharField(max_length=20, blank=True)
+    experience = models.CharField(max_length=255, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+    resume = models.FileField(upload_to="hr/%Y/%m/", storage=private_storage, blank=True)
+    resume_name = models.CharField(max_length=255, blank=True)
+    state = models.CharField(max_length=20, choices=State.choices, default=State.NEW)
+    interview_at = models.CharField(max_length=100, blank=True)  # free text in the app
+    # The account made when the candidate was hired
+    staff = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.full_name
+
+
+class KpiSheet(models.Model):
+    """The month's results as HR sent them to the accountant; later changes do not alter it."""
+
+    month = models.DateField(unique=True)
+    rows = models.JSONField(default=list)
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    sent_at = models.DateTimeField()

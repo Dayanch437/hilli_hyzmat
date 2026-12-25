@@ -7,11 +7,13 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from api.v1.common.permissions import has_access
 from api.v1.users.serializers import validate_unique_phone
 from crm.enums import OrderStatus
 from crm.models import DiscountRequest, Order, PriceChange, SalesTarget
+from hr.models import Candidate, EmployeeFile
 from logistics.models import Shipment
-from users.enums import Panel
+from users.enums import AccessKey, Panel
 from users.models import Staff
 from users.phones import format_phone
 
@@ -19,7 +21,7 @@ from .auth import PANEL_TITLES, display_name
 from .common import AppView, PanelAccess, money, short_time
 from .discounts import DIRECTOR_LIMIT
 from .seller import STAGE_LABELS, start_of_month
-from .sellers import find_seller, month_label, own_plan, this_month
+from .sellers import find_seller, month_label, own_plan, short_name, this_month
 
 LANGUAGES = ("Türkmençe (TM)", "Rusça (RU)")
 
@@ -67,6 +69,21 @@ SETTINGS = {
             "tigerDisbalanceAlert": True,
         },
     },
+    Panel.HR: {
+        "workSchedule": {"dailyHours": "", "lateGracePeriod": "", "tabelApprovalDay": ""},
+        "contractsAndLeave": {
+            "annualLeaveDays": "",
+            "probationPeriod": "",
+            "autoGenerateContract": False,
+            "autoNotifyBossOnLeave": False,
+            "autoWhatsappLateAlert": False,
+        },
+        "notifications": {
+            "smsOnNewLeave": False,
+            "emailOnNewResume": False,
+            "soundOnDailyTabel": True,
+        },
+    },
     Panel.KOMMERSIYA_DIR: {
         "mainPriceList": "",
         "maxSellerDiscount": "",
@@ -110,7 +127,8 @@ NOT_IMPLEMENTED = {
     "whatsappZReportToBoss", "notifyTigerOnLowStock", "autoSmsOnDepart", "delayAlertToBoss",
     "liveGpsTracking", "autoSendReportToBoss", "telegramOnBonus", "autoPushTiger", "autoSendCashier",
     "autoApprovalOnLimitExceed", "alertBelow85Plan", "autoSyncPriceListToErp", "twoFactorWhatsApp",
-    "erpSyncEvery15Min", "erpAutoUpdatePriceList",
+    "erpSyncEvery15Min", "erpAutoUpdatePriceList", "autoGenerateContract", "autoNotifyBossOnLeave",
+    "autoWhatsappLateAlert", "smsOnNewLeave", "emailOnNewResume",
 }
 NOTIFICATIONS = {
     Panel.SATYJY: {
@@ -160,6 +178,7 @@ class ProfileInput(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
     telegram = serializers.CharField(max_length=100, required=False, allow_blank=True)
     driverLicense = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    schedule = serializers.CharField(max_length=255, required=False, allow_blank=True)
     workSchedule = serializers.CharField(max_length=255, required=False, allow_blank=True)
     language = serializers.ChoiceField(choices=LANGUAGES, required=False)
     notifications = serializers.DictField(child=serializers.BooleanField(), required=False)
@@ -502,6 +521,95 @@ class CommercialProfileView(ProfileView):
 
     @extend_schema(request=ProfileInput)
     def patch(self, request):
+        return self.save()
+
+
+@extend_schema(tags=["App: HR"])
+class HrSettingsView(SettingsView):
+    """The working rules are notes until attendance and leave are built."""
+
+    panel = Panel.HR
+
+    def extra(self):
+        hours = load(self.request.user, f"{self.panel}.settings", SETTINGS[self.panel])
+        return {
+            "kpi": {
+                "workHoursLabel": hours["workSchedule"]["dailyHours"],
+                "workDaysSub": "",
+                "contractTypesLabel": "Möhletsiz & Synag",
+                "contractTypesSub": "",
+                "notificationsLabel": "",
+                "notificationsSub": "",
+                "securityLabel": "Parol",
+                "securitySub": "",
+            },
+            "security": {
+                "twoFactorEnabled": False,
+                "lastLogin": short_time(self.request.user.last_seen),
+            },
+        }
+
+    @extend_schema(request=OpenApiTypes.OBJECT)
+    def patch(self, request):
+        return self.save()
+
+    @extend_schema(request=OpenApiTypes.OBJECT)
+    def put(self, request):
+        return self.save()
+
+
+@extend_schema(tags=["App: HR"])
+class HrProfileView(ProfileView):
+    panel = Panel.HR
+    extras = {"schedule": ""}
+
+    def payload(self) -> dict:
+        staff, common = self.request.user, self.common()
+        facts = employee_facts(staff, self.panel)
+        file = getattr(staff, "hr_file", None) or EmployeeFile(staff=staff)
+        started = file.hired_on.strftime("%d.%m.%Y") if file.hired_on else facts["startDate"]
+        pay = has_access(staff, AccessKey.ACCOUNTING_PAYROLL) and file.base_salary
+        hired = Candidate.objects.filter(created_by=staff).select_related("vacancy")[:10]
+        return {
+            **{key: common[key] for key in ("fullName", "phone", "email", "schedule")},
+            "shortName": short_name(common["fullName"]),
+            "employeeCode": facts["employeeCode"],
+            "roleBadge": facts["roleBadge"],
+            "statusBadge": file.state,
+            "location": "",
+            "position": file.position or facts["position"],
+            "positionShort": file.position or facts["position"],
+            "tenureLabel": "",
+            "hiredDate": started,
+            "monthlyKpiPct": 0,
+            "remainingLeaveDays": 0,
+            "birthDate": file.birth_date.strftime("%d.%m.%Y") if file.birth_date else "",
+            "passport": file.passport,
+            "contractNumber": file.contract_number,
+            "salaryLabel": f"{money(pay)} TMT" if pay else "",
+            "documents": [d.title for d in staff.hr_documents.all()],
+            "session": {
+                "currentSession": facts["lastLogin"],
+                "device": "",
+                "ipAddress": "",
+                "twoFactorLabel": "Öçürilen",
+            },
+            "recentActivities": [
+                {
+                    "id": str(c.pk),
+                    "text": f"{short_time(c.decided_at or c.created_at)} • {c.full_name} "
+                    f"({c.vacancy.title}): {c.state}",
+                }
+                for c in hired
+            ],
+        }
+
+    @extend_schema(request=ProfileInput)
+    def patch(self, request):
+        return self.save()
+
+    @extend_schema(request=ProfileInput)
+    def put(self, request):
         return self.save()
 
 
