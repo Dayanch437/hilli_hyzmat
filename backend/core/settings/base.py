@@ -96,6 +96,8 @@ STORAGES = {
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Delivery photos: never served by Nginx, only through an endpoint that checks the login
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 
 ALLOW_PREVIEW_UI = os.environ.get("ALLOW_PREVIEW_UI", "false").lower() == "true"
 
@@ -116,7 +118,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "users.authentication.StaffJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -146,6 +148,9 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# The Saýlan app has no token refresh, so its login lasts a full working day
+APP_TOKEN_LIFETIME = timedelta(hours=12)
 
 LOGO_TIGER = {
     "HOST": os.environ.get("TIGER_DB_HOST", "127.0.0.1"),

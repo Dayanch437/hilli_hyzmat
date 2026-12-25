@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Task
+from .models import ChecklistTemplate, Task
 
 
 @admin.register(Task)
@@ -26,3 +26,10 @@ class TaskAdmin(admin.ModelAdmin):
     @admin.display(description="Assigned to")
     def get_assignees(self, obj):
         return ", ".join(staff.username for staff in obj.assigned_to.all()) or "-"
+
+
+@admin.register(ChecklistTemplate)
+class ChecklistTemplateAdmin(admin.ModelAdmin):
+    list_display = ("title", "panel", "phase", "deadline", "order", "is_active")
+    list_filter = ("panel", "is_active")
+    list_editable = ("order", "is_active")

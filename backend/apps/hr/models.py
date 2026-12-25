@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from users.enums import Panel
 from utils.models import BaseModel
 from .enums import Status
 
@@ -27,6 +28,11 @@ class Task(BaseModel):
         related_name="tasks",
     )
     is_public = models.BooleanField(default=False, db_index=True)
+    is_urgent = models.BooleanField(default=False)
+    # Directives are tasks from management; every recipient has a TaskProgress row.
+    is_directive = models.BooleanField(default=False, db_index=True)
+    audience = models.CharField(max_length=255, blank=True)
+    audience_role = models.CharField(max_length=255, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -59,5 +65,106 @@ class Task(BaseModel):
         self.finished_at = timezone.now()
         self.save(update_fields=["status", "finished_at", "updated_at"])
 
+    @property
+    def is_overdue(self) -> bool:
+        return bool(
+            self.deadline
+            and self.deadline < timezone.now()
+            and self.status not in (Status.COMPLETED, Status.CANCELLED)
+        )
+
     def __str__(self):
         return self.title
+
+
+class TaskProgress(models.Model):
+    """How far one recipient of a directive is; the task closes when all are done."""
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="progress")
+    staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="task_progress"
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    seen_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    report_note = models.TextField(blank=True)
+    photo_name = models.CharField(max_length=255, blank=True)
+    sub_steps = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["task", "staff"], name="unique_progress_per_task_staff")
+        ]
+
+    def start(self):
+        if self.status != Status.PENDING:
+            return
+        self.status = Status.IN_PROGRESS
+        self.save(update_fields=["status"])
+        if self.task.status == Status.PENDING:
+            self.task.status = Status.IN_PROGRESS
+            self.task.taken_at = timezone.now()
+            self.task.save(update_fields=["status", "taken_at", "updated_at"])
+
+    def complete(self):
+        if self.status != Status.COMPLETED:
+            self.status = Status.COMPLETED
+            self.finished_at = timezone.now()
+        self.save()
+        if not self.task.progress.exclude(status=Status.COMPLETED).exists():
+            self.task.finish()
+        elif self.task.status == Status.PENDING:
+            self.task.status = Status.IN_PROGRESS
+            self.task.save(update_fields=["status", "updated_at"])
+
+    def __str__(self):
+        return f"{self.task} - {self.staff} ({self.status})"
+
+
+class ChecklistTemplate(models.Model):
+    """A daily duty of everyone in a panel. Baslyk edits these in the admin site."""
+
+    class Phase(models.TextChoices):
+        MORNING = "morning", "Morning"
+        MIDDAY = "midday", "Midday"
+        CLOSING = "closing", "Closing"
+
+    panel = models.CharField(max_length=20, choices=Panel.choices, db_index=True)
+    title = models.CharField(max_length=255)
+    goal = models.CharField(max_length=500, blank=True)
+    category = models.CharField(max_length=50, blank=True)
+    department = models.CharField(max_length=100, blank=True)
+    phase = models.CharField(max_length=10, choices=Phase.choices, default=Phase.MORNING)
+    deadline = models.TimeField(null=True, blank=True)
+    steps = models.TextField(blank=True, help_text="One step per line")
+    order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.panel}: {self.title}"
+
+
+class ChecklistEntry(models.Model):
+    """One person's copy of a duty for one day."""
+
+    template = models.ForeignKey(ChecklistTemplate, on_delete=models.CASCADE, related_name="entries")
+    staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="checklist_entries"
+    )
+    date = models.DateField(db_index=True)
+    steps = models.JSONField(default=list)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    note = models.TextField(blank=True)
+    photo_name = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["template__order", "template_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["template", "staff", "date"], name="unique_checklist_entry_per_day"
+            )
+        ]
