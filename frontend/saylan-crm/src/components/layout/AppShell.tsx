@@ -14,12 +14,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
   LogOut,
-  Menu,
   Search,
   Settings,
   User,
-  X,
 } from "lucide-react-native";
 import { Avatar } from "@/components/ui/Avatar";
 import { ModalSheet } from "@/components/ui/ModalSheet";
@@ -62,6 +63,9 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+const EXPANDED_SIDEBAR_WIDTH = 248;
+const COLLAPSED_SIDEBAR_WIDTH = 78;
+
 export function AppShell({
   navItems,
   activeKey,
@@ -87,8 +91,8 @@ export function AppShell({
 
   const { user, clearSession } = useAuthStore();
   const {
-    sidebarOpen,
-    setSidebarOpen,
+    sidebarCollapsed,
+    toggleSidebarCollapsed,
     searchQuery,
     setSearchQuery,
     notifications,
@@ -100,6 +104,7 @@ export function AppShell({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const resolvedPanelTitle =
@@ -110,250 +115,318 @@ export function AppShell({
       : "Başlyk Paneli";
 
   const handleLogout = async () => {
-    setSidebarOpen(false);
+    setMobileMoreOpen(false);
     setSearchQuery("");
     queryClient.clear();
     await clearSession();
-    showToast("Ulgamdan üstünlikli çykdyňyz", "info");
+    showToast("Ulgamdan çykdyňyz", "info");
     router.replace("/login");
   };
 
-  const renderSidebarContent = () => (
-    <View
-      style={getGlassSurfaceStyle("sidebar")}
-      className="liquid-surface flex-1 border-r justify-between"
-    >
-      <View>
-        {/* Brand Header */}
-        <View className="px-4 py-3.5 border-b border-slate-200/70 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2.5">
-            <Image
-              source={require("../../../assets/images/logo-saylan.png")}
-              style={{ width: 34, height: 34 }}
-              resizeMode="contain"
-              accessibilityLabel="Saýlan Mebel logotipi"
-            />
-            <View className="justify-center">
-              <Image
-                source={require("../../../assets/images/saylan-wordmark.png")}
-                style={{ width: 108, height: 30 }}
-                resizeMode="contain"
-                accessibilityLabel="Saýlan since 2020"
-              />
-              <Text className="text-[9.5px] font-medium text-slate-muted -mt-0.5">
-                Mebel CRM
-              </Text>
-            </View>
-          </View>
-          {!isDesktop && (
-            <Pressable
-              onPress={() => setSidebarOpen(false)}
-              accessibilityRole="button"
-              accessibilityLabel="Menýuny ýapmak"
-              className="w-9 h-9 rounded-[8px] items-center justify-center active:bg-slate-100"
-            >
-              <X size={20} color="#64748B" />
-            </Pressable>
-          )}
-        </View>
+  const openSettings = () => {
+    setMobileMoreOpen(false);
+    if (hasSettingsView) {
+      onSelectNav("settings");
+    } else {
+      setSettingsOpen(true);
+    }
+  };
 
-        {/* Primary Nav */}
-        <View className="px-2.5 py-3 gap-1">
-          {navItems.map((item) => {
-            const isActive = item.key === activeKey;
-            const isSoftActive = isActive && activeNavStyle === "soft";
-            const isSolidActive = isActive && activeNavStyle === "solid";
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => {
-                  onSelectNav(item.key);
-                  if (!isDesktop) setSidebarOpen(false);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isActive }}
-                style={
-                  isSolidActive
-                    ? getLiquidButtonStyle("primary", isMobile)
-                    : isSoftActive
-                    ? getGlassSurfaceStyle("pill")
-                    : undefined
-                }
-                className={`liquid-btn flex-row items-center justify-between px-3 py-2.5 min-h-[44px] border ${
-                  isMobile ? "rounded-full" : "rounded-[12px]"
-                } ${
-                  isSolidActive
-                    ? ""
-                    : isSoftActive
-                    ? "bg-[#FEF2F2]/85 border-brand/25"
-                    : "border-transparent bg-transparent active:bg-white/60"
-                }`}
-              >
-                <View className="flex-row items-center gap-3 flex-1">
-                  {item.icon(
-                    isSolidActive
-                      ? "#FFFFFF"
-                      : isSoftActive
-                      ? "#991B1B"
-                      : "#475569"
-                  )}
-                  <Text
-                    numberOfLines={1}
-                    className={`text-[14px] flex-1 ${
-                      isSolidActive
-                        ? "font-semibold text-white"
-                        : isSoftActive
-                        ? "font-semibold text-brand"
-                        : "font-medium text-slate-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </Text>
-                </View>
-                {typeof item.badgeCount === "number" &&
-                (item.badgeCount > 0 || item.showZeroBadge) ? (
-                  <View
-                    className={`rounded-full min-w-[20px] h-5 px-1.5 items-center justify-center ${
-                      isSolidActive
-                        ? "bg-white/25"
-                        : item.badgeVariant === "solid"
-                        ? "bg-status-danger"
-                        : item.badgeVariant === "neutral"
-                        ? "bg-slate-200/80"
-                        : "bg-brand-soft"
-                    }`}
-                  >
-                    <Text
-                      className={`text-[11px] font-bold ${
-                        isSolidActive || item.badgeVariant === "solid"
-                          ? "text-white"
-                          : item.badgeVariant === "neutral"
-                          ? "text-slate-600"
-                          : "text-brand"
-                      }`}
-                    >
-                      {item.badgeCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+  const sidebarTransitionStyle =
+    Platform.OS === "web"
+      ? ({
+          width: sidebarCollapsed
+            ? COLLAPSED_SIDEBAR_WIDTH
+            : EXPANDED_SIDEBAR_WIDTH,
+          transition: "width 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+        } as object)
+      : {
+          width: sidebarCollapsed
+            ? COLLAPSED_SIDEBAR_WIDTH
+            : EXPANDED_SIDEBAR_WIDTH,
+        };
 
-      {/* Bottom Footer Nav */}
-      <View className="px-2.5 py-3 border-t border-slate-200/70 gap-1">
-        <Pressable
-          onPress={() => {
-            if (hasSettingsView) {
-              onSelectNav("settings");
-            } else {
-              setSettingsOpen(true);
-            }
-            if (!isDesktop) setSidebarOpen(false);
-          }}
-          accessibilityRole="button"
-          accessibilityState={{ selected: activeKey === "settings" }}
-          style={
-            activeKey === "settings" && activeNavStyle === "solid"
-              ? getLiquidButtonStyle("primary", isMobile)
-              : undefined
-          }
-          className={`liquid-btn flex-row items-center gap-3 px-3 py-2.5 min-h-[44px] border ${
-            isMobile ? "rounded-full" : "rounded-[12px]"
-          } ${
-            activeKey === "settings"
-              ? activeNavStyle === "soft"
-                ? "bg-[#FEF2F2]/85 border-brand/25"
-                : ""
-              : "border-transparent bg-transparent active:bg-white/60"
-          }`}
-        >
-          <Settings
-            size={18}
-            color={
-              activeKey === "settings"
-                ? activeNavStyle === "soft"
-                  ? "#991B1B"
-                  : "#FFFFFF"
-                : "#475569"
-            }
-          />
-          <Text
-            className={`text-[14px] ${
-              activeKey === "settings"
-                ? activeNavStyle === "soft"
-                  ? "font-semibold text-brand"
-                  : "font-semibold text-white"
-                : "font-medium text-slate-ink"
+  const renderDesktopSidebar = () => (
+    <View style={sidebarTransitionStyle} className="relative z-30">
+      <View
+        style={getGlassSurfaceStyle("sidebar")}
+        className="liquid-surface flex-1 border-r justify-between overflow-hidden"
+      >
+        <View>
+          {/* Brand lockup collapses to S logo mark only */}
+          <View
+            className={`h-[64px] border-b border-slate-200/70 flex-row items-center ${
+              sidebarCollapsed ? "justify-center px-2" : "justify-between px-4"
             }`}
           >
-            Sazlamalar
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={handleLogout}
-          accessibilityRole="button"
-          className="flex-row items-center gap-3 px-3 py-2.5 rounded-[10px] min-h-[44px] active:bg-red-50"
+            <Pressable
+              onPress={() => onSelectNav(navItems[0]?.key || "overview")}
+              accessibilityRole="button"
+              accessibilityLabel="Saýlan Mebel CRM"
+              className="flex-row items-center gap-2.5"
+            >
+              <Image
+                source={require("../../../assets/images/logo-saylan.png")}
+                style={{ width: 32, height: 38 }}
+                resizeMode="contain"
+                accessibilityLabel="Saýlan logotipi"
+              />
+              {!sidebarCollapsed && (
+                <View className="justify-center">
+                  <Image
+                    source={require("../../../assets/images/saylan-wordmark.png")}
+                    style={{ width: 102, height: 28 }}
+                    resizeMode="contain"
+                    accessibilityLabel="Saýlan"
+                  />
+                  <Text className="text-[9.5px] font-medium text-slate-muted -mt-0.5">
+                    Mebel CRM
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+
+            {!sidebarCollapsed && (
+              <Pressable
+                onPress={toggleSidebarCollapsed}
+                accessibilityRole="button"
+                accessibilityLabel="Menýuny ýygna"
+                className="w-8 h-8 rounded-[8px] items-center justify-center active:bg-slate-100"
+              >
+                <ChevronLeft size={18} color="#64748B" />
+              </Pressable>
+            )}
+          </View>
+
+          {sidebarCollapsed && (
+            <View className="items-center pt-2.5 pb-1">
+              <Pressable
+                onPress={toggleSidebarCollapsed}
+                accessibilityRole="button"
+                accessibilityLabel="Menýuny aç"
+                className="w-9 h-8 rounded-[8px] border border-slate-200/80 bg-white/80 items-center justify-center active:bg-slate-100"
+              >
+                <ChevronRight size={16} color="#475569" />
+              </Pressable>
+            </View>
+          )}
+
+          <View
+            className={`py-3 gap-1 ${sidebarCollapsed ? "px-2 items-center" : "px-2.5"}`}
+          >
+            {navItems.map((item) => {
+              const isActive = item.key === activeKey;
+              const isSoftActive = isActive && activeNavStyle === "soft";
+              const isSolidActive = isActive && activeNavStyle === "solid";
+              const showBadge =
+                typeof item.badgeCount === "number" &&
+                (item.badgeCount > 0 || item.showZeroBadge);
+
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => onSelectNav(item.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ selected: isActive }}
+                  // Native title tooltip on web when collapsed
+                  {...(Platform.OS === "web" && sidebarCollapsed
+                    ? ({ title: item.label } as object)
+                    : {})}
+                  style={
+                    isSolidActive
+                      ? getLiquidButtonStyle("primary", false)
+                      : isSoftActive
+                      ? getGlassSurfaceStyle("pill")
+                      : undefined
+                  }
+                  className={`liquid-btn flex-row items-center min-h-[44px] border rounded-[12px] relative ${
+                    sidebarCollapsed
+                      ? "w-11 h-11 justify-center px-0"
+                      : "w-full justify-between px-3 py-2.5"
+                  } ${
+                    isSolidActive
+                      ? ""
+                      : isSoftActive
+                      ? "bg-[#FEF2F2]/85 border-brand/25"
+                      : "border-transparent bg-transparent active:bg-white/60"
+                  }`}
+                >
+                  <View
+                    className={`flex-row items-center ${
+                      sidebarCollapsed ? "justify-center" : "gap-3 flex-1"
+                    }`}
+                  >
+                    {item.icon(
+                      isSolidActive
+                        ? "#FFFFFF"
+                        : isSoftActive
+                        ? "#991B1B"
+                        : "#475569"
+                    )}
+                    {!sidebarCollapsed && (
+                      <Text
+                        numberOfLines={1}
+                        className={`text-[14px] flex-1 ${
+                          isSolidActive
+                            ? "font-semibold text-white"
+                            : isSoftActive
+                            ? "font-semibold text-brand"
+                            : "font-medium text-slate-ink"
+                        }`}
+                      >
+                        {item.label}
+                      </Text>
+                    )}
+                  </View>
+
+                  {showBadge && sidebarCollapsed ? (
+                    <View className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-status-danger items-center justify-center border border-white">
+                      <Text className="text-[9px] font-bold text-white">
+                        {item.badgeCount}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {showBadge && !sidebarCollapsed ? (
+                    <View
+                      className={`rounded-full min-w-[20px] h-5 px-1.5 items-center justify-center ${
+                        isSolidActive
+                          ? "bg-white/25"
+                          : item.badgeVariant === "solid"
+                          ? "bg-status-danger"
+                          : item.badgeVariant === "neutral"
+                          ? "bg-slate-200/80"
+                          : "bg-brand-soft"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          isSolidActive || item.badgeVariant === "solid"
+                            ? "text-white"
+                            : item.badgeVariant === "neutral"
+                            ? "text-slate-600"
+                            : "text-brand"
+                        }`}
+                      >
+                        {item.badgeCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View
+          className={`py-3 border-t border-slate-200/70 gap-1 ${
+            sidebarCollapsed ? "px-2 items-center" : "px-2.5"
+          }`}
         >
-          <LogOut size={18} color="#991B1B" />
-          <Text className="text-[14px] font-medium text-brand">Ulgamdan çyk</Text>
-        </Pressable>
+          <Pressable
+            onPress={openSettings}
+            accessibilityRole="button"
+            accessibilityLabel="Sazlamalar"
+            accessibilityState={{ selected: activeKey === "settings" }}
+            {...(Platform.OS === "web" && sidebarCollapsed
+              ? ({ title: "Sazlamalar" } as object)
+              : {})}
+            style={
+              activeKey === "settings" && activeNavStyle === "solid"
+                ? getLiquidButtonStyle("primary", false)
+                : undefined
+            }
+            className={`liquid-btn flex-row items-center min-h-[44px] border rounded-[12px] ${
+              sidebarCollapsed
+                ? "w-11 h-11 justify-center px-0"
+                : "w-full gap-3 px-3 py-2.5"
+            } ${
+              activeKey === "settings"
+                ? activeNavStyle === "soft"
+                  ? "bg-[#FEF2F2]/85 border-brand/25"
+                  : ""
+                : "border-transparent bg-transparent active:bg-white/60"
+            }`}
+          >
+            <Settings
+              size={18}
+              color={
+                activeKey === "settings"
+                  ? activeNavStyle === "soft"
+                    ? "#991B1B"
+                    : "#FFFFFF"
+                  : "#475569"
+              }
+            />
+            {!sidebarCollapsed && (
+              <Text
+                className={`text-[14px] ${
+                  activeKey === "settings"
+                    ? activeNavStyle === "soft"
+                      ? "font-semibold text-brand"
+                      : "font-semibold text-white"
+                    : "font-medium text-slate-ink"
+                }`}
+              >
+                Sazlamalar
+              </Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            onPress={handleLogout}
+            accessibilityRole="button"
+            accessibilityLabel="Ulgamdan çyk"
+            {...(Platform.OS === "web" && sidebarCollapsed
+              ? ({ title: "Ulgamdan çyk" } as object)
+              : {})}
+            className={`flex-row items-center min-h-[44px] rounded-[12px] active:bg-red-50 ${
+              sidebarCollapsed
+                ? "w-11 h-11 justify-center px-0"
+                : "w-full gap-3 px-3 py-2.5"
+            }`}
+          >
+            <LogOut size={18} color="#991B1B" />
+            {!sidebarCollapsed && (
+              <Text className="text-[14px] font-medium text-brand">
+                Ulgamdan çyk
+              </Text>
+            )}
+          </Pressable>
+        </View>
       </View>
     </View>
   );
 
   const dockItems = navItems.slice(0, 4);
+  const overflowItems = navItems.slice(4);
+  const overflowHasBadge = overflowItems.some(
+    (item) => typeof item.badgeCount === "number" && item.badgeCount > 0
+  );
 
   return (
     <View style={getAmbientCanvasStyle()} className="flex-1 flex-row relative">
-      {/* Desktop Fixed Sidebar */}
-      {isDesktop && <View className="w-[248px]">{renderSidebarContent()}</View>}
+      {isDesktop && renderDesktopSidebar()}
 
-      {/* Mobile Drawer Overlay */}
-      {!isDesktop && sidebarOpen && (
-        <View
-          className="absolute inset-0 z-40 flex-row"
-          style={
-            Platform.OS === "web"
-              ? ({ backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" } as object)
-              : undefined
-          }
-        >
-          <View className="w-[272px] h-full shadow-lg z-50">
-            {renderSidebarContent()}
-          </View>
-          <Pressable
-            className="flex-1 bg-slate-900/35"
-            onPress={() => setSidebarOpen(false)}
-          />
-        </View>
-      )}
-
-      {/* Main Column */}
       <View className="flex-1 min-w-0">
-        {/* Top Liquid Glass Header */}
         <View
           style={getGlassSurfaceStyle("chrome")}
           className="liquid-surface h-[64px] border-b px-4 md:px-6 flex-row items-center justify-between gap-3 relative z-30"
         >
-          <View className="flex-row items-center gap-3">
+          <View className="flex-row items-center gap-2.5 flex-1 min-w-0">
             {!isDesktop && (
-              <Pressable
-                onPress={() => setSidebarOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Menýuny açmak"
-                style={getLiquidButtonStyle("secondary", true)}
-                className="liquid-btn w-10 h-10 rounded-full border items-center justify-center"
-              >
-                <Menu size={19} color="#1E293B" />
-              </Pressable>
+              <Image
+                source={require("../../../assets/images/logo-saylan.png")}
+                style={{ width: 26, height: 32 }}
+                resizeMode="contain"
+                accessibilityLabel="Saýlan"
+              />
             )}
             <View className="flex-shrink">
               {resolvedPanelTitle ? (
                 <Text
-                  className="text-[18px] font-bold text-slate-ink tracking-tight leading-tight"
+                  className="text-[17px] md:text-[18px] font-bold text-slate-ink tracking-tight leading-tight"
                   numberOfLines={1}
                 >
                   {resolvedPanelTitle}
@@ -370,11 +443,11 @@ export function AppShell({
             </View>
           </View>
 
-          <View className="flex-row items-center gap-2.5 md:gap-4">
+          <View className="flex-row items-center gap-2 md:gap-3.5">
             {showSearch ? (
               <View
                 style={getGlassSurfaceStyle("pill")}
-                className="liquid-surface hidden sm:flex flex-row items-center border rounded-full px-3.5 h-10 w-[220px] lg:w-[260px]"
+                className="liquid-surface hidden sm:flex flex-row items-center border rounded-full px-3.5 h-10 w-[210px] lg:w-[250px]"
               >
                 <Search size={15} color="#94A3B8" />
                 <TextInput
@@ -390,7 +463,7 @@ export function AppShell({
             {statusPillText ? (
               <View
                 style={getGlassSurfaceStyle("pill")}
-                className="liquid-surface hidden sm:flex flex-row items-center gap-2 border rounded-full px-3 py-1.5"
+                className="liquid-surface hidden md:flex flex-row items-center gap-2 border rounded-full px-3 py-1.5"
               >
                 <View className="w-2 h-2 rounded-full bg-status-success" />
                 <Text className="text-[12px] font-medium text-slate-ink">
@@ -399,7 +472,6 @@ export function AppShell({
               </View>
             ) : null}
 
-            {/* Notifications Bell */}
             <Pressable
               onPress={() => setNotifModalOpen(true)}
               accessibilityRole="button"
@@ -413,7 +485,6 @@ export function AppShell({
               ) : null}
             </Pressable>
 
-            {/* User Profile Pill */}
             <View className="relative">
               <Pressable
                 onPress={() => {
@@ -426,13 +497,13 @@ export function AppShell({
                   }
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Profil maglumatlary"
+                accessibilityLabel="Profil"
                 style={
                   activeKey === "profile" || profileMenuOpen
                     ? getLiquidButtonStyle("secondary", isMobile)
                     : getGlassSurfaceStyle("pill")
                 }
-                className={`liquid-btn flex-row items-center gap-2.5 py-1 px-2.5 rounded-full border ${
+                className={`liquid-btn flex-row items-center gap-2 py-1 px-2 rounded-full border ${
                   activeKey === "profile" || profileMenuOpen
                     ? "border-brand/35"
                     : ""
@@ -444,7 +515,10 @@ export function AppShell({
                     {profileDisplayName || user?.name || "Işgär"}
                   </Text>
                   <Text className="text-[11px] text-slate-muted leading-tight">
-                    ({profileRoleLabel || (user?.role === "BOSS" ? "Eýesi" : user?.titleTm || (user ? ROLE_LABELS[user.role] : ""))})
+                    {profileRoleLabel ||
+                      (user?.role === "BOSS"
+                        ? "Eýesi"
+                        : user?.titleTm || (user ? ROLE_LABELS[user.role] : ""))}
                   </Text>
                 </View>
                 <ChevronDown size={15} color="#64748B" />
@@ -452,10 +526,9 @@ export function AppShell({
 
               {useProfileDropdown && profileMenuOpen ? (
                 <View
-                  className="liquid-surface absolute right-0 top-[52px] w-[232px] border rounded-[16px] py-1.5 z-50"
+                  className="liquid-surface absolute right-0 top-[52px] w-[228px] border rounded-[16px] py-1.5 z-50"
                   style={getGlassSurfaceStyle("modal")}
                 >
-                  {/* Dropdown Header: Avatar + Full Name + Role */}
                   <View className="flex-row items-center gap-2.5 px-3.5 py-2.5 border-b border-slate-200/70 mb-1">
                     <Avatar
                       name={profileFullName || user?.name || "SM"}
@@ -505,7 +578,7 @@ export function AppShell({
                   <Pressable
                     onPress={() => {
                       setProfileMenuOpen(false);
-                      onSelectNav("settings");
+                      openSettings();
                     }}
                     className={`flex-row items-center gap-2.5 px-3.5 py-2.5 ${
                       activeKey === "settings"
@@ -546,23 +619,22 @@ export function AppShell({
           </View>
         </View>
 
-        {/* Scrollable Workspace */}
         <ScrollView
           className="flex-1"
           contentContainerStyle={{
             padding: isDesktop ? 24 : 16,
-            paddingBottom: isDesktop ? 40 : 112,
+            paddingBottom: isDesktop ? 40 : 108,
           }}
           keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
 
-        {/* Mobile Floating Liquid Glass Navigation Dock */}
+        {/* Native mobile bottom tab bar replaces desktop sidebar */}
         {!isDesktop && (
           <View
             pointerEvents="box-none"
-            className="absolute bottom-3.5 left-3 right-3 z-30 items-center"
+            className="absolute bottom-3 left-3 right-3 z-30 items-center"
           >
             <View
               style={getGlassSurfaceStyle("dock")}
@@ -575,13 +647,14 @@ export function AppShell({
                     key={item.key}
                     onPress={() => onSelectNav(item.key)}
                     accessibilityRole="button"
+                    accessibilityLabel={item.label}
                     accessibilityState={{ selected: isActive }}
                     style={
                       isActive
                         ? getLiquidButtonStyle("primary", true)
                         : undefined
                     }
-                    className={`liquid-btn flex-1 items-center justify-center py-2 px-2 rounded-full border relative ${
+                    className={`liquid-btn flex-1 items-center justify-center py-2 px-1.5 rounded-full border min-h-[46px] relative ${
                       isActive ? "" : "border-transparent"
                     }`}
                   >
@@ -611,14 +684,19 @@ export function AppShell({
               })}
 
               <Pressable
-                onPress={() => setSidebarOpen(true)}
+                onPress={() => setMobileMoreOpen(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Ähli bölümler"
-                className="liquid-btn items-center justify-center py-2 px-3 rounded-full border border-transparent"
+                accessibilityLabel="Köp bölümler"
+                className="liquid-btn items-center justify-center py-2 px-3 rounded-full border border-transparent min-h-[46px] relative"
               >
-                <Menu size={18} color="#475569" />
+                <View className="relative">
+                  <LayoutGrid size={18} color="#475569" />
+                  {overflowHasBadge ? (
+                    <View className="w-2 h-2 rounded-full bg-status-danger absolute -top-0.5 -right-1" />
+                  ) : null}
+                </View>
                 <Text className="text-[10px] font-medium text-slate-600 mt-0.5">
-                  Menýu
+                  Köp
                 </Text>
               </Pressable>
             </View>
@@ -626,11 +704,82 @@ export function AppShell({
         )}
       </View>
 
-      {/* Notifications Modal */}
+      {/* Mobile More Sections Sheet */}
+      <ModalSheet
+        visible={mobileMoreOpen}
+        title="Bölümler"
+        onClose={() => setMobileMoreOpen(false)}
+      >
+        <View className="gap-2">
+          {overflowItems.map((item) => {
+            const isActive = item.key === activeKey;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={() => {
+                  onSelectNav(item.key);
+                  setMobileMoreOpen(false);
+                }}
+                accessibilityRole="button"
+                className={`flex-row items-center justify-between px-3.5 py-3 rounded-[12px] border min-h-[46px] ${
+                  isActive
+                    ? "bg-brand-light border-brand/30"
+                    : "bg-slate-canvas border-slate-border"
+                }`}
+              >
+                <View className="flex-row items-center gap-3 flex-1">
+                  {item.icon(isActive ? "#991B1B" : "#475569")}
+                  <Text
+                    className={`text-[14px] ${
+                      isActive
+                        ? "font-semibold text-brand"
+                        : "font-medium text-slate-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </Text>
+                </View>
+                {typeof item.badgeCount === "number" && item.badgeCount > 0 ? (
+                  <View className="bg-brand rounded-full min-w-[20px] h-5 px-1.5 items-center justify-center">
+                    <Text className="text-[11px] font-bold text-white">
+                      {item.badgeCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+
+          <View className="h-[1px] bg-slate-border my-1" />
+
+          <Pressable
+            onPress={openSettings}
+            accessibilityRole="button"
+            className="flex-row items-center gap-3 px-3.5 py-3 rounded-[12px] bg-slate-canvas border border-slate-border min-h-[46px]"
+          >
+            <Settings size={18} color="#475569" />
+            <Text className="text-[14px] font-medium text-slate-ink">
+              Sazlamalar
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={handleLogout}
+            accessibilityRole="button"
+            className="flex-row items-center gap-3 px-3.5 py-3 rounded-[12px] bg-brand-light/60 border border-brand-soft min-h-[46px]"
+          >
+            <LogOut size={18} color="#991B1B" />
+            <Text className="text-[14px] font-semibold text-brand">
+              Ulgamdan çyk
+            </Text>
+          </Pressable>
+        </View>
+      </ModalSheet>
+
       <ModalSheet
         visible={notifModalOpen}
         title="Duýduryşlar"
-        subtitle={`${unreadCount} okalmadyk habarnama`}
+        subtitle={`${unreadCount} okalmadyk`}
         onClose={() => setNotifModalOpen(false)}
       >
         <View className="gap-3">
@@ -657,17 +806,15 @@ export function AppShell({
             variant="secondary"
             onPress={() => {
               markAllNotificationsRead();
-              showToast("Ähli duýduryşlar okaldy bellendi", "success");
+              showToast("Ähli duýduryşlar okaldy", "success");
             }}
           />
         </View>
       </ModalSheet>
 
-      {/* Profile Modal */}
       <ModalSheet
         visible={profileOpen}
         title="Şahsy Profil"
-        subtitle="Saýlan Mebel CRM işgär maglumatlary"
         onClose={() => setProfileOpen(false)}
       >
         <View className="gap-4">
@@ -696,29 +843,21 @@ export function AppShell({
                 {user?.shiftStart || "09:00"}
               </Text>
             </View>
-            <View className="flex-row justify-between">
-              <Text className="text-[13px] text-slate-muted">Dil</Text>
-              <Text className="text-[13px] font-semibold text-slate-ink">
-                Türkmençe (TM)
-              </Text>
-            </View>
           </View>
 
           <Button label="Ulgamdan çyk" variant="danger" onPress={handleLogout} />
         </View>
       </ModalSheet>
 
-      {/* Settings Modal */}
       <ModalSheet
         visible={settingsOpen}
-        title="Ulgam Sazlamalary"
-        subtitle="Logo Tiger we WhatsApp integrasiýa ýagdaýy"
+        title="Sazlamalar"
         onClose={() => setSettingsOpen(false)}
       >
         <View className="gap-3.5">
           <View className="p-3.5 rounded-[10px] border border-slate-border bg-slate-canvas">
             <Text className="text-[14px] font-semibold text-slate-ink">
-              Logo Tiger ERP Integrasiýasy
+              Logo Tiger ERP
             </Text>
             <Text className="text-[12px] text-slate-muted mt-1">
               Awto-sinhronizasiýa her 10 minutdan bir gezek işleýär.
@@ -726,23 +865,22 @@ export function AppShell({
           </View>
           <View className="p-3.5 rounded-[10px] border border-slate-border bg-slate-canvas">
             <Text className="text-[14px] font-semibold text-slate-ink">
-              WhatsApp Business Habarnamalary
+              WhatsApp Habarnamalary
             </Text>
             <Text className="text-[12px] text-slate-muted mt-1">
               Görkezmeler we gyssagly sargytlar awtomatiki ugradylýar.
             </Text>
           </View>
           <Button
-            label="Sazlamalary ýatda sakla"
+            label="Ýatda sakla"
             onPress={() => {
               setSettingsOpen(false);
-              showToast("Sazlamalar üstünlikli ýatda saklandy", "success");
+              showToast("Sazlamalar ýatda saklandy", "success");
             }}
           />
         </View>
       </ModalSheet>
 
-      {/* Global Overlays: Team Chat (all 8 roles) + Boss AI Assistant (BOSS only) */}
       <GlobalOverlayHost />
     </View>
   );
