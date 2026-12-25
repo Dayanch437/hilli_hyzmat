@@ -38,6 +38,10 @@ class DriverBonusPdf(GetView):
     panel, reason = Panel.ELTIP_BERIJI, NO_RULES
 
 
+class CommercialReportExport(GetView):
+    panel, reason = Panel.KOMMERSIYA_DIR, NO_FILE
+
+
 class CashierTigerExport(GetView):
     panel, reason = Panel.KASSIR, NO_FILE
 

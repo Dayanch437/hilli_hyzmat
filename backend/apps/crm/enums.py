@@ -54,3 +54,17 @@ class PaymentMethod(models.TextChoices):
 class OrderSource(models.TextChoices):
     SELLER = "seller", "Seller"
     CASHIER = "cashier", "Entered by cashier"
+
+
+class DecisionStatus(models.TextChoices):
+    PENDING = "pending", "Waiting for a decision"
+    APPROVED = "approved", "Approved"
+    REJECTED = "rejected", "Rejected"
+
+
+class CustomerKind(models.TextChoices):
+    """The app's own names; Tiger does not tell these apart."""
+
+    VIP = "VIP Müşderi", "VIP"
+    CORPORATE = "Korporatiw", "Company"
+    RETAIL = "Bölekleýin", "Retail"

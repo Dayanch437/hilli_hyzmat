@@ -14,7 +14,6 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 
 from api.v1.common.permissions import has_access
-from chat.models import Message
 from crm.enums import OrderStatus, PaymentMethod
 from crm.models import FinanceEntry, Order, PayrollApproval, TaxFiling
 from tiger.services import (
@@ -27,14 +26,14 @@ from tiger.services import (
     get_sales_dashboard,
     get_sales_documents,
 )
-from users.enums import AccessKey, Panel, Roles
+from users.enums import AccessKey, Panel
 from users.models import Staff
 from users.phones import format_phone
 
 from .auth import display_name
-from .chat import open_chat, resolve_channel
+from .chat import send_to_bosses
 from .checks import tiger_latency_ms
-from .common import AppView, NotAvailable, PanelAccess, money, short_time
+from .common import AppView, NotAvailable, PanelAccess, gross_profit, money, short_time
 from .orders import PAID_STATUSES, product_label
 from .seller import start_of_month
 
@@ -147,6 +146,7 @@ class DashboardView(AccountantView):
     def get(self, request):
         since, until = month_range()
         sales = get_sales_dashboard(since, until)["summary"]
+        gross = gross_profit(sales["net_revenue"], sales["total_cost"], sales["costed_revenue"])
         expenses = self.expenses(since, until)
         spent = sum(row["amount"] for row in expenses)
         accounts, cash, bank = accounts_summary()
@@ -175,8 +175,8 @@ class DashboardView(AccountantView):
                     "total_expenses_tmt": money(spent),
                     "expenses_subtitle": f"{len(expenses)} çykdajy"
                     + ("" if self.sees_payroll else " (aýlyksyz)"),
-                    "net_profit_tmt": money(sales["gross_profit"] - spent)
-                    if self.sees_payroll
+                    "net_profit_tmt": money(gross - spent)
+                    if self.sees_payroll and gross is not None
                     else 0,
                     "plan_completion_pct": 0,
                     "tiger_sync_status": f"{waiting} garaşýar" if waiting else "Gabat gelýär",
@@ -184,6 +184,7 @@ class DashboardView(AccountantView):
                     "tiger_badge_count": waiting,
                 },
                 "hidden": [] if self.sees_payroll else ["net_profit_tmt", "payroll"],
+                "cost_missing": self.sees_payroll and gross is None,
                 "tab_counts": {
                     "all": len(rows) + len(entries),
                     "income": kinds.count("income"),
@@ -910,19 +911,7 @@ class ReportSendView(AccountantView):
                 f"Kassa: {fmt(cash)}, bank: {fmt(bank)}",
             )
         )
-        bosses = Staff.objects.filter(is_active=True, roles__name=Roles.BASLYK).exclude(
-            pk=request.user.pk
-        )
-        count = 0
-        for boss in bosses.distinct():
-            chat = open_chat(resolve_channel(request.user, f"dm-{boss.pk}"), request.user)
-            message = Message.objects.create(
-                chat=chat, sender=request.user, text=text, created_by=request.user
-            )
-            message.read_by.add(request.user)
-            count += 1
-        if not count:
-            raise serializers.ValidationError({"detail": "Işjeň Başlyk hasaby tapylmady."})
+        send_to_bosses(request.user, text)
         return Response(
             {
                 "success": True,

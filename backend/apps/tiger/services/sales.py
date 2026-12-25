@@ -3,7 +3,10 @@ from .common import default_date_range
 
 
 def get_daily_sales(date_from: str, date_to: str) -> list[dict]:
-    """Net sales (returns subtracted) and cost per day. Days without sales are absent."""
+    """
+    Net sales (returns subtracted) and cost per day. Days without sales are absent.
+    Tiger fills costs in later; `costed_revenue` is the part of the sales that has one.
+    """
     stline = lg_table("STLINE", period=True)
     invoice = lg_table("INVOICE", period=True)
     return fetch_all(
@@ -11,7 +14,8 @@ def get_daily_sales(date_from: str, date_to: str) -> list[dict]:
         SELECT
             CONVERT(varchar(10), STL.DATE_, 120) AS date,
             ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END), 0) AS net_revenue,
-            ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -(STL.AMOUNT * STL.OUTCOST) ELSE (STL.AMOUNT * STL.OUTCOST) END), 0) AS total_cost
+            ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -(STL.AMOUNT * STL.OUTCOST) ELSE (STL.AMOUNT * STL.OUTCOST) END), 0) AS total_cost,
+            ISNULL(SUM(CASE WHEN STL.OUTCOST > 0 THEN CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END END), 0) AS costed_revenue
         FROM {stline} STL WITH (NOLOCK)
         INNER JOIN {invoice} INV WITH (NOLOCK) ON INV.LOGICALREF = STL.INVOICEREF
         WHERE STL.TRCODE IN (2, 3, 7, 8, 9)
@@ -49,6 +53,7 @@ def get_sales_dashboard(
         SELECT
             ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END), 0) AS net_revenue,
             ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -(STL.AMOUNT * STL.OUTCOST) ELSE (STL.AMOUNT * STL.OUTCOST) END), 0) AS total_cost,
+            ISNULL(SUM(CASE WHEN STL.OUTCOST > 0 THEN CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END END), 0) AS costed_revenue,
             ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN STL.LINENET ELSE 0 END), 0) AS return_amount,
             COUNT(DISTINCT STL.INVOICEREF) AS invoice_count
         FROM {stline} STL WITH (NOLOCK)
@@ -65,7 +70,7 @@ def get_sales_dashboard(
         cache_prefix="sales_summary",
     )
     summary = summary_rows[0] if summary_rows else {
-        "net_revenue": 0, "total_cost": 0, "return_amount": 0, "invoice_count": 0
+        "net_revenue": 0, "total_cost": 0, "costed_revenue": 0, "return_amount": 0, "invoice_count": 0
     }
     gross_profit = round(summary["net_revenue"] - summary["total_cost"], 2)
     summary["gross_profit"] = gross_profit

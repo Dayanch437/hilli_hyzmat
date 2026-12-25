@@ -34,8 +34,8 @@ This repository is public, so the passwords are not here. Ask Dayanch for `TEST_
 | `test_eltip` | Eltip beriji | `ELTIP_BERIJI` | Ready |
 | `test_buhgalter` | Buhgalter | `BUHGALTER` | Ready |
 | `test_operator` | Tiger operatory | none yet | Ready, no screen |
-| `test_kommersiya` | Kommersiýa Dir. | `KOMMERSIYA_DIR` | Login only |
-| `test_logistika` | Logistikaçy | `LOGISTIKACY` | Login only |
+| `test_kommersiya` | Kommersiýa Dir. | `KOMMERSIYA_DIR` | All pages, after the next deploy |
+| `test_logistika` | Logistikaçy | `LOGISTIKACY` | All pages, after the next deploy |
 | `test_hr` | Otdel Kadr | `HR` | Login only |
 
 `test_operator` cannot log in through `/auth/login`, because it has no panel. Use `POST /api/v1/users/login/` (with the slash); the token is in `access`.

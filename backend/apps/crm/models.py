@@ -7,6 +7,8 @@ from django.utils import timezone
 
 from utils.models import BaseModel
 from .enums import (
+    CustomerKind,
+    DecisionStatus,
     DeliveryStatus,
     LeadSource,
     LeadStage,
@@ -501,3 +503,151 @@ class TaxFiling(models.Model):
 
     class Meta:
         ordering = ["-filed_at"]
+
+
+class TigerEntry(models.Model):
+    """Something the app only notes: it counts once the Tiger operator has typed it in."""
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    tiger_entered_at = models.DateTimeField(null=True, blank=True)
+    tiger_entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    tiger_fiche_no = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["-created_at", "-id"]
+
+
+class Decision(models.Model):
+    """A request that the commercial director or Baslyk answers once."""
+
+    status = models.CharField(
+        max_length=10,
+        choices=DecisionStatus.choices,
+        default=DecisionStatus.PENDING,
+        db_index=True,
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+
+    class Meta:
+        abstract = True
+
+    def decide(self, staff, approve: bool, note: str = "") -> None:
+        self.status = DecisionStatus.APPROVED if approve else DecisionStatus.REJECTED
+        self.decided_by = staff
+        self.decided_at = timezone.now()
+        self.decision_note = note
+        self.save(update_fields=["status", "decided_by", "decided_at", "decision_note"])
+
+
+class DiscountRequest(Decision):
+    """A seller asks for a lower price; an approved request is good for one sale."""
+
+    seller = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="discount_requests"
+    )
+    item_code = models.CharField(max_length=64, db_index=True)
+    item_name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    base_price = models.DecimalField(max_digits=14, decimal_places=2)
+    percent = models.DecimalField(max_digits=5, decimal_places=2)
+    customer_name = models.CharField(max_length=255, blank=True)
+    reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    order = models.OneToOneField(
+        Order, on_delete=models.PROTECT, null=True, blank=True, related_name="discount"
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    @property
+    def code(self) -> str:
+        return f"AR-{self.pk}"
+
+    @property
+    def is_used(self) -> bool:
+        return self.order is not None and self.order.status != OrderStatus.REJECTED
+
+
+class ItemPolicy(models.Model):
+    """The largest discount the commercial director allows on one product."""
+
+    item_code = models.CharField(max_length=64, unique=True)
+    max_discount = models.DecimalField(max_digits=5, decimal_places=2)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "item policies"
+
+
+class PriceChange(Decision, TigerEntry):
+    """A new sales price. Sales keep using Tiger's price until the operator has entered it."""
+
+    item_code = models.CharField(max_length=64, db_index=True)
+    item_name = models.CharField(max_length=255)
+    old_price = models.DecimalField(max_digits=14, decimal_places=2)
+    new_price = models.DecimalField(max_digits=14, decimal_places=2)
+    note = models.TextField(blank=True)
+
+    @property
+    def code(self) -> str:
+        return f"BH-{self.pk}"
+
+
+class SalesTarget(models.Model):
+    """
+    A seller's sales plan for one month. `seller_key` is t{Tiger salesman} or, for people
+    not linked to Tiger, s{staff id}: most Tiger sellers have no app account.
+    """
+
+    month = models.DateField()
+    seller_key = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["month", "seller_key"], name="one_target_per_month")
+        ]
+
+
+class Customer(TigerEntry):
+    """
+    A customer added in the app, or the type given to one that Tiger already has.
+    `tiger_fiche_no` holds the customer's account code in Tiger.
+    """
+
+    name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=50, blank=True, db_index=True)
+    kind = models.CharField(
+        max_length=20, choices=CustomerKind.choices, default=CustomerKind.RETAIL
+    )
+    company_name = models.CharField(max_length=255, blank=True)
+    city = models.CharField(max_length=100, blank=True)
+
+    @property
+    def code(self) -> str:
+        return f"MŞ-{self.pk}"
+
+
+class Contract(TigerEntry):
+    customer_name = models.CharField(max_length=255)
+    contract_type = models.CharField(max_length=255)
+    planned_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+
+    @property
+    def code(self) -> str:
+        return f"ŞR-{self.pk}"

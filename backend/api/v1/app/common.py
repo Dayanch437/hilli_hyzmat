@@ -27,6 +27,19 @@ def money(value) -> int | float:
     return int(number) if number.is_integer() else number
 
 
+COSTED_ENOUGH = 0.9
+
+
+def gross_profit(revenue: float, cost: float, costed: float) -> float | None:
+    """
+    Sales minus cost of goods. None while Tiger has no cost for more than a tenth of the
+    sales: the difference would look like pure profit.
+    """
+    if revenue <= 0:
+        return revenue - cost
+    return revenue - cost if costed >= COSTED_ENOUGH * revenue else None
+
+
 class PanelAccess(permissions.BasePermission):
     """
     Needs the view's `panel` and its `read_access` switches; saving also needs
@@ -70,6 +83,12 @@ class NotAvailable(APIException):
 
     status_code = status.HTTP_409_CONFLICT
     default_code = "not_available"
+
+
+class AlreadyDecided(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "Bu sorag eýýäm çözüldi."
+    default_code = "already_decided"
 
 
 class UnavailableView(AppView):

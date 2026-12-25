@@ -188,6 +188,32 @@ def recipient_payload(progress: TaskProgress) -> dict:
     return payload
 
 
+def create_directive(
+    author: Staff, people: list[Staff], name: str, role: str, text: str, urgent=False, deadline=None
+) -> Task:
+    """Call inside a transaction: the task and its recipients belong together."""
+    task = Task.objects.create(
+        title=text[:255],
+        description=text,
+        deadline=deadline,
+        is_urgent=urgent,
+        is_directive=True,
+        audience=name,
+        audience_role=role,
+        created_by=author,
+        updated_by=author,
+    )
+    task.assigned_to.set(people)
+    steps = [
+        {"id": "do", "label": "Tabşyrygy ýerine ýetirmek", "completed": False},
+        {"id": "report", "label": "Hasabat tabşyrmak", "completed": False},
+    ]
+    TaskProgress.objects.bulk_create(
+        TaskProgress(task=task, staff=person, sub_steps=steps) for person in people
+    )
+    return task
+
+
 @extend_schema(tags=["App: Tasks"], responses={200: OpenApiTypes.OBJECT})
 class BossDirectivesView(AppView):
     permission_classes = (IsBaslyk,)
@@ -206,24 +232,9 @@ class BossDirectivesView(AppView):
     def post(self, request):
         data = self.read(DirectiveInput)
         people, name, role = find_recipients(data["employee_id"], request.user)
-        task = Task.objects.create(
-            title=data["text"][:255],
-            description=data["text"],
-            deadline=data.get("deadline"),
-            is_urgent=data["priority"] == "urgent",
-            is_directive=True,
-            audience=name,
-            audience_role=role,
-            created_by=request.user,
-            updated_by=request.user,
-        )
-        task.assigned_to.set(people)
-        steps = [
-            {"id": "do", "label": "Tabşyrygy ýerine ýetirmek", "completed": False},
-            {"id": "report", "label": "Hasabat tabşyrmak", "completed": False},
-        ]
-        TaskProgress.objects.bulk_create(
-            TaskProgress(task=task, staff=person, sub_steps=steps) for person in people
+        urgent = data["priority"] == "urgent"
+        task = create_directive(
+            request.user, people, name, role, data["text"], urgent, data.get("deadline")
         )
         return Response(
             {

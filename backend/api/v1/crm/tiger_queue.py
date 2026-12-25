@@ -1,5 +1,7 @@
 """Sales made in the app that somebody still has to type into Logo Tiger."""
 
+from decimal import Decimal
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -10,8 +12,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.v1.common.permissions import has_access, has_role
-from crm.enums import OrderStatus
-from crm.models import FinanceEntry, Order, StockMovement
+from crm.enums import DecisionStatus, OrderStatus
+from crm.models import Contract, Customer, FinanceEntry, Order, PriceChange, StockMovement
+from tiger.client import TigerConnectionError
+from tiger.services import get_product
 from users.enums import AccessKey, Roles
 
 
@@ -41,6 +45,7 @@ def queue_payload(order: Order) -> dict:
         "unit": order.unit,
         "quantity": order.quantity,
         "unit_price": order.unit_price,
+        "discount_percent": order.discount.percent if hasattr(order, "discount") else 0,
         "amount": order.amount,
         "payment_method": order.payment_method,
         "tiger_fiche_no": order.tiger_fiche_no,
@@ -58,7 +63,7 @@ class TigerQueueView(APIView):
         orders = (
             Order.objects.exclude(status__in=(OrderStatus.PENDING_PAYMENT, OrderStatus.REJECTED))
             .filter(tiger_entered_at__isnull=not entered)
-            .select_related("seller", "cashier")
+            .select_related("seller", "cashier", "discount")
             .order_by("-tiger_entered_at" if entered else "paid_at")
         )
         return Response({"count": orders.count(), "results": [queue_payload(o) for o in orders[:200]]})
@@ -135,11 +140,14 @@ class QueueView(APIView):
     model = None
     payload = None
 
+    def rows(self):
+        return self.model.objects.all()
+
     @extend_schema(tags=["CRM Tiger queue"], responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         entered = request.query_params.get("entered") in ("true", "1")
         rows = (
-            self.model.objects.filter(tiger_entered_at__isnull=not entered)
+            self.rows().filter(tiger_entered_at__isnull=not entered)
             .select_related("created_by")
             .order_by("-tiger_entered_at" if entered else "created_at")
         )
@@ -153,6 +161,9 @@ class EnteredView(APIView):
     model = None
     payload = None
 
+    def rows(self):
+        return self.model.objects.all()
+
     @extend_schema(
         tags=["CRM Tiger queue"], request=EnteredInput, responses={200: OpenApiTypes.OBJECT}
     )
@@ -160,7 +171,7 @@ class EnteredView(APIView):
     def post(self, request, pk: int):
         data = EnteredInput(data=request.data)
         data.is_valid(raise_exception=True)
-        row = get_object_or_404(self.model.objects.select_for_update(), pk=pk)
+        row = get_object_or_404(self.rows().select_for_update(), pk=pk)
         if row.tiger_entered_at is not None:
             return Response(
                 {"detail": f"Already entered as {row.tiger_fiche_no}."},
@@ -191,3 +202,111 @@ class TigerFinanceQueueView(QueueView):
 
 class TigerFinanceEnteredView(EnteredView):
     model, payload = FinanceEntry, finance_payload
+
+
+def entry_facts(row) -> dict:
+    return {
+        "id": row.pk,
+        "code": row.code,
+        "created_by": str(row.created_by),
+        "created_at": row.created_at,
+        "tiger_fiche_no": row.tiger_fiche_no,
+        "tiger_entered_at": row.tiger_entered_at,
+    }
+
+
+def price_payload(change: PriceChange) -> dict:
+    return {
+        **entry_facts(change),
+        "item_code": change.item_code,
+        "item_name": change.item_name,
+        "old_price": change.old_price,
+        "new_price": change.new_price,
+        "note": change.note,
+        "status": change.status,
+    }
+
+
+def customer_payload(customer: Customer) -> dict:
+    return {
+        **entry_facts(customer),
+        "name": customer.name,
+        "phone": customer.phone,
+        "kind": customer.kind,
+        "company_name": customer.company_name,
+        "city": customer.city,
+    }
+
+
+def contract_payload(contract: Contract) -> dict:
+    return {
+        **entry_facts(contract),
+        "customer_name": contract.customer_name,
+        "contract_type": contract.contract_type,
+        "planned_amount": contract.planned_amount,
+        "discount_percent": contract.discount_percent,
+    }
+
+
+class PriceProposalInput(serializers.Serializer):
+    item_code = serializers.CharField(max_length=64)
+    new_price = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0.01"))
+    note = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+
+
+class ApprovedPrices:
+    model, payload = PriceChange, price_payload
+
+    def rows(self):
+        return PriceChange.objects.filter(status=DecisionStatus.APPROVED)
+
+
+class TigerPriceQueueView(ApprovedPrices, QueueView):
+    """Approved new prices. POST proposes one; the commercial director decides."""
+
+    @extend_schema(
+        tags=["CRM Tiger queue"], request=PriceProposalInput, responses={201: OpenApiTypes.OBJECT}
+    )
+    def post(self, request):
+        data = PriceProposalInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            product = get_product(data.validated_data["item_code"])
+        except TigerConnectionError:
+            return Response(
+                {"detail": "Logo Tiger is not answering.", "code": "tiger_unavailable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        if product is None:
+            raise serializers.ValidationError({"item_code": "Not found in Logo Tiger."})
+        change = PriceChange.objects.create(
+            item_code=product["code"],
+            item_name=product["name"],
+            old_price=product["price"] or 0,
+            new_price=data.validated_data["new_price"],
+            note=data.validated_data.get("note", ""),
+            created_by=request.user,
+        )
+        return Response(price_payload(change), status=status.HTTP_201_CREATED)
+
+
+class TigerPriceEnteredView(ApprovedPrices, EnteredView):
+    pass
+
+
+class TigerCustomerQueueView(QueueView):
+    """New customers. The `fiche_no` is the account code they received in Tiger."""
+
+    model, payload = Customer, customer_payload
+
+
+class TigerCustomerEnteredView(EnteredView):
+    model, payload = Customer, customer_payload
+
+
+class TigerContractQueueView(QueueView):
+    model, payload = Contract, contract_payload
+
+
+class TigerContractEnteredView(EnteredView):
+    model, payload = Contract, contract_payload
