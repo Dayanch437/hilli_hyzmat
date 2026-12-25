@@ -11,7 +11,6 @@ import {
 import { AppShell, NavItem } from "@/components/layout/AppShell";
 import { useCommercialDashboardQuery } from "@/hooks/useCommercialQueries";
 import { useAuthStore } from "@/store/authStore";
-import { useUiStore } from "@/store/uiStore";
 
 export type CommercialNavKey =
   | "dashboard"
@@ -23,7 +22,7 @@ export type CommercialNavKey =
   | "settings"
   | "profile";
 
-const IMPLEMENTED_ROUTES: Partial<Record<CommercialNavKey, string>> = {
+const COMMERCIAL_ROUTES: Record<CommercialNavKey, string> = {
   dashboard: "/commercial/dashboard",
   sellers: "/commercial/sellers",
   "logo-tiger-operator": "/commercial/logo-tiger-operator",
@@ -32,6 +31,17 @@ const IMPLEMENTED_ROUTES: Partial<Record<CommercialNavKey, string>> = {
   reports: "/commercial/reports",
   settings: "/commercial/settings",
   profile: "/commercial/profile",
+};
+
+const COMMERCIAL_TITLES: Record<CommercialNavKey, string> = {
+  dashboard: "Kommersiýa Paneli",
+  sellers: "Satyjylar & Meýilnama",
+  "logo-tiger-operator": "Logo Tiger Operatory",
+  "sales-pricing": "Satuwlar & Bahalar",
+  customers: "Müşderiler & CRM",
+  reports: "Kommersiýa Hasabaty",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
 };
 
 interface CommercialShellProps {
@@ -46,7 +56,6 @@ export function CommercialShell({
   children,
 }: CommercialShellProps) {
   const user = useAuthStore((s) => s.user);
-  const showToast = useUiStore((s) => s.showToast);
   const { data: dashboard } = useCommercialDashboardQuery();
 
   const resolvedBadgeCount =
@@ -55,47 +64,43 @@ export function CommercialShell({
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Kommersiýa)",
+      label: "Esasy",
       icon: (color) => <Home size={18} color={color} />,
     },
     {
       key: "sellers",
-      label: "Satyjylar & Meýilnama",
+      label: "Satyjylar",
       icon: (color) => <Users size={18} color={color} />,
     },
     {
       key: "logo-tiger-operator",
-      label: "Logo Tiger Operatory",
+      label: "Logo Tiger",
       icon: (color) => <Database size={18} color={color} />,
     },
     {
       key: "sales-pricing",
-      label: "Satuwlar & Bahalar",
+      label: "Bahalar",
       icon: (color) => <Tag size={18} color={color} />,
       badgeCount: resolvedBadgeCount,
       badgeVariant: "solid",
     },
     {
       key: "customers",
-      label: "Müşderiler & CRM",
+      label: "Müşderiler",
       icon: (color) => <Briefcase size={18} color={color} />,
     },
     {
       key: "reports",
-      label: "Kommersiýa Hasabaty",
+      label: "Hasabatlar",
       icon: (color) => <BarChart3 size={18} color={color} />,
     },
   ];
 
   const handleSelectNav = (key: string) => {
-    const navKey = key as CommercialNavKey;
-    if (navKey === activeNav) return;
-    const target = IMPLEMENTED_ROUTES[navKey];
-    if (target) {
+    const target = COMMERCIAL_ROUTES[key as CommercialNavKey];
+    if (target && key !== activeNav) {
       router.push(target as never);
-      return;
     }
-    showToast("Bu bölüm indiki tapgyrda goşular", "info");
   };
 
   return (
@@ -103,11 +108,11 @@ export function CommercialShell({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle=""
+      panelTitle={COMMERCIAL_TITLES[activeNav]}
       hasSettingsView
       hasProfileView
       showSearch
-      searchPlaceholder="Satyjy, sargyt, faktura ýa-da Logo Tiger boýunça gözleg..."
+      searchPlaceholder="Satyjy, sargyt ýa-da faktura gözle..."
       useProfileDropdown
       profileDisplayName="Aman G."
       profileRoleLabel="Kommersiýa Dir."

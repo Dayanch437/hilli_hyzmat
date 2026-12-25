@@ -231,7 +231,6 @@ export function WarehouseDashboardView() {
 
   return (
     <View className="gap-5">
-      {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -259,7 +258,6 @@ export function WarehouseDashboardView() {
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
@@ -323,15 +321,12 @@ export function WarehouseDashboardView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns (65% Left / 35% Right) */}
       <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
-        {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Ýüklenmeli Sargytlar we Sklad Hereketi
           </Text>
 
-          {/* Underline Tabs */}
           <View className="flex-row flex-wrap gap-5 border-b border-[#E2E8F0] mt-3">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
@@ -358,7 +353,6 @@ export function WarehouseDashboardView() {
             })}
           </View>
 
-          {/* Table Search Input */}
           <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10 mt-4">
             <Search size={15} color="#94A3B8" />
             <TextInput
@@ -370,10 +364,8 @@ export function WarehouseDashboardView() {
             />
           </View>
 
-          {/* Table Content */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-4">
             <View className="min-w-[680px] flex-1">
-              {/* Table Header */}
               <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2.5">
                 <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
                   Sargyt / SKU
@@ -395,7 +387,6 @@ export function WarehouseDashboardView() {
                 </Text>
               </View>
 
-              {/* Tab 1: Loading Orders */}
               {activeTab === "loading" &&
                 (filteredOrders.length === 0 ? (
                   <View className="py-8">
@@ -480,7 +471,6 @@ export function WarehouseDashboardView() {
                   ))
                 ))}
 
-              {/* Tab 2 & 3: Inbound / Outbound Movements */}
               {(activeTab === "inbound" || activeTab === "outbound") &&
                 (() => {
                   const rows =
@@ -560,7 +550,6 @@ export function WarehouseDashboardView() {
                   ));
                 })()}
 
-              {/* Tab 4: Low Stock */}
               {activeTab === "low-stock" &&
                 (filteredLowStock.length === 0 ? (
                   <View className="py-8">
@@ -631,9 +620,7 @@ export function WarehouseDashboardView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column (35% — 2 Stacked Cards) */}
         <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
-          {/* Card 1: Low Stock Alerts */}
           <Card className="rounded-[12px]">
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Az Galan Harytlar (Duýduryş)
@@ -693,13 +680,11 @@ export function WarehouseDashboardView() {
             </View>
           </Card>
 
-          {/* Card 2: Warehouse Actions & Logo Tiger */}
           <Card className="rounded-[12px]">
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Sklad Amallary & Logo Tiger
             </Text>
 
-            {/* Soft Green Status Banner */}
             <View className="flex-row items-center gap-2 bg-[#ECFDF5] border border-[#A7F3D0] rounded-[10px] px-3 py-2.5 mt-3.5">
               <CheckCircle2 size={16} color="#059669" />
               <Text className="text-[12.5px] font-semibold text-[#065F46] flex-1">
@@ -707,7 +692,6 @@ export function WarehouseDashboardView() {
               </Text>
             </View>
 
-            {/* Stacked Action Buttons */}
             <View className="gap-2.5 mt-3.5">
               <Button
                 label="Haryt girişini resmileşdir"
@@ -739,7 +723,6 @@ export function WarehouseDashboardView() {
         </View>
       </View>
 
-      {/* Modal 1: Inbound Stock Receipt */}
       <ModalSheet
         visible={inboundModalOpen}
         title="Täze haryt girişi / Kabul et"
@@ -841,7 +824,6 @@ export function WarehouseDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Modal 2: Supplier Restock Order */}
       <ModalSheet
         visible={supplierModalOpen}
         title="Üpjünçä sargyt ibermek"
@@ -893,7 +875,6 @@ export function WarehouseDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Modal 3: Barcode / QR Scanner */}
       <ModalSheet
         visible={scannerModalOpen}
         title="Barcode / QR Skanerle"
@@ -925,7 +906,6 @@ export function WarehouseDashboardView() {
         </View>
       </ModalSheet>
 
-      {/* Modal 4: Waybill (Nakladnoý) Preview */}
       <ModalSheet
         visible={Boolean(waybillOrder)}
         title={`Nakladnoý ${waybillOrder?.waybillNo ?? ""}`}

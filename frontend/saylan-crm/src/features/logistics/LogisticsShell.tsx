@@ -11,7 +11,6 @@ import {
 import { AppShell, NavItem } from "@/components/layout/AppShell";
 import { useLogisticsDashboardQuery } from "@/hooks/useLogisticsQueries";
 import { useAuthStore } from "@/store/authStore";
-import { useUiStore } from "@/store/uiStore";
 
 export type LogisticsNavKey =
   | "dashboard"
@@ -23,7 +22,7 @@ export type LogisticsNavKey =
   | "settings"
   | "profile";
 
-const IMPLEMENTED_ROUTES: Partial<Record<LogisticsNavKey, string>> = {
+const LOGISTICS_ROUTES: Record<LogisticsNavKey, string> = {
   dashboard: "/logistics/dashboard",
   orders: "/logistics/orders",
   invoices: "/logistics/invoices",
@@ -32,6 +31,17 @@ const IMPLEMENTED_ROUTES: Partial<Record<LogisticsNavKey, string>> = {
   customs: "/logistics/customs",
   settings: "/logistics/settings",
   profile: "/logistics/profile",
+};
+
+const LOGISTICS_TITLES: Record<LogisticsNavKey, string> = {
+  dashboard: "Logistika Paneli",
+  orders: "Daşary ýurt sargytlary",
+  invoices: "Invoice & Packing List",
+  reconciliation: "Ýük Swerkasy",
+  valuation: "Başlyga Bahalandyrma",
+  customs: "Gümrük & Çykdajylar",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
 };
 
 interface LogisticsShellProps {
@@ -46,7 +56,6 @@ export function LogisticsShell({
   children,
 }: LogisticsShellProps) {
   const user = useAuthStore((s) => s.user);
-  const showToast = useUiStore((s) => s.showToast);
   const { data: dashboard } = useLogisticsDashboardQuery();
 
   const resolvedBadgeCount =
@@ -55,47 +64,43 @@ export function LogisticsShell({
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Logistika)",
+      label: "Esasy",
       icon: (color) => <Globe size={18} color={color} />,
     },
     {
       key: "orders",
-      label: "Daşary ýurt sargytlary",
+      label: "Sargytlar",
       icon: (color) => <Package size={18} color={color} />,
     },
     {
       key: "invoices",
-      label: "Invoice & Packing List",
+      label: "Inwoýslar",
       icon: (color) => <FileSpreadsheet size={18} color={color} />,
       badgeCount: resolvedBadgeCount,
       badgeVariant: "solid",
     },
     {
       key: "reconciliation",
-      label: "Ýük Swerkasy (Barlag)",
+      label: "Swerka",
       icon: (color) => <ClipboardCheck size={18} color={color} />,
     },
     {
       key: "valuation",
-      label: "Başlyga Bahalandyrma",
+      label: "Bahalandyrma",
       icon: (color) => <UserCheck size={18} color={color} />,
     },
     {
       key: "customs",
-      label: "Gümrük & Çykdajylar",
+      label: "Gümrük",
       icon: (color) => <ReceiptText size={18} color={color} />,
     },
   ];
 
   const handleSelectNav = (key: string) => {
-    const navKey = key as LogisticsNavKey;
-    if (navKey === activeNav) return;
-    const target = IMPLEMENTED_ROUTES[navKey];
-    if (target) {
+    const target = LOGISTICS_ROUTES[key as LogisticsNavKey];
+    if (target && key !== activeNav) {
       router.push(target as never);
-      return;
     }
-    showToast("Bu bölüm indiki tapgyrda goşular", "info");
   };
 
   return (
@@ -103,11 +108,11 @@ export function LogisticsShell({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle=""
+      panelTitle={LOGISTICS_TITLES[activeNav]}
       hasSettingsView
       hasProfileView
       showSearch
-      searchPlaceholder="Invoice #, konteýner, üpjünçi ýa-da haryt boýunça gözleg..."
+      searchPlaceholder="Invoice #, konteýner ýa-da haryt gözle..."
       useProfileDropdown
       profileDisplayName="Begenç A."
       profileRoleLabel="Logistikaçy"
