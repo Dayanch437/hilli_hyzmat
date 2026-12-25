@@ -24,6 +24,7 @@ PANEL_TITLES = {
     Panel.BUHGALTER: "Buhgalter",
     Panel.ELTIP_BERIJI: "Eltip beriji / Ussa",
     Panel.HR: "Otdel Kadr",
+    Panel.TIGER_OPERATOR: "Logo Tiger operatory",
 }
 
 

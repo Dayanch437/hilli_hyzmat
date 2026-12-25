@@ -33,12 +33,12 @@ This repository is public, so the passwords are not here. Ask Dayanch for `TEST_
 | `test_skladcy` | Skladçy | `SKLADCY` | Ready |
 | `test_eltip` | Eltip beriji | `ELTIP_BERIJI` | Ready |
 | `test_buhgalter` | Buhgalter | `BUHGALTER` | Ready |
-| `test_operator` | Tiger operatory | none yet | Ready, no screen |
+| `test_operator` | Tiger operatory | `TIGER_OPERATOR` | Login and lists ready, no screen yet |
 | `test_kommersiya` | Kommersiýa Dir. | `KOMMERSIYA_DIR` | All pages |
 | `test_logistika` | Logistikaçy | `LOGISTIKACY` | All pages |
 | `test_hr` | Otdel Kadr | `HR` | All pages except attendance and leave |
 
-`test_operator` cannot log in through `/auth/login`, because it has no panel. Use `POST /api/v1/users/login/` (with the slash); the token is in `access`.
+`test_operator` logs in through `/auth/login` like everyone else.
 
 ---
 

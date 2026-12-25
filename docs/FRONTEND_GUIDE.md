@@ -63,6 +63,17 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 
 ## 3. What is done
 
+### Your contract needs an update
+
+`BACKEND_API_CONTRACT.md` still says 79 calls are pending. Merge `main` into `bahadev` and check these:
+
+- **Commercial, logistics and HR are built.** Only attendance and leave answer `409`.
+- **Decided:** the panel code is `TIGER_OPERATOR`, and import prices use `items` and `bossPriceTmt`.
+- **Not in the contract yet:** `GET`, `POST /seller/discount-requests`; `POST /hr/candidates`; `PATCH /hr/vacancies/{id}`; `POST /boss/valuations/{id}/return`; `/crm/tiger-queue/prices/`, `/customers/` and `/contracts/`.
+- **`UPJUNCILIK` (purchasing) is not in the contract, and the backend does not have it yet.** Its pages show sample data. Please add its 7 calls and the planned pages to the contract.
+- **Not needed:** `GET /employees` and `GET /bonuses` have no screen. For `/checklists/:role` use each panel's own checklist.
+- **For real testing** set `EXPO_PUBLIC_ENABLE_MOCK_FALLBACK=false`. Otherwise a missing call shows sample data.
+
 | Panel | Calls | Notes |
 |---|---|---|
 | Login and sessions | 4 / 4 | |
@@ -118,7 +129,7 @@ The "sync" buttons only check that Tiger answers.
    { "success": true, "employee": { "id": "14" }, "temporaryPassword": "..." }
    ```
 
-   When `user.mustChangePassword` is `true` after login, open a "change password" screen first (`POST /api/v1/auth/change-password`).
+   ✅ The "change password" screen is done. The server asks for at least 8 characters, not 6.
 
 3. **Editing an employee is not sent.** The form changes only the screen. Send `PATCH /api/v1/users/staff/{id}/` (this path does end with a slash) with `first_name`, `last_name`, `phone_number` or `role_ids`.
 
@@ -138,7 +149,7 @@ The "sync" buttons only check that Tiger answers.
 
    Each photo has a `url`. Request it with the login header; a plain image tag will not load it.
 
-6. **Başlyk must be able to open every panel.** `RoleGuard` blocks it. The allowed panels are in `user.panels`.
+6. ✅ **Başlyk can open every panel.** Done.
 
 7. **The Tiger operator needs a screen.** Without it, nothing recorded in the app reaches Tiger.
 
@@ -151,7 +162,9 @@ The "sync" buttons only check that Tiger answers.
    | `GET /api/v1/crm/tiger-queue/customers/` | `POST /api/v1/crm/tiger-queue/customers/{id}/entered/` |
    | `GET /api/v1/crm/tiger-queue/contracts/` | `POST /api/v1/crm/tiger-queue/contracts/{id}/entered/` |
 
-   This role has no panel code yet, so its login answers `403` with `code: "no_panel"`. Choose a code and tell Dayanch, so the backend can add it.
+   Your code `TIGER_OPERATOR` is accepted. `/auth/login` now returns it as `role`, so add it to `UserRole`, `ROLE_ROUTES` and the labels; until then an operator who logs in has no page to go to.
+
+   The operator can also propose a price: `POST /api/v1/crm/tiger-queue/prices/` with `{ "item_code": "S1", "new_price": 9000, "note": "" }`. The commercial director approves it.
 
 ### Wrong information on screen
 
@@ -193,7 +206,7 @@ The "sync" buttons only check that Tiger answers.
     | Call | Use |
     |---|---|
     | `GET /api/v1/boss/valuations` | Imports that wait, each with `items` and the landed cost |
-    | `POST /api/v1/boss/valuations/{id}/approve` | `{ "prices": [{ "sku": "S1", "priceTmt": 8500 }] }`, one price for every product |
+    | `POST /api/v1/boss/valuations/{id}/approve` | `{ "items": [{ "sku": "S1", "bossPriceTmt": 8500 }] }` as you proposed, with a price for every product |
     | `POST /api/v1/boss/valuations/{id}/return` | `{ "note": "..." }` sends it back to logistics |
 
 25. **Upload the real files.** The app sends only file names, so the server has no product list, and an import without one cannot go to Başlyk.

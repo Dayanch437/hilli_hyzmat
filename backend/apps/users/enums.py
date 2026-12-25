@@ -32,6 +32,7 @@ class Panel(models.TextChoices):
     BUHGALTER = 'BUHGALTER', 'Buhgalter'
     ELTIP_BERIJI = 'ELTIP_BERIJI', 'Eltip beriji'
     HR = 'HR', 'Kadrlar'
+    TIGER_OPERATOR = 'TIGER_OPERATOR', 'Logo Tiger operator'
 
 
 class AccessKey(models.TextChoices):

@@ -99,7 +99,7 @@ Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login
 |---|---|---|---|
 | `GET` | `/api/v1/boss/dashboard` | `Baslyk` | `kpi`, `recent_sales` (Tiger), `live_staff` (empty until attendance). `net_profit` = today's sales minus cost of goods; `0` with `cost_missing: true` while Tiger has no cost prices |
 | `GET` | `/api/v1/sales/weekly` | `Baslyk` | Last 7 days ending today: `{day, date, amount, label, highlight}` |
-| `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr` |
+| `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr`, `dept-tiger` |
 | `GET` | `/api/v1/seller/directives` | Auth | The signed-in person's own directives, for any role; marks them as seen |
 | `PATCH` | `/api/v1/seller/directives/{id}/status` | Recipient | `{"status": "Ýerine ýetirilýär" \| "Tamamlandy"}` |
 | `POST` | `/api/v1/seller/directives/{id}/report` | Recipient | `{"note", "sub_steps", "photo_name"}`; completes the directive |
@@ -239,10 +239,10 @@ Attendance, leave and `tabel/export` answer `409` `not_available`.
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/api/v1/boss/valuations` | Shipments waiting for prices, with `items`; `?approved=true` for finished ones |
-| `POST` | `/api/v1/boss/valuations/{id}/approve` | `{"prices": [{"sku", "priceTmt"}]}` for every product. New prices go to the operator's list and the warehouse gets a task |
+| `POST` | `/api/v1/boss/valuations/{id}/approve` | `{"items": [{"sku", "bossPriceTmt"}]}` for every product. New prices go to the operator's list and the warehouse gets a task |
 | `POST` | `/api/v1/boss/valuations/{id}/return` | `{"note"}`: back to logistics for correction |
 
-**For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
+**For the Tiger operator** (the `TIGER_OPERATOR` panel or the `logoTigerErp` switch):
 
 | Method | Path | Notes |
 |---|---|---|
