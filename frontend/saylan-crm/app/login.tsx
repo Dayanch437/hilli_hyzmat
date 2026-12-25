@@ -27,12 +27,11 @@ import {
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
-import { ENABLE_DEMO_LOGIN } from "@/config/env";
 import { loginRequest } from "@/lib/api";
 import { getAmbientCanvasStyle, getGlassSurfaceStyle } from "@/lib/liquidGlass";
-import { DEMO_USERS, useAuthStore } from "@/store/authStore";
+import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
-import { ROLE_LABELS, ROLE_ROUTES, UserRole } from "@/types/auth";
+import { ROLE_ROUTES } from "@/types/auth";
 
 const loginSchema = z.object({
   username: z
@@ -66,6 +65,7 @@ export default function LoginScreen() {
   const {
     control,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -96,28 +96,6 @@ export default function LoginScreen() {
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Telefon belgi ýa-da parol nädogry";
-      showToast(msg, "error");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQrConfirmRole = async (role: UserRole) => {
-    const demoUser = DEMO_USERS[role];
-    setQrModalOpen(false);
-    setSubmitting(true);
-    try {
-      const result = await loginRequest({
-        username: demoUser.phone,
-        password: "saylan2026",
-        rememberMe: true,
-      });
-      await setSession(result.token, result.user, true);
-      showToast(`${ROLE_LABELS[role]} paneline girildi`, "success");
-      router.replace(ROLE_ROUTES[result.user.role]);
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Girişde näsazlyk ýüze çykdy";
       showToast(msg, "error");
     } finally {
       setSubmitting(false);
@@ -474,12 +452,17 @@ export default function LoginScreen() {
 
             {/* Footer Link */}
             <Pressable
-              onPress={() =>
+              onPress={() => {
+                const phoneVal = (getValues("username") || "").trim();
+                if (!phoneVal) {
+                  showToast("Ilki bilen telefon belgiňizi giriziň", "warning");
+                  return;
+                }
                 showToast(
-                  "WhatsApp tassyklama kody telefonyňyza ugradyldy",
-                  "success"
-                )
-              }
+                  "WhatsApp tassyklama hyzmaty serwer tarapyndan işjeňleşdirilenden soň elýeterli bolar",
+                  "info"
+                );
+              }}
               accessibilityRole="button"
               className="mt-4 items-center py-1.5"
             >
@@ -505,46 +488,9 @@ export default function LoginScreen() {
             <QrCode size={108} color="#991B1B" />
           </View>
           <Text className="text-[13px] text-slate-muted text-center">
-            QR kod 60 sekuntdan täzelenýär.
+            QR kod 60 sekuntdan täzelenýär. Mobil enjamyňyzda tassyklanylandan
+            soň ulgama awtomatiki giriler.
           </Text>
-          {ENABLE_DEMO_LOGIN ? (
-            <>
-              <Button
-                label="Başlyk hökmünde tassykla (Döwran S.)"
-                onPress={() => handleQrConfirmRole("BOSS")}
-                fullWidth
-              />
-              <View className="flex-row flex-wrap justify-center gap-2 pt-1">
-                {(
-                  [
-                    "SATYJY",
-                    "KASSIR",
-                    "BUHGALTER",
-                    "ELTIP_BERIJI",
-                    "HR",
-                    "SKLADCY",
-                    "KOMMERSIYA_DIR",
-                    "LOGISTIKACY",
-                  ] as UserRole[]
-                ).map((role) => (
-                  <Pressable
-                    key={role}
-                    onPress={() => handleQrConfirmRole(role)}
-                    accessibilityRole="button"
-                    className="px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-slate-canvas"
-                  >
-                    <Text className="text-[12px] font-medium text-slate-ink">
-                      {ROLE_LABELS[role]}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          ) : (
-            <Text className="text-[12px] text-slate-muted text-center">
-              Mobil enjamyňyzda tassyklanylandan soň ulgama awtomatiki giriler.
-            </Text>
-          )}
         </View>
       </ModalSheet>
 
