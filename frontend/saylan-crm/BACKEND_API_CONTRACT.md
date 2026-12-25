@@ -5,18 +5,44 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 
 ---
 
+## 0. Backend Handoff & Changelog (For Backend Dev / Agent)
+
+> **Instructions for Backend Developer & Backend AI Agent:**  
+> Whenever the frontend adds, renames, or adjusts an endpoint, payload field, or role code, a dated row is added to the top of the table below with an explicit `Backend Action` status. Always check this section first after pulling `bahadev`.
+
+### Current Sync Snapshot (`2026-12-25`)
+- **Verified Frontend `apiClient` calls**: `213` unique `(METHOD, PATH)` pairs (`0` HTTP method mismatches against backend).
+- **Live / Routed in Backend (`backend/api/v1/app/urls.py`)**: `134 / 213` (`124` live + `10` stubbed `409 not_available`).
+- **Pending Backend Implementation (`79 / 213`)**: Commercial (`26`), HR (`25`), Logistics (`24`), plus legacy/shared (`GET /attendance/today`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
+
+### Changelog & Action Items
+
+| Date | Scope | Change (Old → New / Added) | Backend Action Required |
+| --- | --- | --- | --- |
+| `2026-12-25` | **Commercial (Upcoming)** | Fixed contract paths to match live frontend code: `POST /commercial/logo-tiger/operations/:id/approve\|reject` → `POST /commercial/logo-tiger/price-lists/:id/approve` & `POST /commercial/logo-tiger/price-lists/:id/reject`. | **Use new `price-lists` paths** when building `/commercial/*`. |
+| `2026-12-25` | **HR (Upcoming)** | Fixed contract paths to match live frontend code: `POST /hr/leave-documents/:id/:action` → `POST /hr/leaves/:id/:action` and `POST /hr/requests/:id/:action`; added `POST /hr/attendance/approve-monthly`; narrowed `/hr/settings` & `/hr/profile` to `PATCH`. | **Use these exact paths** when building `/hr/*`. |
+| `2026-12-25` | **Auth & Session** | Documented backend fields `panels`, `permissions`, `mustChangePassword` on `AuthUser`, `401` on revoked/disabled active session (vs `403` on login), `409` (`order_state` / `not_available`), and `503` (`tiger_unavailable`). | None (synced with backend `dayanch_dev`). |
+| `2026-12-25` | **Boss / Warehouse / Delivery** | Synced contract with live frontend + backend: `POST /boss/directives` uses `{ employee_id, text, priority, deadline, whatsapp_sync }`; `POST /boss/employees` returns `temporaryPassword`; `GET /warehouse/movements/:id/waybill-pdf`; `POST /delivery/orders/:id/photos` (`multipart/form-data`) + `GET /delivery/photos/:id/file`. | None (already matching backend). |
+| `2026-12-25` | **Tiger Queue** | Documented `/api/v1/crm/tiger-queue/*` (with trailing slashes) and `PATCH /api/v1/users/staff/:id/`. | **Open decision**: confirm panel code for `Operator Tiger` role (frontend proposes `TIGER_OPERATOR` if a dedicated panel is wanted). |
+| `2026-12-25` | **Logistics → Boss Valuation** | Proposed Boss import price approval endpoints for upcoming Logistics module: `GET /boss/valuations` and `POST /boss/valuations/:batchId/approve` (`{ items: [{ sku, bossPriceTmt }] }`). | **Review proposal** before starting Logistics implementation. |
+
+---
+
 ## 1. Base Configuration, Auth & Error Handling
 
 | Item | Specification |
 | --- | --- |
-| **Base URL** | `EXPO_PUBLIC_API_URL` (default: `http://localhost:8080/api/v1`) |
-| **Auth Header** | `Authorization: Bearer <jwt_token>` |
+| **Base URL** | `EXPO_PUBLIC_API_URL` (default: `http://localhost:8080/api/v1`; dev server: `http://162.62.62.80/api/v1`) |
+| **Trailing Slash Rule** | All `/api/v1/*` app contract paths have **no trailing slash** (e.g. `/auth/login`). Legacy DRF paths (`/users/staff/:id/`, `/crm/tiger-queue/*`) **keep** their trailing slash. |
+| **Auth Header** | `Authorization: Bearer <jwt_token>` (12h token lifetime; no refresh — re-login on `401`). |
 | **Locale Header** | `Accept-Language: tk-TM` |
-| **Content-Type** | `application/json` |
-| **401 Unauthorized** | Clears session and redirects user to `/login` (never masked by mock fallback). |
-| **403 Forbidden** | Displays permission-denied toast (`Bu sahypa girmäge ygtyýaryňyz ýok`) and blocks access. |
-| **400 / 422 Validation** | Surfaced directly to the UI (never masked by mock fallback). |
-| **Mock Fallback** | Only triggers on network failure / `404` / `5xx` via `src/lib/mockInterceptor.ts` while backend endpoints are still being rolled out. Once a real endpoint returns `200`/`201`, the frontend uses live backend data automatically. |
+| **Content-Type** | `application/json` (except `POST /delivery/orders/:id/photos` which uses `multipart/form-data`). |
+| **401 Unauthorized** | Returned when unauthenticated, account deactivated, or role switched off during an active session. Clears session and redirects user to `/login` (never masked by mock fallback). |
+| **403 Forbidden** | Returned on login if role is disabled (`code: "panel_disabled"`) or has no panel (`code: "no_panel"`), or on restricted endpoints. Displays permission-denied toast (`Bu sahypa girmäge ygtyýaryňyz ýok`). |
+| **400 / 422 Validation** | Surfaced directly to the UI (`detail` or field errors; never masked by mock fallback). |
+| **409 Conflict** | `code: "order_state"` (order already moved to another stage — reload list) or `code: "not_available"` (feature/export not implemented yet — show message, never fake success). |
+| **503 Service Unavailable** | `code: "tiger_unavailable"` when Logo Tiger MSSQL is unreachable (show error, never display `0` as real data). |
+| **Mock Fallback** | Controlled by `EXPO_PUBLIC_ENABLE_MOCK_FALLBACK` (`false` in production/live testing). Only triggers on network failure / `404` / `5xx` via `src/lib/mockInterceptor.ts` while pending backend modules are being rolled out. |
 
 ### Canonical TypeScript Contract Files
 Exact request/response TypeScript interfaces live in:
@@ -52,21 +78,33 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 ### 2.2. `AuthUser` Payload Shape
 ```json
 {
-  "id": "emp-logistics-01",
+  "id": "14",
   "name": "Begenç A.",
   "role": "LOGISTIKACY",
   "avatar": null,
   "phone": "+993 65 91-00-03",
   "titleTm": "Logistika we Import Müdiri",
-  "shiftStart": "08:45",
-  "statusText": "Işde (08:45-den bäri)"
+  "panels": ["LOGISTIKACY"],
+  "permissions": {
+    "salesOrders": false,
+    "pricesDiscounts": false,
+    "logoTigerErp": false,
+    "warehouseStock": false,
+    "cashRegister": false,
+    "accountingPayroll": false,
+    "createEdit": true,
+    "exportExcelPdf": false,
+    "deleteData": false,
+    "createPanel": false
+  },
+  "mustChangePassword": false
 }
 ```
 
 ### 2.3. RBAC Enforcement Rules (`RoleGuard`)
-1. Every panel layout (`app/<panel>/_layout.tsx`) enforces strict role matching (`allowedRoles`).
-2. **Panel ON/OFF Switch**: Controlled by Boss in `/boss/management`. If a role is toggled `enabled: false`, backend should return `403` (and frontend `RoleGuard` immediately signs out and redirects to `/login`). `BOSS` can never be disabled.
-3. **Per-Employee Revocation**: If an employee is deactivated (`active: false`), backend should reject requests with `401`/`403`.
+1. Every panel layout (`app/<panel>/_layout.tsx`) enforces role/panel matching (`allowedRoles` checked against `user.panels` when present, falling back to `user.role`; `BOSS` receives all panels in `user.panels`).
+2. **Panel ON/OFF Switch**: Controlled by Boss in `/boss/management`. If a role is toggled `enabled: false`, backend returns `403` (`code: "panel_disabled"`) on login and `401` on active sessions so frontend immediately signs out and redirects to `/login`. `BOSS` can never be disabled.
+3. **Per-Employee Revocation**: If an employee is deactivated (`active: false`), backend rejects active sessions with `401` and login with `401`/`403`.
 4. **10 RBAC Permission Keys** (`RbacPermissions`):
    - `salesOrders`, `pricesDiscounts`, `logoTigerErp`, `warehouseStock`, `cashRegister`
    - `accountingPayroll`, `createEdit`, `exportExcelPdf`, `deleteData`, `createPanel`
@@ -112,22 +150,24 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | --- | --- | --- |
 | `GET` | `/boss/dashboard` | Executive KPIs, revenue summary, staff status, alerts. |
 | `GET` | `/boss/directives` | List all directives assigned to staff. |
-| `POST` | `/boss/directives` | Create new directive `{ title, assigneeId, priority, dueDate, description }`. |
+| `POST` | `/boss/directives` | Create new directive `{ employee_id, text, priority, deadline?, whatsapp_sync? }`. `employee_id` accepts a staff id, `"all"`, or `"dept-satyjy" \| "dept-kassir" \| "dept-delivery" \| "dept-warehouse" \| "dept-accountant" \| "dept-commercial" \| "dept-logistics" \| "dept-hr"`. |
 | `GET` | `/boss/rbac/roles` | List all RBAC roles & permission matrices (`/boss/management`). |
 | `POST` | `/boss/rbac/roles` | Create/clone custom role panel `{ name, permissions, clonedFromId? }`. |
 | `PATCH` | `/boss/rbac/roles/:id/toggle` | Toggle role panel ON/OFF `{ enabled }`. |
 | `PUT` | `/boss/rbac/roles/:id/permissions` | Update 10-key permission matrix `{ permissions }`. |
 | `DELETE` | `/boss/rbac/roles/:id` | Delete custom (non-core) role. |
 | `GET` | `/boss/employees?search=` | List quick-manageable employees in Management Center. |
-| `POST` | `/boss/employees` | Add employee `{ fullName, phone, roleLabel, roleKey }`. |
+| `POST` | `/boss/employees` | Add employee `{ fullName, phone, roleLabel?, roleKey }`. Returns `{ success, employee, temporaryPassword }` (shown once). |
+| `PATCH` | `/users/staff/:id/` | Edit existing employee details (`first_name`, `last_name`, `phone_number`, `role_ids`). Note trailing slash. |
 | `PATCH` | `/boss/employees/:id/toggle-status` | Activate/revoke employee account `{ active }`. |
 | `PUT` | `/boss/employees/:id/permissions` | Save per-employee permission overrides `{ permissions }`. |
 | `GET` | `/boss/dashboard-config` | Get Boss dashboard widget/KPI layout configuration. |
 | `PATCH` | `/boss/dashboard-config` | Save Boss dashboard live layout configuration. |
-| `GET` | `/attendance/today` | Today's company-wide attendance feed. |
-| `GET` | `/employees` | Full employee directory. |
+| `GET` | `/attendance/today` | Today's company-wide attendance feed *(pending backend)*. |
+| `GET` | `/employees` | Full employee directory *(pending backend)*. |
 | `GET` | `/sales/weekly` | 7-day sales chart data. |
-| `GET` | `/bonuses` | Company-wide bonuses list. |
+| `GET` | `/bonuses` | Company-wide bonuses list *(pending backend)*. |
+| `GET` | `/checklists/:role` | Legacy role checklist alias *(pending backend; use panel-specific checklist routes)*. |
 
 ---
 
@@ -183,8 +223,8 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `POST` | `/commercial/sellers/:id/directive` | Send direct coaching/directive to specific seller. |
 | `GET` | `/commercial/logo-tiger/operations` | Logo Tiger operator queue, invoice sync logs, error flags. |
 | `POST` | `/commercial/logo-tiger/sync` | Trigger manual Logo Tiger ERP synchronization. |
-| `POST` | `/commercial/logo-tiger/operations/:id/approve` | Approve Logo Tiger ERP document operation. |
-| `POST` | `/commercial/logo-tiger/operations/:id/reject` | Reject Logo Tiger ERP document operation. |
+| `POST` | `/commercial/logo-tiger/price-lists/:id/approve` | Approve Logo Tiger ERP price-list update. |
+| `POST` | `/commercial/logo-tiger/price-lists/:id/reject` | Reject Logo Tiger ERP price-list update. |
 | `GET` | `/commercial/pricing` | Price list, margin rules, pending discount requests. |
 | `POST` | `/commercial/discounts/:id/decision` | Approve/reject discount `{ decision: "approve" \| "reject", note? }`. |
 | `PATCH` | `/commercial/pricing/:sku` | Update catalog pricing policy for SKU. |
@@ -216,7 +256,7 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `PATCH` | `/warehouse/inventory/:sku/location` | Update rack/zone/shelf location for SKU. |
 | `GET` | `/warehouse/movements` | Inbound/outbound/transfer movement log. |
 | `POST` | `/warehouse/movements` | Record stock movement. |
-| `GET` | `/warehouse/movements/:id/waybill` | Generate/download waybill PDF (`Nakladnoý`). |
+| `GET` | `/warehouse/movements/:id/waybill-pdf` | Generate/download waybill PDF (`Nakladnoý`) *(currently `409 not_available`)*. |
 | `GET` | `/warehouse/loading` | Delivery vehicles loading queue & checklists. |
 | `PATCH` | `/warehouse/loading/:id/checklist` | Toggle item loaded check on delivery vehicle. |
 | `POST` | `/warehouse/loading/:id/dispatch` | Dispatch loaded vehicle to `ELTIP_BERIJI`. |
@@ -296,16 +336,16 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/accountant/dashboard` | Financial KPIs, cashflow, profit/loss overview. |
-| `GET` | `/accountant/balance` | Consolidated cash & bank balances. |
-| `GET` | `/accountant/transactions` | General ledger transactions. |
-| `POST` | `/accountant/transactions` | Create ledger journal entry. |
-| `GET` | `/accountant/accounts` | Cashboxes & bank accounts list. |
-| `POST` | `/accountant/accounts` | Create new cashbox/bank account. |
-| `POST` | `/accountant/transfers` | Internal transfer between accounts. |
+| `GET` | `/accountant/dashboard` | Financial KPIs, cashflow, profit/loss overview. Includes `hidden` array listing restricted metric keys to hide in UI. |
+| `GET` | `/accountant/balance` | Consolidated cash & bank balances (USD accounts include `balanceUsd`, excluded from TMT totals). |
+| `GET` | `/accountant/transactions` | General ledger transactions (Tiger + pending operator notes). |
+| `POST` | `/accountant/transactions` | Create ledger journal note for Tiger operator. |
+| `GET` | `/accountant/accounts` | Cashboxes & bank accounts list (real Tiger bank names). |
+| `POST` | `/accountant/accounts` | Create new cashbox/bank account *(currently `409 not_available`)*. |
+| `POST` | `/accountant/transfers` | Internal transfer note for Tiger operator. |
 | `GET` | `/accountant/sales-revenue` | Sales revenue ledger. |
-| `POST` | `/accountant/revenue` | Record additional revenue entry. |
-| `GET` | `/accountant/expenses` | Operating & import expenses ledger. |
+| `POST` | `/accountant/revenue` | Record additional revenue note for Tiger operator. |
+| `GET` | `/accountant/expenses` | Operating & import expenses ledger (includes `hidden` array). |
 | `POST` | `/accountant/expenses` | Log new expense entry. |
 | `GET` | `/accountant/payroll` | Staff payroll calculation (salary + bonuses − advances). |
 | `POST` | `/accountant/payroll/approve` | Approve monthly payroll run. |
@@ -338,8 +378,9 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `POST` | `/delivery/orders/:orderId/signature` | Save customer digital handover signature. |
 | `GET` | `/delivery/route` | Ordered delivery stops & distance summary. |
 | `POST` | `/delivery/route/optimize` | Optimize stop order to minimize km. |
-| `GET` | `/delivery/photos` | Photo proof archive per order. |
-| `POST` | `/delivery/photos/:orderId/upload` | Upload installed furniture photo proof. |
+| `GET` | `/delivery/photos` | Photo proof archive per order. Each photo includes a protected `url` requiring `Authorization: Bearer <token>`. |
+| `POST` | `/delivery/orders/:orderId/photos` | Upload installed furniture photo proof (`multipart/form-data`: `file` JPG/PNG/WEBP max 10 MB, `label`, `kind: "photo" \| "signature"`). |
+| `GET` | `/delivery/photos/:id/file` | Download/stream protected photo binary (requires Bearer token; accessible to driver, seller, and `BOSS`). |
 | `GET` | `/delivery/vehicle-tools` | Assigned vehicle info, mileage & tool kit checklist. |
 | `GET` | `/delivery/vehicles` | Fleet vehicles list. |
 | `POST` | `/delivery/vehicle/report-issue` | Report vehicle maintenance/fuel issue. |
@@ -366,11 +407,13 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `GET` | `/hr/attendance` | Daily/monthly attendance sheet (`Tabel`). |
 | `POST` | `/hr/attendance/mark` | Mark check-in/check-out/late/absent status. |
 | `POST` | `/hr/attendance/notify-late` | Send late-arrival warning notification. |
+| `POST` | `/hr/attendance/approve-monthly` | Approve monthly attendance (`Tabel`) summary. |
 | `PATCH` | `/hr/attendance/schedule` | Update shift schedule hours. |
 | `GET` | `/hr/tabel/export` | Export monthly `Tabel` (Excel/PDF). |
 | `GET` | `/hr/leave-documents` | Vacation/sick leave requests & HR documents. |
 | `POST` | `/hr/leave-documents` | Create leave request or HR order. |
-| `POST` | `/hr/leave-documents/:id/:action` | Approve/reject leave request (`approve` / `reject`). |
+| `POST` | `/hr/leaves/:id/:action` | Approve/reject leave request (`action: "approve" \| "reject"`). |
+| `POST` | `/hr/requests/:id/:action` | Approve/reject HR document/leave request (`action: "approve" \| "reject"`). |
 | `POST` | `/hr/documents/upload` | Upload employee contract/ID document. |
 | `GET` | `/hr/recruitment` | Open vacancies & candidate pipeline. |
 | `POST` | `/hr/vacancies` | Publish new job vacancy. |
@@ -378,9 +421,23 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `GET` | `/hr/payroll-kpi` | HR KPI scores & payroll input sheet for Accountant. |
 | `POST` | `/hr/payroll-kpi/send-to-accountant` | Submit finalized attendance/KPI sheet to Accountant (`BUHGALTER`). |
 | `GET` | `/hr/settings` | Workday calendar, probation rules, HR notification toggles. |
-| `PATCH` / `PUT` | `/hr/settings` | Update HR settings. |
+| `PATCH` | `/hr/settings` | Update HR settings. |
 | `GET` | `/hr/profile` | HR Manager profile. |
-| `PATCH` / `PUT` | `/hr/profile` | Update HR profile. |
+| `PATCH` | `/hr/profile` | Update HR profile. |
+
+---
+
+### 5.10. Logo Tiger Operator Queue (`/crm/tiger-queue/*` — Note Trailing Slashes)
+Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permission switch.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/crm/tiger-queue/` | Paid app sales waiting to be entered in Logo Tiger (`?entered=true` for completed). |
+| `POST` | `/crm/tiger-queue/:id/entered/` | Mark sale as entered in Logo Tiger `{ fiche_no }`. |
+| `GET` | `/crm/tiger-queue/movements/` | Warehouse stock movements waiting to be entered in Logo Tiger. |
+| `POST` | `/crm/tiger-queue/movements/:id/entered/` | Mark stock movement as entered `{ fiche_no }`. |
+| `GET` | `/crm/tiger-queue/finance/` | Accountant income/expense/transfer/advance notes waiting for Logo Tiger. |
+| `POST` | `/crm/tiger-queue/finance/:id/entered/` | Mark finance note as entered `{ fiche_no }`. |
 
 ---
 
