@@ -11,7 +11,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from chat.models import Chat, Message
-from users.enums import Panel
+from users.enums import Panel, Roles
 from users.models import Staff
 
 from .auth import PANEL_TITLES, display_name
@@ -100,6 +100,20 @@ def open_chat(channel: Channel, staff: Staff) -> Chat:
     chat = Chat.objects.create(is_group=False, created_by=staff, updated_by=staff)
     chat.participants.set([staff, channel.peer])
     return chat
+
+
+def send_to_bosses(author: Staff, text: str) -> int:
+    """Write to every Baslyk directly; returns how many received it."""
+    bosses = Staff.objects.filter(is_active=True, roles__name=Roles.BASLYK).exclude(pk=author.pk)
+    count = 0
+    for boss in bosses.distinct():
+        chat = open_chat(resolve_channel(author, f"dm-{boss.pk}"), author)
+        message = Message.objects.create(chat=chat, sender=author, text=text, created_by=author)
+        message.read_by.add(author)
+        count += 1
+    if not count:
+        raise serializers.ValidationError({"detail": "Işjeň Başlyk hasaby tapylmady."})
+    return count
 
 
 def unread_messages(staff: Staff):

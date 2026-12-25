@@ -72,6 +72,12 @@ class NotAvailable(APIException):
     default_code = "not_available"
 
 
+class AlreadyDecided(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "Bu sorag eýýäm çözüldi."
+    default_code = "already_decided"
+
+
 class UnavailableView(AppView):
     """Base for actions that are not possible yet; subclasses set `panel` and `reason`."""
 

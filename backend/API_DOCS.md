@@ -116,7 +116,7 @@ A directive for several people completes when all of them finish. Tiger being do
 |---|---|---|---|
 | `GET` | `/api/v1/inventory`, `/inventory/{code}` | Seller, warehouse, commercial | Products in stock (all matches with `?search=`); `?category=`, `?status=`. Stock = Tiger minus app sales not yet entered in Tiger |
 | `GET`, `POST` | `/api/v1/seller/sales` | Seller | Own sales. The price always comes from Tiger |
-| `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` and bonuses are 0 until rules exist |
+| `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` is one day's share of the month's plan; bonuses are 0 until rules exist |
 | `POST` | `/api/v1/seller/quick-lead`, `/seller/customers` | Seller | Quick sale, visit or price inquiry |
 | `GET` | `/api/v1/cashier/dashboard`, `/pending-payments`, `/transactions`, `/x-report`, `/z-report` | Cashier | Own shift; `Baslyk` sees everyone's |
 | `POST` | `/api/v1/cashier/payments/{id}/accept`, `/confirm`, `/reject`, `/payments/manual` | Cashier | |
@@ -165,6 +165,36 @@ Not possible yet, always `409` with `code: "not_available"`: every `export` and 
 
 Always `409` `not_available`: `POST accounts`, `backup`, `tiger-sync/export`.
 
+**Step 5: commercial director** (`salesOrders` switch; prices, discounts and contracts also need `pricesDiscounts`; cost and profit need `accountingPayroll`)
+
+| Path (`/api/v1/commercial/...`) | Notes |
+|---|---|
+| `dashboard` | Month sales from Tiger, sellers, Tiger operators, waiting approvals |
+| `approvals/{id}/approve`, `/reject` | `{"note"}`. Ids: `d12` is a discount, `p5` a price proposed by the operator. A second answer returns `409` `already_decided` |
+| `discounts/{id}/decision` | `{"decision": "approve" \| "reject", "note"}` |
+| `sellers?month=2026-12` | Tiger sellers plus app sellers. Id is the staff id, or `t{number}` for a Tiger seller without an app account |
+| `sellers/{id}/target` | `{"planTmt"}`, this month unless `?month=`; `0` removes the plan |
+| `directives`, `sellers/{id}/directive` | Only to sellers and Tiger operators who have an account. A plan sent along is saved for this month |
+| `pricing`, `?search=` | Products in stock. `hidden` lists what this person may not see; the value is then `0` |
+| `PATCH pricing/{sku}` | `{"salePriceTmt", "maxDiscountPercent"}`. The limit works at once; the price waits for the operator and sales keep the old one until then |
+| `customers?segment=vip\|new&status=&search=` | At most 500, latest buyers first. Tiger has no VIP mark: posting a phone it knows marks that customer |
+| `contracts` | Waits for the operator |
+| `reports?period=2026-12` | `costMissing: true` when Tiger has costs for less than 90% of the sales; profit is then `0` |
+| `reports/send-to-boss` | Sends the month's sales to every `Baslyk` in the team chat, without profit |
+| `logo-tiger/operations` | What the operator entered and what waits |
+| `logo-tiger/price-lists/{id}/approve`, `/reject` | Also under `logo-tiger/operations/{id}/...`; prices only |
+| `logo-tiger/refresh-prices`, `/sync`, `/test-connection` | Only check that Tiger answers |
+| `settings`, `profile` | The rules chosen in settings are notes; the discount limit is fixed |
+
+Always `409` `not_available`: `reports/export`.
+
+**Discounts.** The director may approve up to 10% (or the product's lower limit); above that only `Baslyk`. Nobody approves their own request.
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET`, `POST` | `/api/v1/seller/discount-requests` | `{"item_id", "quantity", "percent", "customer_name", "reason"}` |
+| `POST` | `/api/v1/seller/sales` | Add `discount_request_id` of an approved request: one sale, same product, no more pieces than asked |
+
 **For the Tiger operator** (`Operator Tiger` role or the `logoTigerErp` switch):
 
 | Method | Path | Notes |
@@ -173,8 +203,11 @@ Always `409` `not_available`: `POST accounts`, `backup`, `tiger-sync/export`.
 | `POST` | `/api/v1/crm/tiger-queue/{id}/entered/` | `{"fiche_no"}` after typing the sale into Tiger |
 | `GET` | `/api/v1/crm/tiger-queue/movements/` | Goods noted by the warehouse; same `/{id}/entered/` |
 | `GET` | `/api/v1/crm/tiger-queue/finance/` | Income, expenses, transfers and advances noted by the accountant; same `/{id}/entered/` |
+| `GET`, `POST` | `/api/v1/crm/tiger-queue/prices/` | Approved new prices; same `/{id}/entered/`. `POST {"item_code", "new_price", "note"}` proposes one to the commercial director |
+| `GET` | `/api/v1/crm/tiger-queue/customers/` | New customers; `fiche_no` is their account code in Tiger |
+| `GET` | `/api/v1/crm/tiger-queue/contracts/` | Contracts; same `/{id}/entered/` |
 
-**Enforced now:** `salesOrders` (leads, Tiger invoices, seller panel), `warehouseStock` (stock, warehouse panel), `cashRegister` (cashier panel), `logoTigerErp` (Tiger queue), `createEdit` (saving in those panels), `deleteData` (deleting leads, deliveries, tasks). The other switches take effect when their modules are built.
+**Enforced now:** `salesOrders` (leads, Tiger invoices, seller panel), `warehouseStock` (stock, warehouse panel), `cashRegister` (cashier panel), `logoTigerErp` (Tiger queue), `pricesDiscounts` (approvals, prices, contracts), `accountingPayroll` (payroll, profit), `createEdit` (saving in those panels), `deleteData` (deleting leads, deliveries, tasks). The other switches take effect when their modules are built.
 
 ### A. Auth & Profile (`/api/v1/users/`)
 

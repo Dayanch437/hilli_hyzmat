@@ -117,6 +117,8 @@ CORS_ALLOWED_ORIGINS = [
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    # The app sends ?format=pdf itself; DRF would answer 404 for it
+    "URL_FORMAT_OVERRIDE": None,
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "users.authentication.StaffJWTAuthentication",
     ),

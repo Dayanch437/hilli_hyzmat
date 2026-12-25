@@ -9,14 +9,16 @@ from rest_framework.response import Response
 
 from api.v1.users.serializers import validate_unique_phone
 from crm.enums import OrderStatus
-from crm.models import Order
+from crm.models import DiscountRequest, Order, PriceChange, SalesTarget
 from users.enums import Panel
 from users.models import Staff
 from users.phones import format_phone
 
 from .auth import PANEL_TITLES, display_name
 from .common import AppView, PanelAccess, money, short_time
+from .discounts import DIRECTOR_LIMIT
 from .seller import STAGE_LABELS, start_of_month
+from .sellers import find_seller, month_label, own_plan, this_month
 
 LANGUAGES = ("Türkmençe (TM)", "Rusça (RU)")
 
@@ -64,6 +66,19 @@ SETTINGS = {
             "tigerDisbalanceAlert": True,
         },
     },
+    Panel.KOMMERSIYA_DIR: {
+        "mainPriceList": "",
+        "maxSellerDiscount": "",
+        "vipDiscountRule": "",
+        "monthlyPlanSplit": "",
+        "bonusRule": "",
+        "autoApprovalOnLimitExceed": False,
+        "alertBelow85Plan": False,
+        "autoSyncPriceListToErp": False,
+        "twoFactorWhatsApp": False,
+        "erpSyncEvery15Min": False,
+        "erpAutoUpdatePriceList": False,
+    },
     Panel.ELTIP_BERIJI: {
         "navigation": {
             "defaultNavApp": "Google Maps",
@@ -93,6 +108,8 @@ NOT_IMPLEMENTED = {
     "twoFactorEnabled", "twoFactorWhatsapp", "autoTigerSync", "autoSyncWaybills", "syncEvery15Min",
     "whatsappZReportToBoss", "notifyTigerOnLowStock", "autoSmsOnDepart", "delayAlertToBoss",
     "liveGpsTracking", "autoSendReportToBoss", "telegramOnBonus", "autoPushTiger", "autoSendCashier",
+    "autoApprovalOnLimitExceed", "alertBelow85Plan", "autoSyncPriceListToErp", "twoFactorWhatsApp",
+    "erpSyncEvery15Min", "erpAutoUpdatePriceList",
 }
 NOTIFICATIONS = {
     Panel.SATYJY: {
@@ -395,6 +412,97 @@ class AccountantSettingsView(SettingsView):
         return self.save()
 
 
+@extend_schema(tags=["App: Commercial"])
+class CommercialSettingsView(SettingsView):
+    """The rules chosen here are notes: the discount limit is fixed and no bonus is calculated."""
+
+    panel = Panel.KOMMERSIYA_DIR
+
+    def payload(self):
+        staff, limit = self.request.user, f"{DIRECTOR_LIMIT}%"
+        plans = SalesTarget.objects.filter(month=this_month(), amount__gt=0)
+        return {
+            "kpi": {
+                "pricePolicyValue": "Logo Tiger bahasy",
+                "pricePolicySub": "Göni okalýar",
+                "discountLimitValue": f"Maks. {limit}",
+                "discountLimitSub": f"{limit}-den ýokary: diňe Başlyk",
+                "sellersKpiValue": f"{plans.count()} meýilnama",
+                "sellersKpiSub": month_label(this_month()),
+                "logoTigerApiValue": "Diňe okamak",
+                "logoTigerApiSub": "",
+            },
+            "account": {
+                "fullName": display_name(staff),
+                "roleTitle": PANEL_TITLES[self.panel],
+                "lastLoginText": short_time(staff.last_seen),
+            },
+            "erpInfo": {"apiServer": "Logo Tiger (diňe okamak)", "cashWarehouse": ""},
+            "settings": super().payload(),
+        }
+
+    @extend_schema(request=OpenApiTypes.OBJECT)
+    def patch(self, request):
+        return self.save()
+
+
+@extend_schema(tags=["App: Commercial"])
+class CommercialProfileView(ProfileView):
+    panel = Panel.KOMMERSIYA_DIR
+
+    def payload(self) -> dict:
+        staff, common = self.request.user, self.common()
+        facts = employee_facts(staff, self.panel)
+        decisions = [
+            (row.decided_at, f"{row.code} {row.item_name}: {row.get_status_display()}")
+            for model in (DiscountRequest, PriceChange)
+            for row in model.objects.filter(decided_by=staff).order_by("-decided_at")[:10]
+        ]
+        decisions.sort(reverse=True)
+        return {
+            "kpi": {
+                "positionValue": facts["position"],
+                "positionSub": "",
+                "tenureValue": facts["startDate"],
+                "tenureSub": "Ulgama goşulan senesi",
+                "kpiValue": "",
+                "kpiSub": "",
+                "leaveValue": "",
+                "leaveSub": "",
+            },
+            "identity": {
+                "fullName": common["fullName"],
+                "roleTitle": facts["position"],
+                "statusText": "Aktiw" if staff.is_active else "",
+                "employeeCode": facts["employeeCode"],
+                "location": "",
+            },
+            "fields": [
+                {"key": "fullName", "label": "Doly ady", "value": common["fullName"]},
+                {"key": "position", "label": "Wezipesi", "value": facts["position"]},
+                {"key": "phone", "label": "Telefon belgisi", "value": common["phone"],
+                 "editable": True},
+                {"key": "email", "label": "E-poçta salgysy", "value": common["email"],
+                 "editable": True},
+            ],
+            "documents": [],
+            "session": {
+                "currentSession": facts["lastLogin"],
+                "device": "",
+                "ipAddress": "",
+                "twoFactorStatus": "Öçürilen",
+            },
+            "activity": [
+                {"id": str(i), "time": short_time(moment), "text": text}
+                for i, (moment, text) in enumerate(decisions[:10])
+            ],
+        }
+
+    @extend_schema(request=ProfileInput)
+    def patch(self, request):
+        return self.save()
+
+
 @extend_schema(tags=["App: Delivery"])
 class DriverProfileView(ProfileView):
     panel = Panel.ELTIP_BERIJI
@@ -482,9 +590,21 @@ class SellerBonusesView(PersonalView):
         money_keys = ("monthly_bonus_tmt", "today_bonus_tmt", "pending_bonus_tmt", "plan_pct",
                       "plan_current_tmt", "plan_target_tmt")
         counts = ("all", "today", "month", "confirmed", "pending")
+        plan = {}
+        if own_plan(request.user) and not request.user.is_baslyk:
+            me = find_seller(str(request.user.pk))
+            plan = {
+                "plan_pct": me.percent,
+                "plan_current_tmt": money(me.achieved),
+                "plan_target_tmt": money(me.plan),
+            }
         return Response(
             {
-                "summary": {**dict.fromkeys(money_keys, 0), "counts": dict.fromkeys(counts, 0)},
+                "summary": {
+                    **dict.fromkeys(money_keys, 0),
+                    **plan,
+                    "counts": dict.fromkeys(counts, 0),
+                },
                 "items": [],
                 "rates": [],
                 "pastMonths": [],

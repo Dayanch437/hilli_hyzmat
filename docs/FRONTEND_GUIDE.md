@@ -2,7 +2,7 @@
 
 Status on 25 December 2026, branch `dayanch_dev`.
 
-**132 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
+**158 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
 
 Every endpoint is described in [`backend/API_DOCS.md`](../backend/API_DOCS.md) and in Swagger at `/api/docs/`.
 
@@ -73,8 +73,8 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 | Warehouse (`SKLADCY`) | 23 / 24 | The missing one is a path the app does not use |
 | Driver (`ELTIP_BERIJI`) | 19 / 20 | The missing one is a path the app does not use |
 | Accountant (`BUHGALTER`) | 26 / 26 | |
-| **Commercial director** (`KOMMERSIYA_DIR`) | **0 / 26** | Next |
-| **Logistics** (`LOGISTIKACY`) | **0 / 24** | |
+| Commercial director (`KOMMERSIYA_DIR`) | 26 / 26 | |
+| **Logistics** (`LOGISTIKACY`) | **0 / 24** | Next |
 | **HR** (`HR`) | **0 / 25** | Attendance and leave come later |
 
 ### How a sale moves
@@ -147,6 +147,9 @@ The "sync" buttons only check that Tiger answers.
    | `GET /api/v1/crm/tiger-queue/` | `POST /api/v1/crm/tiger-queue/{id}/entered/` |
    | `GET /api/v1/crm/tiger-queue/movements/` | `POST /api/v1/crm/tiger-queue/movements/{id}/entered/` |
    | `GET /api/v1/crm/tiger-queue/finance/` | `POST /api/v1/crm/tiger-queue/finance/{id}/entered/` |
+   | `GET /api/v1/crm/tiger-queue/prices/` | `POST /api/v1/crm/tiger-queue/prices/{id}/entered/` |
+   | `GET /api/v1/crm/tiger-queue/customers/` | `POST /api/v1/crm/tiger-queue/customers/{id}/entered/` |
+   | `GET /api/v1/crm/tiger-queue/contracts/` | `POST /api/v1/crm/tiger-queue/contracts/{id}/entered/` |
 
    This role has no panel code yet, so its login answers `403` with `code: "no_panel"`. Choose a code and tell Dayanch, so the backend can add it.
 
@@ -165,17 +168,34 @@ The "sync" buttons only check that Tiger answers.
 15. **Exports:** the app expects only a file name. Exports answer `409` until the app can download a file.
 16. **Import prices:** the contract says Başlyk approves them, but the app has no call for it. Please propose one before logistics is built.
 
+### Commercial director
+
+17. **Sellers need a button to ask for a discount.** Without it the director's list stays empty.
+
+    ```json
+    POST /api/v1/seller/discount-requests
+    { "item_id": "S1", "quantity": 1, "percent": 5, "customer_name": "Serdar", "reason": "VIP" }
+    ```
+
+    `GET` on the same path lists the seller's requests. When `status` is `approved`, send its `id` as `discount_request_id` in `POST /api/v1/seller/sales`. The server calculates the price.
+
+18. **Show the server's error text.** The director may approve up to 10%. Above that the server answers `403`, and `detail` says that only Başlyk can approve it. The app shows a general error.
+19. **Fixed names in the forms.** The operator task sends `op-rowsen` or `op-selbi`, and the contract form has four fixed companies. Use the `operators` and `customers` lists from the server. The approval ids (`d12`, `p5`) must be sent back unchanged.
+20. **Hidden and missing figures.** `pricing` and `reports` have a `hidden` list like the accountant's. `reports` also has `costMissing`: show "no cost yet" instead of profit `0`.
+21. **Settings:** the discount and bonus rules are saved as notes only. The six switches always stay off.
+22. **Promotions** have no API in the contract; the list is empty. The month menu must use `availableMonths` and `availablePeriods`.
+23. **Long lists:** `pricing` returns about 1,500 products. Show them in a virtual list. `customers` returns 500; use `?search=` to find the others.
+
 ---
 
 ## 5. What is left in the backend
 
 | Order | Work |
 |---|---|
-| 1 | Commercial director: `/commercial/*` |
-| 2 | Logistics: `/logistics/*` |
-| 3 | HR: `/hr/*`, without attendance and leave |
+| 1 | Logistics: `/logistics/*` |
+| 2 | HR: `/hr/*`, without attendance and leave |
 | Later | `/attendance/today`, attendance and leave |
-| Waiting for rules from Dayanch | Bonuses and sales plans. The pages answer, but every value is `0` |
+| Waiting for rules from Dayanch | Bonuses. The pages answer, but every value is `0` |
 
 **These answer `409 not_available`:** all `export` and `export-pdf` calls, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `accountant/backup`, `POST /accountant/accounts` and `POST /warehouse/inventory`.
 

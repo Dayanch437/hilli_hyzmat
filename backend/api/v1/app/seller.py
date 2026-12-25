@@ -1,5 +1,8 @@
 """Seller panel: live stock, sales sent to the cashier, walk-in customers."""
 
+from decimal import Decimal
+
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import Http404
 from django.utils import timezone
@@ -8,8 +11,15 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers, status
 from rest_framework.response import Response
 
-from crm.enums import LeadSource, LeadStage, OrderStatus, PaymentMethod, VisitKind
-from crm.models import Lead, Order
+from crm.enums import (
+    DecisionStatus,
+    LeadSource,
+    LeadStage,
+    OrderStatus,
+    PaymentMethod,
+    VisitKind,
+)
+from crm.models import DiscountRequest, Lead, Order
 from hr.enums import Status
 from hr.models import TaskProgress
 from tiger.services import get_product, get_products
@@ -17,7 +27,8 @@ from users.enums import AccessKey, Panel
 from users.phones import format_phone, normalize_phone
 
 from .common import AppView, PanelAccess, money, short_time
-from .orders import PAID_STATUSES, product_label, reserved_stock
+from .orders import PAID_STATUSES, discounted, product_label, reserved_stock
+from .sellers import daily_plan
 
 LOW_STOCK = 1
 INVENTORY_LIMIT = 2000
@@ -118,6 +129,7 @@ class SaleInput(serializers.Serializer):
         choices=("cash", "card_terminal", "card_online", "installment")
     )
     note = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+    discount_request_id = serializers.IntegerField(required=False, allow_null=True)
 
 
 class QuickLeadInput(serializers.Serializer):
@@ -134,14 +146,50 @@ class VisitInput(serializers.Serializer):
     item_id = serializers.CharField(max_length=64, required=False, allow_blank=True)
 
 
-def create_sale(seller, item_code: str, quantity: int, method: str, **customer) -> Order:
-    """The price always comes from Logo Tiger, never from the phone that sends the sale."""
+def sellable_product(item_code: str) -> dict:
     product = get_product(item_code)
     if product is None:
         raise serializers.ValidationError({"item_id": "Bu haryt Logo Tiger-da tapylmady."})
     if not product["price"] or product["price"] <= 0:
         raise serializers.ValidationError({"item_id": "Bu harydyň Logo Tiger-da bahasy ýok."})
-    return Order.objects.create(
+    return product
+
+
+def approved_discount(seller, pk: int, item_code: str, quantity: int) -> DiscountRequest:
+    """Locks the request, so one approval cannot serve two sales."""
+    discount = (
+        # No select_related: a joined order would be the one from before the lock
+        DiscountRequest.objects.select_for_update()
+        .filter(pk=pk, seller=seller, status=DecisionStatus.APPROVED)
+        .first()
+    )
+    problem = None
+    if discount is None:
+        problem = "Tassyklanan arzanladyş tapylmady."
+    elif discount.is_used:
+        problem = "Bu arzanladyş eýýäm ulanyldy."
+    elif discount.item_code != item_code or quantity > discount.quantity:
+        problem = "Arzanladyş başga haryt ýa-da az mukdar üçin berildi."
+    if problem:
+        raise serializers.ValidationError({"discount_request_id": problem})
+    return discount
+
+
+@transaction.atomic
+def create_sale(
+    seller, item_code: str, quantity: int, method: str, discount_id: int | None = None, **customer
+) -> Order:
+    """
+    The price always comes from Logo Tiger, never from the phone that sends the sale.
+    Only an approved discount lowers it.
+    """
+    product = sellable_product(item_code)
+    price = Decimal(str(product["price"]))
+    discount = None
+    if discount_id is not None:
+        discount = approved_discount(seller, discount_id, product["code"], quantity)
+        price = discounted(price, discount.percent)
+    order = Order.objects.create(
         seller=seller,
         created_by=seller,
         updated_by=seller,
@@ -149,11 +197,15 @@ def create_sale(seller, item_code: str, quantity: int, method: str, **customer) 
         item_name=product["name"],
         unit=product["unit"] or "",
         quantity=quantity,
-        unit_price=product["price"],
-        amount=round(product["price"] * quantity, 2),
+        unit_price=price,
+        amount=price * quantity,
         payment_method=method,
         **customer,
     )
+    if discount is not None:
+        discount.order = order
+        discount.save(update_fields=["order"])
+    return order
 
 
 def log_visit(seller, kind: str, phone: str, item_code: str = "", name: str = "") -> Lead:
@@ -208,8 +260,8 @@ class DashboardView(SellerView):
                 "sold_count": sold["pieces"] or 0,
                 "bought_count": sold["orders"],
                 "inquiry_count": seen["inquiries"],
-                # No sales plans or bonus rules exist yet
-                "plan_tmt": 0,
+                "plan_tmt": daily_plan(me),
+                # No bonus rules exist yet
                 "bonus_earned": 0,
                 "bonus_today_tmt": 0,
             }
@@ -240,7 +292,7 @@ class SalesView(SellerView):
                 "summary": {
                     "today_tmt": money(totals["today"]),
                     "today_count": totals["today_count"],
-                    "plan_tmt": 0,
+                    "plan_tmt": daily_plan(request.user),
                     "monthly_tmt": money(totals["month"]),
                     "monthly_count": totals["month_count"],
                     "ongoing_count": totals["all"] - totals["finished"],
@@ -280,6 +332,7 @@ class SalesView(SellerView):
             data["item_id"],
             data["quantity"],
             data["payment_method"],
+            data.get("discount_request_id"),
             customer_name=data["customer_name"],
             customer_phone=normalize_phone(data["phone"]),
             note=data.get("note", ""),

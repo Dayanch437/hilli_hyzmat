@@ -14,7 +14,6 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 
 from api.v1.common.permissions import has_access
-from chat.models import Message
 from crm.enums import OrderStatus, PaymentMethod
 from crm.models import FinanceEntry, Order, PayrollApproval, TaxFiling
 from tiger.services import (
@@ -27,12 +26,12 @@ from tiger.services import (
     get_sales_dashboard,
     get_sales_documents,
 )
-from users.enums import AccessKey, Panel, Roles
+from users.enums import AccessKey, Panel
 from users.models import Staff
 from users.phones import format_phone
 
 from .auth import display_name
-from .chat import open_chat, resolve_channel
+from .chat import send_to_bosses
 from .checks import tiger_latency_ms
 from .common import AppView, NotAvailable, PanelAccess, money, short_time
 from .orders import PAID_STATUSES, product_label
@@ -910,19 +909,7 @@ class ReportSendView(AccountantView):
                 f"Kassa: {fmt(cash)}, bank: {fmt(bank)}",
             )
         )
-        bosses = Staff.objects.filter(is_active=True, roles__name=Roles.BASLYK).exclude(
-            pk=request.user.pk
-        )
-        count = 0
-        for boss in bosses.distinct():
-            chat = open_chat(resolve_channel(request.user, f"dm-{boss.pk}"), request.user)
-            message = Message.objects.create(
-                chat=chat, sender=request.user, text=text, created_by=request.user
-            )
-            message.read_by.add(request.user)
-            count += 1
-        if not count:
-            raise serializers.ValidationError({"detail": "Işjeň Başlyk hasaby tapylmady."})
+        send_to_bosses(request.user, text)
         return Response(
             {
                 "success": True,

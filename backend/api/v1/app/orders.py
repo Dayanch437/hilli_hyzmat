@@ -1,5 +1,7 @@
 """What the four order panels share: loading an order, stock left, common fields."""
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 
@@ -46,6 +48,11 @@ def reserved_stock() -> dict[str, int]:
         .order_by()
     )
     return dict(rows)
+
+
+def discounted(price, percent) -> Decimal:
+    exact = Decimal(str(price)) * (100 - Decimal(str(percent))) / 100
+    return exact.quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
 def product_label(order: Order) -> str:
