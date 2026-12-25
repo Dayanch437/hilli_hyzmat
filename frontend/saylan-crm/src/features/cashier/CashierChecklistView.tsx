@@ -148,7 +148,6 @@ export function CashierChecklistView() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Şu günki check-list"
@@ -157,7 +156,6 @@ export function CashierChecklistView() {
           icon={<ClipboardCheck size={18} color="#64748B" />}
         />
 
-        {/* Card 2: Green value text */}
         <Card className="flex-1 min-w-[210px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -191,9 +189,7 @@ export function CashierChecklistView() {
         />
       </View>
 
-      {/* Row 2: Split View (Left 60% / Right 40%) */}
       <View className="flex-col xl:flex-row gap-5 items-start">
-        {/* Left Card: Daily Cash Checklist */}
         <Card className="w-full xl:flex-[60]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Gündelik kassa barlag sanawy (Check-list)
@@ -266,7 +262,6 @@ export function CashierChecklistView() {
           </Text>
         </Card>
 
-        {/* Right Card: Checklist Detail & Actions */}
         <Card className="w-full xl:flex-[40]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
             Check-list jikme-jikligi & Amallar
@@ -279,7 +274,6 @@ export function CashierChecklistView() {
             />
           ) : (
             <View>
-              {/* Task Header + Status Pill */}
               <View className="flex-row items-center justify-between gap-2 flex-wrap mb-2">
                 <Text className="text-[15px] font-bold text-slate-ink flex-1">
                   {selectedTask.shortTitle}
@@ -301,7 +295,6 @@ export function CashierChecklistView() {
                 )}
               </View>
 
-              {/* Metadata */}
               <Text className="text-[12px] text-slate-muted leading-5">
                 Wezipe: {selectedTask.roleLabel} • Möhleti:{" "}
                 {selectedTask.deadlineLabel}
@@ -310,7 +303,6 @@ export function CashierChecklistView() {
                 Maksat: {selectedTask.goal}
               </Text>
 
-              {/* Sub-steps Checkboxes */}
               <View className="mt-4 gap-2.5">
                 {draftSubSteps.map((step) => (
                   <Pressable
@@ -342,7 +334,6 @@ export function CashierChecklistView() {
                 ))}
               </View>
 
-              {/* Photo Dropzone */}
               <Pressable
                 onPress={() => {
                   const file = "kassa-seyf-17122026.jpg";
@@ -383,7 +374,6 @@ export function CashierChecklistView() {
                 )}
               </Pressable>
 
-              {/* Cashier Notes Textarea */}
               <Text className="text-[13px] font-semibold text-slate-ink mt-4 mb-1.5">
                 Kassir bellikleri:
               </Text>
@@ -397,7 +387,6 @@ export function CashierChecklistView() {
                 className="border border-slate-border bg-white rounded-[10px] px-3 py-2.5 min-h-[54px] text-[13px] text-slate-ink outline-none"
               />
 
-              {/* Action Buttons */}
               <View className="flex-row flex-wrap gap-2.5 mt-4">
                 <View className="flex-1 min-w-[190px]">
                   <Button
@@ -420,7 +409,6 @@ export function CashierChecklistView() {
                 />
               </View>
 
-              {/* Bottom Tip Box */}
               <View className="mt-4 bg-slate-canvas border border-slate-border rounded-[10px] p-3 flex-row items-start gap-2.5">
                 <Lightbulb size={15} color="#64748B" style={{ marginTop: 1 }} />
                 <Text className="text-[12px] text-slate-600 leading-[18px] flex-1">
@@ -433,7 +421,6 @@ export function CashierChecklistView() {
         </Card>
       </View>
 
-      {/* Report Problem Modal */}
       <ModalSheet
         visible={problemModalOpen}
         title="Problem barada habar ber"

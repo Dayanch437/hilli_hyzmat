@@ -180,7 +180,6 @@ export function CashierPendingPaymentsView() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Garaşylýan tölegler"
@@ -208,15 +207,12 @@ export function CashierPendingPaymentsView() {
         />
       </View>
 
-      {/* Row 2: Split View (Left 52% / Right 48%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Card: Pending Orders Queue */}
         <Card className="w-full lg:flex-[52]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
             Garaşylýan sargytlaryň sanawy
           </Text>
 
-          {/* Search Input */}
           <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3 h-10 mb-3.5">
             <Search size={16} color="#94A3B8" />
             <TextInput
@@ -228,7 +224,6 @@ export function CashierPendingPaymentsView() {
             />
           </View>
 
-          {/* Filter Tabs */}
           <StatusTabs
             activeKey={sourceTab}
             onChange={setSourceTab}
@@ -247,7 +242,6 @@ export function CashierPendingPaymentsView() {
             ]}
           />
 
-          {/* Selectable Order Cards */}
           <View className="mt-4 gap-3">
             {filteredItems.length === 0 ? (
               <EmptyState
@@ -313,7 +307,6 @@ export function CashierPendingPaymentsView() {
           </View>
         </Card>
 
-        {/* Right Card: Payment Acceptance Detail Panel */}
         <Card className="w-full lg:flex-[48]">
           {!selectedOrder ? (
             <EmptyState
@@ -322,7 +315,6 @@ export function CashierPendingPaymentsView() {
             />
           ) : (
             <View>
-              {/* Header + Yellow Pending Badge */}
               <View className="flex-row items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
                 <Text className="text-[17px] font-semibold text-slate-ink">
                   Tölegi kabul etmek — Sargyt {selectedOrder.code}
@@ -335,7 +327,6 @@ export function CashierPendingPaymentsView() {
                 </View>
               </View>
 
-              {/* Order Metadata */}
               <View className="gap-2 my-4">
                 <View className="flex-row items-center gap-1.5 flex-wrap">
                   <Text className="text-[13px] font-semibold text-slate-ink">
@@ -365,7 +356,6 @@ export function CashierPendingPaymentsView() {
                 </View>
               </View>
 
-              {/* Summary Box (#F8FAFC) */}
               <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-4 gap-2.5">
                 <View className="flex-row items-center justify-between gap-2">
                   <Text className="text-[13px] text-slate-ink flex-1">
@@ -394,7 +384,6 @@ export function CashierPendingPaymentsView() {
                 </View>
               </View>
 
-              {/* Payment Method Selector */}
               <View className="mt-5">
                 <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
                   Töleg usuly
@@ -431,7 +420,6 @@ export function CashierPendingPaymentsView() {
                 </View>
               </View>
 
-              {/* Logo Tiger Auto-Sync Checkbox */}
               <Pressable
                 onPress={() => setSyncLogoTiger((prev) => !prev)}
                 accessibilityRole="checkbox"
@@ -452,7 +440,6 @@ export function CashierPendingPaymentsView() {
                 </Text>
               </Pressable>
 
-              {/* Action Buttons */}
               <View className="flex-row flex-wrap gap-2.5 mt-5">
                 <Button
                   label="Tölegi tassykla & Çek çap et"
@@ -471,7 +458,6 @@ export function CashierPendingPaymentsView() {
         </Card>
       </View>
 
-      {/* Reject Order Modal */}
       <ModalSheet
         visible={rejectModalOpen}
         title={`Sargyt ${selectedOrder?.code || ""} — Yza gaýtar`}

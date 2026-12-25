@@ -136,7 +136,6 @@ export function CashierZReportView() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Jemi kassa (Şu gün)"
@@ -170,9 +169,7 @@ export function CashierZReportView() {
         />
       </View>
 
-      {/* Row 2: Split View (Left 62% / Right 38%) */}
       <View className="flex-col xl:flex-row gap-5 items-start">
-        {/* Left Card: Daily Cash Summary & Operations */}
         <Card className="w-full xl:flex-[62]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Gündelik kassa jemi & Amallar
@@ -190,7 +187,6 @@ export function CashierZReportView() {
 
           {activeTab === "summary" && (
             <View className="mt-4">
-              {/* Breakdown Box */}
               <View className="bg-slate-canvas border border-slate-100 rounded-[10px] p-4 gap-2.5">
                 <View className="flex-row items-center justify-between gap-2">
                   <Text className="text-[13px] text-slate-600">
@@ -254,7 +250,6 @@ export function CashierZReportView() {
                 </View>
               </View>
 
-              {/* Recent Register Operations Sub-table */}
               <Text className="text-[14px] font-semibold text-slate-ink mt-5 mb-2.5">
                 Soňky kassa amallary
               </Text>
@@ -311,7 +306,6 @@ export function CashierZReportView() {
                 </View>
               </ScrollView>
 
-              {/* Footer Print Button */}
               <View className="mt-4">
                 <Button
                   label="Şu günki kassa hasabatyny çap et"
@@ -386,13 +380,11 @@ export function CashierZReportView() {
           )}
         </Card>
 
-        {/* Right Card: Daily Close & Z-Report */}
         <Card className="w-full xl:flex-[38]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Günüň jemlenmesi & Z-Atçot ýapmak
           </Text>
 
-          {/* Header Row + Status Badge */}
           <View className="flex-row items-center gap-2.5 flex-wrap mb-4">
             <Text className="text-[13px] font-semibold text-slate-ink">
               Z-Atçot amaly
@@ -414,7 +406,6 @@ export function CashierZReportView() {
             )}
           </View>
 
-          {/* Pre-Close Verification Checklist */}
           <View className="gap-2.5 mb-5">
             {preCloseChecks.map((chk) => (
               <View key={chk.id} className="flex-row items-center gap-2.5">
@@ -426,7 +417,6 @@ export function CashierZReportView() {
             ))}
           </View>
 
-          {/* Cash Count Verification Box */}
           <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 mb-4">
             <View className="flex-row items-center bg-white border border-slate-border rounded-[8px] px-3 h-11">
               <Text className="text-[13px] font-medium text-slate-ink mr-1.5">
@@ -464,7 +454,6 @@ export function CashierZReportView() {
             </View>
           </View>
 
-          {/* Action Buttons Stack */}
           <View className="gap-2.5 mb-4">
             <Button
               label={
@@ -487,7 +476,6 @@ export function CashierZReportView() {
             />
           </View>
 
-          {/* Bottom Yellow Warning Note */}
           <View className="bg-[#FFFBEB] border border-[#FDE68A] rounded-[10px] p-3.5 flex-row items-start gap-2.5">
             <AlertTriangle
               size={16}
@@ -503,7 +491,6 @@ export function CashierZReportView() {
         </Card>
       </View>
 
-      {/* Z-Report Close Confirmation Modal */}
       <ModalSheet
         visible={closeModalOpen}
         title="Z-Atçot ýapmak"
@@ -557,7 +544,6 @@ export function CashierZReportView() {
         </View>
       </ModalSheet>
 
-      {/* X-Report Preview Modal */}
       <ModalSheet
         visible={Boolean(xReportData)}
         title={`X-Atçot • ${xReportData?.report_id || ""}`}

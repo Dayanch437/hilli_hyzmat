@@ -265,7 +265,6 @@ export function CashierSettingsView() {
 
   return (
     <View className="gap-5">
-      {/* Header Area */}
       <View className="flex-row items-end justify-between flex-wrap gap-4">
         <View className="flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5 mb-1">
@@ -297,11 +296,8 @@ export function CashierSettingsView() {
         />
       </View>
 
-      {/* Main 2-Column Grid (50% / 50%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Column */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Card 1: Kassa we Enjam Sazlamalary */}
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Kassa we Enjam Sazlamalary
@@ -373,7 +369,6 @@ export function CashierSettingsView() {
             </View>
           </Card>
 
-          {/* Card 2: Logo Tiger & Bildiriş Sazlamalary */}
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Logo Tiger & Bildiriş Sazlamalary
@@ -450,16 +445,13 @@ export function CashierSettingsView() {
           </Card>
         </View>
 
-        {/* Right Column */}
         <View className="w-full lg:flex-1 gap-5">
-          {/* Card 3: Giriş we Howpsuzlyk */}
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Giriş we Howpsuzlyk
             </Text>
 
             <View className="gap-3.5">
-              {/* Current Password */}
               <View>
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
                   Häzirki parol
@@ -488,7 +480,6 @@ export function CashierSettingsView() {
                 </View>
               </View>
 
-              {/* New Password */}
               <View>
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
                   Täze parol
@@ -526,7 +517,6 @@ export function CashierSettingsView() {
                 />
               </View>
 
-              {/* 2FA Toggle Row */}
               <Controller
                 control={control}
                 name="twoFactorEnabled"
@@ -544,7 +534,6 @@ export function CashierSettingsView() {
                 )}
               />
 
-              {/* Active Sessions Footer */}
               <View className="pt-2 border-t border-slate-100">
                 <Text className="text-[12px] font-semibold text-slate-600 mb-1">
                   Aktiw gurluşlar:
@@ -556,14 +545,12 @@ export function CashierSettingsView() {
             </View>
           </Card>
 
-          {/* Card 4: Görnüş we Çalt Amallar */}
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Görnüş we Çalt Amallar
             </Text>
 
             <View className="gap-4">
-              {/* Theme Selector */}
               <Controller
                 control={control}
                 name="theme"
@@ -621,7 +608,6 @@ export function CashierSettingsView() {
                 )}
               />
 
-              {/* Hotkeys Toggle */}
               <Controller
                 control={control}
                 name="hotkeysEnabled"
@@ -639,7 +625,6 @@ export function CashierSettingsView() {
                 )}
               />
 
-              {/* Quick Actions Row */}
               <View className="flex-row flex-wrap gap-2.5 pt-1">
                 <Button
                   label="Printeri barla (Test çek)"
