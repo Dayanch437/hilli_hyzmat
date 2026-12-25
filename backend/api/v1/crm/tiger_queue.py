@@ -11,18 +11,19 @@ from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.v1.common.permissions import has_access, has_role
+from api.v1.common.permissions import has_access
 from crm.enums import DecisionStatus, OrderStatus
 from crm.models import Contract, Customer, FinanceEntry, Order, PriceChange, StockMovement
 from tiger.client import TigerConnectionError
 from tiger.services import get_product
-from users.enums import AccessKey, Roles
+from users.enums import AccessKey, Panel
 
 
 class IsTigerOperator(permissions.BasePermission):
     def has_permission(self, request, view):
-        return has_role(request.user, Roles.OPERATOR_TIGER) or has_access(
-            request.user, AccessKey.LOGO_TIGER_ERP
+        user = request.user
+        return bool(user and user.is_authenticated) and (
+            Panel.TIGER_OPERATOR in user.get_panels() or has_access(user, AccessKey.LOGO_TIGER_ERP)
         )
 
 

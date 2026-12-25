@@ -297,6 +297,27 @@ class PriceTests(CommercialBase):
         self.assertEqual([r["new_price"] for r in rows], [Decimal("8700.00")])
 
 
+class OperatorPanelTests(CommercialBase):
+    """The Tiger operator signs in to the app with a panel of their own."""
+
+    def test_panel_opens_the_lists_until_it_is_switched_off(self):
+        self.client.force_authenticate(None)
+        user = self.login("oper").data["user"]
+        self.assertEqual((user["role"], user["titleTm"]), ("TIGER_OPERATOR", "Logo Tiger operatory"))
+        for page in ("", "movements/", "finance/", "prices/", "customers/", "contracts/"):
+            path = f"/crm/tiger-queue/{page}"
+            self.assertEqual(self.do(self.operator, "get", path).status_code, 200)
+            self.assertEqual(self.do(self.boss, "get", path).status_code, 200)
+            self.assertEqual(self.do(self.seller, "get", path).status_code, 403)
+        self.assertEqual(self.do(self.operator, "get", "/seller/dashboard").status_code, 403)
+        res = self.do(self.boss, "post", "/boss/employees", {"fullName": "Selbi O", "phone": "+993 61 00-00-07", "roleKey": "TIGER_OPERATOR"})
+        self.assertEqual(res.status_code, 201, res.data)
+        self.do(self.boss, "post", "/boss/directives", {"employee_id": "dept-tiger", "text": "Giriz"})
+        self.assertEqual(len(self.do(self.operator, "get", "/seller/directives").data["items"]), 1)
+        self.assertEqual(self.do(self.boss, "patch", "/boss/rbac/roles/role-tiger-operator/toggle", {"enabled": False}).status_code, 200)
+        self.assertEqual(self.do(self.operator, "get", "/crm/tiger-queue/").status_code, 403)
+
+
 class CustomerTests(CommercialBase):
     def add(self, code=201, **data):
         return self.send("post", "customers", {"name": "Täze", "phone": "+993 61 00-00-01", **data}, code=code)

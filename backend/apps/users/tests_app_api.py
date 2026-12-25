@@ -68,6 +68,7 @@ class AppAuthTests(AppBase):
             Roles.SURUJI: "ELTIP_BERIJI",
             Roles.YUKCI: "ELTIP_BERIJI",
             Roles.ISGARLER_BOLUMI: "HR",
+            Roles.OPERATOR_TIGER: "TIGER_OPERATOR",
         }
         for i, (role, code) in enumerate(expected.items()):
             make_staff(f"u{i}", role)

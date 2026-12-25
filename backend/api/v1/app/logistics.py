@@ -1297,13 +1297,24 @@ class IntegrationTestView(LogisticsView):
 
 class PriceLineInput(serializers.Serializer):
     sku = serializers.CharField(max_length=64)
-    priceTmt = serializers.DecimalField(
+    bossPriceTmt = serializers.DecimalField(
         max_digits=14, decimal_places=2, min_value=Decimal("0.01")
     )
 
+    def to_internal_value(self, data):
+        # priceTmt was our own name before the contract had one
+        if isinstance(data, dict) and "bossPriceTmt" not in data and "priceTmt" in data:
+            data = {**data, "bossPriceTmt": data["priceTmt"]}
+        return super().to_internal_value(data)
+
 
 class PricesInput(serializers.Serializer):
-    prices = PriceLineInput(many=True, allow_empty=False, max_length=2000)
+    items = PriceLineInput(many=True, allow_empty=False, max_length=2000)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and "items" not in data and "prices" in data:
+            data = {**data, "items": data["prices"]}
+        return super().to_internal_value(data)
 
 
 class ReturnInput(serializers.Serializer):
@@ -1353,15 +1364,15 @@ class BossApproveView(AppView):
     @extend_schema(request=PricesInput)
     @transaction.atomic
     def post(self, request, pk: str):
-        rows = self.read(PricesInput)["prices"]
-        prices = {row["sku"]: row["priceTmt"] for row in rows}
+        rows = self.read(PricesInput)["items"]
+        prices = {row["sku"]: row["bossPriceTmt"] for row in rows}
         shipment, current = find_submitted(pk), ImportSettings.current()
         lines = {line.sku: line for line in shipment.rows if shipment.base_qty(line)}
         if len(prices) != len(rows) or set(prices) - set(lines):
-            raise serializers.ValidationError({"prices": "Näbelli ýa-da gaýtalanýan kod."})
+            raise serializers.ValidationError({"items": "Näbelli ýa-da gaýtalanýan kod."})
         if missing := [line.name for sku, line in lines.items() if sku not in prices]:
             raise serializers.ValidationError(
-                {"prices": f"Baha goýulmady: {', '.join(missing[:3])}"}
+                {"items": f"Baha goýulmady: {', '.join(missing[:3])}"}
             )
         sent = 0
         for sku, line in lines.items():

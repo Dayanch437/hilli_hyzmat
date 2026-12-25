@@ -31,6 +31,7 @@ DEPARTMENTS = {
     "dept-commercial": (Panel.KOMMERSIYA_DIR, "Kommersiýa bölümi"),
     "dept-logistics": (Panel.LOGISTIKACY, "Logistika"),
     "dept-hr": (Panel.HR, "Otdel Kadr"),
+    "dept-tiger": (Panel.TIGER_OPERATOR, "Logo Tiger operatory"),
 }
 EVERYONE = ("Ähli işgärler", "Ähli bölümler")
 

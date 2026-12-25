@@ -137,7 +137,7 @@ class PipelineTests(LogisticsBase):
         path = f"/boss/valuations/{pk}/approve"
         for wrong in ([("S1", 1)], [("S1", 1), ("X", 1)], [("S1", 1), ("S1", 1), ("N1", 1)], [("S1", 1), ("N1", 0)]):
             self.send("post", path, {"prices": [{"sku": s, "priceTmt": p} for s, p in wrong]}, self.boss, 400)
-        prices = {"prices": [{"sku": "S1", "priceTmt": 8500}, {"sku": "N1", "priceTmt": 5000}]}
+        prices = {"items": [{"sku": "S1", "bossPriceTmt": 8500}, {"sku": "N1", "bossPriceTmt": 5000}]}
         self.send("post", path, prices, self.boss)
         self.send("post", path, prices, self.boss, 409)
 
@@ -192,6 +192,11 @@ class PipelineTests(LogisticsBase):
         self.lines(pk, line("S1", 10, 10, 90))
         self.send("post", f"reconciliation/{pk}/finalize")
         self.send("post", f"valuations/{pk}/submit-to-boss")
+
+    def test_wrong_price_lists_are_refused(self):
+        pk = self.submitted()
+        for body in ({}, {"items": []}, {"items": "x"}, {"items": ["x"]}, {"items": [{"sku": "S1"}]}, {"prices": None}):
+            self.send("post", f"/boss/valuations/{pk}/approve", body, self.boss, 400)
 
     def test_tiger_down_changes_nothing(self):
         pk = self.submitted(line("S1", 1, 1, 10), line("N1", 1, 1, 10))
