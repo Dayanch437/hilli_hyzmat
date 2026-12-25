@@ -513,7 +513,15 @@ export default function LoginScreen() {
           />
           <View className="flex-row flex-wrap justify-center gap-2 pt-1">
             {(
-              ["SATYJY", "KASSIR", "BUHGALTER", "ELTIP_BERIJI", "HR"] as UserRole[]
+              [
+                "SATYJY",
+                "KASSIR",
+                "BUHGALTER",
+                "ELTIP_BERIJI",
+                "HR",
+                "SKLADCY",
+                "KOMMERSIYA_DIR",
+              ] as UserRole[]
             ).map((role) => (
               <Pressable
                 key={role}

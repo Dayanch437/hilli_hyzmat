@@ -1,5 +1,7 @@
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
+import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
+import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
 import {
   MOCK_ACCOUNTING_ENTRIES,
   MOCK_ATTENDANCE,
@@ -2779,6 +2781,29 @@ function resolveDemoRole(username: string): UserRole | null {
   ) {
     return "HR";
   }
+  if (
+    normalized.includes("sklad") ||
+    normalized.includes("ammar") ||
+    normalized.includes("warehouse") ||
+    normalized.includes("myrat") ||
+    normalized.includes("sk-031") ||
+    normalized === "emp-skladcy-01" ||
+    digits.endsWith("65889900") ||
+    digits.endsWith("889900")
+  ) {
+    return "SKLADCY";
+  }
+  if (
+    normalized.includes("kommers") ||
+    normalized.includes("commercial") ||
+    normalized.includes("aman") ||
+    normalized.includes("kd-002") ||
+    normalized === "emp-commercial-01" ||
+    digits.endsWith("65900002") ||
+    digits.endsWith("900002")
+  ) {
+    return "KOMMERSIYA_DIR";
+  }
   return null;
 }
 
@@ -2831,6 +2856,8 @@ function resolveUserFromAuthHeader(config: InternalAxiosRequestConfig): AuthUser
   if (token.includes("buhgalter")) return DEMO_USERS.BUHGALTER;
   if (token.includes("eltip")) return DEMO_USERS.ELTIP_BERIJI;
   if (token.includes("hr")) return DEMO_USERS.HR;
+  if (token.includes("skladcy")) return DEMO_USERS.SKLADCY;
+  if (token.includes("kommersiya")) return DEMO_USERS.KOMMERSIYA_DIR;
   return DEMO_USERS.BOSS;
 }
 
@@ -5131,6 +5158,16 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   // HR / Otdel Kadr endpoints (Kernels 39-46)
   if (path.startsWith("/hr/")) {
     return resolveHrMockResponse(method, path, config);
+  }
+
+  // Warehouse / Skladcy endpoints (Kernels 47-54)
+  if (path.startsWith("/warehouse/")) {
+    return resolveWarehouseMockResponse(method, path, config);
+  }
+
+  // Commercial Director endpoints (Kernels 55-62)
+  if (path.startsWith("/commercial/")) {
+    return resolveCommercialMockResponse(method, path, config);
   }
 
   return null;
