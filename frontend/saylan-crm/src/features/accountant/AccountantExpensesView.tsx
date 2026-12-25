@@ -102,7 +102,6 @@ export function AccountantExpensesView() {
   const [categoryFilter, setCategoryFilter] =
     useState<AccountantExpenseCategoryKey | null>(null);
 
-  // Right form state
   const [selectedCategory, setSelectedCategory] =
     useState<AccountantExpenseCategoryKey>("Materiallar");
   const [selectedSupplier, setSelectedSupplier] = useState(
@@ -227,7 +226,6 @@ export function AccountantExpensesView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -246,7 +244,6 @@ export function AccountantExpensesView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -326,7 +323,6 @@ export function AccountantExpensesView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns — Left 66% / Right 34% */}
       <View
         className="gap-5"
         style={{
@@ -334,7 +330,6 @@ export function AccountantExpensesView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Column (66%) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 2, minWidth: 0 } : undefined}
@@ -343,7 +338,6 @@ export function AccountantExpensesView() {
             Çykdajy amallary we Tölegler sanawy
           </Text>
 
-          {/* Underline Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -376,7 +370,6 @@ export function AccountantExpensesView() {
             })}
           </ScrollView>
 
-          {/* Search + Category Pills + Export */}
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
             <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[175px]">
               <Search size={15} color="#94A3B8" />
@@ -428,7 +421,6 @@ export function AccountantExpensesView() {
             </Pressable>
           </View>
 
-          {/* Expenses Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -436,7 +428,6 @@ export function AccountantExpensesView() {
             contentContainerStyle={{ flexGrow: 1 }}
           >
             <View className="flex-1 min-w-[740px] border border-slate-200 rounded-[10px] overflow-hidden">
-              {/* Header */}
               <View className="flex-row bg-slate-50 border-b border-slate-200 px-3.5 py-2.5">
                 <Text className="w-[102px] text-[12px] font-semibold text-slate-600 pr-2">
                   Sene / Töleg #
@@ -458,7 +449,6 @@ export function AccountantExpensesView() {
                 </Text>
               </View>
 
-              {/* Rows */}
               {filteredItems.length === 0 ? (
                 <View className="p-6">
                   <EmptyState
@@ -546,12 +536,10 @@ export function AccountantExpensesView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column (34% — 2 Stacked Cards) */}
         <View
           className="w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 315 } : undefined}
         >
-          {/* Card 1: + Täze Çykdajy / Töleg Hasaba Al */}
           <Card>
             <View className="flex-row items-center gap-1.5">
               <Plus size={16} color="#991B1B" strokeWidth={2.5} />
@@ -564,7 +552,6 @@ export function AccountantExpensesView() {
             </Text>
 
             <View className="gap-3 mt-3.5">
-              {/* Row: Expense Type + Supplier */}
               <View className="flex-row gap-2.5">
                 <View className="flex-1">
                   <Text className="text-[12px] font-semibold text-slate-700 mb-1">
@@ -665,7 +652,6 @@ export function AccountantExpensesView() {
                 </View>
               ) : null}
 
-              {/* Select: Payment Account (From) */}
               <View>
                 <Text className="text-[12px] font-semibold text-slate-700 mb-1">
                   Töleg hasaby (From)
@@ -712,7 +698,6 @@ export function AccountantExpensesView() {
                 ) : null}
               </View>
 
-              {/* Input: Amount (TMT) */}
               <View>
                 <Text className="text-[12px] font-semibold text-slate-700 mb-1">
                   Möçberi (TMT)
@@ -726,7 +711,6 @@ export function AccountantExpensesView() {
                 />
               </View>
 
-              {/* Input: Note / Description */}
               <View>
                 <Text className="text-[12px] font-semibold text-slate-700 mb-1">
                   Bellik / Düşündiriş
@@ -740,7 +724,6 @@ export function AccountantExpensesView() {
                 />
               </View>
 
-              {/* File Upload Button */}
               {attachedFile ? (
                 <View className="flex-row items-center justify-between border border-emerald-200 bg-emerald-50/70 rounded-[10px] px-3 py-2">
                   <View className="flex-row items-center gap-2 flex-1">
@@ -769,7 +752,6 @@ export function AccountantExpensesView() {
                 </Pressable>
               )}
 
-              {/* Action Buttons */}
               <View className="gap-2.5 pt-1">
                 <Button
                   label="Tölegi hasaba al we tassyklamaga iber"
@@ -795,7 +777,6 @@ export function AccountantExpensesView() {
             </View>
           </Card>
 
-          {/* Card 2: Çykdajylaryň Kategoriýalar boýunça Bölünişi */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
               Çykdajylaryň Kategoriýalar boýunça Bölünişi
@@ -826,7 +807,6 @@ export function AccountantExpensesView() {
               ))}
             </View>
 
-            {/* Segmented Horizontal Bar */}
             <View className="flex-row h-5 rounded-[6px] overflow-hidden mt-3.5 gap-[2px]">
               {breakdown.map((cat) => (
                 <View

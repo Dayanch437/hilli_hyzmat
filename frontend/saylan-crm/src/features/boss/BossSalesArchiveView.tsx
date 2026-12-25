@@ -151,7 +151,6 @@ export function BossSalesArchiveView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Satuw & Arhiw</Text>
@@ -168,7 +167,6 @@ export function BossSalesArchiveView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
@@ -236,15 +234,12 @@ export function BossSalesArchiveView() {
         </Card>
       </View>
 
-      {/* Main Content: Left Archive Table (68%) + Right Categories & Logo Tiger (32%) */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Box */}
         <Card className="w-full lg:flex-[68]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
             Satylan harytlaryň arhiwi (Söwdalar)
           </Text>
 
-          {/* Date Range + Search + Excel Button */}
           <View className="flex-row flex-wrap items-center gap-2.5 mb-3.5">
             <View className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-10 bg-white">
               <Calendar size={15} color="#64748B" />
@@ -278,7 +273,6 @@ export function BossSalesArchiveView() {
             </Pressable>
           </View>
 
-          {/* Payment Method Filter Pills */}
           <View className="flex-row flex-wrap gap-2 mb-4">
             {paymentTabs.map((t) => {
               const active = t.key === paymentTab;
@@ -306,7 +300,6 @@ export function BossSalesArchiveView() {
             })}
           </View>
 
-          {/* Sales Archive Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[740px] flex-1">
               <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-[8px] mb-1">
@@ -388,13 +381,11 @@ export function BossSalesArchiveView() {
           </ScrollView>
         </Card>
 
-        {/* Right Box: Categories & Logo Tiger Integration */}
         <Card className="w-full lg:flex-[32] gap-5">
           <Text className="text-[17px] font-semibold text-slate-ink">
             Kategoriýalar & Logo Tiger Integrasiýasy
           </Text>
 
-          {/* Category Progress Bars */}
           <View className="gap-3.5">
             <Text className="text-[13px] font-semibold text-slate-ink">
               Kategoriýalar boýunça satuw
@@ -427,7 +418,6 @@ export function BossSalesArchiveView() {
             ))}
           </View>
 
-          {/* Logo Tiger Status Panel */}
           <View className="gap-3 pt-2 border-t border-slate-100">
             <Text className="text-[13px] font-semibold text-slate-ink">
               Logo Tiger Integrasiýa Statusy

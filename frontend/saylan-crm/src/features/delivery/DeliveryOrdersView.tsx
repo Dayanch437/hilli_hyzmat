@@ -188,7 +188,6 @@ export function DeliveryOrdersView() {
 
   return (
     <View className="gap-5">
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -252,18 +251,15 @@ export function DeliveryOrdersView() {
         </Card>
       </View>
 
-      {/* Split View: Left 50% / Right 50% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card (50%): Orders List */}
         <Card className="flex-1 rounded-[12px]">
           <Text className="text-[17px] font-bold text-slate-ink mb-3">
             Sargytlaryň sanawy
           </Text>
 
-          {/* Search Input */}
           <View className="flex-row items-center gap-2 bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3 min-h-[40px] mb-3.5">
             <Search size={16} color="#94A3B8" />
             <TextInput
@@ -275,7 +271,6 @@ export function DeliveryOrdersView() {
             />
           </View>
 
-          {/* Filter Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -307,7 +302,6 @@ export function DeliveryOrdersView() {
             </View>
           </ScrollView>
 
-          {/* Selectable Order Cards */}
           <View className="gap-3">
             {filteredOrders.length === 0 ? (
               <EmptyState title="Gözleg boýunça sargyt tapylmady" />
@@ -383,7 +377,6 @@ export function DeliveryOrdersView() {
           </View>
         </Card>
 
-        {/* Right Card (50%): Order Detail Panel */}
         <Card className="flex-1 rounded-[12px]">
           <Text className="text-[17px] font-bold text-slate-ink mb-3">
             Sargyt jikme-jikligi — {selectedOrder?.code ?? ""}
@@ -391,7 +384,6 @@ export function DeliveryOrdersView() {
 
           {selectedOrder ? (
             <View className="gap-4">
-              {/* Customer & Order Info Box */}
               <View className="bg-[#F8FAFC] border border-slate-border rounded-[12px] p-4 gap-3">
                 <View className="flex-row items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-slate-border">
                   <Text className="text-[14.5px] font-bold text-slate-ink flex-1">
@@ -419,7 +411,6 @@ export function DeliveryOrdersView() {
                   )}
                 </View>
 
-                {/* Customer + Quick Actions */}
                 <View className="flex-row items-center justify-between flex-wrap gap-2">
                   <Text className="text-[13px] text-slate-600 flex-1 min-w-[200px]">
                     <Text className="font-semibold text-slate-ink">
@@ -459,7 +450,6 @@ export function DeliveryOrdersView() {
                   </View>
                 </View>
 
-                {/* Address + Map Action */}
                 <View className="flex-row items-center justify-between flex-wrap gap-2">
                   <Text className="text-[13px] text-slate-600 flex-1 min-w-[200px]">
                     <Text className="font-semibold text-slate-ink">Salgy:</Text>{" "}
@@ -476,7 +466,6 @@ export function DeliveryOrdersView() {
                   </Pressable>
                 </View>
 
-                {/* Product Details */}
                 <Text className="text-[13px] text-slate-600">
                   <Text className="font-semibold text-slate-ink">Haryt:</Text>{" "}
                   {selectedOrder.productDetails ||
@@ -484,9 +473,7 @@ export function DeliveryOrdersView() {
                 </Text>
               </View>
 
-              {/* 5-Step Vertical Progress Checklist */}
               <View className="px-1">
-                {/* Step 1 */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-3 flex-1">
                     <View
@@ -511,7 +498,6 @@ export function DeliveryOrdersView() {
 
                 <View className="ml-[9px] h-3.5 w-[1.5px] bg-slate-200 my-0.5" />
 
-                {/* Step 2 */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-3 flex-1">
                     <View
@@ -536,7 +522,6 @@ export function DeliveryOrdersView() {
 
                 <View className="ml-[9px] h-3.5 w-[1.5px] bg-slate-200 my-0.5" />
 
-                {/* Step 3 */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-3 flex-1">
                     {isInstalledDone ? (
@@ -579,7 +564,6 @@ export function DeliveryOrdersView() {
 
                 <View className="ml-[9px] h-3.5 w-[1.5px] bg-slate-200 my-0.5" />
 
-                {/* Step 4 */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-3 flex-1">
                     <View
@@ -607,7 +591,6 @@ export function DeliveryOrdersView() {
 
                 <View className="ml-[9px] h-3.5 w-[1.5px] bg-slate-200 my-0.5" />
 
-                {/* Step 5 */}
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-3 flex-1">
                     <View
@@ -633,7 +616,6 @@ export function DeliveryOrdersView() {
                 </View>
               </View>
 
-              {/* Two Upload / Action Boxes Side-by-Side */}
               <View className="flex-row flex-wrap gap-3">
                 <View className="flex-1 min-w-[200px] border border-slate-border rounded-[12px] p-3.5 bg-white gap-2.5">
                   <View className="flex-row items-center gap-2">
@@ -681,7 +663,6 @@ export function DeliveryOrdersView() {
                 </Pressable>
               </View>
 
-              {/* Footer Action Buttons */}
               <View className="flex-row flex-wrap gap-3 pt-1">
                 <Pressable
                   onPress={handleCompleteOrder}
@@ -714,7 +695,6 @@ export function DeliveryOrdersView() {
         </Card>
       </View>
 
-      {/* Photo Proof Upload Modal */}
       <ModalSheet
         visible={photoModalOpen}
         title="Gurnalan mebeliň suratyny ýüklemek"
@@ -745,7 +725,6 @@ export function DeliveryOrdersView() {
         </View>
       </ModalSheet>
 
-      {/* Customer Signature Modal */}
       <ModalSheet
         visible={signatureModalOpen}
         title="Müşderiden kabul ediş goly"
@@ -813,7 +792,6 @@ export function DeliveryOrdersView() {
         </View>
       </ModalSheet>
 
-      {/* Issue / Note Modal */}
       <ModalSheet
         visible={issueModalOpen}
         title="Bellik goş / Problem habar ber"

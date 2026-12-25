@@ -226,10 +226,8 @@ export function CashierProfileView() {
 
   return (
     <View className="flex-col lg:flex-row gap-5 items-start">
-      {/* Left Card (32%): Profile Summary Card */}
       <Card className="w-full lg:flex-[32]">
         <View className="items-center pt-2 pb-5 border-b border-slate-100">
-          {/* Large Circular Avatar with Camera Overlay */}
           <View className="relative">
             <View
               className={`w-[116px] h-[116px] rounded-full border-2 items-center justify-center ${avatarBgStyles[avatarInitialsMode]}`}
@@ -272,7 +270,6 @@ export function CashierProfileView() {
           </Text>
         </View>
 
-        {/* Stats List */}
         <View className="py-4 gap-3 border-b border-slate-100">
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
@@ -307,7 +304,6 @@ export function CashierProfileView() {
           </View>
         </View>
 
-        {/* Verified Contacts */}
         <View className="py-4 gap-3">
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
@@ -336,7 +332,6 @@ export function CashierProfileView() {
           </View>
         </View>
 
-        {/* Bottom Change Photo Button */}
         <View className="pt-2">
           <Button
             label="Suraty çalyş"
@@ -348,16 +343,13 @@ export function CashierProfileView() {
         </View>
       </Card>
 
-      {/* Right Column (68%) */}
       <View className="w-full lg:flex-[68] gap-5">
-        {/* Top Card: Şahsy maglumatlar */}
         <Card>
           <Text className="text-[17px] font-semibold text-slate-ink mb-4">
             Şahsy maglumatlar
           </Text>
 
           <View className="gap-4">
-            {/* Row 1 */}
             <View className="flex-col md:flex-row gap-4">
               <View className="flex-1">
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
@@ -395,7 +387,6 @@ export function CashierProfileView() {
               </View>
             </View>
 
-            {/* Row 2 */}
             <View className="flex-col md:flex-row gap-4">
               <View className="flex-1">
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
@@ -446,7 +437,6 @@ export function CashierProfileView() {
               </View>
             </View>
 
-            {/* Row 3 */}
             <View className="flex-col md:flex-row gap-4">
               <View className="flex-1">
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
@@ -486,7 +476,6 @@ export function CashierProfileView() {
               </View>
             </View>
 
-            {/* Save Button */}
             <View className="items-end pt-1">
               <Button
                 label="Üýtgetmeleri ýatda sakla"
@@ -497,14 +486,12 @@ export function CashierProfileView() {
           </View>
         </Card>
 
-        {/* Bottom Card: Bildirişler & Howpsuzlyk */}
         <Card>
           <Text className="text-[17px] font-semibold text-slate-ink mb-4">
             Bildirişler & Howpsuzlyk
           </Text>
 
           <View className="flex-col md:flex-row gap-6">
-            {/* Left Side: Bildiriş sazlamalary (3 Burgundy ON toggles) */}
             <View className="flex-1 gap-3.5">
               <Text className="text-[13px] font-semibold text-slate-ink mb-0.5">
                 Bildiriş sazlamalary
@@ -562,10 +549,8 @@ export function CashierProfileView() {
               />
             </View>
 
-            {/* Divider on Desktop */}
             <View className="hidden md:flex w-[1px] bg-slate-100" />
 
-            {/* Right Side: Howpsuzlyk & Dil */}
             <View className="flex-1 gap-3">
               <Text className="text-[13px] font-semibold text-slate-ink">
                 Howpsuzlyk & Dil
@@ -641,7 +626,6 @@ export function CashierProfileView() {
         </Card>
       </View>
 
-      {/* Change Password Modal */}
       <ModalSheet
         visible={passwordModalOpen}
         title="Paroly çalyş"

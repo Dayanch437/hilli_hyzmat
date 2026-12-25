@@ -145,7 +145,6 @@ export function CashierOverview() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Şu günki kassa jemi"
@@ -173,9 +172,7 @@ export function CashierOverview() {
         />
       </View>
 
-      {/* Row 2: 2 Columns — Left 65% / Right 35% */}
       <View className="flex-col xl:flex-row gap-5">
-        {/* Left Card: Pending Payments Table */}
         <Card className="xl:flex-[1.85]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
             Garaşylýan tölegler & Zakazlar (Tassyklama garaşýan)
@@ -200,7 +197,6 @@ export function CashierOverview() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[660px] w-full">
-                  {/* Table Header */}
                   <View className="flex-row items-center py-2.5 border-b border-slate-border">
                     <Text className="w-[82px] text-[12px] font-semibold text-slate-muted">
                       Sargyt #
@@ -222,7 +218,6 @@ export function CashierOverview() {
                     </Text>
                   </View>
 
-                  {/* Table Rows */}
                   {filteredPending.map((order, idx) => (
                     <View
                       key={order.id}
@@ -277,7 +272,6 @@ export function CashierOverview() {
           </View>
         </Card>
 
-        {/* Right Card: Kassa Actions & Logo Tiger Swerka */}
         <Card className="xl:flex-1 justify-between">
           <View>
             <Text className="text-[17px] font-semibold text-slate-ink mb-4">
@@ -368,7 +362,6 @@ export function CashierOverview() {
         </Card>
       </View>
 
-      {/* Row 3: Full-Width Recent Transactions Table */}
       <Card>
         <Text className="text-[17px] font-semibold text-slate-ink mb-3">
           Şu günki tassyklanan tölegler & Çekler (Recent Transactions)
@@ -379,7 +372,6 @@ export function CashierOverview() {
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[780px] w-full">
-              {/* Header */}
               <View className="flex-row items-center py-2.5 border-b border-slate-border">
                 <Text className="w-[145px] text-[12px] font-semibold text-slate-muted">
                   Çek # / Wagt
@@ -401,7 +393,6 @@ export function CashierOverview() {
                 </Text>
               </View>
 
-              {/* Rows */}
               {recentTransactions.map((tx, idx) => (
                 <View
                   key={tx.id}
@@ -445,7 +436,6 @@ export function CashierOverview() {
         )}
       </Card>
 
-      {/* Manual Cash / Card Payment Modal */}
       <ModalSheet
         visible={manualModalOpen}
         title={`${manualType} girizmek`}
@@ -484,7 +474,6 @@ export function CashierOverview() {
         </View>
       </ModalSheet>
 
-      {/* Z-Report Confirmation Modal */}
       <ModalSheet
         visible={zReportModalOpen}
         title="Z-Atçot ýapmak"

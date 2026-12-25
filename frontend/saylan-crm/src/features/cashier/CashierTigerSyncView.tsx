@@ -105,9 +105,7 @@ export function CashierTigerSyncView() {
 
   return (
     <View className="gap-5">
-      {/* Row 1: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
-        {/* Card 1 with green subtext */}
         <Card className="flex-1 min-w-[210px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -149,15 +147,12 @@ export function CashierTigerSyncView() {
         />
       </View>
 
-      {/* Row 2: Split View (Left 64% / Right 36%) */}
       <View className="flex-col xl:flex-row gap-5 items-start">
-        {/* Left Card: Reconciled Receipts Table */}
         <Card className="w-full xl:flex-[64]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
             Şu günki deňeşdirilen çekler we amallar (Swerka)
           </Text>
 
-          {/* Search Bar */}
           <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3 h-10 mb-3.5">
             <Search size={16} color="#94A3B8" />
             <TextInput
@@ -169,7 +164,6 @@ export function CashierTigerSyncView() {
             />
           </View>
 
-          {/* Tabs */}
           <StatusTabs
             activeKey={statusTab}
             onChange={setStatusTab}
@@ -181,7 +175,6 @@ export function CashierTigerSyncView() {
             ]}
           />
 
-          {/* Table */}
           <View className="mt-3">
             {filteredRecords.length === 0 ? (
               <EmptyState
@@ -191,7 +184,6 @@ export function CashierTigerSyncView() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[680px] w-full">
-                  {/* Table Header */}
                   <View className="flex-row items-center py-2.5 border-b border-slate-border">
                     <Text className="w-[115px] text-[12px] font-semibold text-slate-muted">
                       Çek / Sene
@@ -213,7 +205,6 @@ export function CashierTigerSyncView() {
                     </Text>
                   </View>
 
-                  {/* Rows */}
                   {filteredRecords.map((rec, idx) => (
                     <View
                       key={rec.id}
@@ -266,7 +257,6 @@ export function CashierTigerSyncView() {
               </ScrollView>
             )}
 
-            {/* Footer Pagination */}
             <View className="pt-3.5 mt-2 border-t border-slate-100 items-center">
               <Text className="text-[12px] text-slate-muted">
                 Jemi {summary.counts.all} ýazgy görkezilýär • 1 / 1 sahypa
@@ -275,13 +265,11 @@ export function CashierTigerSyncView() {
           </View>
         </Card>
 
-        {/* Right Card: Integration & Reports */}
         <Card className="w-full xl:flex-[36]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-4">
             Logo Tiger Integrasiýasy & Hasabatlar
           </Text>
 
-          {/* Integration Status */}
           <Text className="text-[13px] font-semibold text-slate-ink mb-2">
             Integrasiýa ýagdaýy
           </Text>
@@ -300,7 +288,6 @@ export function CashierTigerSyncView() {
             </Text>
           </View>
 
-          {/* Action Buttons Stack */}
           <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
             Swerka amallary
           </Text>
@@ -329,7 +316,6 @@ export function CashierTigerSyncView() {
             />
           </View>
 
-          {/* Stock Comparison List */}
           <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
             Sklad deňeşdirmesi (CRM vs Logo Tiger)
           </Text>
@@ -345,7 +331,6 @@ export function CashierTigerSyncView() {
             ))}
           </View>
 
-          {/* Bottom Green Info Alert */}
           <View className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-[10px] p-3 flex-row items-start gap-2.5">
             <Lightbulb size={16} color="#047857" style={{ marginTop: 1 }} />
             <Text className="text-[12px] text-[#065F46] leading-[18px] flex-1">

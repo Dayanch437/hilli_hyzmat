@@ -33,6 +33,17 @@ const CASHIER_ROUTES: Record<CashierNavKey, string> = {
   profile: "/cashier/profile",
 };
 
+const CASHIER_TITLES: Record<CashierNavKey, string> = {
+  dashboard: "Kassir Paneli",
+  "pending-payments": "Garaşylýan tölegler",
+  "tiger-sync": "Logo Tiger Swerka",
+  "z-report": "Kassa & Z-Atçot",
+  checklist: "Kassa Check-list",
+  bonuses: "Meniň bonuslarym",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 interface CashierShellProps {
   activeNav: CashierNavKey;
   panelTitle?: string;
@@ -43,7 +54,7 @@ interface CashierShellProps {
 
 export function CashierShell({
   activeNav,
-  panelTitle = "",
+  panelTitle,
   panelSubtitle,
   activeNavStyle = "solid",
   children,
@@ -56,34 +67,34 @@ export function CashierShell({
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Kassir)",
+      label: "Esasy",
       icon: (color) => <LayoutGrid size={18} color={color} />,
     },
     {
       key: "pending-payments",
-      label: "Garaşylýan tölegler",
+      label: "Tölegler",
       icon: (color) => <Receipt size={18} color={color} />,
       badgeCount: pendingCount,
       badgeVariant: "solid",
     },
     {
       key: "tiger-sync",
-      label: "Logo Tiger Swerka",
+      label: "Logo Tiger",
       icon: (color) => <Database size={18} color={color} />,
     },
     {
       key: "z-report",
-      label: "Kassa & Z-Atçot",
+      label: "Z-Atçot",
       icon: (color) => <FileSpreadsheet size={18} color={color} />,
     },
     {
       key: "checklist",
-      label: "Kassa Check-list",
+      label: "Check-list",
       icon: (color) => <ClipboardCheck size={18} color={color} />,
     },
     {
       key: "bonuses",
-      label: "Meniň bonuslarym",
+      label: "Bonuslarym",
       icon: (color) => <Award size={18} color={color} />,
     },
   ];
@@ -100,7 +111,7 @@ export function CashierShell({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle={panelTitle}
+      panelTitle={panelTitle || CASHIER_TITLES[activeNav]}
       panelSubtitle={panelSubtitle}
       hasSettingsView
       hasProfileView

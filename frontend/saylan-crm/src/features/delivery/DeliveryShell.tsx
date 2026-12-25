@@ -33,6 +33,17 @@ const DELIVERY_ROUTES: Record<DeliveryNavKey, string> = {
   profile: "/delivery/profile",
 };
 
+const DELIVERY_TITLES: Record<DeliveryNavKey, string> = {
+  dashboard: "Eltip beriji Paneli",
+  orders: "Şu günki sargytlar",
+  route: "Marşrut & Karta",
+  photos: "Foto subutnamalar",
+  "vehicle-tools": "Ulag & Gurallar",
+  bonuses: "Meniň bonuslarym",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 interface DeliveryShellProps {
   activeNav: DeliveryNavKey;
   panelTitle?: string;
@@ -43,7 +54,7 @@ interface DeliveryShellProps {
 
 export function DeliveryShell({
   activeNav,
-  panelTitle = "",
+  panelTitle,
   panelSubtitle,
   activeNavStyle = "soft",
   children,
@@ -57,24 +68,24 @@ export function DeliveryShell({
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Eltip beriji)",
+      label: "Esasy",
       icon: (color) => <Home size={18} color={color} />,
     },
     {
       key: "orders",
-      label: "Şu günki sargytlar",
+      label: "Sargytlar",
       icon: (color) => <ClipboardList size={18} color={color} />,
       badgeCount: ordersBadgeCount,
       badgeVariant: "solid",
     },
     {
       key: "route",
-      label: "Marşrut & Karta",
+      label: "Marşrut",
       icon: (color) => <Map size={18} color={color} />,
     },
     {
       key: "photos",
-      label: "Foto subutnamalar",
+      label: "Fotolar",
       icon: (color) => <Camera size={18} color={color} />,
       badgeCount: photosBadgeCount,
       badgeVariant: "neutral",
@@ -86,7 +97,7 @@ export function DeliveryShell({
     },
     {
       key: "bonuses",
-      label: "Meniň bonuslarym",
+      label: "Bonuslarym",
       icon: (color) => <Award size={18} color={color} />,
     },
   ];
@@ -103,7 +114,7 @@ export function DeliveryShell({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle={panelTitle}
+      panelTitle={panelTitle || DELIVERY_TITLES[activeNav]}
       panelSubtitle={panelSubtitle}
       hasSettingsView
       hasProfileView

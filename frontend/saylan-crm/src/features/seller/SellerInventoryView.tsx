@@ -101,7 +101,6 @@ export function SellerInventoryView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
@@ -125,7 +124,6 @@ export function SellerInventoryView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Jemi haryt görnüşi"
@@ -153,15 +151,12 @@ export function SellerInventoryView() {
         />
       </View>
 
-      {/* Split View: Left 62% / Right 38% */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Card: Inventory Table */}
         <Card className="w-full lg:flex-[1.6]">
           <Text className="text-[18px] font-bold text-slate-ink mb-3">
             Sklad galyndylary we Baha sanawy
           </Text>
 
-          {/* Category Underline Tabs */}
           <View className="flex-row flex-wrap gap-4 border-b border-slate-border mb-4">
             {CATEGORY_TABS.map((tab) => {
               const active = categoryTab === tab.key;
@@ -189,7 +184,6 @@ export function SellerInventoryView() {
             })}
           </View>
 
-          {/* Search Bar + Filter Pills */}
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
             <View className="flex-1 min-w-[200px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
@@ -235,10 +229,8 @@ export function SellerInventoryView() {
             })}
           </View>
 
-          {/* Selectable Inventory Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[700px] flex-1">
-              {/* Header */}
               <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
                 <Text className="w-[62px] text-[12px] font-semibold text-slate-600">
                   Kod
@@ -330,7 +322,6 @@ export function SellerInventoryView() {
           </ScrollView>
         </Card>
 
-        {/* Right Card: Selected Product Specs & Actions */}
         <Card className="w-full lg:flex-1">
           <Text className="text-[18px] font-bold text-slate-ink mb-4">
             Saýlanan mebel jikme-jikleri & Surat
@@ -340,7 +331,6 @@ export function SellerInventoryView() {
             <EmptyState title="Mebel saýlaň" />
           ) : (
             <View className="gap-4">
-              {/* Top Info + Thumbnail */}
               <View className="flex-row items-start justify-between gap-3 pb-3 border-b border-slate-100">
                 <View className="flex-1">
                   <Text className="text-[15px] font-bold text-slate-ink">
@@ -367,7 +357,6 @@ export function SellerInventoryView() {
                 </View>
               </View>
 
-              {/* Key-Value Specs */}
               <View className="gap-2.5">
                 <View className="flex-row justify-between gap-3">
                   <Text className="text-[12px] text-slate-muted">
@@ -415,7 +404,6 @@ export function SellerInventoryView() {
                 </View>
               </View>
 
-              {/* Detailed Stock Breakdown */}
               <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 gap-1.5">
                 <Text className="text-[12px] font-semibold text-slate-muted mb-0.5">
                   Galyndylar (Anyk):
@@ -457,7 +445,6 @@ export function SellerInventoryView() {
                 </View>
               </View>
 
-              {/* 3 Stacked Action Buttons */}
               <View className="gap-2.5">
                 <Button
                   label="Söwda ýazmak / Zakaz etmek"

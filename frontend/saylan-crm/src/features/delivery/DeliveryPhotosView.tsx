@@ -94,16 +94,13 @@ function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
       style={{ backgroundColor: bgByTheme }}
     >
       <Svg width="100%" height="100%" viewBox="0 0 220 142" preserveAspectRatio="none">
-        {/* Wall & floor */}
         <Rect x="0" y="0" width="220" height="96" fill={bgByTheme} />
         <Rect x="0" y="96" width="220" height="46" fill="#C4B5A2" />
-        {/* Window / light accent */}
         <Rect x="155" y="16" width="46" height="62" rx="3" fill="#F8FAFC" opacity={0.85} />
         <Line x1="178" y1="16" x2="178" y2="78" stroke="#CBD5E1" strokeWidth="2" />
 
         {asset.previewTheme === "wardrobe" ? (
           <>
-            {/* Wardrobe cabinet */}
             <Rect x="58" y="22" width="84" height="88" rx="3" fill="#6F4E37" />
             <Rect x="64" y="28" width="22" height="76" fill="#8B654A" />
             <Rect x="90" y="28" width="24" height="76" fill="#E2E8F0" opacity={0.85} />
@@ -111,7 +108,6 @@ function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
           </>
         ) : asset.previewTheme === "dining" ? (
           <>
-            {/* Dining table + chairs */}
             <Rect x="44" y="72" width="110" height="12" rx="3" fill="#7C5438" />
             <Rect x="56" y="84" width="8" height="32" fill="#5C3D28" />
             <Rect x="134" y="84" width="8" height="32" fill="#5C3D28" />
@@ -120,14 +116,12 @@ function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
           </>
         ) : asset.previewTheme === "sofa" ? (
           <>
-            {/* Loft corner sofa */}
             <Rect x="28" y="64" width="132" height="44" rx="6" fill="#64748B" />
             <Rect x="36" y="74" width="116" height="24" rx="4" fill="#94A3B8" />
             <Rect x="28" y="84" width="46" height="34" rx="4" fill="#475569" />
           </>
         ) : (
           <>
-            {/* Bedroom bed */}
             <Rect x="34" y="50" width="96" height="48" rx="4" fill="#78563E" />
             <Rect x="40" y="68" width="116" height="42" rx="5" fill="#F1ECE4" />
             <Rect x="46" y="60" width="34" height="14" rx="4" fill="#FFFFFF" />
@@ -226,7 +220,6 @@ export function DeliveryPhotosView() {
 
   return (
     <View className="gap-5">
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -289,12 +282,10 @@ export function DeliveryPhotosView() {
         </Card>
       </View>
 
-      {/* Split View: Left 48% / Right 52% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card (48%): Orders Photo Status List */}
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 48 } : undefined}
@@ -303,7 +294,6 @@ export function DeliveryPhotosView() {
             Sargytlaryň foto ýagdaýy
           </Text>
 
-          {/* Filter Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -335,7 +325,6 @@ export function DeliveryPhotosView() {
             </View>
           </ScrollView>
 
-          {/* Selectable Order Cards */}
           <View className="gap-3">
             {filteredOrders.length === 0 ? (
               <EmptyState title="Bu bölümde sargyt ýok" />
@@ -430,7 +419,6 @@ export function DeliveryPhotosView() {
           </View>
         </Card>
 
-        {/* Right Card (52%): Selected Order Photo & Signature Gallery */}
         <Card
           className="rounded-[12px] justify-between"
           style={isWide ? { flex: 52 } : undefined}
@@ -438,7 +426,6 @@ export function DeliveryPhotosView() {
           {selectedOrder ? (
             <View className="gap-4 flex-1 justify-between">
               <View className="gap-4">
-                {/* Header */}
                 <View className="gap-1">
                   <View className="flex-row items-center justify-between flex-wrap gap-2">
                     <Text className="text-[17px] font-bold text-slate-ink flex-1">
@@ -468,7 +455,6 @@ export function DeliveryPhotosView() {
                   </Text>
                 </View>
 
-                {/* 3-Column Photo & Signature Gallery Cards */}
                 {selectedOrder.assets.length === 0 ? (
                   <View className="p-6 rounded-[12px] bg-[#F8FAFC] border border-slate-border items-center justify-center gap-2">
                     <Camera size={28} color="#94A3B8" />
@@ -545,7 +531,6 @@ export function DeliveryPhotosView() {
                   </View>
                 )}
 
-                {/* Upload Dropzone */}
                 <Pressable
                   onPress={() => {
                     setUploadKind("photo");
@@ -566,7 +551,6 @@ export function DeliveryPhotosView() {
                 </Pressable>
               </View>
 
-              {/* Footer Buttons Row */}
               <View className="flex-row flex-wrap gap-2.5 pt-2">
                 <Pressable
                   onPress={() =>
@@ -623,7 +607,6 @@ export function DeliveryPhotosView() {
         </Card>
       </View>
 
-      {/* Asset Preview Modal */}
       <ModalSheet
         visible={Boolean(previewAsset)}
         title={previewAsset?.label || "Foto subutnama"}
@@ -651,7 +634,6 @@ export function DeliveryPhotosView() {
         ) : null}
       </ModalSheet>
 
-      {/* Upload Photo / Signature Modal */}
       <ModalSheet
         visible={uploadModalOpen}
         title="Täze foto subutnama ýüklemek"
@@ -716,7 +698,6 @@ export function DeliveryPhotosView() {
         </View>
       </ModalSheet>
 
-      {/* Order Note Modal */}
       <ModalSheet
         visible={noteModalOpen}
         title="Sargyt barada bellik goş"

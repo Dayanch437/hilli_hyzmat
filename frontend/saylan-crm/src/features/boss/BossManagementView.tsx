@@ -107,7 +107,6 @@ export function BossManagementView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  // Linked Zustand Stores
   const {
     roles,
     selectedTarget,
@@ -132,7 +131,6 @@ export function BossManagementView() {
   const { chartType, widgets, setChartType, toggleWidget } =
     useBossDashboardConfig();
 
-  // React Query hydration against /api/v1/boss/* endpoints (with 400ms mock fallback)
   useQuery({
     queryKey: ["boss-rbac-roles"],
     queryFn: fetchBossRbacRoles,
@@ -146,7 +144,6 @@ export function BossManagementView() {
     queryFn: fetchBossDashboardConfigApi,
   });
 
-  // Mutations
   const toggleRoleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
       toggleBossRbacRoleApi(id, enabled),
@@ -176,26 +173,22 @@ export function BossManagementView() {
     mutationFn: patchBossDashboardConfigApi,
   });
 
-  // Local UI state
   const [roleTab, setRoleTab] = useState<"all" | "custom">("all");
   const [empSearch, setEmpSearch] = useState("");
   const [draftPerms, setDraftPerms] = useState<RbacPermissions>(
     roles[0]?.permissions || EMPTY_PERMS
   );
 
-  // Modals
   const [addEmpOpen, setAddEmpOpen] = useState(false);
   const [editingEmp, setEditingEmp] = useState<QuickEmployeeItem | null>(null);
   const [allEmpOpen, setAllEmpOpen] = useState(false);
   const [createRoleOpen, setCreateRoleOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
-  // Add / Edit Employee form fields
   const [empNameInput, setEmpNameInput] = useState("");
   const [empPhoneInput, setEmpPhoneInput] = useState("+993 65 ");
   const [empRoleKey, setEmpRoleKey] = useState<UserRole>("SATYJY");
 
-  // Create Custom Role form fields
   const [newRoleName, setNewRoleName] = useState("");
   const [newRolePerms, setNewRolePerms] = useState<RbacPermissions>({
     ...EMPTY_PERMS,
@@ -213,7 +206,6 @@ export function BossManagementView() {
     }
   }, [selectedTarget, roles, getEffectivePermissions]);
 
-  // Computed KPI values
   const activeRolesCount = roles.filter((r) => r.enabled).length;
   const customRolesCount = roles.filter((r) => r.isCustom).length;
   const activeEmployeesCount = employees.filter((e) => e.active).length;
@@ -223,7 +215,6 @@ export function BossManagementView() {
 
   const qGlobal = globalSearch.trim().toLowerCase();
 
-  // Filtered Roles
   const visibleRoles = useMemo(() => {
     const base =
       roleTab === "custom" ? roles.filter((r) => r.isCustom) : roles;
@@ -238,7 +229,6 @@ export function BossManagementView() {
     return roleTab === "all" && !qGlobal ? filtered.slice(0, 6) : filtered;
   }, [roles, roleTab, qGlobal]);
 
-  // Filtered Employees
   const filteredEmployees = useMemo(() => {
     const q = (empSearch || globalSearch).trim().toLowerCase();
     if (!q) return employees;
@@ -265,7 +255,6 @@ export function BossManagementView() {
       ? roles.find((r) => r.id === selectedTarget.roleId) || null
       : null;
 
-  // Handlers
   const handleToggleRole = (roleId: string, name: string, currentEnabled: boolean) => {
     const nextEnabled = !currentEnabled;
     toggleRoleEnabled(roleId);
@@ -457,7 +446,6 @@ export function BossManagementView() {
 
   return (
     <View className="gap-5">
-      {/* Page Header + Action Buttons */}
       <View className="flex-col lg:flex-row lg:items-center justify-between gap-3">
         <View className="flex-1">
           <Text className="text-[22px] md:text-[24px] font-bold text-slate-ink tracking-tight">
@@ -485,7 +473,6 @@ export function BossManagementView() {
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[205px]">
           <View className="flex-row items-center justify-between gap-2">
@@ -548,17 +535,13 @@ export function BossManagementView() {
         </Card>
       </View>
 
-      {/* Main Content: 2x2 Balanced Grid (Left Column 54% / Right Column 46%) */}
       <View className="flex-col lg:flex-row gap-5 items-stretch">
-        {/* LEFT COLUMN (54%) */}
         <View className="w-full lg:flex-[54] gap-5">
-          {/* 1) TOP-LEFT CARD: Roles & Panels Control */}
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Rollaryň we Panelleriň Dolandyryşy (Aç / Öçür)
             </Text>
 
-            {/* Filter Tabs */}
             <View className="flex-row items-center gap-5 border-b border-slate-border">
               <Pressable
                 onPress={() => setRoleTab("all")}
@@ -599,7 +582,6 @@ export function BossManagementView() {
               </Pressable>
             </View>
 
-            {/* Compact Table */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="min-w-[540px] flex-1">
                 <View className="flex-row items-center bg-slate-canvas px-3 py-2 rounded-[8px] mb-1">
@@ -686,7 +668,6 @@ export function BossManagementView() {
             </ScrollView>
           </Card>
 
-          {/* 3) BOTTOM-LEFT CARD: Boss Dashboard Customization */}
           <Card className="gap-4">
             <View className="flex-row items-center justify-between flex-wrap gap-2">
               <Text className="text-[16px] font-semibold text-slate-ink">
@@ -699,7 +680,6 @@ export function BossManagementView() {
               </View>
             </View>
 
-            {/* Chart Type Selector */}
             <View className="gap-2">
               <Text className="text-[12px] font-medium text-slate-600">
                 Diagramma görnüşi:
@@ -753,7 +733,6 @@ export function BossManagementView() {
               </View>
             </View>
 
-            {/* 2-Column Widget Visibility Toggles */}
             <View className="flex-col sm:flex-row gap-3 pt-1">
               <View className="flex-1 gap-3">
                 {leftWidgets.map((w) => (
@@ -796,9 +775,7 @@ export function BossManagementView() {
           </Card>
         </View>
 
-        {/* RIGHT COLUMN (46%) */}
         <View className="w-full lg:flex-[46] gap-5">
-          {/* 2) TOP-RIGHT CARD: Employee Quick Management */}
           <Card className="gap-3">
             <View className="flex-row items-center justify-between flex-wrap gap-2">
               <Text className="text-[15.5px] font-semibold text-slate-ink">
@@ -826,7 +803,6 @@ export function BossManagementView() {
               </View>
             </View>
 
-            {/* Compact Scrollable List (Top 5 rows) */}
             <View className="divide-y divide-slate-100">
               {filteredEmployees.slice(0, 5).map((emp, idx) => {
                 const isSelectedEmp =
@@ -917,7 +893,6 @@ export function BossManagementView() {
               })}
             </View>
 
-            {/* Card Footer */}
             <View className="flex-row items-center justify-between pt-2 border-t border-slate-100">
               <Text className="text-[12px] text-slate-muted">
                 {activeEmployeesCount} aktiw • {disabledEmployeesCount} öçürilen
@@ -935,7 +910,6 @@ export function BossManagementView() {
             </View>
           </Card>
 
-          {/* 4) BOTTOM-RIGHT CARD: RBAC Permissions Matrix */}
           <Card className="gap-4">
             <View className="flex-row items-center justify-between flex-wrap gap-2">
               <Text className="text-[16px] font-semibold text-slate-ink">
@@ -948,7 +922,6 @@ export function BossManagementView() {
               </View>
             </View>
 
-            {/* 2-Column 10-Switch Permission Grid */}
             <View className="flex-col sm:flex-row gap-3">
               <View className="flex-1 gap-2.5">
                 {RBAC_LEFT_PERMISSIONS.map((perm) => (
@@ -989,7 +962,6 @@ export function BossManagementView() {
               </View>
             </View>
 
-            {/* Bottom 3 Action Buttons */}
             <View className="flex-row gap-2.5 pt-1">
               <View className="flex-1">
                 <Button
@@ -1023,7 +995,6 @@ export function BossManagementView() {
         </View>
       </View>
 
-      {/* MODAL 1: Add / Edit Employee */}
       <ModalSheet
         visible={addEmpOpen}
         title={editingEmp ? "Işgär maglumatlaryny üýtget" : "Täze işgär goş"}
@@ -1095,7 +1066,6 @@ export function BossManagementView() {
         </View>
       </ModalSheet>
 
-      {/* MODAL 2: Create Custom Role / Panel Builder */}
       <ModalSheet
         visible={createRoleOpen}
         title="Täze Rol / Panel döret"
@@ -1155,7 +1125,6 @@ export function BossManagementView() {
         </View>
       </ModalSheet>
 
-      {/* MODAL 3: Full Employee Directory */}
       <ModalSheet
         visible={allEmpOpen}
         title={`Ähli işgärler (${employees.length})`}
@@ -1200,7 +1169,6 @@ export function BossManagementView() {
         </View>
       </ModalSheet>
 
-      {/* MODAL 4: Confirm Delete Custom Role */}
       <ModalSheet
         visible={deleteConfirmOpen}
         title="Paneli pozmak"

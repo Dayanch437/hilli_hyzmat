@@ -85,7 +85,6 @@ export function SellerBonusesView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
@@ -109,7 +108,6 @@ export function SellerBonusesView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Şu aýky jemi bonus"
@@ -137,15 +135,12 @@ export function SellerBonusesView() {
         />
       </View>
 
-      {/* Split View: Left 60% / Right 40% */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Card: Bonus Earnings History Table */}
         <Card className="w-full lg:flex-[1.5]">
           <Text className="text-[18px] font-bold text-slate-ink mb-3">
             Bonus gazançlarynyň taryhy (Söwdalar & Tabşyryklar)
           </Text>
 
-          {/* Underline Tabs */}
           <View className="flex-row flex-wrap gap-4 border-b border-slate-border mb-4">
             {(
               [
@@ -187,7 +182,6 @@ export function SellerBonusesView() {
             })}
           </View>
 
-          {/* Search Bar + Filter Pills */}
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
             <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
@@ -227,7 +221,6 @@ export function SellerBonusesView() {
             })}
           </View>
 
-          {/* Bonus History Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[680px] flex-1">
               <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
@@ -308,14 +301,12 @@ export function SellerBonusesView() {
           </ScrollView>
         </Card>
 
-        {/* Right Card: Personal KPI & Bonus Rules */}
         <Card className="w-full lg:flex-1">
           <Text className="text-[18px] font-bold text-slate-ink mb-4">
             Şahsy KPI & Bonus şertleri
           </Text>
 
           <View className="gap-5">
-            {/* Monthly Plan Progress */}
             <View className="gap-2">
               <Text className="text-[14px] font-bold text-slate-ink">
                 Satuw plany (Aýlyk)
@@ -343,7 +334,6 @@ export function SellerBonusesView() {
               </Text>
             </View>
 
-            {/* Category Bonus Percentages */}
             <View className="gap-2 pt-3 border-t border-slate-100">
               <Text className="text-[14px] font-bold text-slate-ink mb-0.5">
                 Kategoriýalar boýunça bonus göterimleri
@@ -363,7 +353,6 @@ export function SellerBonusesView() {
               ))}
             </View>
 
-            {/* Past Months Bonuses */}
             <View className="gap-2 pt-3 border-t border-slate-100">
               <Text className="text-[14px] font-bold text-slate-ink mb-0.5">
                 Geçen aýlar boýunça bonuslar
@@ -381,7 +370,6 @@ export function SellerBonusesView() {
               ))}
             </View>
 
-            {/* Action Buttons */}
             <View className="gap-2.5 pt-1">
               <Button
                 label="Bonus hasabatyny indir (PDF)"

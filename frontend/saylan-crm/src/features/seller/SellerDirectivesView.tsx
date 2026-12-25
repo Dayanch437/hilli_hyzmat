@@ -177,7 +177,6 @@ export function SellerDirectivesView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Page Heading */}
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
@@ -201,7 +200,6 @@ export function SellerDirectivesView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Jemi görkezmeler"
@@ -229,15 +227,12 @@ export function SellerDirectivesView() {
         />
       </View>
 
-      {/* Split View: Left 60% / Right 40% */}
       <View className="flex-col lg:flex-row gap-5 items-start">
-        {/* Left Card: Directives List */}
         <Card className="w-full lg:flex-[1.45]">
           <Text className="text-[18px] font-bold text-slate-ink mb-3">
             Görkezmeler sanawy (Tabşyryklar)
           </Text>
 
-          {/* Underline Tabs */}
           <View className="flex-row flex-wrap gap-5 border-b border-slate-border mb-4">
             {(
               [
@@ -278,7 +273,6 @@ export function SellerDirectivesView() {
             })}
           </View>
 
-          {/* Search Bar + Filter Pills */}
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
             <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
@@ -322,7 +316,6 @@ export function SellerDirectivesView() {
             })}
           </View>
 
-          {/* Selectable Directive Cards */}
           <View className="gap-3">
             {filteredItems.length === 0 ? (
               <EmptyState
@@ -344,7 +337,6 @@ export function SellerDirectivesView() {
                         : "border-slate-border bg-white active:bg-slate-50"
                     }`}
                   >
-                    {/* Card Header */}
                     <View className="flex-row items-start justify-between flex-wrap gap-2">
                       <View className="flex-row items-center gap-2 flex-1 min-w-[180px]">
                         <Avatar name="Döwran S." size="sm" accent />
@@ -395,12 +387,10 @@ export function SellerDirectivesView() {
                       </View>
                     </View>
 
-                    {/* Task Quote */}
                     <Text className="text-[13px] font-medium text-slate-ink leading-5">
                       &ldquo;{item.text}&rdquo;
                     </Text>
 
-                    {/* Quick Action Buttons for Open Cards */}
                     {!isDone && (item.urgent || isSelected) ? (
                       <View className="flex-row flex-wrap gap-2.5 pt-0.5">
                         <View className="flex-1 min-w-[140px]">
@@ -432,7 +422,6 @@ export function SellerDirectivesView() {
                       </View>
                     ) : null}
 
-                    {/* WhatsApp Footer Note */}
                     {!isDone && item.sentViaWhatsApp ? (
                       <Text className="text-[11px] text-slate-muted">
                         <Text className="font-semibold text-status-success">
@@ -448,7 +437,6 @@ export function SellerDirectivesView() {
           </View>
         </Card>
 
-        {/* Right Card: Selected Directive Detail & Report */}
         <Card className="w-full lg:flex-1">
           <Text className="text-[18px] font-bold text-slate-ink">
             Saýlanan tabşyryk jikme-jik
@@ -461,7 +449,6 @@ export function SellerDirectivesView() {
             <EmptyState title="Tabşyryk saýlaň" />
           ) : (
             <View className="gap-4">
-              {/* Sender Header */}
               <View className="flex-row items-center gap-3 pb-3 border-b border-slate-100">
                 <Avatar name="Döwran Saparow" size="md" accent />
                 <View className="flex-1">
@@ -474,12 +461,10 @@ export function SellerDirectivesView() {
                 </View>
               </View>
 
-              {/* Full Task Description */}
               <Text className="text-[14px] text-slate-ink leading-5 font-medium">
                 {selectedDirective.text}
               </Text>
 
-              {/* Yellow Deadline Countdown Pill */}
               {selectedDirective.status !== "Tamamlandy" ? (
                 <View className="flex-row items-center gap-1.5 self-start bg-[#FEF9C3] border border-[#FDE047] px-3 py-1.5 rounded-[8px]">
                   <Clock size={14} color="#A16207" />
@@ -494,7 +479,6 @@ export function SellerDirectivesView() {
                 <Badge label="Tabşyryk tamamlandy" variant="success" dot />
               )}
 
-              {/* Interactive Sub-Steps Checklist */}
               <View className="gap-2">
                 {subSteps.map((step) => (
                   <Pressable
@@ -528,7 +512,6 @@ export function SellerDirectivesView() {
                 ))}
               </View>
 
-              {/* Hidden File Input for Web */}
               {Platform.OS === "web" ? (
                 // @ts-ignore web-only native input element
                 <input
@@ -540,7 +523,6 @@ export function SellerDirectivesView() {
                 />
               ) : null}
 
-              {/* Photo Proof Upload Button */}
               <View className="gap-2">
                 <Pressable
                   onPress={handleAttachPhoto}
@@ -571,7 +553,6 @@ export function SellerDirectivesView() {
                 ) : null}
               </View>
 
-              {/* Report Textarea */}
               <TextInput
                 value={reportNote}
                 onChangeText={setReportNote}
@@ -583,7 +564,6 @@ export function SellerDirectivesView() {
                 className="border border-slate-border rounded-[10px] p-3 min-h-[84px] text-[13px] text-slate-ink bg-white outline-none"
               />
 
-              {/* Submit Report & WhatsApp Action Buttons */}
               <View className="gap-2.5">
                 <Button
                   label="Ýerine ýetirdim diýip hasabat ber"

@@ -175,7 +175,6 @@ export function AccountantReportsTaxView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -193,7 +192,6 @@ export function AccountantReportsTaxView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -271,7 +269,6 @@ export function AccountantReportsTaxView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns — Left 66% / Right 34% */}
       <View
         className="gap-5"
         style={{
@@ -279,7 +276,6 @@ export function AccountantReportsTaxView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Column (66%) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 2, minWidth: 0 } : undefined}
@@ -288,7 +284,6 @@ export function AccountantReportsTaxView() {
             Hasabatlar we Salgyt Deklarasiýalary (Dekabr / 4-nji Çärýek)
           </Text>
 
-          {/* Underline Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -321,7 +316,6 @@ export function AccountantReportsTaxView() {
             })}
           </ScrollView>
 
-          {/* Search + Filter Pills + Export */}
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
             <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[185px]">
               <Search size={15} color="#94A3B8" />
@@ -373,7 +367,6 @@ export function AccountantReportsTaxView() {
             </Pressable>
           </View>
 
-          {/* Reports Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -381,7 +374,6 @@ export function AccountantReportsTaxView() {
             contentContainerStyle={{ flexGrow: 1 }}
           >
             <View className="flex-1 min-w-[770px] border border-slate-200 rounded-[10px] overflow-hidden">
-              {/* Header */}
               <View className="flex-row bg-slate-50 border-b border-slate-200 px-3.5 py-2.5">
                 <Text className="flex-[1.6] text-[12px] font-semibold text-slate-600 pr-2">
                   Hasabat ady / Görnüşi
@@ -403,7 +395,6 @@ export function AccountantReportsTaxView() {
                 </Text>
               </View>
 
-              {/* Rows */}
               {filteredReports.length === 0 ? (
                 <View className="p-6">
                   <EmptyState
@@ -481,7 +472,6 @@ export function AccountantReportsTaxView() {
             </View>
           </ScrollView>
 
-          {/* Bottom Buttons Row */}
           <View className="flex-row flex-wrap gap-3 mt-4 justify-end">
             <Button
               label="Täze salgyt tölegi / Deklarasiýa goş"
@@ -500,12 +490,10 @@ export function AccountantReportsTaxView() {
           </View>
         </Card>
 
-        {/* Right Column (34% — 2 Stacked Cards) */}
         <View
           className="w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 315 } : undefined}
         >
-          {/* Card 1: Salgyt Tölegi & Hasaplaşyk (Dekabr) */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Salgyt Tölegi &amp; Hasaplaşyk (Dekabr)
@@ -588,7 +576,6 @@ export function AccountantReportsTaxView() {
             </View>
           </Card>
 
-          {/* Card 2: Salgyt Kalendary (Möhletleri) + Audit & Logo Tiger */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
               Salgyt Kalendary (Möhletleri)
@@ -636,7 +623,6 @@ export function AccountantReportsTaxView() {
         </View>
       </View>
 
-      {/* Modal: + Täze salgyt tölegi / Deklarasiýa goş */}
       <ModalSheet
         visible={newDeclModalOpen}
         onClose={() => setNewDeclModalOpen(false)}

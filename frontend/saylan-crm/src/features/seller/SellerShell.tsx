@@ -33,6 +33,17 @@ const SELLER_ROUTES: Record<SellerNavKey, string> = {
   profile: "/seller/profile",
 };
 
+const SELLER_TITLES: Record<SellerNavKey, string> = {
+  dashboard: "Satyjy Paneli",
+  directives: "Başlygyň görkezmeleri",
+  checklist: "Gündelik iş",
+  sales: "Satuwlar & Zakazlar",
+  inventory: "Sklad & Bahalar",
+  bonuses: "Meniň bonuslarym",
+  settings: "Sazlamalar",
+  profile: "Şahsy Profil",
+};
+
 interface SellerShellProps {
   activeNav: SellerNavKey;
   children: React.ReactNode;
@@ -49,19 +60,19 @@ export function SellerShell({ activeNav, children }: SellerShellProps) {
   const navItems: NavItem[] = [
     {
       key: "dashboard",
-      label: "Esasy (Satyjy)",
+      label: "Esasy",
       icon: (color) => <Home size={18} color={color} />,
     },
     {
       key: "directives",
-      label: "Başlygyň görkezmeleri",
+      label: "Görkezmeler",
       icon: (color) => <MessageSquareText size={18} color={color} />,
       badgeCount: openDirectivesCount,
       badgeVariant: "solid",
     },
     {
       key: "checklist",
-      label: "Gündelik iş (Check-list)",
+      label: "Gündelik iş",
       icon: (color) => <ClipboardCheck size={18} color={color} />,
     },
     {
@@ -76,7 +87,7 @@ export function SellerShell({ activeNav, children }: SellerShellProps) {
     },
     {
       key: "bonuses",
-      label: "Meniň bonuslarym",
+      label: "Bonuslarym",
       icon: (color) => <Award size={18} color={color} />,
     },
   ];
@@ -91,9 +102,9 @@ export function SellerShell({ activeNav, children }: SellerShellProps) {
   return (
     <AppShell
       navItems={navItems}
-      activeKey={activeNav === "profile" ? "settings" : activeNav}
+      activeKey={activeNav}
       onSelectNav={handleSelectNav}
-      panelTitle="Satyjy Paneli"
+      panelTitle={SELLER_TITLES[activeNav]}
       hasSettingsView
       hasProfileView
       statusPillText={user?.statusText || "Işde (08:55-den bäri)"}

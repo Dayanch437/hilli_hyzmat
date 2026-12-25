@@ -246,7 +246,6 @@ export function AccountantDashboardView() {
 
   return (
     <View className="gap-5">
-      {/* Breadcrumb & Page Header */}
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -264,9 +263,7 @@ export function AccountantDashboardView() {
         </Text>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
-        {/* KPI 1 */}
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -290,7 +287,6 @@ export function AccountantDashboardView() {
           </View>
         </Card>
 
-        {/* KPI 2 */}
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -312,7 +308,6 @@ export function AccountantDashboardView() {
           </Text>
         </Card>
 
-        {/* KPI 3 */}
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -334,7 +329,6 @@ export function AccountantDashboardView() {
           </Text>
         </Card>
 
-        {/* KPI 4 */}
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
@@ -360,7 +354,6 @@ export function AccountantDashboardView() {
         </Card>
       </View>
 
-      {/* Main Content: 2 Columns (Left 66% / Right 34%) */}
       <View
         className="gap-5"
         style={{
@@ -368,7 +361,6 @@ export function AccountantDashboardView() {
           alignItems: "flex-start",
         }}
       >
-        {/* Left Column (66%) */}
         <Card
           className="w-full"
           style={isWide ? { flex: 2, minWidth: 0 } : undefined}
@@ -377,7 +369,6 @@ export function AccountantDashboardView() {
             Maliýe hasaplary we Amallar (Kassa &amp; Bank)
           </Text>
 
-          {/* Underline Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -410,7 +401,6 @@ export function AccountantDashboardView() {
             })}
           </ScrollView>
 
-          {/* Search Bar + Filter Pills + Export Button */}
           <View className="flex-row flex-wrap items-center gap-2.5 mt-4">
             <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
@@ -463,7 +453,6 @@ export function AccountantDashboardView() {
             </Pressable>
           </View>
 
-          {/* Transactions Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -471,7 +460,6 @@ export function AccountantDashboardView() {
             contentContainerStyle={{ flexGrow: 1 }}
           >
             <View className="flex-1 min-w-[740px] border border-slate-200 rounded-[10px] overflow-hidden">
-              {/* Table Header */}
               <View className="flex-row bg-slate-50 border-b border-slate-200 px-3.5 py-2.5">
                 <Text className="w-[105px] text-[12px] font-semibold text-slate-600">
                   Sene / Amal #
@@ -493,7 +481,6 @@ export function AccountantDashboardView() {
                 </Text>
               </View>
 
-              {/* Table Rows */}
               {filteredTransactions.length === 0 ? (
                 <View className="p-6">
                   <EmptyState
@@ -579,12 +566,10 @@ export function AccountantDashboardView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column (34% — 3 Stacked Cards) */}
         <View
           className="w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 310 } : undefined}
         >
-          {/* Card 1: Hasap galyndylary (Balans) */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
               Hasap galyndylary (Balans)
@@ -617,7 +602,6 @@ export function AccountantDashboardView() {
             </View>
           </Card>
 
-          {/* Card 2: Swerka & Audit (Logo Tiger ERP) */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink">
               Swerka &amp; Audit (Logo Tiger ERP)
@@ -664,7 +648,6 @@ export function AccountantDashboardView() {
             </View>
           </Card>
 
-          {/* Card 3: Garaşylýan çykdajylar & Tölegler */}
           <Card>
             <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
               Garaşylýan çykdajylar &amp; Tölegler
@@ -712,7 +695,6 @@ export function AccountantDashboardView() {
         </View>
       </View>
 
-      {/* Modal: + Täze töleg / Çykdajy hasaba al */}
       <ModalSheet
         visible={newTxModalOpen}
         onClose={() => setNewTxModalOpen(false)}

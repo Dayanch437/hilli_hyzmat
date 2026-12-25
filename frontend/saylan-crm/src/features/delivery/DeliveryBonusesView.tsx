@@ -109,7 +109,6 @@ export function DeliveryBonusesView() {
 
   return (
     <View className="gap-5">
-      {/* Top Row: 4 KPI Cards */}
       <View className="flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
@@ -178,12 +177,10 @@ export function DeliveryBonusesView() {
         </Card>
       </View>
 
-      {/* Split View: Left 62% / Right 38% */}
       <View
         className="gap-5"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        {/* Left Card (62%): Bonus History Table */}
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 62 } : undefined}
@@ -192,7 +189,6 @@ export function DeliveryBonusesView() {
             Bonuslaryň taryhy (Dekabr 2026)
           </Text>
 
-          {/* Underline Filter Tabs */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -224,13 +220,11 @@ export function DeliveryBonusesView() {
             </View>
           </ScrollView>
 
-          {/* Table */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View
               className="rounded-[12px] border border-slate-border bg-white overflow-hidden"
               style={{ minWidth: 560, width: "100%" }}
             >
-              {/* Table Header */}
               <View className="flex-row items-center bg-[#F8FAFC] border-b border-slate-border px-4 py-3">
                 <Text className="w-[130px] text-[12.5px] font-semibold text-slate-600">
                   Sene / Sargyt
@@ -246,7 +240,6 @@ export function DeliveryBonusesView() {
                 </Text>
               </View>
 
-              {/* Table Rows */}
               {visibleRows.length === 0 ? (
                 <View className="py-8">
                   <EmptyState title="Bu bölümde bonus ýazgysy ýok" />
@@ -286,7 +279,6 @@ export function DeliveryBonusesView() {
             </View>
           </ScrollView>
 
-          {/* Footer Pagination */}
           <View className="flex-row items-center justify-between flex-wrap gap-2 mt-3.5">
             <Text className="text-[12.5px] text-slate-muted">
               Jemi {displayedTotalCount} ýazgy görkezilýär • {safePage} /{" "}
@@ -316,7 +308,6 @@ export function DeliveryBonusesView() {
           </View>
         </Card>
 
-        {/* Right Card (38%): Monthly Goal & Rules */}
         <Card
           className="rounded-[12px] justify-between"
           style={isWide ? { flex: 38 } : undefined}
@@ -326,7 +317,6 @@ export function DeliveryBonusesView() {
               Aýlyk bonus maksady & Kadalary
             </Text>
 
-            {/* Progress Section */}
             <View className="gap-2.5">
               <Text className="text-[13.5px] font-bold text-slate-ink">
                 {data.goal.title}
@@ -339,7 +329,6 @@ export function DeliveryBonusesView() {
               </View>
             </View>
 
-            {/* Yellow Motivation Alert */}
             <View className="flex-row items-center gap-2.5 bg-[#FFFBEB] border border-[#FDE68A] rounded-[10px] p-3">
               <Lightbulb size={16} color="#D97706" />
               <Text className="text-[12.5px] font-medium text-[#92400E] flex-1">
@@ -347,7 +336,6 @@ export function DeliveryBonusesView() {
               </Text>
             </View>
 
-            {/* Bonus Calculation Rules */}
             <View className="gap-2 pt-1">
               <Text className="text-[14px] font-bold text-slate-ink">
                 Bonus hasaplama kadalary
@@ -367,7 +355,6 @@ export function DeliveryBonusesView() {
             </View>
           </View>
 
-          {/* Action Buttons Row */}
           <View className="flex-row flex-wrap gap-2.5 pt-5">
             <Pressable
               onPress={handleExportPdf}
@@ -401,7 +388,6 @@ export function DeliveryBonusesView() {
         </Card>
       </View>
 
-      {/* Ask Boss Modal */}
       <ModalSheet
         visible={questionModalOpen}
         title="Başlyga bonus boýunça sorag iber"
