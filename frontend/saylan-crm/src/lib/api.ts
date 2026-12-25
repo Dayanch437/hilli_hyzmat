@@ -127,10 +127,43 @@ apiClient.interceptors.response.use(
     }
 
     if (status === 403 && !isLoginAttempt) {
+      const errData = error.response?.data as { detail?: string } | undefined;
       useUiStore
         .getState()
-        .showToast("Bu sahypa girmäge ygtyýaryňyz ýok", "error");
+        .showToast(
+          errData?.detail || "Bu sahypa girmäge ygtyýaryňyz ýok",
+          "error"
+        );
       return Promise.reject(error);
+    }
+
+    if (status === 409) {
+      const errData = error.response?.data as
+        | { code?: string; detail?: string }
+        | undefined;
+      const fallbackMsg =
+        errData?.code === "order_state"
+          ? "Sargyt ýagdaýy üýtgedi. Sanawy täzeläň."
+          : "Bu mümkinçilik entek elýeterli däl.";
+      useUiStore
+        .getState()
+        .showToast(errData?.detail || fallbackMsg, "warning");
+      return Promise.reject(error);
+    }
+
+    if (status === 503) {
+      const errData = error.response?.data as
+        | { code?: string; detail?: string }
+        | undefined;
+      if (errData?.code === "tiger_unavailable") {
+        useUiStore
+          .getState()
+          .showToast(
+            errData.detail || "Logo Tiger serweri häzir jogap bermeýär.",
+            "error"
+          );
+        return Promise.reject(error);
+      }
     }
 
     // Structured 400ms mock interceptor fallback when enabled and live endpoints fail or are pending
@@ -157,9 +190,11 @@ export async function fetchWithMockFallback<T>(
   } catch (error) {
     const axiosErr = error as AxiosError;
     const status = axiosErr.response?.status;
+    const code = (axiosErr.response?.data as { code?: string } | undefined)?.code;
     if (
       !ENABLE_MOCK_FALLBACK ||
-      (status && [400, 401, 403, 409, 422, 429].includes(status))
+      (status && [400, 401, 403, 409, 422, 429].includes(status)) ||
+      (status === 503 && code === "tiger_unavailable")
     ) {
       throw error;
     }
@@ -185,10 +220,11 @@ export async function loginRequest(payload: LoginRequest): Promise<LoginResponse
     });
     return response.data;
   } catch (error) {
-    const axiosErr = error as AxiosError;
+    const axiosErr = error as AxiosError<{ detail?: string }>;
     const status = axiosErr.response?.status;
+    const serverDetail = axiosErr.response?.data?.detail;
     if (status === 400 || status === 401 || status === 403) {
-      throw new Error("Telefon belgi ýa-da parol nädogry");
+      throw new Error(serverDetail || "Telefon belgi ýa-da parol nädogry");
     }
     if (error instanceof Error) {
       throw error;

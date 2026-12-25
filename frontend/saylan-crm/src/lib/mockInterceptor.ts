@@ -4,6 +4,7 @@ import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
 import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
 import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
 import { resolveLogisticsMockResponse } from "@/lib/logisticsMockHandlers";
+import { resolveProcurementMockResponse } from "@/lib/procurementMockHandlers";
 import { resolveChatMockResponse } from "@/lib/chatApi";
 import { resolveBossManagementMock } from "@/lib/bossManagementApi";
 import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
@@ -2822,6 +2823,19 @@ function resolveDemoRole(username: string): UserRole | null {
   ) {
     return "LOGISTIKACY";
   }
+  if (
+    normalized.includes("upjuncilik") ||
+    normalized.includes("üpjünçilik") ||
+    normalized.includes("procurement") ||
+    normalized.includes("snab") ||
+    normalized.includes("guwanc") ||
+    normalized.includes("guwanç") ||
+    normalized === "emp-procurement-01" ||
+    digits.endsWith("65920004") ||
+    digits.endsWith("920004")
+  ) {
+    return "UPJUNCILIK";
+  }
   return null;
 }
 
@@ -2877,6 +2891,7 @@ function resolveUserFromAuthHeader(config: InternalAxiosRequestConfig): AuthUser
   if (token.includes("skladcy")) return DEMO_USERS.SKLADCY;
   if (token.includes("kommersiya")) return DEMO_USERS.KOMMERSIYA_DIR;
   if (token.includes("logistik")) return DEMO_USERS.LOGISTIKACY;
+  if (token.includes("upjuncilik")) return DEMO_USERS.UPJUNCILIK;
   return DEMO_USERS.BOSS;
 }
 
@@ -5206,6 +5221,11 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   // Logistics / Import Manager endpoints (Kernels 63-70)
   if (path.startsWith("/logistics/") || path === "/auth/sessions/revoke-others") {
     return resolveLogisticsMockResponse(method, path, config);
+  }
+
+  // Procurement / Supply Manager endpoints (Kernels 71-78)
+  if (path.startsWith("/procurement/")) {
+    return resolveProcurementMockResponse(method, path, config);
   }
 
   // Global Team Chat endpoints (/api/v1/chat/*)
