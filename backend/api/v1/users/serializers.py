@@ -4,6 +4,7 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 
+from users.enums import Roles
 from users.models import Role, Staff
 
 
@@ -107,6 +108,19 @@ class StaffManageSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if self.instance is None and not attrs.get("password"):
             raise serializers.ValidationError({"password": "Password is required when creating staff."})
+
+        # Prevent privilege escalation: only Baslyk may hand out Baslyk or admin-site access
+        request = self.context.get("request")
+        if not getattr(getattr(request, "user", None), "is_baslyk", False):
+            if any(role.name == Roles.BASLYK for role in attrs.get("roles", [])):
+                raise serializers.ValidationError(
+                    {"role_ids": "Only Baslyk can assign the Baslyk role."}
+                )
+            current_is_staff = getattr(self.instance, "is_staff", False)
+            if attrs.get("is_staff", current_is_staff) != current_is_staff:
+                raise serializers.ValidationError(
+                    {"is_staff": "Only Baslyk can change admin access."}
+                )
         return attrs
 
     def create(self, validated_data):

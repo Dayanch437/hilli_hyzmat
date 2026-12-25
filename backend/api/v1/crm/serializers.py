@@ -72,6 +72,8 @@ class DeliverySerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "picked_up_at", "delivered_at", "created_by", "created_at", "updated_at")
 
     def validate_tiger_invoice_ref(self, value):
+        if self.instance is not None and value != self.instance.tiger_invoice_ref:
+            raise serializers.ValidationError("The invoice of an existing delivery cannot be changed.")
         qs = Delivery.objects.filter(tiger_invoice_ref=value)
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)

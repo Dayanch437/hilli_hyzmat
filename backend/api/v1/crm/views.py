@@ -33,6 +33,18 @@ def _can_dispatch(user) -> bool:
     )
 
 
+def _can_create_delivery(user) -> bool:
+    return (
+        _is_crm_manager(user)
+        or has_role(user, Roles.OPERATOR_TIGER, Roles.SATYJY)
+        or has_perm_code(user, "crm.add_delivery")
+    )
+
+
+def _can_move_delivery(user, delivery: Delivery) -> bool:
+    return _is_crm_manager(user) or delivery.assigned_staff.filter(id=user.id).exists()
+
+
 def _parse_iso_date(value: str | None) -> str | None:
     if not value:
         return None
@@ -211,6 +223,11 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             )
         return qs
 
+    def create(self, request, *args, **kwargs):
+        if not _can_create_delivery(request.user):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        return super().create(request, *args, **kwargs)
+
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         data = self.get_serializer(instance).data
@@ -258,8 +275,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def pickup(self, request, pk=None):
         delivery = self.get_object()
-        is_assigned = delivery.assigned_staff.filter(id=request.user.id).exists()
-        if not (_is_crm_manager(request.user) or is_assigned or has_role(request.user, Roles.SURUJI, Roles.YUKCI)):
+        if not _can_move_delivery(request.user, delivery):
             return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         if delivery.status in (DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED):
             return Response(
@@ -272,8 +288,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def deliver(self, request, pk=None):
         delivery = self.get_object()
-        is_assigned = delivery.assigned_staff.filter(id=request.user.id).exists()
-        if not (_is_crm_manager(request.user) or is_assigned or has_role(request.user, Roles.SURUJI, Roles.YUKCI)):
+        if not _can_move_delivery(request.user, delivery):
             return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         if delivery.status == DeliveryStatus.CANCELLED:
             return Response(

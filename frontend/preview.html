@@ -237,8 +237,8 @@
         `;
       } else {
         bar.innerHTML = `
-          <input id="username" value="admin" placeholder="Username" style="width:120px" onkeydown="if(event.key==='Enter')login()" />
-          <input id="password" type="password" value="admin12345" placeholder="Password" style="width:125px" onkeydown="if(event.key==='Enter')login()" />
+          <input id="username" placeholder="Username" style="width:120px" onkeydown="if(event.key==='Enter')login()" />
+          <input id="password" type="password" placeholder="Password" style="width:125px" onkeydown="if(event.key==='Enter')login()" />
           <button onclick="login()">Login</button>
         `;
       }
@@ -254,7 +254,7 @@
         content.innerHTML = `
           <div class="card">
             <h3>Welcome to Hilli Hyzmat Temporary Preview</h3>
-            <p class="muted">Log in above (default Baslyk account: <b>admin</b> / <b>admin12345</b>) to test every backend module live: <b>HR Tasks</b>, <b>CRM Leads & Orders</b>, <b>Team Chat</b>, <b>Staff & Roles</b>, and <b>Baslyk-only Logo Tiger Dashboards</b>.</p>
+            <p class="muted">Log in above to test every backend module live: <b>HR Tasks</b>, <b>CRM Leads & Orders</b>, <b>Team Chat</b>, <b>Staff & Roles</b>, and <b>Baslyk-only Logo Tiger Dashboards</b>.</p>
             <p class="muted">Tip: Create a non-Baslyk staff user (e.g., <i>Satyjy</i>, <i>Operator Tiger</i>, or <i>Suruji</i>) in <b>Staff & Roles</b>, then log in as them to test role-based visibility and order handoffs!</p>
           </div>
         `;
@@ -539,7 +539,7 @@
       const deliveries = await apiFetch("/api/v1/crm/deliveries/");
       let invSection = "";
       try {
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ashgabat" });
         const qs = new URLSearchParams({ date_from: "2026-12-01", date_to: todayStr, limit: "25" });
         if (state.invSearch) qs.set("search", state.invSearch);
         const invData = await apiFetch(`/api/v1/crm/tiger-invoices/?${qs.toString()}`);
