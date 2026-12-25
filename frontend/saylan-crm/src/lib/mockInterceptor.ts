@@ -2,6 +2,9 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
 import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
 import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
+import { resolveBossManagementMock } from "@/lib/bossManagementApi";
+import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
+import { useRbacStore } from "@/store/useRbacStore";
 import {
   MOCK_ACCOUNTING_ENTRIES,
   MOCK_ATTENDANCE,
@@ -2883,6 +2886,9 @@ export async function resolveMockResponse(
 
   await delay(MOCK_LATENCY_MS);
 
+  const bossMgmtRes = resolveBossManagementMock(method, path, config);
+  if (bossMgmtRes) return bossMgmtRes;
+
   // 1. Auth endpoints
   if (method === "POST" && path === "/auth/login") {
     const body = parseBody<{ username?: string; password?: string }>(config.data);
@@ -2894,10 +2900,19 @@ export async function resolveMockResponse(
       throw new Error("Telefon belgi ýa-da parol nädogry");
     }
 
+    if (!useRbacStore.getState().isRoleEnabled(role)) {
+      throw new Error("Bu panel wagtlaýynça ýapyk");
+    }
+
+    const demoUser = DEMO_USERS[role];
+    if (useEmployeeQuickStore.getState().isUserRevoked(demoUser.id, demoUser.phone)) {
+      throw new Error("Hasabyňyz wagtlaýynça bloklandy");
+    }
+
     const res: LoginResponse = {
       success: true,
       token: `mock-jwt-${role.toLowerCase()}-${Date.now()}`,
-      user: DEMO_USERS[role],
+      user: demoUser,
     };
     return buildOkResponse(config, res);
   }
