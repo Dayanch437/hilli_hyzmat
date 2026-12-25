@@ -80,4 +80,66 @@ export interface UploadInvoiceExcelPayload {
   invoiceFileName: string;
   packingListFileName: string;
   actualLoadedQty?: number;
+  parsedLineItems?: LogisticsParsedPackingItem[];
 }
+
+export type LogisticsInvoiceStatusKey =
+  | "ready"
+  | "mismatch"
+  | "pending_upload"
+  | "approved";
+
+export interface LogisticsParsedPackingItem {
+  sku: string;
+  productName: string;
+  invoiceQty: number;
+  packingListQty: number;
+  unitPriceUsd: number;
+}
+
+export interface LogisticsInvoiceDocItem {
+  id: string;
+  invoiceNo: string;
+  date: string;
+  supplierName: string;
+  country: string;
+  containerNo: string;
+  invoiceQty: number;
+  packingListQty: number | null;
+  packingListState: "match" | "mismatch" | "pending";
+  totalUsd: number;
+  weightKg: number;
+  volumeM3: number;
+  statusKey: LogisticsInvoiceStatusKey;
+  statusLabel: string;
+  invoicePdfName: string;
+  invoicePdfSize: string;
+  packingListFileName: string | null;
+  packingListFileSize: string | null;
+  parsedLineItems: LogisticsParsedPackingItem[];
+}
+
+export interface LogisticsInvoicesKpi {
+  activeInvoicesCount: number;
+  activeInvoicesSub: string;
+  packingListUploaded: number;
+  packingListTotal: number;
+  packingListSub: string;
+  totalInvoiceValueUsd: number;
+  totalInvoiceValueSub: string;
+  matchedCount: number;
+  matchedSub: string;
+}
+
+export interface LogisticsInvoicesResponse {
+  kpi: LogisticsInvoicesKpi;
+  suppliers: string[];
+  counts: {
+    all: number;
+    readyForReconciliation: number;
+    mismatch: number;
+    approved: number;
+  };
+  items: LogisticsInvoiceDocItem[];
+}
+

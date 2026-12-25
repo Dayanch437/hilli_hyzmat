@@ -25,6 +25,7 @@ export type LogisticsNavKey =
 
 const IMPLEMENTED_ROUTES: Partial<Record<LogisticsNavKey, string>> = {
   dashboard: "/logistics/dashboard",
+  invoices: "/logistics/invoices",
 };
 
 interface LogisticsShellProps {

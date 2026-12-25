@@ -4,6 +4,8 @@ import {
   LogisticsActionResponse,
   LogisticsBatchItem,
   LogisticsDashboardResponse,
+  LogisticsInvoiceDocItem,
+  LogisticsInvoicesResponse,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
 
@@ -191,6 +193,302 @@ let mockLogisticsBatches: LogisticsBatchItem[] = [
   },
 ];
 
+let mockLogisticsInvoiceDocs: LogisticsInvoiceDocItem[] = [
+  {
+    id: "INV-TR-208",
+    invoiceNo: "#INV-TR-208",
+    date: "18.12.2026",
+    supplierName: "Istikbal Mebel",
+    country: "Türkiýe",
+    containerNo: "TIR 34-TR-812",
+    invoiceQty: 48,
+    packingListQty: 48,
+    packingListState: "match",
+    totalUsd: 24800,
+    weightKg: 14200,
+    volumeM3: 68.4,
+    statusKey: "ready",
+    statusLabel: "✓ Taýýar",
+    invoicePdfName: "INV-TR-208_Istikbal.pdf",
+    invoicePdfSize: "1.4 MB",
+    packingListFileName: "PackingList_TR-208.xlsx",
+    packingListFileSize: "340 KB",
+    parsedLineItems: [
+      {
+        sku: "IST-SOF-01",
+        productName: "Istikbal Bella Divan Toplumy (3+3+1)",
+        invoiceQty: 18,
+        packingListQty: 18,
+        unitPriceUsd: 620,
+      },
+      {
+        sku: "IST-BED-04",
+        productName: "Istikbal Palma Ýatylýan Otag",
+        invoiceQty: 16,
+        packingListQty: 16,
+        unitPriceUsd: 540,
+      },
+      {
+        sku: "IST-DIN-09",
+        productName: "Istikbal Mira Nahar Stoly + 6 Oturgyç",
+        invoiceQty: 14,
+        packingListQty: 14,
+        unitPriceUsd: 357,
+      },
+    ],
+  },
+  {
+    id: "INV-CN-114",
+    invoiceNo: "#INV-CN-114",
+    date: "16.12.2026",
+    supplierName: "Foshan Loft",
+    country: "Hytaý",
+    containerNo: "CONT-MSCU-44",
+    invoiceQty: 62,
+    packingListQty: 60,
+    packingListState: "mismatch",
+    totalUsd: 31200,
+    weightKg: 17850,
+    volumeM3: 74.2,
+    statusKey: "mismatch",
+    statusLabel: "Tapawut (-2)",
+    invoicePdfName: "INV-CN-114_FoshanLoft.pdf",
+    invoicePdfSize: "2.1 MB",
+    packingListFileName: "PackingList_CN-114.xlsx",
+    packingListFileSize: "418 KB",
+    parsedLineItems: [
+      {
+        sku: "FSH-LOF-12",
+        productName: "Foshan Loft Künjek Divan (Çal)",
+        invoiceQty: 24,
+        packingListQty: 22,
+        unitPriceUsd: 533,
+      },
+      {
+        sku: "FSH-TV-08",
+        productName: "Foshan Minimalist TV Tumba",
+        invoiceQty: 20,
+        packingListQty: 20,
+        unitPriceUsd: 420,
+      },
+      {
+        sku: "FSH-COF-03",
+        productName: "Foshan Mermer Žurnal Stoly",
+        invoiceQty: 18,
+        packingListQty: 18,
+        unitPriceUsd: 556,
+      },
+    ],
+  },
+  {
+    id: "INV-TR-209",
+    invoiceNo: "#INV-TR-209",
+    date: "15.12.2026",
+    supplierName: "Bellona Factory",
+    country: "Türkiýe",
+    containerNo: "TIR 06-AN-490",
+    invoiceQty: 35,
+    packingListQty: null,
+    packingListState: "pending",
+    totalUsd: 19400,
+    weightKg: 11400,
+    volumeM3: 54.0,
+    statusKey: "pending_upload",
+    statusLabel: "Ýüklenmeli",
+    invoicePdfName: "INV-TR-209_Bellona.pdf",
+    invoicePdfSize: "1.1 MB",
+    packingListFileName: null,
+    packingListFileSize: null,
+    parsedLineItems: [
+      {
+        sku: "BEL-LIV-02",
+        productName: "Bellona Mavenna Myhman Otagy",
+        invoiceQty: 20,
+        packingListQty: 0,
+        unitPriceUsd: 580,
+      },
+      {
+        sku: "BEL-BED-07",
+        productName: "Bellona Vienza Krowat + Şkaf",
+        invoiceQty: 15,
+        packingListQty: 0,
+        unitPriceUsd: 520,
+      },
+    ],
+  },
+  {
+    id: "INV-TR-204",
+    invoiceNo: "#INV-TR-204",
+    date: "10.12.2026",
+    supplierName: "Mondi Mebel",
+    country: "Türkiýe",
+    containerNo: "TIR 34-MK-215",
+    invoiceQty: 41,
+    packingListQty: 41,
+    packingListState: "match",
+    totalUsd: 21500,
+    weightKg: 12600,
+    volumeM3: 61.5,
+    statusKey: "approved",
+    statusLabel: "✓ Tassyklanan",
+    invoicePdfName: "INV-TR-204_Mondi.pdf",
+    invoicePdfSize: "1.6 MB",
+    packingListFileName: "PackingList_TR-204.xlsx",
+    packingListFileSize: "312 KB",
+    parsedLineItems: [
+      {
+        sku: "MND-SOF-05",
+        productName: "Mondi Alessa Ýumşak Toplum",
+        invoiceQty: 25,
+        packingListQty: 25,
+        unitPriceUsd: 540,
+      },
+      {
+        sku: "MND-DIN-02",
+        productName: "Mondi Vera Nahar Toplumy",
+        invoiceQty: 16,
+        packingListQty: 16,
+        unitPriceUsd: 500,
+      },
+    ],
+  },
+  {
+    id: "INV-TR-201",
+    invoiceNo: "#INV-TR-201",
+    date: "05.12.2026",
+    supplierName: "Alfemo Furniture",
+    country: "Türkiýe",
+    containerNo: "TIR 34-AL-109",
+    invoiceQty: 37,
+    packingListQty: 37,
+    packingListState: "match",
+    totalUsd: 21500,
+    weightKg: 11900,
+    volumeM3: 58.2,
+    statusKey: "approved",
+    statusLabel: "✓ Tassyklanan",
+    invoicePdfName: "INV-TR-201_Alfemo.pdf",
+    invoicePdfSize: "1.3 MB",
+    packingListFileName: "PackingList_TR-201.xlsx",
+    packingListFileSize: "295 KB",
+    parsedLineItems: [
+      {
+        sku: "ALF-MOD-11",
+        productName: "Alfemo Capri Modully Divan",
+        invoiceQty: 22,
+        packingListQty: 22,
+        unitPriceUsd: 590,
+      },
+      {
+        sku: "ALF-BED-03",
+        productName: "Alfemo Siena Ýatylýan Toplum",
+        invoiceQty: 15,
+        packingListQty: 15,
+        unitPriceUsd: 568,
+      },
+    ],
+  },
+  {
+    id: "INV-TR-211",
+    invoiceNo: "#INV-TR-211",
+    date: "19.12.2026",
+    supplierName: "Doğtaş Mebel",
+    country: "Türkiýe",
+    containerNo: "TIR 34-IZ-604",
+    invoiceQty: 28,
+    packingListQty: 28,
+    packingListState: "match",
+    totalUsd: 16200,
+    weightKg: 9450,
+    volumeM3: 46.8,
+    statusKey: "ready",
+    statusLabel: "✓ Taýýar",
+    invoicePdfName: "INV-TR-211_Dogtas.pdf",
+    invoicePdfSize: "1.2 MB",
+    packingListFileName: "PackingList_TR-211.xlsx",
+    packingListFileSize: "278 KB",
+    parsedLineItems: [
+      {
+        sku: "DGT-SOF-01",
+        productName: "Doğtaş Palermo Divan Toplumy",
+        invoiceQty: 16,
+        packingListQty: 16,
+        unitPriceUsd: 600,
+      },
+      {
+        sku: "DGT-DIN-04",
+        productName: "Doğtaş Lucca Nahar Otagy",
+        invoiceQty: 12,
+        packingListQty: 12,
+        unitPriceUsd: 550,
+      },
+    ],
+  },
+];
+
+function buildInvoicesPayload(
+  statusFilter?: string,
+  supplierFilter?: string
+): LogisticsInvoicesResponse {
+  const allDocs = mockLogisticsInvoiceDocs;
+  const suppliers = Array.from(new Set(allDocs.map((d) => d.supplierName)));
+
+  const readyCount = allDocs.filter(
+    (d) => d.statusKey === "ready" || d.statusKey === "pending_upload"
+  ).length;
+  const mismatchCount = allDocs.filter((d) => d.statusKey === "mismatch").length;
+  const approvedCount = allDocs.filter((d) => d.statusKey === "approved").length;
+  const uploadedCount = allDocs.filter((d) => d.packingListFileName !== null).length;
+  const waitingDoc = allDocs.find((d) => d.packingListFileName === null);
+  const mismatchDoc = allDocs.find((d) => d.statusKey === "mismatch");
+  const matchedCount = allDocs.filter((d) => d.packingListState === "match").length;
+
+  let filtered = allDocs;
+  if (statusFilter && statusFilter !== "all") {
+    if (statusFilter === "ready") {
+      filtered = filtered.filter(
+        (d) => d.statusKey === "ready" || d.statusKey === "pending_upload"
+      );
+    } else if (statusFilter === "mismatch") {
+      filtered = filtered.filter((d) => d.statusKey === "mismatch");
+    } else if (statusFilter === "approved") {
+      filtered = filtered.filter((d) => d.statusKey === "approved");
+    }
+  }
+  if (supplierFilter && supplierFilter !== "all") {
+    filtered = filtered.filter((d) => d.supplierName === supplierFilter);
+  }
+
+  return {
+    kpi: {
+      activeInvoicesCount: allDocs.length,
+      activeInvoicesSub: `${readyCount} täze • Swerkä taýýar`,
+      packingListUploaded: uploadedCount,
+      packingListTotal: allDocs.length,
+      packingListSub: waitingDoc
+        ? `${allDocs.length - uploadedCount} ýüke garaşylýar • ${waitingDoc.supplierName.split(" ")[0]}`
+        : "Ähli ýükler ýüklendi",
+      totalInvoiceValueUsd: 118400,
+      totalInvoiceValueSub: "223 mebel toplumy • Dekabr",
+      matchedCount,
+      matchedSub: mismatchDoc
+        ? `${mismatchCount} tapawut bar • ${mismatchDoc.invoiceNo}`
+        : "100% swerka gabat geldi",
+    },
+    suppliers,
+    counts: {
+      all: allDocs.length,
+      readyForReconciliation: readyCount,
+      mismatch: mismatchCount,
+      approved: approvedCount,
+    },
+    items: filtered.map((doc) => ({
+      ...doc,
+      parsedLineItems: doc.parsedLineItems.map((line) => ({ ...line })),
+    })),
+  };
+}
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -223,6 +521,18 @@ export function resolveLogisticsMockResponse(
   // GET /api/v1/logistics/dashboard
   if (method === "GET" && path === "/logistics/dashboard") {
     return buildOkResponse(config, buildDashboardPayload());
+  }
+
+  // GET /api/v1/logistics/invoices?status=&supplier=
+  if (method === "GET" && path === "/logistics/invoices") {
+    const queryParams = (config.params ?? {}) as {
+      status?: string;
+      supplier?: string;
+    };
+    return buildOkResponse(
+      config,
+      buildInvoicesPayload(queryParams.status, queryParams.supplier)
+    );
   }
 
   // POST /api/v1/logistics/batches/:id/submit-valuation
@@ -349,9 +659,46 @@ export function resolveLogisticsMockResponse(
       }
     }
 
+    // Sync into invoice documents & parsed reconciliation line items
+    const invDoc = mockLogisticsInvoiceDocs.find((d) => d.id === target.id);
+    if (invDoc) {
+      invDoc.invoicePdfName = body.invoiceFileName || invDoc.invoicePdfName;
+      invDoc.packingListFileName =
+        body.packingListFileName || `PackingList_${target.id}.xlsx`;
+      invDoc.packingListFileSize = "356 KB";
+      if (typeof body.actualLoadedQty === "number" && !Number.isNaN(body.actualLoadedQty)) {
+        invDoc.packingListQty = body.actualLoadedQty;
+        const diff = body.actualLoadedQty - invDoc.invoiceQty;
+        if (diff === 0) {
+          invDoc.packingListState = "match";
+          invDoc.statusKey = "ready";
+          invDoc.statusLabel = "✓ Taýýar";
+        } else {
+          invDoc.packingListState = "mismatch";
+          invDoc.statusKey = "mismatch";
+          invDoc.statusLabel = `Tapawut (${diff})`;
+        }
+        // Automatically update parsed line items into reconciliation store
+        if (body.parsedLineItems && body.parsedLineItems.length > 0) {
+          invDoc.parsedLineItems = body.parsedLineItems;
+        } else if (invDoc.parsedLineItems.length > 0) {
+          const remaining = body.actualLoadedQty;
+          let allocated = 0;
+          invDoc.parsedLineItems = invDoc.parsedLineItems.map((line, i, arr) => {
+            if (i === arr.length - 1) {
+              return { ...line, packingListQty: Math.max(0, remaining - allocated) };
+            }
+            const qty = Math.min(line.invoiceQty, Math.max(0, remaining - allocated));
+            allocated += qty;
+            return { ...line, packingListQty: qty };
+          });
+        }
+      }
+    }
+
     const response: LogisticsActionResponse = {
       success: true,
-      message: `${target.invoiceNo} üçin Invoice we Packing List üstünlikli ýüklendi`,
+      message: `${target.invoiceNo} üçin Invoice we Packing List üstünlikli ýüklendi we swerka sanawy okaldy`,
       batch: { ...target },
     };
     return buildOkResponse(config, response, 200);

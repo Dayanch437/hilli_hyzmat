@@ -4,6 +4,7 @@ import {
   CreateImportBatchPayload,
   LogisticsActionResponse,
   LogisticsDashboardResponse,
+  LogisticsInvoicesResponse,
   UploadInvoiceExcelPayload,
 } from "@/types/logistics";
 
@@ -64,6 +65,24 @@ export function useCreateImportBatchMutation() {
   });
 }
 
+export function useLogisticsInvoicesQuery(params?: {
+  status?: string;
+  supplier?: string;
+}) {
+  return useQuery({
+    queryKey: ["logistics-invoices", params?.status ?? "all", params?.supplier ?? "all"],
+    queryFn: async () =>
+      (
+        await apiClient.get<LogisticsInvoicesResponse>("/logistics/invoices", {
+          params: {
+            status: params?.status || undefined,
+            supplier: params?.supplier || undefined,
+          },
+        })
+      ).data,
+  });
+}
+
 export function useUploadInvoiceExcelMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -76,6 +95,7 @@ export function useUploadInvoiceExcelMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-invoices"] });
     },
   });
 }
