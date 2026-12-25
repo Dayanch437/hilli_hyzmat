@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import {
+  AddCustomsExpensePayload,
   CreateImportBatchPayload,
   CreateLogisticsOrderPayload,
   LogisticsActionResponse,
+  LogisticsCustomsResponse,
   LogisticsDashboardResponse,
   LogisticsInvoicesResponse,
   LogisticsOrderActionResponse,
@@ -318,6 +320,54 @@ export function useRemindBossValuationMutation() {
         {}
       );
       return data;
+    },
+  });
+}
+
+export function useLogisticsCustomsQuery() {
+  return useQuery({
+    queryKey: ["logistics-customs"],
+    queryFn: async () =>
+      (await apiClient.get<LogisticsCustomsResponse>("/logistics/customs"))
+        .data,
+  });
+}
+
+export function useAddCustomsExpenseMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: AddCustomsExpensePayload) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/logistics/customs/expenses", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-customs"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-valuation"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
+    },
+  });
+}
+
+export function useConfirmCustomsPaymentMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (recordId: string) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(
+        `/logistics/customs/${encodeURIComponent(recordId)}/confirm-payment`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["logistics-customs"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-valuation"] });
+      queryClient.invalidateQueries({ queryKey: ["logistics-dashboard"] });
     },
   });
 }

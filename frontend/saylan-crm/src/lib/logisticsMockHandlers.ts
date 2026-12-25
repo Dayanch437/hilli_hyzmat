@@ -1,9 +1,12 @@
 import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
+  AddCustomsExpensePayload,
   CreateImportBatchPayload,
   CreateLogisticsOrderPayload,
   LogisticsActionResponse,
   LogisticsBatchItem,
+  LogisticsCustomsRecord,
+  LogisticsCustomsResponse,
   LogisticsDashboardResponse,
   LogisticsInvoiceDocItem,
   LogisticsInvoicesResponse,
@@ -1234,6 +1237,178 @@ function buildValuationPayload(batchId: string): LogisticsValuationResponse {
   };
 }
 
+const mockCustomsRecords: LogisticsCustomsRecord[] = [
+  {
+    id: "DEK-2026-042",
+    declarationNo: "#DEK-2026-042",
+    invoiceNo: "#INV-TR-208",
+    batchId: "INV-TR-208",
+    supplierShort: "Istikbal",
+    supplierFull: "Istikbal Mebel",
+    transportLabel: "TIR 34-TR-812",
+    driverLabel: "34-TR-812 (Mehmet K.)",
+    customsDutyUsd: 1250,
+    transportUsd: 2200,
+    extraFeesUsd: 340,
+    totalUsd: 3790,
+    totalTmt: 73905,
+    paidUsd: 3450,
+    pendingUsd: 340,
+    statusKey: "in_customs",
+    statusLabel: "Gümrükde",
+    isExpenseEntry: true,
+    breakdown: [
+      { label: "Gümrük paç we salgyt", amountUsd: 1250 },
+      { label: "Ulag (TIR reýs)", amountUsd: 2200 },
+      { label: "Broker & Terminal", amountUsd: 220 },
+      { label: "Gümrük ammar & barlag", amountUsd: 120 },
+    ],
+  },
+  {
+    id: "DEK-2026-041",
+    declarationNo: "#DEK-2026-041",
+    invoiceNo: "#INV-CN-114",
+    batchId: "INV-CN-114",
+    supplierShort: "Foshan",
+    supplierFull: "Foshan Loft",
+    transportLabel: "CONT-MSCU-44",
+    driverLabel: "CONT-MSCU-44 (Lin W.)",
+    customsDutyUsd: 2450,
+    transportUsd: 3100,
+    extraFeesUsd: 420,
+    totalUsd: 5970,
+    totalTmt: 116415,
+    paidUsd: 5550,
+    pendingUsd: 420,
+    statusKey: "inspecting",
+    statusLabel: "Barlagda",
+    isExpenseEntry: true,
+    breakdown: [
+      { label: "Gümrük paç we salgyt", amountUsd: 2450 },
+      { label: "Ulag (Deňiz / Konteýner)", amountUsd: 3100 },
+      { label: "Broker & Terminal", amountUsd: 270 },
+      { label: "Gümrük ammar & barlag", amountUsd: 150 },
+    ],
+  },
+  {
+    id: "DEK-2026-039",
+    declarationNo: "#DEK-2026-039",
+    invoiceNo: "#INV-TR-204",
+    batchId: "INV-TR-204",
+    supplierShort: "Mondi",
+    supplierFull: "Mondi Mebel",
+    transportLabel: "TIR 34-MK-215",
+    driverLabel: "34-MK-215 (Hasan B.)",
+    customsDutyUsd: 1150,
+    transportUsd: 1950,
+    extraFeesUsd: 280,
+    totalUsd: 3380,
+    totalTmt: 65910,
+    paidUsd: 3380,
+    pendingUsd: 0,
+    statusKey: "cleared",
+    statusLabel: "Resmileşdirildi",
+    isExpenseEntry: false,
+    breakdown: [
+      { label: "Gümrük paç we salgyt", amountUsd: 1150 },
+      { label: "Ulag (TIR reýs)", amountUsd: 1950 },
+      { label: "Broker & Terminal", amountUsd: 180 },
+      { label: "Gümrük ammar & barlag", amountUsd: 100 },
+    ],
+  },
+  {
+    id: "DEK-2026-037",
+    declarationNo: "#DEK-2026-037",
+    invoiceNo: "#INV-TR-201",
+    batchId: "INV-TR-201",
+    supplierShort: "Alfemo",
+    supplierFull: "Alfemo Furniture",
+    transportLabel: "TIR 34-AL-109",
+    driverLabel: "34-AL-109 (Yusuf E.)",
+    customsDutyUsd: 1050,
+    transportUsd: 1900,
+    extraFeesUsd: 210,
+    totalUsd: 3160,
+    totalTmt: 61620,
+    paidUsd: 3160,
+    pendingUsd: 0,
+    statusKey: "received",
+    statusLabel: "Kabul edildi",
+    isExpenseEntry: false,
+    breakdown: [
+      { label: "Gümrük paç we salgyt", amountUsd: 1050 },
+      { label: "Ulag (TIR reýs)", amountUsd: 1900 },
+      { label: "Broker & Terminal", amountUsd: 140 },
+      { label: "Gümrük ammar & barlag", amountUsd: 70 },
+    ],
+  },
+  {
+    id: "EXP-TERM-01",
+    declarationNo: "Ulag & Terminal çykdajylary",
+    invoiceNo: "",
+    batchId: "TERMINAL",
+    supplierShort: "Serhet & Aşgabat terminal",
+    supplierFull: "Serhet & Aşgabat terminal",
+    transportLabel: "",
+    driverLabel: "Serhet & Aşgabat terminal",
+    customsDutyUsd: null,
+    transportUsd: 650,
+    extraFeesUsd: 150,
+    totalUsd: 800,
+    totalTmt: 15600,
+    paidUsd: 800,
+    pendingUsd: 0,
+    statusKey: "paid",
+    statusLabel: "Tölenen",
+    isExpenseEntry: true,
+    breakdown: [
+      { label: "Ulag (Terminal geçiş)", amountUsd: 650 },
+      { label: "Broker & Terminal hyzmaty", amountUsd: 150 },
+    ],
+  },
+];
+
+function buildCustomsPayload(): LogisticsCustomsResponse {
+  const inCustoms = mockCustomsRecords.filter(
+    (r) => r.statusKey === "in_customs" || r.statusKey === "inspecting"
+  );
+  const paid = mockCustomsRecords.filter(
+    (r) => r.statusKey === "cleared" || r.statusKey === "received"
+  );
+  const expenses = mockCustomsRecords.filter((r) => r.isExpenseEntry);
+
+  const batchOptions = mockCustomsRecords
+    .filter((r) => Boolean(r.invoiceNo))
+    .map((r) => ({
+      id: r.id,
+      label: `${r.invoiceNo} (${r.supplierFull})`,
+    }));
+
+  return {
+    kpi: {
+      inCustomsCount: inCustoms.length,
+      inCustomsSub: "#INV-TR-208, #INV-CN-114 • Deklarasiýa",
+      totalExpensesUsd: 14850,
+      totalExpensesSub: "289 575 TMT • Paçlar & ulag",
+      paidDutyUsd: 6900,
+      paidDutySub: "Aşgabat gümrügi • 100% tölendi",
+      transportLogisticsUsd: 7950,
+      transportLogisticsSub: "3 TIR ýol harajaty + Terminal",
+    },
+    counts: {
+      all: mockCustomsRecords.length,
+      inCustoms: inCustoms.length,
+      paid: paid.length,
+      expenses: expenses.length,
+    },
+    batchOptions,
+    items: mockCustomsRecords.map((r) => ({
+      ...r,
+      breakdown: r.breakdown.map((b) => ({ ...b })),
+    })),
+  };
+}
+
 function buildDashboardPayload(): LogisticsDashboardResponse {
   const inTransitList = mockLogisticsBatches.filter((b) => b.inTransit);
   const trCount = inTransitList.filter((b) => b.country === "Türkiýe").length;
@@ -1375,6 +1550,97 @@ export function resolveLogisticsMockResponse(
       order: { ...target },
     };
     return buildOkResponse(config, response, 200);
+  }
+
+  // GET /api/v1/logistics/customs
+  if (method === "GET" && path === "/logistics/customs") {
+    return buildOkResponse(config, buildCustomsPayload());
+  }
+
+  // POST /api/v1/logistics/customs/expenses
+  if (method === "POST" && path === "/logistics/customs/expenses") {
+    const body = parseBody<AddCustomsExpensePayload>(config.data);
+    const target =
+      mockCustomsRecords.find((r) => r.id === body.recordId) ??
+      mockCustomsRecords[0];
+    const amount = Math.max(1, Number(body.amountUsd) || 100);
+
+    if (body.category === "Gümrük paç / salgyt") {
+      target.customsDutyUsd = (target.customsDutyUsd ?? 0) + amount;
+    } else if (body.category === "Ulag (TIR reýs)") {
+      target.transportUsd += amount;
+    } else {
+      target.extraFeesUsd += amount;
+    }
+
+    target.totalUsd += amount;
+    target.totalTmt = Math.round(target.totalUsd * 19.5);
+    target.pendingUsd += amount;
+
+    const existingLine = target.breakdown.find(
+      (b) => b.label.toLowerCase().includes(body.category.slice(0, 6).toLowerCase())
+    );
+    if (existingLine) {
+      existingLine.amountUsd += amount;
+    } else {
+      target.breakdown.push({ label: body.category, amountUsd: amount });
+    }
+
+    // Sync landed cost to Valuation store
+    const valRec = mockValuationByBatch[target.batchId];
+    if (valRec) {
+      valRec.batch.customsTotalUsd += amount;
+      valRec.batch.landedTotalUsd =
+        valRec.batch.invoiceTotalUsd + valRec.batch.customsTotalUsd;
+      valRec.batch.landedTotalTmt = Math.round(
+        valRec.batch.landedTotalUsd * valRec.batch.exchangeRateTmt
+      );
+    }
+
+    return buildOkResponse(
+      config,
+      {
+        success: true,
+        message: `${target.invoiceNo || target.declarationNo} üçin $${amount} (${body.category}) goşuldy we öz bahasyna geçirildi`,
+      },
+      201
+    );
+  }
+
+  // PATCH /api/v1/logistics/customs/:id/confirm-payment
+  const customsConfirmMatch = path.match(
+    /^\/logistics\/customs\/([^/]+)\/confirm-payment$/
+  );
+  if (method === "PATCH" && customsConfirmMatch) {
+    const recordId = decodeURIComponent(customsConfirmMatch[1]);
+    const target = mockCustomsRecords.find((r) => r.id === recordId);
+    if (!target) {
+      return buildOkResponse(
+        config,
+        { success: false, message: "Deklarasiýa tapylmady" },
+        404
+      );
+    }
+    target.paidUsd = target.totalUsd;
+    target.pendingUsd = 0;
+    target.statusKey = "cleared";
+    target.statusLabel = "Resmileşdirildi";
+
+    // Auto-sync landed cost to Valuation store
+    const valRec = mockValuationByBatch[target.batchId];
+    if (valRec) {
+      valRec.batch.customsTotalUsd = target.totalUsd;
+      valRec.batch.landedTotalUsd =
+        valRec.batch.invoiceTotalUsd + valRec.batch.customsTotalUsd;
+      valRec.batch.landedTotalTmt = Math.round(
+        valRec.batch.landedTotalUsd * valRec.batch.exchangeRateTmt
+      );
+    }
+
+    return buildOkResponse(config, {
+      success: true,
+      message: `${target.invoiceNo || target.declarationNo} gümrük tölegi ($${target.totalUsd.toLocaleString("en-US").replace(/,/g, " ")}) tassyklandy, Başlyga Bahalandyrma we Buhgalteriýa geçirildi`,
+    });
   }
 
   // GET /api/v1/logistics/valuations/:batchId

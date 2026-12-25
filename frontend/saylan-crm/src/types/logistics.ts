@@ -311,6 +311,69 @@ export interface LogisticsValuationResponse {
   items: LogisticsValuationItem[];
 }
 
+export type LogisticsCustomsExpenseCategory =
+  | "Gümrük paç / salgyt"
+  | "Ulag (TIR reýs)"
+  | "Broker & Terminal"
+  | "Gümrük ammar & barlag";
+
+export interface LogisticsCustomsBreakdownItem {
+  label: string;
+  amountUsd: number;
+}
+
+export interface LogisticsCustomsRecord {
+  id: string;
+  declarationNo: string;
+  invoiceNo: string;
+  batchId: string;
+  supplierShort: string;
+  supplierFull: string;
+  transportLabel: string;
+  driverLabel: string;
+  customsDutyUsd: number | null;
+  transportUsd: number;
+  extraFeesUsd: number;
+  totalUsd: number;
+  totalTmt: number;
+  paidUsd: number;
+  pendingUsd: number;
+  statusKey: "in_customs" | "inspecting" | "cleared" | "received" | "paid";
+  statusLabel: string;
+  isExpenseEntry: boolean;
+  breakdown: LogisticsCustomsBreakdownItem[];
+}
+
+export interface LogisticsCustomsKpi {
+  inCustomsCount: number;
+  inCustomsSub: string;
+  totalExpensesUsd: number;
+  totalExpensesSub: string;
+  paidDutyUsd: number;
+  paidDutySub: string;
+  transportLogisticsUsd: number;
+  transportLogisticsSub: string;
+}
+
+export interface LogisticsCustomsResponse {
+  kpi: LogisticsCustomsKpi;
+  counts: {
+    all: number;
+    inCustoms: number;
+    paid: number;
+    expenses: number;
+  };
+  batchOptions: { id: string; label: string }[];
+  items: LogisticsCustomsRecord[];
+}
+
+export interface AddCustomsExpensePayload {
+  recordId: string;
+  category: LogisticsCustomsExpenseCategory;
+  amountUsd: number;
+}
+
+
 
 
 
