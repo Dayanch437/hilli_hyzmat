@@ -14,6 +14,7 @@ class StaffJWTAuthentication(JWTAuthentication):
             raise AuthenticationFailed("Session has ended.", code="session_ended")
         if user.is_locked_out:
             raise AuthenticationFailed(PANEL_DISABLED_MESSAGE, code="panel_disabled")
+        user.touch()
         return user
 
 

@@ -93,6 +93,21 @@ Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login
 | `PUT` | `/api/v1/boss/employees/{id}/permissions` | `Baslyk` | Personal switches; they replace the role's switches |
 | `GET`, `PATCH` | `/api/v1/boss/dashboard-config` | `Baslyk` | `{"chartType", "widgets"}` |
 
+**Step 2: home, tasks, chat**
+
+| Method | Path | Access | Body / Response |
+|---|---|---|---|
+| `GET` | `/api/v1/boss/dashboard` | `Baslyk` | `kpi`, `recent_sales` (Tiger), `live_staff` (empty until attendance). `net_profit` = today's sales minus cost of goods |
+| `GET` | `/api/v1/sales/weekly` | `Baslyk` | Last 7 days ending today: `{day, date, amount, label, highlight}` |
+| `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr` |
+| `GET` | `/api/v1/seller/directives` | Auth | The signed-in person's own directives, for any role; marks them as seen |
+| `PATCH` | `/api/v1/seller/directives/{id}/status` | Recipient | `{"status": "Ýerine ýetirilýär" \| "Tamamlandy"}` |
+| `POST` | `/api/v1/seller/directives/{id}/report` | Recipient | `{"note", "sub_steps", "photo_name"}`; completes the directive |
+| `GET` | `/api/v1/chat/channels` | Auth | `{channels, staff, onlineCount, totalUnread}` |
+| `GET`, `POST` | `/api/v1/chat/channels/{id}/messages` | Members | Ids: `ch-general`, `ch-sales-warehouse`, `ch-cashier`, `dm-{staffId}`, `room-{id}` |
+
+A directive for several people completes when all of them finish. Tiger being down returns `503` with `code: "tiger_unavailable"`, never zeros. WhatsApp messages are not sent.
+
 **Enforced now:** `salesOrders` (leads, Tiger invoices, creating deliveries), `createEdit` (saving leads and deliveries), `deleteData` (deleting leads, deliveries, tasks). The other switches are saved and take effect when their modules are built.
 
 ### A. Auth & Profile (`/api/v1/users/`)

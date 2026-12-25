@@ -7,6 +7,8 @@ from utils.models import BaseModel
 class Chat(BaseModel):
     name = models.CharField(max_length=255, blank=True)
     is_group = models.BooleanField(default=False)
+    # Set only for built-in channels, whose members follow from people's roles
+    slug = models.CharField(max_length=50, unique=True, null=True, blank=True)
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="chats",
@@ -28,6 +30,7 @@ class Message(BaseModel):
         related_name="sent_messages",
     )
     text = models.TextField()
+    attachment_label = models.CharField(max_length=255, blank=True)
     read_by = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         related_name="read_messages",

@@ -97,5 +97,11 @@ class TaskViewSet(viewsets.ModelViewSet):
                 {"detail": "Cannot finish a cancelled task."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        task.finish()
+        mine = task.progress.filter(staff=request.user).first() if task.is_directive else None
+        if mine is not None:
+            # One recipient of a shared directive must not close it for the others
+            mine.complete()
+            task.refresh_from_db()
+        else:
+            task.finish()
         return Response(self.get_serializer(task).data, status=status.HTTP_200_OK)

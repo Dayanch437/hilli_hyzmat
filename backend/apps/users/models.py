@@ -1,10 +1,16 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser, Permission
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from .enums import FINANCE_ACCESS_KEYS, FINANCE_ROLES, AccessKey, Panel, Roles
 from .managers import StaffManager
 from .phones import normalize_phone
+
+
+ONLINE_WINDOW = timedelta(minutes=5)
 
 
 def clean_access(access: dict | None) -> dict[str, bool]:
@@ -53,6 +59,7 @@ class Staff(AbstractUser):
     session_epoch = models.PositiveIntegerField(default=0)
     kept_session = models.CharField(max_length=255, blank=True)
     dashboard_config = models.JSONField(default=dict, blank=True)
+    last_seen = models.DateTimeField(null=True, blank=True)
 
     REQUIRED_FIELDS = []
 
@@ -76,6 +83,17 @@ class Staff(AbstractUser):
             return False
         roles = self.roles.all()
         return bool(roles) and not any(r.is_enabled or r.name == Roles.BASLYK for r in roles)
+
+    @property
+    def is_online(self) -> bool:
+        return bool(self.last_seen and timezone.now() - self.last_seen < ONLINE_WINDOW)
+
+    def touch(self) -> None:
+        """Remember activity, writing at most once a minute."""
+        now = timezone.now()
+        if self.last_seen is None or now - self.last_seen > timedelta(minutes=1):
+            type(self).objects.filter(pk=self.pk).update(last_seen=now)
+            self.last_seen = now
 
     def end_sessions(self, keep: str = "") -> None:
         """Sign the person out everywhere, optionally keeping one token id signed in."""
