@@ -12,12 +12,12 @@ import { AppShell, NavItem } from "@/components/layout/AppShell";
 import { BossAttendanceView } from "@/features/boss/BossAttendanceView";
 import { BossBonusesView } from "@/features/boss/BossBonusesView";
 import { BossDirectivesView } from "@/features/boss/BossDirectivesView";
+import { BossManagementView } from "@/features/boss/BossManagementView";
 import { BossMonthlyReportView } from "@/features/boss/BossMonthlyReportView";
 import { BossOverview } from "@/features/boss/BossOverview";
 import { BossProfileView } from "@/features/boss/BossProfileView";
 import { BossSalesArchiveView } from "@/features/boss/BossSalesArchiveView";
 import { BossSettingsView } from "@/features/boss/BossSettingsView";
-import { BossStaffBuilderView } from "@/features/boss/BossStaffBuilderView";
 import {
   useAttendanceQuery,
   useDirectivesQuery,
@@ -97,6 +97,16 @@ export default function BossDashboardScreen({
       navItems={navItems}
       activeKey={activeNav}
       onSelectNav={setActiveNav}
+      panelTitle={
+        activeNav === "employees"
+          ? "Esasy > Işgärler & Dolandyryş"
+          : undefined
+      }
+      searchPlaceholder={
+        activeNav === "employees"
+          ? "Işgär, rol, panel ýa-da hukuk boýunça gözleg..."
+          : "Search"
+      }
       hasSettingsView
       hasProfileView
       showSearch
@@ -123,12 +133,7 @@ export default function BossDashboardScreen({
       {activeNav === "attendance" && (
         <BossAttendanceView records={attendance || []} />
       )}
-      {activeNav === "employees" && (
-        <BossStaffBuilderView
-          onAddEmployee={() => {}}
-          onBack={() => setActiveNav("overview")}
-        />
-      )}
+      {activeNav === "employees" && <BossManagementView />}
       {activeNav === "sales" && <BossSalesArchiveView />}
       {activeNav === "bonuses" && <BossBonusesView />}
       {activeNav === "reports" && <BossMonthlyReportView />}

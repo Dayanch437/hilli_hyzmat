@@ -352,3 +352,146 @@ export interface CreateCommercialContractPayload {
   plannedAmountTmt: number;
   discountPercent: number;
 }
+
+// Kernel 60: Commercial Reports & Analytics (/commercial/reports)
+export interface CommercialReportCategoryRow {
+  id: string;
+  shortLabel: string;
+  categoryName: string;
+  ordersCount: number;
+  salesTmt: number;
+  marginPercent: number;
+  netProfitTmt: number;
+}
+
+export interface CommercialReportChannelBar {
+  id: string;
+  label: string;
+  valueText: string;
+  subValueText?: string;
+  percent: number;
+  color: string;
+}
+
+export interface CommercialReportsResponse {
+  period: string;
+  periodLabel: string;
+  availablePeriods: { value: string; label: string }[];
+  kpi: {
+    totalSalesTmt: number;
+    salesDeltaText: string;
+    planCompletionPercent: number;
+    netProfitTmt: number;
+    avgMarginPercent: number;
+    marginDeltaText: string;
+    avgCheckTmt: number;
+    ordersCount: number;
+    vipSharePercent: number;
+    vipSalesTmt: number;
+    vipActiveCount: number;
+  };
+  categories: CommercialReportCategoryRow[];
+  channels: CommercialReportChannelBar[];
+  bossChecklist: {
+    id: string;
+    label: string;
+    statusText: string;
+  }[];
+  sellerBreakdown: {
+    id: string;
+    name: string;
+    ordersCount: number;
+    salesTmt: number;
+    kpiPercent: number;
+    bonusTmt: number;
+  }[];
+  logoTigerReconciliation: {
+    crmTotalTmt: number;
+    erpTotalTmt: number;
+    invoicesCount: number;
+    discrepanciesCount: number;
+    lastVerified: string;
+  };
+}
+
+// Kernel 61: Commercial Settings (/commercial/settings)
+export interface CommercialSettingsData {
+  mainPriceList: string;
+  maxSellerDiscount: string;
+  vipDiscountRule: string;
+  monthlyPlanSplit: string;
+  bonusRule: string;
+  autoApprovalOnLimitExceed: boolean;
+  alertBelow85Plan: boolean;
+  autoSyncPriceListToErp: boolean;
+  twoFactorWhatsApp: boolean;
+  erpSyncEvery15Min: boolean;
+  erpAutoUpdatePriceList: boolean;
+}
+
+export interface CommercialSettingsResponse {
+  kpi: {
+    pricePolicyValue: string;
+    pricePolicySub: string;
+    discountLimitValue: string;
+    discountLimitSub: string;
+    sellersKpiValue: string;
+    sellersKpiSub: string;
+    logoTigerApiValue: string;
+    logoTigerApiSub: string;
+  };
+  account: {
+    fullName: string;
+    roleTitle: string;
+    lastLoginText: string;
+  };
+  erpInfo: {
+    apiServer: string;
+    cashWarehouse: string;
+  };
+  settings: CommercialSettingsData;
+}
+
+export type UpdateCommercialSettingsPayload = Partial<CommercialSettingsData>;
+
+// Kernel 62: Commercial Director Profile (/commercial/profile)
+export interface CommercialProfileField {
+  key: string;
+  label: string;
+  value: string;
+  editable?: boolean;
+}
+
+export interface CommercialProfileResponse {
+  kpi: {
+    positionValue: string;
+    positionSub: string;
+    tenureValue: string;
+    tenureSub: string;
+    kpiValue: string;
+    kpiSub: string;
+    leaveValue: string;
+    leaveSub: string;
+  };
+  identity: {
+    fullName: string;
+    roleTitle: string;
+    statusText: string;
+    employeeCode: string;
+    location: string;
+  };
+  fields: CommercialProfileField[];
+  documents: { id: string; title: string }[];
+  session: {
+    currentSession: string;
+    device: string;
+    ipAddress: string;
+    twoFactorStatus: string;
+  };
+  activity: { id: string; time: string; text: string }[];
+}
+
+export interface UpdateCommercialProfilePayload {
+  phone?: string;
+  email?: string;
+}
