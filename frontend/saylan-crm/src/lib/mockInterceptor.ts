@@ -2,6 +2,7 @@ import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { resolveHrMockResponse } from "@/lib/hrMockHandlers";
 import { resolveWarehouseMockResponse } from "@/lib/warehouseMockHandlers";
 import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
+import { resolveLogisticsMockResponse } from "@/lib/logisticsMockHandlers";
 import { resolveChatMockResponse } from "@/lib/chatApi";
 import { resolveBossManagementMock } from "@/lib/bossManagementApi";
 import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
@@ -2808,6 +2809,18 @@ function resolveDemoRole(username: string): UserRole | null {
   ) {
     return "KOMMERSIYA_DIR";
   }
+  if (
+    normalized.includes("logistik") ||
+    normalized.includes("logistics") ||
+    normalized.includes("import") ||
+    normalized.includes("begenc") ||
+    normalized.includes("begenç") ||
+    normalized === "emp-logistics-01" ||
+    digits.endsWith("65910003") ||
+    digits.endsWith("910003")
+  ) {
+    return "LOGISTIKACY";
+  }
   return null;
 }
 
@@ -2862,6 +2875,7 @@ function resolveUserFromAuthHeader(config: InternalAxiosRequestConfig): AuthUser
   if (token.includes("hr")) return DEMO_USERS.HR;
   if (token.includes("skladcy")) return DEMO_USERS.SKLADCY;
   if (token.includes("kommersiya")) return DEMO_USERS.KOMMERSIYA_DIR;
+  if (token.includes("logistik")) return DEMO_USERS.LOGISTIKACY;
   return DEMO_USERS.BOSS;
 }
 
@@ -5184,6 +5198,11 @@ function buildDeliveryBonusesPayload(): DeliveryBonusesResponse {
   // Commercial Director endpoints (Kernels 55-62)
   if (path.startsWith("/commercial/")) {
     return resolveCommercialMockResponse(method, path, config);
+  }
+
+  // Logistics / Import Manager endpoints (Kernels 63-70)
+  if (path.startsWith("/logistics/") || path === "/auth/sessions/revoke-others") {
+    return resolveLogisticsMockResponse(method, path, config);
   }
 
   // Global Team Chat endpoints (/api/v1/chat/*)

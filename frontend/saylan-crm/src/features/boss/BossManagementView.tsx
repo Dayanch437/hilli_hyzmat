@@ -87,6 +87,7 @@ const ASSIGNABLE_ROLES: { key: UserRole; label: string }[] = [
   { key: "SKLADCY", label: "Skladçy" },
   { key: "ELTIP_BERIJI", label: "Eltip beriji" },
   { key: "HR", label: "Otdel Kadr" },
+  { key: "LOGISTIKACY", label: "Logistikaçy" },
 ];
 
 const EMPTY_PERMS: RbacPermissions = {

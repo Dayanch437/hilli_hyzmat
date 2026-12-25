@@ -100,6 +100,18 @@ const DEFAULT_EMPLOYEE_PERMS: Record<UserRole, RbacPermissions> = {
     deleteData: false,
     createPanel: false,
   },
+  LOGISTIKACY: {
+    salesOrders: false,
+    pricesDiscounts: false,
+    logoTigerErp: true,
+    warehouseStock: true,
+    cashRegister: false,
+    accountingPayroll: false,
+    createEdit: true,
+    exportExcelPdf: true,
+    deleteData: false,
+    createPanel: false,
+  },
   BOSS: {
     salesOrders: true,
     pricesDiscounts: true,
