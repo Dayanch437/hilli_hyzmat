@@ -74,6 +74,27 @@ Content-Type: application/json
 
 ## 3. Ready Endpoints Reference
 
+### 0. Saýlan App Contract — Step 1 (no trailing slash)
+
+Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login token lasts 12 hours.
+
+| Method | Path | Access | Body / Response |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/login` | Public | `{"username", "password"}` (username or phone) → `{"success", "token", "user"}` |
+| `GET` | `/api/v1/auth/me` | Auth | `AuthUser` + `panels`, `permissions`, `mustChangePassword` |
+| `POST` | `/api/v1/auth/change-password` | Auth | `{"currentPassword", "newPassword"}`; ends the person's other sessions |
+| `POST` | `/api/v1/auth/sessions/revoke-others` | Auth | Ends every session except this one |
+| `GET`, `POST` | `/api/v1/boss/rbac/roles` | `Baslyk` | `POST`: `{"name", "permissions", "clonedFromId?"}` → `{"success", "role"}` |
+| `DELETE` | `/api/v1/boss/rbac/roles/{id}` | `Baslyk` | Custom roles without staff only |
+| `PATCH` | `/api/v1/boss/rbac/roles/{id}/toggle` | `Baslyk` | `{"enabled"}`; staff whose roles are all off cannot sign in |
+| `PUT` | `/api/v1/boss/rbac/roles/{id}/permissions` | `Baslyk` | `{"permissions": {...10 switches}}` |
+| `GET`, `POST` | `/api/v1/boss/employees` | `Baslyk` | `?search=`; `POST`: `{"fullName", "phone", "roleKey"}` → `{"success", "employee", "temporaryPassword"}` |
+| `PATCH` | `/api/v1/boss/employees/{id}/toggle-status` | `Baslyk` | `{"active"}` |
+| `PUT` | `/api/v1/boss/employees/{id}/permissions` | `Baslyk` | Personal switches; they replace the role's switches |
+| `GET`, `PATCH` | `/api/v1/boss/dashboard-config` | `Baslyk` | `{"chartType", "widgets"}` |
+
+**Enforced now:** `salesOrders` (leads, Tiger invoices, creating deliveries), `createEdit` (saving leads and deliveries), `deleteData` (deleting leads, deliveries, tasks). The other switches are saved and take effect when their modules are built.
+
 ### A. Auth & Profile (`/api/v1/users/`)
 
 | Method | Path | Access | Body / Response |
@@ -81,7 +102,7 @@ Content-Type: application/json
 | `POST` | `/api/v1/users/login/` | Public | Body: `{"username", "password"}` → `{"access", "refresh", "user"}` |
 | `POST` | `/api/v1/users/refresh/` | Public | Body: `{"refresh"}` → `{"access", "refresh"}` |
 | `POST` | `/api/v1/users/logout/` | Auth | Body: `{"refresh"}` → `{"detail": "Successfully logged out."}` |
-| `GET` | `/api/v1/users/me/` | Auth | Returns current `user` profile |
+| `GET`, `PATCH` | `/api/v1/users/me/` | Auth | Current profile; `PATCH` accepts only `first_name`, `last_name`, `email`, `phone_number` |
 | `POST` | `/api/v1/users/change-password/` | Auth | Body: `{"old_password", "new_password"}` |
 
 ---
@@ -97,7 +118,7 @@ Content-Type: application/json
 | `GET` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.view_staff` | Query: `?search=`, `?role=Suruji`, `?is_active=true\|false` |
 | `POST` | `/api/v1/users/staff/` | `Baslyk` / HR / `users.add_staff` | Body: `{"username", "password", "first_name", "last_name", "phone_number", "email", "role_ids": [1, 2], "tiger_salesman_ref", "tiger_account_code"}` |
 | `GET`, `PATCH`, `DELETE` | `/api/v1/users/staff/{id}/` | `Baslyk` / HR / `users.*` | `DELETE` soft-deactivates (`is_active=false`). Only `Baslyk` can modify `Baslyk`/superuser accounts, assign the `Baslyk` role, or change `is_staff` |
-| `POST` | `/api/v1/users/staff/{id}/reset-password/` | `Baslyk` / HR | Body: `{"new_password"}` |
+| `POST` | `/api/v1/users/staff/{id}/reset-password/` | `Baslyk` / HR (finance staff: `Baslyk` only) | Body: `{"new_password"}`, or `{}` to get a `temporary_password` back |
 
 ---
 

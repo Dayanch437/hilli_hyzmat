@@ -3,9 +3,10 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from api.v1.common.permissions import IsOwnerOrManager, has_perm_code
+from api.v1.common.permissions import IsOwnerOrManager, has_access, has_perm_code
 from hr.enums import Status
 from hr.models import Task
+from users.enums import AccessKey
 from .serializers import TaskSerializer
 
 
@@ -52,6 +53,11 @@ class TaskViewSet(viewsets.ModelViewSet):
         ):
             return
         super().check_object_permissions(request, obj)
+        if request.method == "DELETE" and not (
+            has_access(request.user, AccessKey.DELETE_DATA)
+            or has_perm_code(request.user, "hr.delete_task")
+        ):
+            self.permission_denied(request, message="You are not allowed to delete data.")
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user, updated_by=self.request.user)
