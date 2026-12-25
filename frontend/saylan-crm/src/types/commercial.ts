@@ -286,3 +286,69 @@ export interface UpdateCommercialPricePayload {
   maxDiscountPercent: number;
   syncLogoTiger: boolean;
 }
+
+// Kernel 59: Customers & CRM Management (/commercial/customers)
+export type CommercialCustomerType = "VIP Müşderi" | "Korporatiw" | "Bölekleýin";
+export type CommercialCustomerStatus = "Aktiw" | "Şertnamaly";
+
+export interface CommercialCustomerItem {
+  id: string;
+  code: string;
+  name: string;
+  isCompany: boolean;
+  city: string;
+  type: CommercialCustomerType;
+  phone: string;
+  companyName: string;
+  totalSalesTmt: number;
+  ordersCount: number;
+  personalDiscountLabel: string;
+  assignedSeller: string;
+  lastOrderDate: string;
+  status: CommercialCustomerStatus;
+  isNewThisMonth?: boolean;
+}
+
+export interface CommercialCrmLogItem {
+  id: string;
+  customerId: string;
+  customerName: string;
+  author: string;
+  channel: "Jaň" | "WhatsApp" | "Duşuşyk" | "Bellik";
+  note: string;
+  time: string;
+}
+
+export interface CommercialCustomersResponse {
+  kpi: {
+    totalCustomersCount: number;
+    newThisMonthCount: number;
+    vipCorporateCount: number;
+    vipSalesSharePercent: number;
+    activeBuyersCount: number;
+    pendingContractRequestsCount: number;
+  };
+  counts: {
+    all: number;
+    vipCorporate: number;
+    newCustomers: number;
+    crmLogs: number;
+  };
+  customers: CommercialCustomerItem[];
+  crmLogs: CommercialCrmLogItem[];
+}
+
+export interface CreateCommercialCustomerPayload {
+  name: string;
+  phone: string;
+  type: CommercialCustomerType;
+  companyName?: string;
+  city?: string;
+}
+
+export interface CreateCommercialContractPayload {
+  customerName: string;
+  contractType: string;
+  plannedAmountTmt: number;
+  discountPercent: number;
+}

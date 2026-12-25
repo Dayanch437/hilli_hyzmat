@@ -2,6 +2,9 @@ import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
   CommercialApprovalActionPayload,
   CommercialApprovalItem,
+  CommercialCrmLogItem,
+  CommercialCustomerItem,
+  CommercialCustomersResponse,
   CommercialDashboardResponse,
   CommercialDiscountDecisionPayload,
   CommercialDiscountRequest,
@@ -16,6 +19,8 @@ import {
   CommercialSellerPlanItem,
   CommercialSellersResponse,
   CommercialStaffItem,
+  CreateCommercialContractPayload,
+  CreateCommercialCustomerPayload,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
   UpdateCommercialPricePayload,
@@ -733,6 +738,159 @@ function buildPricingPayload(): CommercialPricingResponse {
   };
 }
 
+let commercialCustomersState: CommercialCustomerItem[] = [
+  {
+    id: "cust-4021",
+    code: "#M-4021",
+    name: "Gurban Berdiýew",
+    isCompany: false,
+    city: "Aşgabat",
+    type: "VIP Müşderi",
+    phone: "+993 65 12-34-56",
+    companyName: "Gurluşyk Önümleri HJ",
+    totalSalesTmt: 142500,
+    ordersCount: 12,
+    personalDiscountLabel: "5% VIP (Tassyklanan)",
+    assignedSeller: "Merdan Kakajanow (Senior)",
+    lastOrderDate: "17 Dekabr 2026",
+    status: "Aktiw",
+  },
+  {
+    id: "cust-1182",
+    code: "#M-1182",
+    name: "Aşgabat Gurluşyk HJ",
+    isCompany: true,
+    city: "Aşgabat",
+    type: "Korporatiw",
+    phone: "+993 12 44-55-66",
+    companyName: "Aşgabat Gurluşyk HJ",
+    totalSalesTmt: 286000,
+    ordersCount: 19,
+    personalDiscountLabel: "7% Korporatiw (Şertnamaly)",
+    assignedSeller: "Merdan Kakajanow (Senior)",
+    lastOrderDate: "14 Dekabr 2026",
+    status: "Şertnamaly",
+  },
+  {
+    id: "cust-2053",
+    code: "#M-2053",
+    name: "Selbi Ataýewa",
+    isCompany: false,
+    city: "Aşgabat",
+    type: "Bölekleýin",
+    phone: "+993 64 33-77-11",
+    companyName: "Şahsy müşderi",
+    totalSalesTmt: 18400,
+    ordersCount: 2,
+    personalDiscountLabel: "Standart (0%)",
+    assignedSeller: "Jemal S.",
+    lastOrderDate: "11 Dekabr 2026",
+    status: "Aktiw",
+    isNewThisMonth: true,
+  },
+  {
+    id: "cust-5014",
+    code: "#M-5014",
+    name: "Mekan Orazow",
+    isCompany: false,
+    city: "Änew",
+    type: "Bölekleýin",
+    phone: "+993 61 22-88-99",
+    companyName: "Şahsy müşderi",
+    totalSalesTmt: 32200,
+    ordersCount: 3,
+    personalDiscountLabel: "3% Gaýtadan satyn alyjy",
+    assignedSeller: "Batyr Kakajanow",
+    lastOrderDate: "08 Dekabr 2026",
+    status: "Aktiw",
+    isNewThisMonth: true,
+  },
+  {
+    id: "cust-1125",
+    code: "#M-1125",
+    name: "Öwez Geldiýew",
+    isCompany: false,
+    city: "Aşgabat",
+    type: "VIP Müşderi",
+    phone: "+993 63 45-67-89",
+    companyName: "Altyn Şöhle HK",
+    totalSalesTmt: 98000,
+    ordersCount: 8,
+    personalDiscountLabel: "5% VIP (Tassyklanan)",
+    assignedSeller: "Jemal S.",
+    lastOrderDate: "05 Dekabr 2026",
+    status: "Aktiw",
+  },
+];
+
+let commercialCrmLogsState: CommercialCrmLogItem[] = [
+  {
+    id: "crm-1",
+    customerId: "cust-4021",
+    customerName: "Gurban Berdiýew",
+    author: "Merdan Kakajanow",
+    channel: "Jaň",
+    note: "Täze ýyl VIP 5% arzanladyş teklibi boýunça habarlaşyldy, diwan toplumy saýlandy.",
+    time: "Şu gün, 11:20",
+  },
+  {
+    id: "crm-2",
+    customerId: "cust-1182",
+    customerName: "Aşgabat Gurluşyk HJ",
+    author: "Aman G. (Kommersiýa Dir.)",
+    channel: "Duşuşyk",
+    note: "2027-nji ýyl üçin ofis mebeli üpjünçilik şertnamasyny uzaltmak ylalaşyldy.",
+    time: "Düýn, 15:40",
+  },
+  {
+    id: "crm-3",
+    customerId: "cust-2053",
+    customerName: "Selbi Ataýewa",
+    author: "Jemal S.",
+    channel: "WhatsApp",
+    note: "Eltip beriş wagty we gurnama hyzmaty tassyklandy.",
+    time: "11 Dekabr, 14:10",
+  },
+];
+
+let totalCustomersCounter = 1248;
+let newCustomersCounter = 42;
+let pendingContractsCounter = 2;
+
+function buildCustomersPayload(
+  segment?: string,
+  status?: string
+): CommercialCustomersResponse {
+  let list = commercialCustomersState.map((c) => ({ ...c }));
+  if (segment === "vip") {
+    list = list.filter((c) => c.type === "VIP Müşderi" || c.type === "Korporatiw");
+  } else if (segment === "new") {
+    list = list.filter((c) => c.isNewThisMonth);
+  }
+  if (status && status !== "all") {
+    list = list.filter((c) => c.status === status);
+  }
+
+  return {
+    kpi: {
+      totalCustomersCount: totalCustomersCounter,
+      newThisMonthCount: newCustomersCounter,
+      vipCorporateCount: 84,
+      vipSalesSharePercent: 34,
+      activeBuyersCount: 186,
+      pendingContractRequestsCount: pendingContractsCounter,
+    },
+    counts: {
+      all: totalCustomersCounter,
+      vipCorporate: 84,
+      newCustomers: newCustomersCounter,
+      crmLogs: 12,
+    },
+    customers: list,
+    crmLogs: commercialCrmLogsState.map((l) => ({ ...l })),
+  };
+}
+
 export function resolveCommercialMockResponse(
   method: string,
   path: string,
@@ -1029,6 +1187,81 @@ export function resolveCommercialMockResponse(
         ? `${sku} bahasy ýatda saklandy we Logo Tiger ERP-e geçirildi`
         : `${sku} bahasy ýatda saklandy`,
     });
+  }
+
+  // GET /api/v1/commercial/customers?segment=&status=
+  if (method === "get" && path === "/commercial/customers") {
+    const params = (config.params as { segment?: string; status?: string } | undefined) ?? {};
+    return buildOkResponse(
+      config,
+      buildCustomersPayload(params.segment, params.status)
+    );
+  }
+
+  // POST /api/v1/commercial/customers
+  if (method === "post" && path === "/commercial/customers") {
+    const body = parseBody<CreateCommercialCustomerPayload>(config.data);
+    const codeNum = 6000 + commercialCustomersState.length;
+    const newCustomer: CommercialCustomerItem = {
+      id: `cust-${Date.now()}`,
+      code: `#M-${codeNum}`,
+      name: body.name || "Täze Müşderi",
+      isCompany: body.type === "Korporatiw",
+      city: body.city || "Aşgabat",
+      type: body.type || "Bölekleýin",
+      phone: body.phone || "+993 65 00-00-00",
+      companyName: body.companyName || "Şahsy müşderi",
+      totalSalesTmt: 0,
+      ordersCount: 0,
+      personalDiscountLabel:
+        body.type === "VIP Müşderi"
+          ? "5% VIP"
+          : body.type === "Korporatiw"
+          ? "7% Korporatiw"
+          : "Standart (0%)",
+      assignedSeller: "Merdan Kakajanow (Senior)",
+      lastOrderDate: "Şu gün",
+      status: body.type === "Korporatiw" ? "Şertnamaly" : "Aktiw",
+      isNewThisMonth: true,
+    };
+    commercialCustomersState = [newCustomer, ...commercialCustomersState];
+    totalCustomersCounter += 1;
+    newCustomersCounter += 1;
+    return buildOkResponse(
+      config,
+      {
+        success: true,
+        message: `"${newCustomer.name}" (${newCustomer.code}) müşderi bazasyna goşuldy`,
+        customer: newCustomer,
+      },
+      201
+    );
+  }
+
+  // POST /api/v1/commercial/contracts
+  if (method === "post" && path === "/commercial/contracts") {
+    const body = parseBody<CreateCommercialContractPayload>(config.data);
+    pendingContractsCounter = Math.max(0, pendingContractsCounter + 1);
+    commercialCrmLogsState = [
+      {
+        id: `crm-${Date.now()}`,
+        customerId: "cust-contract",
+        customerName: body.customerName,
+        author: "Aman G. (Kommersiýa Dir.)",
+        channel: "Bellik",
+        note: `Täze şertnama döredildi: ${body.contractType} • ${body.plannedAmountTmt} TMT (${body.discountPercent}% arzanladyş)`,
+        time: "Şu wagt",
+      },
+      ...commercialCrmLogsState,
+    ];
+    return buildOkResponse(
+      config,
+      {
+        success: true,
+        message: `"${body.customerName}" üçin täze şertnama üstünlikli döredildi`,
+      },
+      201
+    );
   }
 
   return null;

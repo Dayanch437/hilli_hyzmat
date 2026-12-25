@@ -2,11 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import {
   CommercialApprovalActionPayload,
+  CommercialCustomersResponse,
   CommercialDashboardResponse,
   CommercialDiscountDecisionPayload,
   CommercialLogoTigerResponse,
   CommercialPricingResponse,
   CommercialSellersResponse,
+  CreateCommercialContractPayload,
+  CreateCommercialCustomerPayload,
   CreateCommercialDirectivePayload,
   SendSellerDirectivePayload,
   UpdateCommercialPricePayload,
@@ -292,6 +295,55 @@ export function useUpdateCommercialPriceMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["commercial-pricing"] });
       queryClient.invalidateQueries({ queryKey: ["commercial-logo-tiger"] });
+    },
+  });
+}
+
+// Kernel 59: Customers & CRM Management
+export function useCommercialCustomersQuery(params?: {
+  segment?: string;
+  status?: string;
+}) {
+  return useQuery({
+    queryKey: ["commercial-customers", params?.segment ?? "all", params?.status ?? "all"],
+    queryFn: async () =>
+      (
+        await apiClient.get<CommercialCustomersResponse>(
+          "/commercial/customers",
+          { params }
+        )
+      ).data,
+  });
+}
+
+export function useCreateCommercialCustomerMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateCommercialCustomerPayload) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/commercial/customers", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-customers"] });
+    },
+  });
+}
+
+export function useCreateCommercialContractMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateCommercialContractPayload) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/commercial/contracts", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commercial-customers"] });
     },
   });
 }
