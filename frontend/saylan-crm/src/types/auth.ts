@@ -19,6 +19,9 @@ export interface AuthUser {
   titleTm: string;
   shiftStart?: string;
   statusText?: string;
+  panels?: UserRole[];
+  permissions?: Record<string, boolean>;
+  mustChangePassword?: boolean;
 }
 
 export interface LoginRequest {
