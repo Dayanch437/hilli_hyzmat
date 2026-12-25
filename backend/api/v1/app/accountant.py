@@ -33,7 +33,7 @@ from users.phones import format_phone
 from .auth import display_name
 from .chat import send_to_bosses
 from .checks import tiger_latency_ms
-from .common import AppView, NotAvailable, PanelAccess, money, short_time
+from .common import AppView, NotAvailable, PanelAccess, gross_profit, money, short_time
 from .orders import PAID_STATUSES, product_label
 from .seller import start_of_month
 
@@ -146,6 +146,7 @@ class DashboardView(AccountantView):
     def get(self, request):
         since, until = month_range()
         sales = get_sales_dashboard(since, until)["summary"]
+        gross = gross_profit(sales["net_revenue"], sales["total_cost"], sales["costed_revenue"])
         expenses = self.expenses(since, until)
         spent = sum(row["amount"] for row in expenses)
         accounts, cash, bank = accounts_summary()
@@ -174,8 +175,8 @@ class DashboardView(AccountantView):
                     "total_expenses_tmt": money(spent),
                     "expenses_subtitle": f"{len(expenses)} çykdajy"
                     + ("" if self.sees_payroll else " (aýlyksyz)"),
-                    "net_profit_tmt": money(sales["gross_profit"] - spent)
-                    if self.sees_payroll
+                    "net_profit_tmt": money(gross - spent)
+                    if self.sees_payroll and gross is not None
                     else 0,
                     "plan_completion_pct": 0,
                     "tiger_sync_status": f"{waiting} garaşýar" if waiting else "Gabat gelýär",
@@ -183,6 +184,7 @@ class DashboardView(AccountantView):
                     "tiger_badge_count": waiting,
                 },
                 "hidden": [] if self.sees_payroll else ["net_profit_tmt", "payroll"],
+                "cost_missing": self.sees_payroll and gross is None,
                 "tab_counts": {
                     "all": len(rows) + len(entries),
                     "income": kinds.count("income"),

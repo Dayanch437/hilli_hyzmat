@@ -164,8 +164,8 @@ class BossHomeTests(AppBase):
         self.client.force_authenticate(user=self.boss)
 
     def test_weekly_sales(self):
-        rows = [{"date": "2026-12-25", "net_revenue": 48500.4, "total_cost": 30000},
-                {"date": "2026-12-23", "net_revenue": 900, "total_cost": 500}]
+        rows = [{"date": "2026-12-25", "net_revenue": 48500.4, "total_cost": 30000, "costed_revenue": 48500.4},
+                {"date": "2026-12-23", "net_revenue": 900, "total_cost": 500, "costed_revenue": 900}]
         with patch("django.utils.timezone.now", return_value=at(12)), patch(
             SALES, return_value=rows
         ) as tiger:
@@ -184,7 +184,7 @@ class BossHomeTests(AppBase):
         invoice = {"invoice_ref": 7, "fiche_no": "F7", "client_name": "Gurban", "client_phone": "",
                    "net_total": 8500.0, "date": today}
         with patch(
-            SALES, return_value=[{"date": today, "net_revenue": 1000, "total_cost": 600}]
+            SALES, return_value=[{"date": today, "net_revenue": 1000, "total_cost": 600, "costed_revenue": 1000}]
         ), patch(INVOICES, return_value=[invoice]):
             data = self.call("get", "/boss/dashboard").data
         self.assertEqual(

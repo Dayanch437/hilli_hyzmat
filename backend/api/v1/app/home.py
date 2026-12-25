@@ -13,7 +13,7 @@ from hr.models import Task
 from tiger.services import get_daily_sales, get_recent_sales_invoices
 from users.models import Staff
 
-from .common import AppView
+from .common import AppView, gross_profit
 
 DAY_NAMES = ("Duş", "Siş", "Çar", "Pen", "Anna", "Şen", "Ýek")
 
@@ -29,7 +29,7 @@ def last_week_sales() -> list[dict]:
     today = timezone.localdate()
     days = [today - timedelta(days=i) for i in range(6, -1, -1)]
     rows = {r["date"]: r for r in get_daily_sales(days[0].isoformat(), today.isoformat())}
-    empty = {"net_revenue": 0, "total_cost": 0}
+    empty = {"net_revenue": 0, "total_cost": 0, "costed_revenue": 0}
     return [{"day": day, **{k: rows.get(day.isoformat(), empty)[k] for k in empty}} for day in days]
 
 
@@ -56,7 +56,8 @@ class WeeklySalesView(AppView):
 @extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})
 class BossDashboardView(AppView):
     """
-    `net_profit` is today's sales minus cost of goods; expenses are not subtracted.
+    `net_profit` is today's sales minus cost of goods; expenses are not subtracted. It is 0
+    with `cost_missing` while Tiger has no cost prices for today's sales.
     `staff_online` counts people using the app now. `live_staff` waits for attendance.
     """
 
@@ -64,6 +65,9 @@ class BossDashboardView(AppView):
 
     def get(self, request):
         today = last_week_sales()[-1]
+        profit = gross_profit(
+            today["net_revenue"], today["total_cost"], today["costed_revenue"]
+        )
         staff = list(Staff.objects.filter(is_active=True))
         open_directives = Task.objects.filter(is_directive=True).exclude(
             status__in=(Status.COMPLETED, Status.CANCELLED)
@@ -76,9 +80,10 @@ class BossDashboardView(AppView):
                         "online": sum(person.is_online for person in staff),
                         "total": len(staff),
                     },
-                    "net_profit": round(today["net_revenue"] - today["total_cost"]),
+                    "net_profit": round(profit or 0),
                     "pending_directives": open_directives.count(),
                 },
+                "cost_missing": profit is None,
                 "live_staff": [],
                 "recent_sales": [
                     {

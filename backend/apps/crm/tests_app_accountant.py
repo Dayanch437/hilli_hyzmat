@@ -16,9 +16,9 @@ from users.tests_app_api import make_staff
 MODULE = "api.v1.app.accountant."
 
 
-def sales(revenue, cost, count):
+def sales(revenue, cost, count, costed=None):
     return {
-        "summary": {"net_revenue": revenue, "total_cost": cost, "gross_profit": revenue - cost,
+        "summary": {"net_revenue": revenue, "total_cost": cost, "costed_revenue": revenue if costed is None else costed, "gross_profit": revenue - cost,
                     "return_amount": 0, "invoice_count": count},
         "by_branch": [{"branch_nr": 0, "branch_name": "Merkez", "net_revenue": revenue}],
         "by_salesperson": [{"code": "S", "name": "Merdan", "net_revenue": revenue, "invoice_count": count}],
@@ -129,6 +129,12 @@ class SecrecyTests(AccountantBase):
 
 
 class FiguresTests(AccountantBase):
+    def test_missing_cost_is_not_shown_as_profit(self):
+        self.allow_payroll()
+        with patch(MODULE + "get_sales_dashboard", return_value=sales(20000.0, 5000.0, 4, costed=14000.0)):
+            home = self.get("dashboard")
+        self.assertEqual((home["kpi"]["net_profit_tmt"], home["cost_missing"]), (0, True))
+
     def test_balances_leave_dollars_out(self):
         self.assertEqual(self.get("balance")["total_balance_tmt"], 4000)
         page = self.get("accounts")

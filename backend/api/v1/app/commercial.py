@@ -50,7 +50,7 @@ from users.phones import format_phone, normalize_phone
 from .auth import display_name
 from .chat import send_to_bosses
 from .checks import tiger_latency_ms
-from .common import AppView, PanelAccess, money, short_time
+from .common import AppView, PanelAccess, gross_profit, money, short_time
 from .directives import create_directive, panel_title
 from .discounts import (
     DIRECTOR_LIMIT,
@@ -84,7 +84,6 @@ CATEGORIES = {
 }
 COLORS = ("#991B1B", "#22C55E", "#3B82F6", "#10B981")
 GOOD, LEADING = 90, 95  # the app's own limits for its plan colours
-COSTED_ENOUGH = 0.9  # Tiger fills costs in later; below this share profit means nothing
 CATEGORY_ROWS = 8
 CUSTOMER_ROWS = 500
 DOCUMENTS = 100
@@ -1132,13 +1131,6 @@ class ContractView(PriceDecisionView):
 # ---------------------------------------------------------------- reports
 
 
-def profit(revenue: float, cost: float, costed: float) -> float | None:
-    """None while Tiger has no cost for most of the sales: it would look like pure profit."""
-    if revenue <= 0 or costed < COSTED_ENOUGH * revenue:
-        return None
-    return revenue - cost
-
-
 def category_rows(month) -> list[dict]:
     rows = get_sales_by_category(*month_days(month))
     top, rest = rows[:CATEGORY_ROWS], rows[CATEGORY_ROWS:]
@@ -1148,10 +1140,10 @@ def category_rows(month) -> list[dict]:
     return top
 
 
-def month_profit(month) -> tuple[float, float | None]:
+def month_profit(month) -> float | None:
     rows = get_sales_by_category(*month_days(month))
     total = {k: sum(r[k] for r in rows) for k in ("net_revenue", "total_cost", "costed_revenue")}
-    return total["net_revenue"], profit(*total.values())
+    return gross_profit(*total.values())
 
 
 @extend_schema(tags=["App: Commercial"], responses={200: OpenApiTypes.OBJECT})
@@ -1175,7 +1167,7 @@ class ReportsView(CommercialView):
             and tagged[row["code"]].kind in SPECIAL_KINDS
             for row in customers
         )
-        _, earned = month_profit(month)
+        earned = month_profit(month)
         missing = earned is None and total > 0
         earned = (earned or 0) if self.sees_profit else 0
         average = average_plan(sellers)
@@ -1254,7 +1246,7 @@ class ReportsView(CommercialView):
         return change(total, get_sales_dashboard(start, end)["summary"]["net_revenue"])
 
     def category(self, index: int, row: dict) -> dict:
-        earned = profit(row["net_revenue"], row["total_cost"], row["costed_revenue"])
+        earned = gross_profit(row["net_revenue"], row["total_cost"], row["costed_revenue"])
         earned = (earned or 0) if self.sees_profit else 0
         name = row["category"] or "Topary ýok"
         return {
