@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, KeyRound, Pencil, Plus, Search } from "lucide-react-native";
+import { ArrowLeft, KeyRound, Pencil, Plus, RotateCcw, Search } from "lucide-react-native";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +24,7 @@ import {
   managerOf,
   patchBossDashboardConfigApi,
   resetBossEmployeeAccessApi,
+  resetStaffPasswordApi,
   roleAccess,
   saveBossEmployeeAccessApi,
   saveBossRoleAccessApi,
@@ -500,6 +501,26 @@ export function BossManagementView() {
                       }
                     />
                   )}
+                  <Pressable
+                    onPress={() =>
+                      run(async () => {
+                        const res = await resetStaffPasswordApi(emp.id);
+                        if (res.temporary_password) {
+                          setCredentials({
+                            fullName: emp.fullName,
+                            phone: emp.phone,
+                            temporaryPassword: res.temporary_password,
+                          });
+                        }
+                        return `${emp.fullName}: täze wagtlaýyn parol döredildi`;
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`${emp.fullName}: paroly täzele`}
+                    className="w-11 h-11 lg:w-9 lg:h-9 rounded-[8px] items-center justify-center active:bg-slate-100"
+                  >
+                    <RotateCcw size={15} color="#0F766E" />
+                  </Pressable>
                   <Pressable
                     onPress={() => setForm({ employee: emp })}
                     accessibilityRole="button"

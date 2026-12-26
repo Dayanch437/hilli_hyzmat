@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   Image,
-  ImageBackground,
   Platform,
   Pressable,
   ScrollView,
@@ -126,19 +125,74 @@ export default function LoginScreen() {
           elevation: 4,
         };
 
+  const getFieldBoxStyle = (field: "username" | "password", hasError: boolean) => {
+    if (Platform.OS !== "web") return undefined;
+    if (hasError) {
+      return {
+        boxShadow: "0 0 0 3px rgba(239, 68, 68, 0.14)",
+        transition: "border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease",
+      } as object;
+    }
+    if (focusedField === field) {
+      return {
+        boxShadow: "0 0 0 3px rgba(153, 27, 27, 0.12)",
+        transition: "border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease",
+      } as object;
+    }
+    return {
+      transition: "border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease",
+    } as object;
+  };
+
+  const webInputResetStyle =
+    Platform.OS === "web"
+      ? ({ outlineStyle: "none", outlineWidth: 0 } as object)
+      : undefined;
+
   return (
-    <View className="flex-1 flex-row bg-white">
+    <View
+      className="flex-1 flex-row bg-white"
+      style={
+        Platform.OS === "web"
+          ? ({ minHeight: "100vh", width: "100%" } as object)
+          : undefined
+      }
+    >
       {isDesktop && (
-        <View className="w-1/2 relative overflow-hidden">
-          <ImageBackground
+        <View
+          className="w-1/2 relative overflow-hidden bg-[#1A0D0E]"
+          style={
+            Platform.OS === "web"
+              ? ({ minHeight: "100vh", alignSelf: "stretch" } as object)
+              : { alignSelf: "stretch" }
+          }
+        >
+          <Image
             source={require("../assets/images/login-hero.jpg")}
             resizeMode="cover"
-            className="flex-1 justify-between px-12 py-10"
-          >
-            <View className="absolute inset-0" style={heroOverlayStyle} />
+            accessibilityLabel=""
+            style={[
+              {
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                width: "100%",
+                height: "100%",
+                transform: [{ scale: 1.08 }],
+              },
+              Platform.OS === "web"
+                ? ({ objectFit: "cover", objectPosition: "center" } as object)
+                : null,
+            ]}
+          />
 
+          <View className="absolute inset-0" style={heroOverlayStyle} />
+
+          <View className="relative z-10 flex-1 justify-between px-12 py-10">
             {/* Pure white transparent assets avoid dark-on-dark halo artifacts */}
-            <View className="relative z-10 flex-row items-center gap-3.5">
+            <View className="flex-row items-center gap-3.5">
               <Image
                 source={require("../assets/images/logo-saylan-white.png")}
                 style={{ width: 46, height: 58 }}
@@ -158,7 +212,7 @@ export default function LoginScreen() {
               </View>
             </View>
 
-            <View className="relative z-10 max-w-[420px]">
+            <View className="max-w-[420px]">
               <Text className="text-[42px] font-bold text-white leading-[48px] tracking-tight">
                 Döwrebap{"\n"}Işgärler Ulgamy
               </Text>
@@ -167,12 +221,12 @@ export default function LoginScreen() {
               </Text>
             </View>
 
-            <View className="relative z-10 border-t border-white/15 pt-4">
+            <View className="border-t border-white/15 pt-4">
               <Text className="text-[12px] text-white/75">
                 © 2020–2026 Saýlan Mebel
               </Text>
             </View>
-          </ImageBackground>
+          </View>
         </View>
       )}
 
@@ -228,7 +282,7 @@ export default function LoginScreen() {
             </Text>
 
             <View className="mb-4">
-              <Text className="text-[12px] font-semibold text-slate-ink mb-1.5">
+              <Text className="text-[13px] font-semibold text-slate-ink mb-2">
                 Telefon belgi ýa-da Işgär ID
               </Text>
               <Controller
@@ -236,15 +290,25 @@ export default function LoginScreen() {
                 name="username"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View
-                    className={`flex-row items-center border rounded-[10px] px-3.5 h-12 bg-white ${
+                    style={getFieldBoxStyle("username", Boolean(errors.username))}
+                    className={`flex-row items-center border rounded-[12px] px-3.5 h-12 ${
                       errors.username
-                        ? "border-status-danger"
+                        ? "border-status-danger bg-white"
                         : focusedField === "username"
-                        ? "border-brand"
-                        : "border-slate-border"
+                        ? "border-brand bg-white"
+                        : "border-slate-border bg-[#F8FAFC]"
                     }`}
                   >
-                    <Phone size={16} color="#64748B" />
+                    <Phone
+                      size={17}
+                      color={
+                        errors.username
+                          ? "#EF4444"
+                          : focusedField === "username"
+                          ? "#991B1B"
+                          : "#64748B"
+                      }
+                    />
                     <TextInput
                       value={value}
                       onChangeText={onChange}
@@ -253,25 +317,26 @@ export default function LoginScreen() {
                         setFocusedField(null);
                         onBlur();
                       }}
-                      placeholder="+993 65 12-34-56 ýa-da ID"
-                      placeholderTextColor="#94A3B8"
+                      placeholder="+993 65 12-34-56 ýa-da Işgär ID"
+                      placeholderTextColor="#7C8BA1"
                       autoCapitalize="none"
                       autoCorrect={false}
                       returnKeyType="next"
-                      className="flex-1 ml-2.5 text-[14px] text-slate-ink outline-none"
+                      style={webInputResetStyle}
+                      className="flex-1 min-w-0 h-full ml-3 text-[14px] font-medium text-slate-ink bg-transparent"
                     />
                   </View>
                 )}
               />
               {errors.username ? (
-                <Text className="text-[12px] text-status-danger mt-1">
+                <Text className="text-[12px] text-status-danger mt-1.5">
                   {errors.username.message}
                 </Text>
               ) : null}
             </View>
 
             <View className="mb-3">
-              <Text className="text-[12px] font-semibold text-slate-ink mb-1.5">
+              <Text className="text-[13px] font-semibold text-slate-ink mb-2">
                 Giriş paroly
               </Text>
               <Controller
@@ -279,15 +344,25 @@ export default function LoginScreen() {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View
-                    className={`flex-row items-center border rounded-[10px] px-3.5 h-12 bg-white ${
+                    style={getFieldBoxStyle("password", Boolean(errors.password))}
+                    className={`flex-row items-center border rounded-[12px] pl-3.5 pr-2 h-12 ${
                       errors.password
-                        ? "border-status-danger"
+                        ? "border-status-danger bg-white"
                         : focusedField === "password"
-                        ? "border-brand"
-                        : "border-slate-border"
+                        ? "border-brand bg-white"
+                        : "border-slate-border bg-[#F8FAFC]"
                     }`}
                   >
-                    <Lock size={16} color="#64748B" />
+                    <Lock
+                      size={17}
+                      color={
+                        errors.password
+                          ? "#EF4444"
+                          : focusedField === "password"
+                          ? "#991B1B"
+                          : "#64748B"
+                      }
+                    />
                     <TextInput
                       value={value}
                       onChangeText={onChange}
@@ -297,29 +372,30 @@ export default function LoginScreen() {
                         onBlur();
                       }}
                       secureTextEntry={!showPassword}
-                      placeholder="••••••••"
-                      placeholderTextColor="#94A3B8"
+                      placeholder="Parolyňyzy giriziň"
+                      placeholderTextColor="#7C8BA1"
                       returnKeyType="done"
                       onSubmitEditing={handleSubmit(onSubmit)}
-                      className="flex-1 ml-2.5 text-[14px] text-slate-ink outline-none"
+                      style={webInputResetStyle}
+                      className="flex-1 min-w-0 h-full ml-3 text-[14px] font-medium text-slate-ink bg-transparent"
                     />
                     <Pressable
                       onPress={() => setShowPassword((prev) => !prev)}
                       accessibilityRole="button"
                       accessibilityLabel="Paroly görkezmek ýa-da gizlemek"
-                      className="p-1.5"
+                      className="w-9 h-9 rounded-[8px] items-center justify-center active:bg-slate-100"
                     >
                       {showPassword ? (
-                        <Eye size={16} color="#64748B" />
+                        <Eye size={17} color="#475569" />
                       ) : (
-                        <EyeOff size={16} color="#64748B" />
+                        <EyeOff size={17} color="#64748B" />
                       )}
                     </Pressable>
                   </View>
                 )}
               />
               {errors.password ? (
-                <Text className="text-[12px] text-status-danger mt-1">
+                <Text className="text-[12px] text-status-danger mt-1.5">
                   {errors.password.message}
                 </Text>
               ) : null}

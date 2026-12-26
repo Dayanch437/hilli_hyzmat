@@ -254,7 +254,28 @@ export function useApproveHrLeaveMutation() {
 export function useUploadHrDocumentMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { title: string; employeeName?: string }) => {
+    mutationFn: async (payload: {
+      title: string;
+      employeeName?: string;
+      employeeId?: string;
+      kind?: "passport" | "contract" | "other";
+      file?: File | null;
+    }) => {
+      if (payload.file) {
+        const form = new FormData();
+        form.append("file", payload.file);
+        form.append("title", payload.title);
+        if (payload.employeeId) form.append("employeeId", payload.employeeId);
+        if (payload.kind) form.append("kind", payload.kind);
+        const { data } = await apiClient.post<{
+          success: boolean;
+          fileName: string;
+          message: string;
+        }>("/hr/documents/upload", form, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        return data;
+      }
       const { data } = await apiClient.post<{
         success: boolean;
         fileName: string;
@@ -310,6 +331,52 @@ export function useCreateHrVacancyMutation() {
   });
 }
 
+export function useUpdateHrVacancyStatusMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "Aktiw" | "Ýapyk";
+    }) => {
+      const { data } = await apiClient.patch<{
+        success: boolean;
+        message: string;
+      }>(`/hr/vacancies/${encodeURIComponent(id)}`, { status });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["hr-recruitment"] });
+      queryClient.invalidateQueries({ queryKey: ["hr-dashboard"] });
+    },
+  });
+}
+
+export function useCreateHrCandidateMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      vacancyId: string;
+      fullName: string;
+      phone: string;
+      experience?: string;
+      city?: string;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>("/hr/candidates", payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["hr-recruitment"] });
+      queryClient.invalidateQueries({ queryKey: ["hr-dashboard"] });
+    },
+  });
+}
+
 export function useActionHrCandidateMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -325,6 +392,7 @@ export function useActionHrCandidateMutation() {
       const { data } = await apiClient.post<{
         success: boolean;
         message: string;
+        temporaryPassword?: string | null;
       }>(`/hr/candidates/${encodeURIComponent(id)}/${action}`, {
         interviewAt,
       });

@@ -33,6 +33,7 @@ import {
   DocumentPreviewModal,
 } from "@/features/procurement/ProcurementActionModals";
 import {
+  useAddOrderQuoteMutation,
   useCreateProcurementOrderMutation,
   useProcurementOrdersQuery,
   useSendOrderWhatsappMutation,
@@ -192,7 +193,14 @@ export function ProcurementOrdersView() {
   const submitApprovalMutation = useSubmitProcurementApprovalMutation();
   const sendWhatsappMutation = useSendOrderWhatsappMutation();
   const updateQuotesMutation = useUpdateOrderQuotesMutation();
+  const addQuoteMutation = useAddOrderQuoteMutation();
   const createOrderMutation = useCreateProcurementOrderMutation();
+
+  const [addQuoteOpen, setAddQuoteOpen] = useState(false);
+  const [quoteSupplier, setQuoteSupplier] = useState("");
+  const [quotePrice, setQuotePrice] = useState("");
+  const [quoteDays, setQuoteDays] = useState("3");
+  const [quoteNote, setQuoteNote] = useState("");
 
   const effectiveSearch = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -756,10 +764,25 @@ export function ProcurementOrdersView() {
 
           {selectedOrder && (
             <Card className="rounded-[12px] p-4">
-              <Text className="text-[16px] font-bold text-slate-ink">
-                Baha Deňeşdirmesi ({selectedOrder.quotes.length} Teklip |{" "}
-                {selectedOrder.poCode})
-              </Text>
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="text-[16px] font-bold text-slate-ink flex-1">
+                  Baha Deňeşdirmesi ({selectedOrder.quotes.length} Teklip |{" "}
+                  {selectedOrder.poCode})
+                </Text>
+                <Button
+                  requires="procurement.orders:edit"
+                  label="+ Teklip"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    setQuoteSupplier("");
+                    setQuotePrice("");
+                    setQuoteDays("3");
+                    setQuoteNote("");
+                    setAddQuoteOpen(true);
+                  }}
+                />
+              </View>
 
               <View className="gap-1.5 mt-2.5">
                 {selectedOrder.quotes.map((quote) => {
@@ -1022,6 +1045,107 @@ export function ProcurementOrdersView() {
                 label="PO döret"
                 loading={createOrderMutation.isPending}
                 onPress={handleCreateOrder}
+                fullWidth
+              />
+            </View>
+          </View>
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={addQuoteOpen}
+        title="Üpjünçi teklibini goş"
+        subtitle={selectedOrder ? `${selectedOrder.poCode} • ${selectedOrder.materialName}` : ""}
+        onClose={() => setAddQuoteOpen(false)}
+      >
+        <View className="gap-3">
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Üpjünçiniň ady
+            </Text>
+            <TextInput
+              value={quoteSupplier}
+              onChangeText={setQuoteSupplier}
+              placeholder="Meselem: Türkmen Mebel Üpjünçilik"
+              placeholderTextColor="#94A3B8"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+            />
+          </View>
+          <View className="flex-row gap-2.5">
+            <View className="flex-1">
+              <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+                Jemi baha (TMT)
+              </Text>
+              <TextInput
+                value={quotePrice}
+                onChangeText={setQuotePrice}
+                keyboardType="numeric"
+                placeholder="42000"
+                placeholderTextColor="#94A3B8"
+                className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+              />
+            </View>
+            <View className="w-[120px]">
+              <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+                Eltip beriş (gün)
+              </Text>
+              <TextInput
+                value={quoteDays}
+                onChangeText={setQuoteDays}
+                keyboardType="numeric"
+                placeholder="3"
+                placeholderTextColor="#94A3B8"
+                className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+              />
+            </View>
+          </View>
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Bellik (hökmany däl)
+            </Text>
+            <TextInput
+              value={quoteNote}
+              onChangeText={setQuoteNote}
+              placeholder="Töleg şerti ýa-da düşündiriş..."
+              placeholderTextColor="#94A3B8"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+            />
+          </View>
+          <View className="flex-row gap-2.5 mt-1">
+            <View className="flex-1">
+              <Button
+                label="Ýatyr"
+                variant="secondary"
+                onPress={() => setAddQuoteOpen(false)}
+                fullWidth
+              />
+            </View>
+            <View className="flex-1">
+              <Button
+                label="Teklip goş"
+                loading={addQuoteMutation.isPending}
+                onPress={async () => {
+                  const total = parseAmount(quotePrice);
+                  if (!selectedOrder || !quoteSupplier.trim() || total === null || total <= 0) {
+                    showToast("Üpjünçi adyny we dogry bahany giriziň", "warning");
+                    return;
+                  }
+                  try {
+                    await addQuoteMutation.mutateAsync({
+                      orderId: selectedOrder.id,
+                      payload: {
+                        supplierName: quoteSupplier.trim(),
+                        totalPriceTmt: total,
+                        deliveryDays: Number(quoteDays) || 3,
+                        note: quoteNote.trim(),
+                      },
+                    });
+                    showToast("Teklip üstünlikli goşuldy", "success");
+                    setAddQuoteOpen(false);
+                  } catch (err) {
+                    showToast(apiErrorText(err, "Teklip goşulyp bilinmedi"), "error");
+                  }
+                }}
                 fullWidth
               />
             </View>

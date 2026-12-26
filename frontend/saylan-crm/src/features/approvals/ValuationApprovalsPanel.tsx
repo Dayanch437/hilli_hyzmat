@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState"
 import {
   useApproveValuationMutation,
   useBossValuationsQuery,
+  useReturnValuationMutation,
 } from "@/hooks/useBossQueries";
 import { apiErrorText, parseAmount } from "@/lib/fileActions";
 import { formatTmt } from "@/lib/format";
@@ -17,6 +18,9 @@ function BatchCard({ record }: { record: BossValuationRecord }) {
   const { batch, items } = record;
   const showToast = useUiStore((s) => s.showToast);
   const approve = useApproveValuationMutation();
+  const returnValuation = useReturnValuationMutation();
+  const [returnOpen, setReturnOpen] = useState(false);
+  const [returnNote, setReturnNote] = useState("");
   const [prices, setPrices] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       items.map((i) => [i.sku, i.bossPriceTmt ? String(i.bossPriceTmt) : ""])
@@ -41,6 +45,24 @@ function BatchCard({ record }: { record: BossValuationRecord }) {
       showToast(res.message, "success");
     } catch (err) {
       showToast(apiErrorText(err, "Bahalar ýazdyrylmady"), "error");
+    }
+  };
+
+  const handleReturn = async () => {
+    if (!returnNote.trim()) {
+      showToast("Yzyna gaýtarmagyň sebäbini ýazyň", "warning");
+      return;
+    }
+    try {
+      const res = await returnValuation.mutateAsync({
+        batchId: batch.id,
+        note: returnNote.trim(),
+      });
+      showToast(res.message || "Logistikä yzyna gaýtaryldy", "success");
+      setReturnOpen(false);
+      setReturnNote("");
+    } catch (err) {
+      showToast(apiErrorText(err, "Yzyna gaýtarylyp bilinmedi"), "error");
     }
   };
 
@@ -116,11 +138,51 @@ function BatchCard({ record }: { record: BossValuationRecord }) {
       })}
 
       {isDone ? null : (
-        <Button
-          label="Bahalary tassykla"
-          loading={approve.isPending}
-          onPress={submit}
-        />
+        <View className="gap-2.5">
+          {returnOpen ? (
+            <View className="gap-2 p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+              <TextInput
+                value={returnNote}
+                onChangeText={setReturnNote}
+                placeholder="Logistikä bellik (meselem: gümrük çykdajylaryny barlaň)..."
+                placeholderTextColor="#64748B"
+                className="border border-slate-border rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+              />
+              <View className="flex-row gap-2 justify-end">
+                <Button
+                  label="Ýatyr"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => setReturnOpen(false)}
+                />
+                <Button
+                  label="Logistikä yzyna iber"
+                  variant="danger"
+                  size="sm"
+                  loading={returnValuation.isPending}
+                  onPress={handleReturn}
+                />
+              </View>
+            </View>
+          ) : null}
+          <View className="flex-row flex-wrap gap-2">
+            <View className="flex-1 min-w-[160px]">
+              <Button
+                label="Bahalary tassykla"
+                loading={approve.isPending}
+                onPress={submit}
+                fullWidth
+              />
+            </View>
+            {!returnOpen ? (
+              <Button
+                label="Yzyna gaýtar"
+                variant="secondary"
+                onPress={() => setReturnOpen(true)}
+              />
+            ) : null}
+          </View>
+        </View>
       )}
     </Card>
   );
