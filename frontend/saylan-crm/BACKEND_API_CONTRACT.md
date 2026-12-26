@@ -12,8 +12,8 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 
 ### Current Sync Snapshot (`2026-12-26`)
 - **Verified Frontend `apiClient` calls**: `243` unique `(METHOD, PATH)` pairs (`0` HTTP method mismatches against backend).
-- **Live / Routed in Backend (`backend/api/v1/app/urls.py`)**: `134 / 243` (`124` live + `10` stubbed `409 not_available`).
-- **Pending Backend Implementation (`109 / 243`)**: Procurement (`29`), Commercial (`26`), HR (`25`), Logistics (`24`), plus legacy/shared (`GET /attendance/today`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
+- **Live / Routed in Backend (`backend/api/v1/app/urls.py` + `/users/staff/:id/`)**: `135 / 243` (`125` live + `10` stubbed `409 not_available`).
+- **Pending Backend Implementation (`108 / 243`)**: Procurement (`29`), Commercial (`26`), HR (`25`), Logistics (`24`), plus legacy/shared (`GET /attendance/today`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
 
 ### Changelog & Action Items
 
@@ -128,7 +128,7 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 
 ## 4. Global Overlays (All Panels + Boss-Only AI)
 
-### 4.1. Global Collapsible Team Chat (`Işgärler çaty`) — Mounted on ALL 9 Roles
+### 4.1. Global Collapsible Team Chat (`Işgärler çaty`) — Mounted on ALL 10 Roles
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/chat/channels` | Returns `{ channels, staff, onlineCount, totalUnread }` (supports General, Department, and Direct Message channels). |
@@ -448,6 +448,10 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
 ### 5.11. Procurement / Üpjünçilik Panel (`UPJUNCILIK` — `/procurement/*`, Kernels 71–78)
 **Screens**: `/procurement/dashboard`, `/procurement/orders`, `/procurement/requests`, `/procurement/suppliers`, `/procurement/payments`, `/procurement/receiving`, `/procurement/settings`, `/procurement/profile`.
 
+**CRITICAL BUSINESS RULES**:
+1. **End-to-End Local Purchasing Pipeline**: Warehouse Requisition (`#REQ-...`) → RFQ Broadcast / Supplier Price Comparison (minimum `minQuotesRequired` quotes, default `3`) → Purchase Order (`#PO-...`) → Boss Approval (required when order exceeds `maxOrderLimitTmt`) → Supplier Invoice & Payment (`BOSS` + `BUHGALTER` approval) → Material Receiving Act & Warehouse Handover (`SKLADCY` confirmation) or Discrepancy Act.
+2. **Dynamic Policy Thresholds**: Updating `maxOrderLimitTmt`, `minQuotesRequired`, `priceCheckIntervalDays`, `mergeRequestsWindow`, or `urgentAlertRule` via `PATCH /procurement/settings` dynamically recalculates approval requirements across `/procurement/orders` and `/procurement/payments`.
+
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/procurement/dashboard` | Procurement KPIs, urgent warehouse requests, active purchase orders, pending approvals. |
@@ -491,5 +495,7 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
    - `SATYJY` creates sale (`/seller/sales`) → appears in `KASSIR` pending payments (`/cashier/pending-payments`) → upon confirmation, syncs to Logo Tiger ERP & `BUHGALTER` revenue ledger, and queues picking in `SKLADCY` (`/warehouse/dashboard`) → `SKLADCY` loads & dispatches (`/warehouse/loading`) → `ELTIP_BERIJI` delivers, installs, captures photo & signature (`/delivery/*`).
 3. **HR → Accounting**:
    - `HR` tracks attendance (`Tabel`) and KPIs (`/hr/payroll-kpi`) → sends finalized sheet to `BUHGALTER` (`/accountant/payroll`) for salary & bonus payout.
-4. **Boss RBAC Control → All Panels**:
+4. **Warehouse Requisition → Procurement → Boss/Accountant → Warehouse Receiving**:
+   - `SKLADCY` / `UPJUNCILIK` registers low-stock requisition (`/procurement/requests`) → `UPJUNCILIK` broadcasts RFQs (`/procurement/rfq/broadcast`), compares ≥3 quotes, and creates PO (`/procurement/orders`) → submits to `BOSS` (`/procurement/orders/:orderId/submit-approval`) → uploads supplier invoice (`/procurement/payments/upload`) for `BOSS` + `BUHGALTER` payout → receives materials (`/procurement/receiving`) and hands over to `SKLADCY` (`/procurement/receiving/:actId/confirm-handover`) or files Discrepancy Act (`/procurement/receiving/:actId/discrepancy-act`).
+5. **Boss RBAC Control → All Panels**:
    - `BOSS` toggles any role panel or employee in `/boss/management` → backend immediately enforces access control across all endpoints for that role/user.
