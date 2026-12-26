@@ -320,3 +320,91 @@ export interface MergeUrgentRequestsResponse {
   mergedCount: number;
 }
 
+export type SupplierCategoryTab = "all" | "mdf" | "hardware" | "fabric_pack";
+
+export interface ProcurementSupplierItem {
+  id: string;
+  name: string;
+  categorySub: string;
+  categoryTab: Exclude<SupplierCategoryTab, "all">;
+  categoryFull: string;
+  primarySku: string;
+  primaryProductName: string;
+  primaryPriceText: string;
+  unitPriceTmt: number;
+  unitLabel: string;
+  deliverySla: string;
+  rating: number;
+  ratingBadgeLabel: string;
+  paymentTerms: string;
+  statusLabel: "Aktiw" | "Baha ýokary";
+  statusTone: "green" | "yellow";
+  contactPerson: string;
+  contactPhone: string;
+  yearlyOrdersSummary: string;
+  onTimeDeliveryText: string;
+  contractNote: string;
+}
+
+export interface ProcurementSuppliersKpi {
+  activeSuppliersCount: number;
+  activeSuppliersSub: string;
+  activeCatalogsCount: number;
+  activeCatalogsSub: string;
+  topSupplierName: string;
+  topSupplierSub: string;
+  avgSavingsHeadline: string;
+  avgSavingsSub: string;
+}
+
+export interface ProcurementSuppliersResponse {
+  kpi: ProcurementSuppliersKpi;
+  tabCounts: Record<SupplierCategoryTab, number>;
+  categories: string[];
+  suppliers: ProcurementSupplierItem[];
+}
+
+export interface CreateSupplierPayload {
+  name: string;
+  categoryTab: Exclude<SupplierCategoryTab, "all">;
+  city: string;
+  contactPerson: string;
+  contactPhone: string;
+  primaryProductName: string;
+  unitPriceTmt: number;
+  unitLabel: string;
+  deliverySla: string;
+  paymentTerms: string;
+}
+
+export interface CreateSupplierResponse {
+  success: boolean;
+  message: string;
+  supplier: ProcurementSupplierItem;
+}
+
+export interface SupplierPriceCompareRow {
+  supplierName: string;
+  priceText: string;
+  diffText?: string;
+  isCheapest: boolean;
+}
+
+export interface SupplierPriceCompareResponse {
+  sku: string;
+  productLabel: string;
+  rows: SupplierPriceCompareRow[];
+}
+
+export interface SendRfqPayload {
+  sku: string;
+  productLabel: string;
+  supplierName?: string;
+}
+
+export interface SendRfqResponse {
+  success: boolean;
+  message: string;
+  sentAt: string;
+}
+

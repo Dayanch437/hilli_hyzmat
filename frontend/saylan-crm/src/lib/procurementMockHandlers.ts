@@ -5,6 +5,8 @@ import {
   ConvertRequestToPoResponse,
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
+  CreateSupplierPayload,
+  CreateSupplierResponse,
   CreateWarehouseRequestPayload,
   CreateWarehouseRequestResponse,
   MergeUrgentRequestsPayload,
@@ -17,8 +19,13 @@ import {
   ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
+  ProcurementSupplierItem,
+  ProcurementSuppliersResponse,
   SendOrderWhatsappResponse,
+  SendRfqPayload,
+  SendRfqResponse,
   SubmitProcurementApprovalResponse,
+  SupplierPriceCompareResponse,
   TestProcurementIntegrationsResponse,
   UpdateOrderQuotesPayload,
   UpdateOrderQuotesResponse,
@@ -476,6 +483,223 @@ const QUICK_SUPPLIER_OPTIONS = [
   "Furnitura-Mebel",
   "Gaplama-Serwis",
 ];
+
+let mockProcurementSuppliers: ProcurementSupplierItem[] = [
+  {
+    id: "sup-1",
+    name: "MDF-Turkmen HJ",
+    categorySub: "MDF & Agac • Aşgabat",
+    categoryTab: "mdf",
+    categoryFull: "MDF Plita, DSP we Furnitura",
+    primarySku: "MDF-18MM",
+    primaryProductName: "MDF 18mm",
+    primaryPriceText: "MDF 18mm — 403 TMT / list",
+    unitPriceTmt: 403,
+    unitLabel: "list",
+    deliverySla: "1-2 gün",
+    rating: 4.9,
+    ratingBadgeLabel: "★ 4.9 Ygtybarly",
+    paymentTerms: "Pul geçirim",
+    statusLabel: "Aktiw",
+    statusTone: "green",
+    contactPerson: "Serdar Geldiýew",
+    contactPhone: "+993 65 44-11-22",
+    yearlyOrdersSummary: "28 sargyt • 412 000 TMT",
+    onTimeDeliveryText: "98.5% (Ortaça 1.4 gün)",
+    contractNote: "№ UP-014/2026 • VIP -6.5% arzanladyş",
+  },
+  {
+    id: "sup-2",
+    name: "Aşgabat Tekstil",
+    categorySub: "Mata & Deri • Aşgabat",
+    categoryTab: "fabric_pack",
+    categoryFull: "Mebel matalary, Loft we Deri",
+    primarySku: "LOFT-MATA",
+    primaryProductName: "Loft Mata",
+    primaryPriceText: "Loft Mata — 174 TMT / metr",
+    unitPriceTmt: 174,
+    unitLabel: "metr",
+    deliverySla: "Şu gün",
+    rating: 4.8,
+    ratingBadgeLabel: "★ 4.8 Ygtybarly",
+    paymentTerms: "Nagt / Geçirim",
+    statusLabel: "Aktiw",
+    statusTone: "green",
+    contactPerson: "Aýgül Berdiýewa",
+    contactPhone: "+993 65 31-88-10",
+    yearlyOrdersSummary: "19 sargyt • 186 400 TMT",
+    onTimeDeliveryText: "96.2% (Ortaça 0.8 gün)",
+    contractNote: "№ UP-019/2026 • -4.2% hemişelik arzanladyş",
+  },
+  {
+    id: "sup-3",
+    name: "Furnitura-Mebel",
+    categorySub: "Furnitura & Aýna",
+    categoryTab: "hardware",
+    categoryFull: "Şkaf-kupe profil, aýna we petleler",
+    primarySku: "SKAF-PROFIL",
+    primaryProductName: "Şkaf profil",
+    primaryPriceText: "Şkaf profil — 588 TMT / top.",
+    unitPriceTmt: 588,
+    unitLabel: "top.",
+    deliverySla: "2-3 gün",
+    rating: 4.6,
+    ratingBadgeLabel: "★ 4.6 Ygtybarly",
+    paymentTerms: "50% öňünden",
+    statusLabel: "Aktiw",
+    statusTone: "green",
+    contactPerson: "Maksat Orazow",
+    contactPhone: "+993 64 70-22-91",
+    yearlyOrdersSummary: "15 sargyt • 214 500 TMT",
+    onTimeDeliveryText: "93.0% (Ortaça 2.3 gün)",
+    contractNote: "№ UP-022/2026 • Standart şertnama",
+  },
+  {
+    id: "sup-4",
+    name: "Gaplama-Serwis",
+    categorySub: "Gaplama & Karton",
+    categoryTab: "fabric_pack",
+    categoryFull: "Gorag plýonkasy, karton we skotç",
+    primarySku: "GORAG-PLYONKA",
+    primaryProductName: "Gorag plýonka",
+    primaryPriceText: "Gorag plýonka — 41 TMT / rul.",
+    unitPriceTmt: 41,
+    unitLabel: "rul.",
+    deliverySla: "1 gün",
+    rating: 4.9,
+    ratingBadgeLabel: "★ 4.9 Ygtybarly",
+    paymentTerms: "Pul geçirim",
+    statusLabel: "Aktiw",
+    statusTone: "green",
+    contactPerson: "Dowlet Hojamyradow",
+    contactPhone: "+993 65 28-14-50",
+    yearlyOrdersSummary: "32 sargyt • 96 800 TMT",
+    onTimeDeliveryText: "99.1% (Ortaça 1.0 gün)",
+    contractNote: "№ UP-008/2026 • -5.1% ýyllyk arzanladyş",
+  },
+  {
+    id: "sup-5",
+    name: "Aşgabat Agac-MDF",
+    categorySub: "MDF & Agac • Änew",
+    categoryTab: "mdf",
+    categoryFull: "MDF Plita, Laminat we Agaç",
+    primarySku: "MDF-18MM",
+    primaryProductName: "MDF 18mm",
+    primaryPriceText: "MDF 18mm — 431 TMT / list",
+    unitPriceTmt: 431,
+    unitLabel: "list",
+    deliverySla: "2-3 gün",
+    rating: 4.3,
+    ratingBadgeLabel: "★ 4.3 Orta",
+    paymentTerms: "100% öňünden",
+    statusLabel: "Baha ýokary",
+    statusTone: "yellow",
+    contactPerson: "Rustam Ataýew",
+    contactPhone: "+993 62 41-09-77",
+    yearlyOrdersSummary: "7 sargyt • 84 200 TMT",
+    onTimeDeliveryText: "88.4% (Ortaça 2.7 gün)",
+    contractNote: "№ UP-031/2026 • Baha gaýtadan seredilmeli",
+  },
+];
+
+const MOCK_PRICE_COMPARE_MAP: Record<string, SupplierPriceCompareResponse> = {
+  "MDF-18MM": {
+    sku: "MDF-18MM",
+    productLabel: "MDF 18mm",
+    rows: [
+      {
+        supplierName: "MDF-Turkmen HJ",
+        priceText: "403 TMT / list",
+        diffText: "Iň arzan",
+        isCheapest: true,
+      },
+      {
+        supplierName: "Aşgabat Agac-MDF",
+        priceText: "431 TMT / list",
+        diffText: "+28 TMT",
+        isCheapest: false,
+      },
+      {
+        supplierName: "Balkan Mebel Üpjün",
+        priceText: "440 TMT / list",
+        diffText: "+37 TMT",
+        isCheapest: false,
+      },
+    ],
+  },
+  "LOFT-MATA": {
+    sku: "LOFT-MATA",
+    productLabel: "Loft Mata",
+    rows: [
+      {
+        supplierName: "Aşgabat Tekstil",
+        priceText: "174 TMT / metr",
+        diffText: "Iň arzan",
+        isCheapest: true,
+      },
+      {
+        supplierName: "Türkmen Mata Merkezi",
+        priceText: "182 TMT / metr",
+        diffText: "+8 TMT",
+        isCheapest: false,
+      },
+      {
+        supplierName: "Bursa Tekstil Import",
+        priceText: "188 TMT / metr",
+        diffText: "+14 TMT",
+        isCheapest: false,
+      },
+    ],
+  },
+  "SKAF-PROFIL": {
+    sku: "SKAF-PROFIL",
+    productLabel: "Şkaf profil",
+    rows: [
+      {
+        supplierName: "Furnitura-Mebel",
+        priceText: "588 TMT / top.",
+        diffText: "Iň arzan",
+        isCheapest: true,
+      },
+      {
+        supplierName: "Stambul Furnitura",
+        priceText: "610 TMT / top.",
+        diffText: "+22 TMT",
+        isCheapest: false,
+      },
+      {
+        supplierName: "Aşgabat Aýna-Profil",
+        priceText: "620 TMT / top.",
+        diffText: "+32 TMT",
+        isCheapest: false,
+      },
+    ],
+  },
+  "GORAG-PLYONKA": {
+    sku: "GORAG-PLYONKA",
+    productLabel: "Gorag plýonka",
+    rows: [
+      {
+        supplierName: "Gaplama-Serwis",
+        priceText: "41 TMT / rul.",
+        diffText: "Iň arzan",
+        isCheapest: true,
+      },
+      {
+        supplierName: "Ahal Karton HJ",
+        priceText: "43 TMT / rul.",
+        diffText: "+2 TMT",
+        isCheapest: false,
+      },
+      {
+        supplierName: "Polimer Gaplama",
+        priceText: "44 TMT / rul.",
+        diffText: "+3 TMT",
+        isCheapest: false,
+      },
+    ],
+  },
+};
 
 let mockMonthlySpendTmt = 142600;
 const MOCK_MONTHLY_BUDGET_TMT = 180000;
@@ -1217,6 +1441,137 @@ export function resolveProcurementMockResponse(
             : "Birleşdiriljek täze gyssagly talap galmady",
         poCode,
         mergedCount,
+      },
+      201
+    );
+  }
+
+  // GET /api/v1/procurement/suppliers/price-compare
+  if (method === "GET" && path === "/procurement/suppliers/price-compare") {
+    const params = (config.params || {}) as { sku?: string };
+    const skuKey = (params.sku || "MDF-18MM").toUpperCase();
+    const matched =
+      MOCK_PRICE_COMPARE_MAP[skuKey] || MOCK_PRICE_COMPARE_MAP["MDF-18MM"];
+    return buildOkResponse<SupplierPriceCompareResponse>(config, {
+      ...matched,
+      rows: matched.rows.map((r) => ({ ...r })),
+    });
+  }
+
+  // GET /api/v1/procurement/suppliers
+  if (method === "GET" && path === "/procurement/suppliers") {
+    const params = (config.params || {}) as {
+      category?: string;
+      search?: string;
+    };
+    let filtered = mockProcurementSuppliers;
+    if (params.category && params.category !== "all") {
+      filtered = filtered.filter((s) => s.categoryTab === params.category);
+    }
+    if (params.search && params.search.trim()) {
+      const q = params.search.trim().toLowerCase();
+      filtered = filtered.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.categorySub.toLowerCase().includes(q) ||
+          s.primaryPriceText.toLowerCase().includes(q) ||
+          s.contactPhone.toLowerCase().includes(q)
+      );
+    }
+
+    const extraSup = Math.max(0, mockProcurementSuppliers.length - 5);
+
+    return buildOkResponse<ProcurementSuppliersResponse>(config, {
+      kpi: {
+        activeSuppliersCount: 18 + extraSup,
+        activeSuppliersSub: `${14 + extraSup} ýerli • 4 daşary (TR / CN)`,
+        activeCatalogsCount: 24 + extraSup,
+        activeCatalogsSub: "Şu hepde 5 baha täzelendi",
+        topSupplierName: "MDF-Turkmen HJ",
+        topSupplierSub: "98.5% wagtynda • 4.9★ baha",
+        avgSavingsHeadline: "-6.2% arzan",
+        avgSavingsSub: "Baha deňeşdirmesi • 9 450 TMT",
+      },
+      tabCounts: {
+        all: 18 + extraSup,
+        mdf: 5 + mockProcurementSuppliers.filter((s) => s.categoryTab === "mdf").length - 2,
+        hardware: 6 + mockProcurementSuppliers.filter((s) => s.categoryTab === "hardware").length - 1,
+        fabric_pack:
+          7 + mockProcurementSuppliers.filter((s) => s.categoryTab === "fabric_pack").length - 2,
+      },
+      categories: [
+        "Ähli kategoriýalar",
+        "MDF & Agac",
+        "Furnitura & Aýna",
+        "Mata & Gaplama",
+      ],
+      suppliers: filtered.map((s) => ({ ...s })),
+    });
+  }
+
+  // POST /api/v1/procurement/suppliers
+  if (method === "POST" && path === "/procurement/suppliers") {
+    const body = parseBody<CreateSupplierPayload>(config.data);
+    const catLabel =
+      body.categoryTab === "mdf"
+        ? "MDF & Agac"
+        : body.categoryTab === "hardware"
+        ? "Furnitura & Aýna"
+        : "Mata & Gaplama";
+    const unitPrice = Number(body.unitPriceTmt) || 250;
+    const unitLabel = body.unitLabel?.trim() || "sany";
+    const product = body.primaryProductName?.trim() || "Mebel materialy";
+
+    const created: ProcurementSupplierItem = {
+      id: `sup-${Date.now()}`,
+      name: body.name?.trim() || "Täze Üpjünçi HJ",
+      categorySub: `${catLabel} • ${body.city?.trim() || "Aşgabat"}`,
+      categoryTab: body.categoryTab || "mdf",
+      categoryFull: `${catLabel} (${product})`,
+      primarySku: "MDF-18MM",
+      primaryProductName: product,
+      primaryPriceText: `${product} — ${unitPrice} TMT / ${unitLabel}`,
+      unitPriceTmt: unitPrice,
+      unitLabel,
+      deliverySla: body.deliverySla?.trim() || "1-2 gün",
+      rating: 4.7,
+      ratingBadgeLabel: "★ 4.7 Täze",
+      paymentTerms: body.paymentTerms?.trim() || "Pul geçirim",
+      statusLabel: "Aktiw",
+      statusTone: "green",
+      contactPerson: body.contactPerson?.trim() || "Jogapkär menejer",
+      contactPhone: body.contactPhone?.trim() || "+993 65 00-00-00",
+      yearlyOrdersSummary: "0 sargyt • Täze üpjünçi",
+      onTimeDeliveryText: "100% (Täze şertnama)",
+      contractNote: "№ UP-2026/NEW • Başlangyç baha listi",
+    };
+
+    mockProcurementSuppliers = [created, ...mockProcurementSuppliers];
+
+    return buildOkResponse<CreateSupplierResponse>(
+      config,
+      {
+        success: true,
+        message: `${created.name} üpjünçiler bazasyna üstünlikli goşuldy`,
+        supplier: { ...created },
+      },
+      201
+    );
+  }
+
+  // POST /api/v1/procurement/rfq
+  if (method === "POST" && path === "/procurement/rfq") {
+    const body = parseBody<SendRfqPayload>(config.data);
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+
+    return buildOkResponse<SendRfqResponse>(
+      config,
+      {
+        success: true,
+        message: `${body.productLabel || "Material"} boýunça täze baha soragy (RFQ) üpjünçilere ugradyldy`,
+        sentAt: `${hh}:${mm}`,
       },
       201
     );

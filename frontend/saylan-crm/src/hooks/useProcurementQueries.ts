@@ -6,6 +6,8 @@ import {
   ConvertRequestToPoResponse,
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
+  CreateSupplierPayload,
+  CreateSupplierResponse,
   CreateWarehouseRequestPayload,
   CreateWarehouseRequestResponse,
   MergeUrgentRequestsPayload,
@@ -17,9 +19,13 @@ import {
   ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
+  ProcurementSuppliersResponse,
   RevokeOtherSessionsResponse,
   SendOrderWhatsappResponse,
+  SendRfqPayload,
+  SendRfqResponse,
   SubmitProcurementApprovalResponse,
+  SupplierPriceCompareResponse,
   TestProcurementIntegrationsResponse,
   UpdateOrderQuotesPayload,
   UpdateOrderQuotesResponse,
@@ -312,6 +318,75 @@ export function useMergeUrgentRequestsMutation() {
       queryClient.invalidateQueries({ queryKey: ["procurement-requests"] });
       queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
       queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useProcurementSuppliersQuery(params?: {
+  category?: string;
+  search?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "procurement-suppliers",
+      params?.category ?? "all",
+      params?.search ?? "",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<ProcurementSuppliersResponse>(
+          "/procurement/suppliers",
+          {
+            params: {
+              category: params?.category || undefined,
+              search: params?.search || undefined,
+            },
+          }
+        )
+      ).data,
+  });
+}
+
+export function useCreateSupplierMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateSupplierPayload) => {
+      const { data } = await apiClient.post<CreateSupplierResponse>(
+        "/procurement/suppliers",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-suppliers"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useSupplierPriceCompareQuery(sku?: string) {
+  return useQuery({
+    queryKey: ["procurement-price-compare", sku ?? "MDF-18MM"],
+    queryFn: async () =>
+      (
+        await apiClient.get<SupplierPriceCompareResponse>(
+          "/procurement/suppliers/price-compare",
+          {
+            params: { sku: sku || "MDF-18MM" },
+          }
+        )
+      ).data,
+  });
+}
+
+export function useSendRfqMutation() {
+  return useMutation({
+    mutationFn: async (payload: SendRfqPayload) => {
+      const { data } = await apiClient.post<SendRfqResponse>(
+        "/procurement/rfq",
+        payload
+      );
+      return data;
     },
   });
 }
