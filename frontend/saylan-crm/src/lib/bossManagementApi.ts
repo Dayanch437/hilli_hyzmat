@@ -137,13 +137,14 @@ export function employeeAccess(emp: QuickEmployeeItem, roles: RbacRoleItem[]): A
 /**
  * Direct manager. When none is saved, the only active person of the usual manager role;
  * with several of them nobody is guessed and the person stands under the Boss.
+ * A person with a panel of their own name (a Tiger operator) is not the head of that role.
  */
 export function managerOf(emp: QuickEmployeeItem, all: QuickEmployeeItem[]): string | null {
   if (emp.managerId !== undefined) {
     return all.some((e) => e.id === emp.managerId) ? emp.managerId : null;
   }
   const managerRole = emp.roleKey ? DEFAULT_MANAGER_ROLE[emp.roleKey] : null;
-  const candidates = all.filter((e) => e.active && e.roleKey === managerRole && e.id !== emp.id);
+  const candidates = all.filter((e) => e.active && !e.panelTitle && e.roleKey === managerRole && e.id !== emp.id);
   return candidates.length === 1 ? candidates[0].id : null;
 }
 

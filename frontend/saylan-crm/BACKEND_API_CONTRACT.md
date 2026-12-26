@@ -44,7 +44,7 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 | `2026-12-25` | **HR (Upcoming)** | Fixed contract paths to match live frontend code: `POST /hr/leave-documents/:id/:action` → `POST /hr/leaves/:id/:action` and `POST /hr/requests/:id/:action`; added `POST /hr/attendance/approve-monthly`; narrowed `/hr/settings` & `/hr/profile` to `PATCH`. | **Use these exact paths** when building `/hr/*`. |
 | `2026-12-25` | **Auth & Session** | Documented backend fields `panels`, `permissions`, `mustChangePassword` on `AuthUser`, `401` on revoked/disabled active session (vs `403` on login), `409` (`order_state` / `not_available`), and `503` (`tiger_unavailable`). | None (synced with backend `dayanch_dev`). |
 | `2026-12-25` | **Boss / Warehouse / Delivery** | Synced contract with live frontend + backend: `POST /boss/directives` uses `{ employee_id, text, priority, deadline, whatsapp_sync }`; `POST /boss/employees` returns `temporaryPassword`; `GET /warehouse/movements/:id/waybill-pdf`; `POST /delivery/orders/:id/photos` (`multipart/form-data`) + `GET /delivery/photos/:id/file`. | None (already matching backend). |
-| `2026-12-25` | **Tiger Queue** | Documented `/api/v1/crm/tiger-queue/*` (with trailing slashes) and `PATCH /api/v1/users/staff/:id/`. | **Open decision**: confirm panel code for `Operator Tiger` role (frontend proposes `TIGER_OPERATOR` if a dedicated panel is wanted). |
+| `2026-12-25` | **Tiger Queue** | Documented `/api/v1/crm/tiger-queue/*` (with trailing slashes) and `PATCH /api/v1/users/staff/:id/`. | Decided `2026-12-26`: no panel code for `Operator Tiger`, the Boss composes the panel (Section 7, item 8). |
 | `2026-12-25` | **Logistics → Boss Valuation** | Proposed Boss import price approval endpoints for upcoming Logistics module: `GET /boss/valuations` and `POST /boss/valuations/:batchId/approve` (`{ items: [{ sku, bossPriceTmt }] }`). | **Review proposal** before starting Logistics implementation. |
 
 ---
@@ -339,7 +339,7 @@ Source in the frontend: `src/lib/access.ts` (`ACCESS_SECTIONS`, `ACCESS_RULES`).
 | `SKLADCY` | `LOGISTIKACY` |
 | `ELTIP_BERIJI` | `SKLADCY` |
 
-1. Leave `managerId` out of the answer while nobody was chosen. The client then shows the only active person of the usual role, or the Boss if there is none or more than one.
+1. Leave `managerId` out of the answer while nobody was chosen. The client then shows the only active person of the usual role (people with a `panelTitle` do not count), or the Boss if there is none or more than one.
 2. Answer `400` when the new manager is the person or one of their subordinates.
 3. When a manager is switched off, their people stay with `managerId` unchanged until the Boss moves them.
 4. Being a manager gives no rights by itself. It decides who receives notices about whom.
@@ -822,4 +822,4 @@ The browser cannot send WhatsApp messages by itself, so all of this is server wo
 5. **Role name**: answered. `Satyn Alma` is the panel `UPJUNCILIK`. It is missing in the backend `Panel` enum.
 6. **Notifications**: the bell is empty, the three demo messages were removed. Proposal: `GET /notifications` and `POST /notifications/read-all` with `{ id, title, body, time, unread }`.
 7. **Stored documents**: contracts, CVs, profile photos and official PDF files have no download endpoint. Their buttons say that the server side is not connected.
-8. **Logo Tiger operator**: no panel of its own. The Boss can compose one from `commercial.logo-tiger-operator`. Is that enough?
+8. **Logo Tiger operator**: answered. No panel code of its own (`TIGER_OPERATOR` is not needed). The Boss composes the panel from `commercial.logo-tiger-operator`, sets `panelTitle` and the Commercial director as `managerId`.
