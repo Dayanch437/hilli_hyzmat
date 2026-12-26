@@ -542,6 +542,7 @@ export interface CreateSellerSalePayload {
   payment_method: "cash" | "card_terminal" | "card_online" | "installment";
   address?: string;
   note?: string;
+  discount_request_id?: string;
 }
 
 export interface SellerSaleItem {

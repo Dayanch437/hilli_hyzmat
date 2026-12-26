@@ -1,4 +1,6 @@
+import { Platform } from "react-native";
 import { create } from "zustand";
+import { apiClient } from "@/lib/api";
 
 export type ToastType = "success" | "warning" | "error" | "info";
 
@@ -8,12 +10,41 @@ export interface ToastItem {
   type: ToastType;
 }
 
+export type NotificationKind = "chat" | "task" | "order" | "approval" | string;
+
 export interface NotificationItem {
   id: string;
   title: string;
   body: string;
   time: string;
   unread: boolean;
+  kind?: NotificationKind;
+  target?: string;
+  createdAt?: string;
+}
+
+export function playNotificationBeep(): void {
+  if (Platform.OS !== "web" || typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.17);
+  } catch {
+    // Ignore autoplay restrictions
+  }
 }
 
 interface UiState {
@@ -22,6 +53,7 @@ interface UiState {
   sidebarCollapsed: boolean;
   searchQuery: string;
   notifications: NotificationItem[];
+  requestedChatChannelId: string | null;
   showToast: (message: string, type?: ToastType) => void;
   dismissToast: (id: string) => void;
   setSidebarOpen: (open: boolean) => void;
@@ -29,7 +61,11 @@ interface UiState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebarCollapsed: () => void;
   setSearchQuery: (query: string) => void;
+  setNotifications: (items: NotificationItem[]) => void;
+  prependNotification: (item: NotificationItem) => void;
+  markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  requestOpenChatChannel: (channelId: string | null) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -37,8 +73,8 @@ export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: false,
   sidebarCollapsed: false,
   searchQuery: "",
-  // Filled from GET /notifications once the server has it.
   notifications: [],
+  requestedChatChannelId: null,
   showToast: (message, type = "info") => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((state) => ({
@@ -60,8 +96,25 @@ export const useUiStore = create<UiState>((set) => ({
   toggleSidebarCollapsed: () =>
     set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
   setSearchQuery: (query) => set({ searchQuery: query }),
-  markAllNotificationsRead: () =>
+  setNotifications: (items) => set({ notifications: items }),
+  prependNotification: (item) =>
+    set((state) => {
+      if (state.notifications.some((n) => n.id === item.id)) return state;
+      return { notifications: [item, ...state.notifications].slice(0, 50) };
+    }),
+  markNotificationRead: (id) => {
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n.id === id ? { ...n, unread: false } : n
+      ),
+    }));
+    apiClient.post(`/notifications/${encodeURIComponent(id)}/read`).catch(() => {});
+  },
+  markAllNotificationsRead: () => {
     set((state) => ({
       notifications: state.notifications.map((n) => ({ ...n, unread: false })),
-    })),
+    }));
+    apiClient.post("/notifications/read-all").catch(() => {});
+  },
+  requestOpenChatChannel: (channelId) => set({ requestedChatChannelId: channelId }),
 }));

@@ -27,10 +27,11 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState"
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useActionHrCandidateMutation,
+  useCreateHrCandidateMutation,
   useCreateHrVacancyMutation,
   useHrRecruitmentQuery,
 } from "@/hooks/useHrQueries";
-import { exportCsv, openWhatsApp, notConnected } from "@/lib/fileActions";
+import { apiErrorText, exportCsv, openWhatsApp, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { HrCandidate, HrCandidateStatus } from "@/types/crm";
 
@@ -78,7 +79,17 @@ export function HrRecruitmentView() {
 
   const { data, isLoading, refetch } = useHrRecruitmentQuery();
   const createVacancyMutation = useCreateHrVacancyMutation();
+  const createCandidateMutation = useCreateHrCandidateMutation();
   const candidateActionMutation = useActionHrCandidateMutation();
+
+  const [candModalOpen, setCandModalOpen] = useState(false);
+  const [candName, setCandName] = useState("");
+  const [candPhone, setCandPhone] = useState("+993 65 ");
+  const [candVacancyId, setCandVacancyId] = useState("");
+  const [hiredPasswordInfo, setHiredPasswordInfo] = useState<{
+    fullName: string;
+    temporaryPassword: string | null;
+  } | null>(null);
 
   const [activeTab, setActiveTab] = useState<CandidateTab>("all");
   const [localSearch, setLocalSearch] = useState("");
@@ -134,9 +145,18 @@ export function HrRecruitmentView() {
         interviewAt: customTime,
       });
       if (action === "interview") setInterviewModalOpen(false);
+      if (action === "hire") {
+        setHiredPasswordInfo({
+          fullName: selectedCandidate.fullName,
+          temporaryPassword: res.temporaryPassword ?? null,
+        });
+      }
       showToast(res.message, action === "reject" ? "info" : "success");
-    } catch {
-      showToast("Kandidat statusyny täzelemekde näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(
+        apiErrorText(err, "Kandidat statusyny täzelemekde näsazlyk ýüze çykdy"),
+        "error"
+      );
     }
   };
 
@@ -216,6 +236,16 @@ export function HrRecruitmentView() {
             size="sm"
             icon={<Download size={15} color="#475569" />}
             onPress={() => exportCsv("kandidatlar", ["Ady","Telefon","Wakansiýa","Tejribe","Şäher","Senesi","Status"], filteredCandidates.map((r) => [r.fullName, r.phone, r.vacancyTitle, r.experience, r.city, r.appliedDate, r.status]))}
+          />
+          <Button requires="hr.recruitment:edit"
+            label="Kandidat goş"
+            variant="secondary"
+            size="sm"
+            icon={<UserPlus size={15} color="#0F172A" />}
+            onPress={() => {
+              setCandVacancyId(data?.vacancies?.[0]?.id ?? "");
+              setCandModalOpen(true);
+            }}
           />
           <Button requires="hr.recruitment:edit"
             label="Täze wakansiýa aç"
@@ -638,6 +668,82 @@ export function HrRecruitmentView() {
             label="Söhbetdeşligi tassykla"
             onPress={() => handleCandidateAction("interview", interviewTime)}
             loading={candidateActionMutation.isPending}
+            fullWidth
+          />
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={candModalOpen}
+        title="Täze kandidat goş"
+        subtitle="Wakansiýa boýunça täze dalaşgär giriziň"
+        onClose={() => setCandModalOpen(false)}
+      >
+        <View className="gap-3">
+          <TextInput
+            value={candName}
+            onChangeText={setCandName}
+            placeholder="Ady familiýasy"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
+          />
+          <TextInput
+            value={candPhone}
+            onChangeText={setCandPhone}
+            placeholder="+993 65 00-00-00"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
+          />
+          <Button
+            requires="hr.recruitment:edit"
+            label="Kandidaty goş"
+            loading={createCandidateMutation.isPending}
+            onPress={async () => {
+              const vacId = candVacancyId || data?.vacancies?.[0]?.id || "";
+              if (!candName.trim() || !candPhone.trim() || !vacId) {
+                showToast("Ady, telefony we wakansiýany saýlaň", "warning");
+                return;
+              }
+              try {
+                const res = await createCandidateMutation.mutateAsync({
+                  vacancyId: vacId,
+                  fullName: candName.trim(),
+                  phone: candPhone.trim(),
+                });
+                showToast(res.message || "Kandidat goşuldy", "success");
+                setCandModalOpen(false);
+                setCandName("");
+              } catch (err) {
+                showToast(apiErrorText(err, "Kandidat goşulyp bilinmedi"), "error");
+              }
+            }}
+            fullWidth
+          />
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={Boolean(hiredPasswordInfo)}
+        title="Kandidat işe alyndy"
+        subtitle={hiredPasswordInfo?.fullName ?? ""}
+        onClose={() => setHiredPasswordInfo(null)}
+      >
+        <View className="gap-3">
+          {hiredPasswordInfo?.temporaryPassword ? (
+            <>
+              <Text className="text-[13px] text-slate-600">
+                Wagtlaýyn parol diňe bir gezek görkezilýär:
+              </Text>
+              <Text selectable className="text-[18px] font-bold text-brand">
+                Parol: {hiredPasswordInfo.temporaryPassword}
+              </Text>
+            </>
+          ) : (
+            <Text className="text-[13.5px] text-slate-600">
+              Işgär döredildi. Başlyk rol berýänçä ulgama giriş ýapyk bolar.
+            </Text>
+          )}
+          <Button
+            label="Belläp aldym"
+            onPress={() => setHiredPasswordInfo(null)}
             fullWidth
           />
         </View>

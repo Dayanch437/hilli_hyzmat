@@ -97,6 +97,18 @@ export async function updateStaffMemberApi(
   await apiClient.patch(`/users/staff/${encodeURIComponent(id)}/`, payload);
 }
 
+export async function resetStaffPasswordApi(
+  id: string,
+  newPassword?: string
+): Promise<{ temporary_password?: string; detail?: string }> {
+  const body = newPassword ? { new_password: newPassword } : {};
+  const { data } = await apiClient.post<{
+    temporary_password?: string;
+    detail?: string;
+  }>(`/users/staff/${encodeURIComponent(id)}/reset-password/`, body);
+  return data;
+}
+
 /** Role and direct manager. */
 export async function assignBossEmployeeApi(
   id: string,

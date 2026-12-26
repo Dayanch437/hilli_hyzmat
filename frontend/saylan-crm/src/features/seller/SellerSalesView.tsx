@@ -23,12 +23,16 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
+import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
+  useCreateSellerDiscountRequestMutation,
   useCreateSellerQuickLeadMutation,
   useCreateSellerSaleMutation,
   useInventoryQuery,
+  useSellerDiscountRequestsQuery,
   useSellerSalesQuery,
 } from "@/hooks/useCrmQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { formatTmt } from "@/lib/format";
 import { useUiStore } from "@/store/uiStore";
 
@@ -60,8 +64,16 @@ export function SellerSalesView() {
   const showToast = useUiStore((s) => s.showToast);
   const { data, isLoading, refetch } = useSellerSalesQuery();
   const { data: inventory } = useInventoryQuery();
+  const { data: discountRequests } = useSellerDiscountRequestsQuery();
+  const createDiscountMutation = useCreateSellerDiscountRequestMutation();
   const createSaleMutation = useCreateSellerSaleMutation();
   const quickLeadMutation = useCreateSellerQuickLeadMutation();
+
+  const [selectedDiscountId, setSelectedDiscountId] = useState<string | null>(null);
+  const [discountModalOpen, setDiscountModalOpen] = useState(false);
+  const [discountPercent, setDiscountPercent] = useState("5");
+  const [discountCustomer, setDiscountCustomer] = useState("");
+  const [discountReason, setDiscountReason] = useState("");
 
   const [activeTab, setActiveTab] = useState<SalesTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -139,12 +151,11 @@ export function SellerSalesView() {
   const selectedPaymentLabel =
     PAYMENT_OPTIONS.find((p) => p.value === watchedPayment)?.label || "Nagt";
 
-  const onSubmitSale = async (values: SaleFormValues, sendWhatsapp = false) => {
+  const onSubmitSale = async (values: SaleFormValues) => {
     try {
       if (saleMode === "sale") {
         const addr = values.deliveryAddress?.trim() || "";
         const extraNote = values.deliveryNote?.trim() || "";
-        const combinedNote = [addr, extraNote].filter(Boolean).join(" • ");
         const res = await createSaleMutation.mutateAsync({
           customer_name: values.customerName,
           phone: values.phone,
@@ -152,12 +163,12 @@ export function SellerSalesView() {
           quantity: values.quantity,
           payment_method: values.paymentMethod,
           address: addr || undefined,
-          note: combinedNote || undefined,
+          note: extraNote || undefined,
+          discount_request_id: selectedDiscountId || undefined,
         });
+        setSelectedDiscountId(null);
         showToast(
-          sendWhatsapp
-            ? `Sargyt ${res.sale.code} kassire ugradyldy we çek WhatsApp-dan iberildi!`
-            : `Sargyt ${res.sale.code} hasaba alyndy we Kassire ugradyldy!`,
+          `Sargyt ${res.sale.code} hasaba alyndy we Kassire ugradyldy!`,
           "success"
         );
       } else {
@@ -185,8 +196,11 @@ export function SellerSalesView() {
         deliveryAddress: "",
         deliveryNote: "",
       });
-    } catch {
-      showToast("Söwdany hasaba almakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(
+        apiErrorText(err, "Söwdany hasaba almakda näsazlyk ýüze çykdy"),
+        "error"
+      );
     }
   };
 
@@ -739,6 +753,43 @@ export function SellerSalesView() {
               />
             </View>
 
+            {(discountRequests ?? []).filter((d) => d.status === "approved").length >
+            0 ? (
+              <View className="gap-1.5">
+                <Text className="text-[12px] font-semibold text-slate-700">
+                  Tassyklanan arzanladyşy ulan
+                </Text>
+                <View className="flex-row flex-wrap gap-1.5">
+                  {(discountRequests ?? [])
+                    .filter((d) => d.status === "approved")
+                    .map((d) => {
+                      const active = selectedDiscountId === d.id;
+                      return (
+                        <Pressable
+                          key={d.id}
+                          onPress={() =>
+                            setSelectedDiscountId(active ? null : d.id)
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg border ${
+                            active
+                              ? "bg-brand border-brand"
+                              : "bg-emerald-50 border-emerald-200"
+                          }`}
+                        >
+                          <Text
+                            className={`text-[12px] font-semibold ${
+                              active ? "text-white" : "text-emerald-800"
+                            }`}
+                          >
+                            -{d.percent}% • {d.customer_name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                </View>
+              </View>
+            ) : null}
+
             <View className="gap-2.5 pt-1">
               <Button requires="seller.sales:edit"
                 label="Söwdany hasaba al we Kassire ugrat"
@@ -747,27 +798,98 @@ export function SellerSalesView() {
                 loading={
                   createSaleMutation.isPending || quickLeadMutation.isPending
                 }
-                onPress={handleSubmit((vals) => onSubmitSale(vals, false))}
+                onPress={handleSubmit((vals) => onSubmitSale(vals))}
                 fullWidth
               />
 
-              <ActionPressable requires="seller.sales:edit"
-                onPress={handleSubmit((vals) => onSubmitSale(vals, true))}
-                disabled={
-                  createSaleMutation.isPending || quickLeadMutation.isPending
-                }
-                accessibilityRole="button"
-                className="flex-row items-center justify-center gap-2 min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
-              >
-                <MessageCircle size={16} color="#16A34A" />
-                <Text className="text-[14px] font-semibold text-[#15803D]">
-                  WhatsApp arkaly çeki ugrat
-                </Text>
-              </ActionPressable>
+              <Button
+                requires="seller.sales:edit"
+                label="Arzanladyş sora (Kommersiýa Dir.)"
+                variant="secondary"
+                onPress={() => {
+                  setDiscountCustomer(watch("customerName") || "");
+                  setDiscountPercent("5");
+                  setDiscountReason("");
+                  setDiscountModalOpen(true);
+                }}
+                fullWidth
+              />
             </View>
           </View>
         </Card>
       </View>
+
+      <ModalSheet
+        visible={discountModalOpen}
+        title="Arzanladyş soramak"
+        subtitle="10%-e çenli Kommersiýa direktory, ondan ýokarysyny Başlyk tassyklaýar"
+        onClose={() => setDiscountModalOpen(false)}
+      >
+        <View className="gap-3">
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Arzanladyş göterimi (%)
+            </Text>
+            <TextInput
+              value={discountPercent}
+              onChangeText={setDiscountPercent}
+              keyboardType="numeric"
+              placeholder="5"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[14px] text-slate-ink bg-white"
+            />
+          </View>
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Müşderiniň ady
+            </Text>
+            <TextInput
+              value={discountCustomer}
+              onChangeText={setDiscountCustomer}
+              placeholder="Meselem: Serdar"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[14px] text-slate-ink bg-white"
+            />
+          </View>
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Sebäbi
+            </Text>
+            <TextInput
+              value={discountReason}
+              onChangeText={setDiscountReason}
+              placeholder="VIP müşderi ýa-da köp mukdar..."
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[14px] text-slate-ink bg-white"
+            />
+          </View>
+          <Button
+            label="Arzanladyş haýyşyny iber"
+            loading={createDiscountMutation.isPending}
+            onPress={async () => {
+              const pct = Number(discountPercent);
+              if (!watchedItemId || !Number.isFinite(pct) || pct <= 0) {
+                showToast("Haryt we dogry arzanladyş göterimini giriziň", "warning");
+                return;
+              }
+              try {
+                await createDiscountMutation.mutateAsync({
+                  item_id: watchedItemId,
+                  quantity: watchedQuantity || 1,
+                  percent: pct,
+                  customer_name: discountCustomer.trim() || "Müşderi",
+                  reason: discountReason.trim(),
+                });
+                showToast("Arzanladyş haýyşy iberildi", "success");
+                setDiscountModalOpen(false);
+              } catch (err) {
+                showToast(
+                  apiErrorText(err, "Arzanladyş haýyşy iberilip bilinmedi"),
+                  "error"
+                );
+              }
+            }}
+            fullWidth
+          />
+        </View>
+      </ModalSheet>
     </View>
   );
 }

@@ -25,6 +25,7 @@ const DEMO_ROLES: [string, UserRole][] = [
   ["role-hr", "HR"],
   ["role-logistikacy", "LOGISTIKACY"],
   ["role-upjuncilik", "UPJUNCILIK"],
+  ["role-tiger-operator", "TIGER_OPERATOR"],
 ];
 
 interface RbacState {

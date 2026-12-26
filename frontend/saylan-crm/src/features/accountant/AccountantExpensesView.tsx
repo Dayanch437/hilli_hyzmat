@@ -28,11 +28,14 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
+  useAccountantAccountsQuery,
   useAccountantExpensesQuery,
+  useAccountantPurchasePaymentsQuery,
   useCreateAccountantExpenseMutation,
+  usePayAccountantPurchaseMutation,
 } from "@/hooks/useCrmQueries";
+import { apiErrorText, exportCsv, openWhatsApp, pickFile } from "@/lib/fileActions";
 import { formatTmt } from "@/lib/format";
-import { exportCsv, openWhatsApp, pickFile } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   AccountantExpenseCategoryKey,
@@ -70,23 +73,8 @@ const SUPPLIER_OPTIONS = [
   "Reklama agentligi (Aşgabat)",
 ];
 
-const ACCOUNT_OPTIONS = [
-  {
-    display: "Halkbank Hasaplaşyk Hasaby — 128 450 TMT",
-    shortLabel: "Halkbank (Bank)",
-  },
-  {
-    display: "Esasy Nagt Kassa (Salon) — 42 350 TMT",
-    shortLabel: "Esasy Kassa (Nagt)",
-  },
-  {
-    display: "Senagat Bank (Karta) — 64 200 TMT",
-    shortLabel: "Senagat (Karta)",
-  },
-  {
-    display: "Ätiýaçlyk / Ulag Kassa — 18 500 TMT",
-    shortLabel: "Kassa (Ulag)",
-  },
+const FALLBACK_ACCOUNT_OPTIONS = [
+  { display: "Esasy Kassa", shortLabel: "Esasy Kassa" },
 ];
 
 export function AccountantExpensesView() {
@@ -97,7 +85,19 @@ export function AccountantExpensesView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
 
   const { data, isLoading, refetch } = useAccountantExpensesQuery();
+  const { data: accountsData } = useAccountantAccountsQuery();
+  const { data: supplierBills } = useAccountantPurchasePaymentsQuery();
+  const payBillMutation = usePayAccountantPurchaseMutation();
   const createExpenseMutation = useCreateAccountantExpenseMutation();
+
+  const accountOptions = useMemo(() => {
+    const live = accountsData?.accounts ?? [];
+    if (live.length === 0) return FALLBACK_ACCOUNT_OPTIONS;
+    return live.map((acc) => ({
+      display: `${acc.name} — ${formatTmt(acc.balanceTmt)}`,
+      shortLabel: acc.name,
+    }));
+  }, [accountsData?.accounts]);
 
   const [activeTab, setActiveTab] = useState<ExpenseTabKey>("all");
   const [localSearch, setLocalSearch] = useState("");
@@ -144,7 +144,8 @@ export function AccountantExpensesView() {
   const selectedTypeObj =
     EXPENSE_TYPE_OPTIONS.find((t) => t.category === selectedCategory) ??
     EXPENSE_TYPE_OPTIONS[0];
-  const selectedAccountObj = ACCOUNT_OPTIONS[selectedAccountIdx];
+  const selectedAccountObj =
+    accountOptions[selectedAccountIdx] ?? accountOptions[0];
 
   const handleExportTable = () => {
     exportCsv("cykdajylar", ["Kod","Wagt","Beýany","Üpjünçi","Hasap","Kategoriýa","Möçber (TMT)","Status"], filteredItems.map((r) => [r.code, r.dateTime, r.description, r.supplier, r.accountLabel, r.category, r.amountTmt, r.status]));
@@ -233,6 +234,63 @@ export function AccountantExpensesView() {
           hasaplaşyklar.
         </Text>
       </View>
+
+      {(supplierBills ?? []).length > 0 ? (
+        <Card className="gap-3 border-amber-200 bg-amber-50/40">
+          <View className="flex-row items-center justify-between flex-wrap gap-2">
+            <View>
+              <Text className="text-[15px] font-bold text-slate-ink">
+                Üpjünçilik hasap-fakturalary ({supplierBills!.length})
+              </Text>
+              <Text className="text-[12px] text-slate-muted">
+                Tölenen faktura Logo Tiger operatorynyň maliýe nobatyna geçýär
+              </Text>
+            </View>
+          </View>
+          <View className="gap-2">
+            {supplierBills!.map((bill) => (
+              <View
+                key={bill.id}
+                className="flex-row flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3"
+              >
+                <View className="flex-1 min-w-[200px]">
+                  <Text className="text-[13.5px] font-semibold text-slate-ink">
+                    {bill.invoiceNo || bill.id} • {bill.supplierName || "Üpjünçi"}
+                  </Text>
+                  <Text className="text-[12px] text-slate-500">
+                    {bill.orderCode ? `${bill.orderCode} • ` : ""}
+                    {bill.material || ""} {bill.method ? `• ${bill.method}` : ""}
+                  </Text>
+                </View>
+                <View className="flex-row items-center gap-2.5">
+                  <Text className="text-[14px] font-bold text-brand">
+                    {formatTmt(bill.payableTmt ?? bill.amountTmt ?? 0)}
+                  </Text>
+                  <Button
+                    label="Töle"
+                    size="sm"
+                    loading={payBillMutation.isPending}
+                    onPress={async () => {
+                      try {
+                        const res = await payBillMutation.mutateAsync({
+                          id: bill.id,
+                          accountLabel: selectedAccountObj.shortLabel,
+                        });
+                        showToast(res.message || "Faktura tölendi", "success");
+                      } catch (err) {
+                        showToast(
+                          apiErrorText(err, "Faktura tölenip bilinmedi"),
+                          "error"
+                        );
+                      }
+                    }}
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
@@ -664,7 +722,7 @@ export function AccountantExpensesView() {
                 </Pressable>
                 {openDropdown === "account" ? (
                   <View className="border border-slate-200 rounded-[10px] bg-white mt-1 overflow-hidden">
-                    {ACCOUNT_OPTIONS.map((acc, i) => (
+                    {accountOptions.map((acc, i) => (
                       <Pressable
                         key={acc.shortLabel}
                         onPress={() => {

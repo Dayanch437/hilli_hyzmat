@@ -3,9 +3,10 @@ import { useWindowDimensions } from "react-native";
 import { BossAiAssistantDrawer } from "@/components/overlays/BossAiAssistantDrawer";
 import { TeamChatOverlay } from "@/components/overlays/TeamChatOverlay";
 import { useAuthStore } from "@/store/authStore";
+import { useUiStore } from "@/store/uiStore";
 
 /**
- * Shared global overlay host mounted inside AppShell so all 8 authenticated
+ * Shared global overlay host mounted inside AppShell so all authenticated
  * role dashboards receive Team Chat, while BOSS additionally receives the
  * Boss-only AI Assistant Drawer without altering any page layout.
  */
@@ -13,11 +14,19 @@ export function GlobalOverlayHost() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1024;
   const user = useAuthStore((s) => s.user);
+  const requestedChatChannelId = useUiStore((s) => s.requestedChatChannelId);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
 
   const isBoss = user?.role === "BOSS";
+
+  useEffect(() => {
+    if (requestedChatChannelId) {
+      if (!isDesktop && aiDrawerOpen) setAiDrawerOpen(false);
+      setChatOpen(true);
+    }
+  }, [requestedChatChannelId, isDesktop, aiDrawerOpen]);
 
   // Ensure Boss AI Drawer closes if role changes away from BOSS
   useEffect(() => {

@@ -109,6 +109,9 @@ const PANELS: [UserRole, string, [string, string, AccessAction[]][]][] = [
     ["payments", "Töleg & Hasap-faktura", VEX],
     ["receiving", "Kabul ediş & Sklad", VEAX],
   ]],
+  ["TIGER_OPERATOR", "tiger-operator", [
+    ["dashboard", "Tiger Nobaty", VE],
+  ]],
 ];
 
 export const ACCESS_SECTIONS: AccessSection[] = PANELS.flatMap(([panel, path, list]) =>
@@ -141,6 +144,7 @@ export const ACCESS_RULES: [string, Permission][] = [
   ["POST /accountant/transfers", "accountant.accounts:edit"],
   ["POST /accountant/revenue", "accountant.sales-revenue:edit"],
   ["POST /accountant/expenses", "accountant.expenses:edit"],
+  ["POST /accountant/purchase-payments/:x/pay", "accountant.expenses:edit"],
   ["POST /accountant/payroll/advance", "accountant.payroll:edit"],
   ["POST /accountant/payroll/approve", "accountant.payroll:approve"],
   ["POST /accountant/tiger-sync/force", "accountant.tiger-sync:edit"],
@@ -198,6 +202,8 @@ export const ACCESS_RULES: [string, Permission][] = [
   ["POST /hr/requests/:x/:x", "hr.leave-documents:approve"],
   ["POST /hr/leaves/:x/:x", "hr.leave-documents:approve"],
   ["POST /hr/vacancies", "hr.recruitment:edit"],
+  ["PATCH /hr/vacancies/:x", "hr.recruitment:edit"],
+  ["POST /hr/candidates", "hr.recruitment:edit"],
   ["POST /hr/candidates/:x/:x", "hr.recruitment:approve"],
   ["POST /hr/payroll-kpi/send-to-accountant", "hr.payroll-kpi:edit"],
 
@@ -219,10 +225,12 @@ export const ACCESS_RULES: [string, Permission][] = [
   ["POST /procurement/requests/merge-urgent", "procurement.requests:edit"],
   ["POST /procurement/requests/:x/convert-to-po", "procurement.orders:edit"],
   ["POST /procurement/orders", "procurement.orders:edit"],
+  ["POST /procurement/orders/:x/quotes", "procurement.orders:edit"],
   ["PATCH /procurement/orders/:x/quotes", "procurement.orders:edit"],
   ["POST /procurement/orders/:x/submit-approval", "procurement.orders:edit"],
   ["POST /procurement/orders/:x/send-whatsapp", "procurement.orders:edit"],
   ["POST /procurement/suppliers", "procurement.suppliers:edit"],
+  ["PATCH /procurement/suppliers/:x", "procurement.suppliers:edit"],
   ["POST /procurement/rfq", "procurement.suppliers:edit"],
   ["POST /procurement/rfq/broadcast", "procurement.suppliers:edit"],
   ["POST /procurement/payments/upload", "procurement.payments:edit"],
@@ -239,6 +247,7 @@ export const ACCESS_RULES: [string, Permission][] = [
   ["POST /seller/quick-lead", "seller.dashboard:edit"],
   ["POST /seller/customers", "seller.dashboard:edit"],
   ["POST /seller/sales", "seller.sales:edit"],
+  ["POST /seller/discount-requests", "seller.sales:edit"],
   ["GET /seller/bonuses/export-pdf", "seller.bonuses:export"],
 
   ["POST /warehouse/orders/:x/prepare", "warehouse.dashboard:edit"],
@@ -254,6 +263,14 @@ export const ACCESS_RULES: [string, Permission][] = [
   ["GET /warehouse/logo-tiger/export", "warehouse.logo-tiger:export"],
   ["POST /warehouse/audit/scan", "warehouse.audit:edit"],
   ["POST /warehouse/audit/:x/finalize", "warehouse.audit:approve"],
+
+  ["POST /crm/tiger-queue/:x/entered", "tiger-operator.dashboard:edit"],
+  ["POST /crm/tiger-queue/movements/:x/entered", "tiger-operator.dashboard:edit"],
+  ["POST /crm/tiger-queue/finance/:x/entered", "tiger-operator.dashboard:edit"],
+  ["POST /crm/tiger-queue/prices", "tiger-operator.dashboard:edit"],
+  ["POST /crm/tiger-queue/prices/:x/entered", "tiger-operator.dashboard:edit"],
+  ["POST /crm/tiger-queue/customers/:x/entered", "tiger-operator.dashboard:edit"],
+  ["POST /crm/tiger-queue/contracts/:x/entered", "tiger-operator.dashboard:edit"],
 ];
 
 const COMPILED_RULES = ACCESS_RULES.map(([route, permission]) => ({
@@ -404,4 +421,5 @@ export const DEFAULT_MANAGER_ROLE: Record<UserRole, UserRole | null> = {
   KASSIR: "BUHGALTER",
   SKLADCY: "LOGISTIKACY",
   ELTIP_BERIJI: "SKLADCY",
+  TIGER_OPERATOR: "KOMMERSIYA_DIR",
 };

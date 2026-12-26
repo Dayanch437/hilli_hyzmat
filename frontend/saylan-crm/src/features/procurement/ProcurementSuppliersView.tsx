@@ -39,8 +39,9 @@ import {
   useSendProcurementChatMutation,
   useSendRfqMutation,
   useSupplierPriceCompareQuery,
+  useUpdateSupplierMutation,
 } from "@/hooks/useProcurementQueries";
-import { parseAmount } from "@/lib/fileActions";
+import { apiErrorText, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementSupplierItem,
@@ -105,7 +106,13 @@ export function ProcurementSuppliersView() {
   );
 
   const createSupplierMutation = useCreateSupplierMutation();
+  const updateSupplierMutation = useUpdateSupplierMutation();
   const createPoMutation = useCreateProcurementOrderMutation();
+
+  const [editSupplierOpen, setEditSupplierOpen] = useState(false);
+  const [editSupPhone, setEditSupPhone] = useState("");
+  const [editSupPrice, setEditSupPrice] = useState("");
+  const [editSupContact, setEditSupContact] = useState("");
   const sendRfqMutation = useSendRfqMutation();
   const sendChatMutation = useSendProcurementChatMutation();
 
@@ -619,6 +626,23 @@ export function ProcurementSuppliersView() {
                   onPress={openQuickPoForSelected}
                   fullWidth
                 />
+                <Button
+                  requires="procurement.suppliers:edit"
+                  label="Baha / Telefony üýtget"
+                  variant="secondary"
+                  onPress={() => {
+                    setEditSupContact(selectedSupplier.contactPerson || "");
+                    setEditSupPhone(selectedSupplier.contactPhone || "");
+                    setEditSupPrice(
+                      (selectedSupplier.primaryPriceText ?? "").replace(
+                        /[^\d.]/g,
+                        ""
+                      )
+                    );
+                    setEditSupplierOpen(true);
+                  }}
+                  fullWidth
+                />
 
                 <View className="flex-row gap-2">
                   <View className="flex-1">
@@ -981,6 +1005,93 @@ export function ProcurementSuppliersView() {
                 label="Sargydy döret (#PO)"
                 loading={createPoMutation.isPending}
                 onPress={handleCreateQuickPo}
+                fullWidth
+              />
+            </View>
+          </View>
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={editSupplierOpen}
+        title="Üpjünçini üýtget"
+        subtitle={selectedSupplier?.name ?? ""}
+        onClose={() => setEditSupplierOpen(false)}
+      >
+        <View className="gap-3">
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Jogapkär şahs
+            </Text>
+            <TextInput
+              value={editSupContact}
+              onChangeText={setEditSupContact}
+              placeholder="Ady familiýasy"
+              placeholderTextColor="#94A3B8"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+            />
+          </View>
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Telefon belgi
+            </Text>
+            <TextInput
+              value={editSupPhone}
+              onChangeText={setEditSupPhone}
+              placeholder="+993 65 00-00-00"
+              placeholderTextColor="#94A3B8"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+            />
+          </View>
+          <View>
+            <Text className="text-[12px] font-semibold text-slate-700 mb-1">
+              Esasy haryt bahasy (TMT)
+            </Text>
+            <TextInput
+              value={editSupPrice}
+              onChangeText={setEditSupPrice}
+              keyboardType="numeric"
+              placeholder="410"
+              placeholderTextColor="#94A3B8"
+              className="border border-slate-border rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-white"
+            />
+          </View>
+          <View className="flex-row gap-2.5 mt-1">
+            <View className="flex-1">
+              <Button
+                label="Ýatyr"
+                variant="secondary"
+                onPress={() => setEditSupplierOpen(false)}
+                fullWidth
+              />
+            </View>
+            <View className="flex-1">
+              <Button
+                label="Ýatda sakla"
+                loading={updateSupplierMutation.isPending}
+                onPress={async () => {
+                  if (!selectedSupplier) return;
+                  const price = parseAmount(editSupPrice);
+                  try {
+                    await updateSupplierMutation.mutateAsync({
+                      id: selectedSupplier.id,
+                      payload: {
+                        contactPerson: editSupContact.trim(),
+                        contactPhone: editSupPhone.trim(),
+                        ...(price !== null && price > 0
+                          ? { primaryPriceTmt: price }
+                          : {}),
+                      },
+                    });
+                    showToast("Üpjünçi maglumatlary täzelendi", "success");
+                    setEditSupplierOpen(false);
+                  } catch (err) {
+                    showToast(
+                      apiErrorText(err, "Üpjünçi täzelenip bilinmedi"),
+                      "error"
+                    );
+                  }
+                }}
                 fullWidth
               />
             </View>

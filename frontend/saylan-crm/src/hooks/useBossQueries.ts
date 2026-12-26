@@ -200,3 +200,67 @@ export function useApproveValuationMutation() {
     },
   });
 }
+
+export function useReturnValuationMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ batchId, note }: { batchId: string; note: string }) =>
+      (
+        await apiClient.post<BossActionResponse>(
+          `/boss/valuations/${enc(batchId)}/return`,
+          { note }
+        )
+      ).data,
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["boss-valuations"] });
+      qc.invalidateQueries({ queryKey: ["logistics-valuation"] });
+    },
+  });
+}
+
+export interface BossPurchasePaymentItem {
+  id: string;
+  invoiceNo?: string;
+  orderCode?: string;
+  supplierName?: string;
+  material?: string;
+  amountTmt?: number;
+  payableTmt?: number;
+  method?: string;
+  stage?: string;
+  note?: string;
+  createdAt?: string;
+}
+
+export const useBossPurchasePaymentsQuery = () =>
+  useQuery({
+    queryKey: ["boss-purchase-payments"],
+    queryFn: () =>
+      get<{ payments: BossPurchasePaymentItem[] }>("/boss/purchases"),
+  });
+
+export function useBossPurchasePaymentDecisionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      action,
+      note = "",
+    }: {
+      id: string;
+      action: "approve" | "reject";
+      note?: string;
+    }) =>
+      (
+        await apiClient.post<BossActionResponse>(
+          `/boss/purchase-payments/${enc(id)}/${action}`,
+          { note }
+        )
+      ).data,
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["boss-purchase-payments"] });
+      qc.invalidateQueries({ queryKey: ["procurement-payments"] });
+      qc.invalidateQueries({ queryKey: ["accountant-purchase-payments"] });
+    },
+  });
+}

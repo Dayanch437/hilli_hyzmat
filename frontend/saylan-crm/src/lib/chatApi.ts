@@ -92,12 +92,26 @@ export async function sendChatMessage(
 // WebSocket Client (/ws/chat) — ready for real-time backend when enabled
 // ============================================================================
 
+export interface ChatWsNotification {
+  id: string;
+  title: string;
+  body: string;
+  time: string;
+  unread: boolean;
+  kind?: string;
+  target?: string;
+  createdAt?: string;
+}
+
 export interface ChatWsEvent {
-  type: "message" | "presence" | "unread";
+  type: "message" | "presence" | "unread" | "notification";
   channelId?: string;
   message?: ChatMessage;
   onlineCount?: number;
+  staffId?: string;
+  online?: boolean;
   unreadCount?: number;
+  notification?: ChatWsNotification;
 }
 
 export function getChatWebSocketUrl(token?: string | null): string | null {
@@ -108,9 +122,12 @@ export function getChatWebSocketUrl(token?: string | null): string | null {
   return `${clean}/ws/chat${query}`;
 }
 
+const RECONNECT_DELAYS_MS = [2_000, 5_000, 10_000, 30_000];
+
 export function connectChatWebSocket(
   token: string | null,
-  onEvent: (event: ChatWsEvent) => void
+  onEvent: (event: ChatWsEvent) => void,
+  onReconnect?: () => void
 ): () => void {
   const url = getChatWebSocketUrl(token);
   if (!url || typeof WebSocket === "undefined") {
@@ -119,29 +136,60 @@ export function connectChatWebSocket(
 
   let closed = false;
   let ws: WebSocket | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let attempt = 0;
+  let hasConnectedOnce = false;
 
-  try {
-    ws = new WebSocket(url);
-    ws.onmessage = (evt) => {
-      if (closed) return;
-      try {
-        const parsed = JSON.parse(String(evt.data)) as ChatWsEvent;
-        if (parsed && parsed.type) {
-          onEvent(parsed);
+  const scheduleReconnect = () => {
+    if (closed) return;
+    const delay =
+      RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)];
+    attempt += 1;
+    retryTimer = setTimeout(openSocket, delay);
+  };
+
+  const openSocket = () => {
+    if (closed) return;
+    try {
+      ws = new WebSocket(url);
+      ws.onopen = () => {
+        if (closed) return;
+        attempt = 0;
+        if (hasConnectedOnce) {
+          onReconnect?.();
         }
-      } catch {
-        // Ignore malformed frames
-      }
-    };
-    ws.onerror = () => {
-      // Gracefully fall back to REST polling/mock without noisy errors
-    };
-  } catch {
-    return () => {};
-  }
+        hasConnectedOnce = true;
+      };
+      ws.onmessage = (evt) => {
+        if (closed) return;
+        try {
+          const parsed = JSON.parse(String(evt.data)) as ChatWsEvent;
+          if (parsed && parsed.type) {
+            onEvent(parsed);
+          }
+        } catch {
+          // Ignore malformed frames
+        }
+      };
+      ws.onerror = () => {
+        // Gracefully fall back to REST polling without noisy errors
+      };
+      ws.onclose = (evt) => {
+        if (closed) return;
+        // 4401 means session ended / token revoked — stop reconnecting
+        if (evt.code === 4401) return;
+        scheduleReconnect();
+      };
+    } catch {
+      scheduleReconnect();
+    }
+  };
+
+  openSocket();
 
   return () => {
     closed = true;
+    if (retryTimer) clearTimeout(retryTimer);
     try {
       ws?.close();
     } catch {
