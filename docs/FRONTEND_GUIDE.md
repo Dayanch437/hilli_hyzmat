@@ -173,6 +173,22 @@ The "sync" buttons only check that Tiger answers.
 
    The operator can also propose a price: `POST /api/v1/crm/tiger-queue/prices/` with `{ "item_code": "S1", "new_price": 9000, "note": "" }`. The commercial director approves it.
 
+45. **Başlyk needs a "Reset password" button** on the employees page. The server is ready; the app never calls it.
+
+    ```json
+    POST /api/v1/users/staff/{id}/reset-password/      (with the slash at the end)
+    {}
+
+    200
+    { "temporary_password": "..." }
+    ```
+
+    - Show the password once, like after adding an employee. The server cannot show it again.
+    - The old password and all open sessions stop working. At the next login `mustChangePassword` is `true`.
+    - To set a chosen password send `{ "new_password": "..." }`, at least 8 characters.
+    - HR may use the same call, but gets `403` for finance staff such as the cashier, and for Başlyk.
+    - "Paroly unutdyňyzmy?" on the login page has no call behind it. Show a text such as "Başlykdan täze parol soraň".
+
 ### Wrong information on screen
 
 8. **Başlyk home page has fixed numbers:** 34 customers, 92% finished work, 92 800 TMT profit, +14.2%. Today's sales also shows 48 500 when the server gives an error.
