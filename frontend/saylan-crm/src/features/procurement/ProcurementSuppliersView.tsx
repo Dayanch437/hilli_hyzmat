@@ -288,14 +288,14 @@ export function ProcurementSuppliersView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.suppliers:export"
             label="Bahalar listi (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.suppliers:edit"
             label="Täze üpjünçi goş"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -613,7 +613,7 @@ export function ProcurementSuppliersView() {
               </View>
 
               <View className="gap-2 mt-3.5">
-                <Button
+                <Button requires="procurement.orders:edit"
                   label="Şu üpjünçä sargyt ber (#PO)"
                   icon={<Plus size={15} color="#FFFFFF" />}
                   onPress={openQuickPoForSelected}
@@ -697,7 +697,7 @@ export function ProcurementSuppliersView() {
             </View>
 
             <View className="mt-3">
-              <Button
+              <Button requires="procurement.suppliers:edit"
                 label="Täze baha soragyny (RFQ) ugrat"
                 variant="secondary"
                 icon={<MessageSquare size={14} color="#334155" />}
@@ -914,7 +914,7 @@ export function ProcurementSuppliersView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.suppliers:edit"
                 label="Üpjünçini goş"
                 loading={createSupplierMutation.isPending}
                 onPress={handleCreateSupplier}
@@ -977,7 +977,7 @@ export function ProcurementSuppliersView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:edit"
                 label="Sargydy döret (#PO)"
                 loading={createPoMutation.isPending}
                 onPress={handleCreateQuickPo}

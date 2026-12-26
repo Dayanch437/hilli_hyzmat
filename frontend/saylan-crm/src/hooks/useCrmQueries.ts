@@ -160,6 +160,8 @@ export function useAuthMeQuery() {
     queryKey: ["auth-me", token],
     queryFn: fetchCurrentUser,
     enabled: Boolean(token),
+    // A right the Boss takes away must leave the screen without a new login.
+    refetchInterval: 60_000,
   });
 }
 

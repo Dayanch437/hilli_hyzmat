@@ -18,6 +18,7 @@ import {
   Search,
   Users,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -419,32 +420,32 @@ export function HrDashboardView() {
                     </Text>
                     <View className="flex-row items-center gap-2">
                       {req.isDocumentRequest ? (
-                        <Pressable
+                        <ActionPressable requires="hr.leave-documents:approve"
                           onPress={() => handleLeaveAction(req.id, "approve")}
                           className="px-3.5 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                         >
                           <Text className="text-[12.5px] font-semibold text-slate-ink">
                             Taýýarla
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       ) : (
                         <>
-                          <Pressable
+                          <ActionPressable requires="hr.leave-documents:approve"
                             onPress={() => handleLeaveAction(req.id, "approve")}
                             className="px-3.5 py-1.5 rounded-[8px] bg-[#10B981] active:opacity-90"
                           >
                             <Text className="text-[12.5px] font-semibold text-white">
                               Tassykla
                             </Text>
-                          </Pressable>
-                          <Pressable
+                          </ActionPressable>
+                          <ActionPressable requires="hr.leave-documents:approve"
                             onPress={() => handleLeaveAction(req.id, "reject")}
                             className="px-3.5 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                           >
                             <Text className="text-[12.5px] font-medium text-slate-700">
                               Ret et
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         </>
                       )}
                     </View>
@@ -459,13 +460,13 @@ export function HrDashboardView() {
               Kadrlar Amallary (Çalt)
             </Text>
             <View className="gap-2.5">
-              <Button
+              <Button requires="hr.employees:edit"
                 label="Täze işgär kabul et (Resmileşdir)"
                 icon={<Plus size={16} color="#FFFFFF" />}
                 onPress={() => setHireModalOpen(true)}
                 fullWidth
               />
-              <Button
+              <Button requires="hr.attendance:export"
                 label="Aýlyk tabel hasabatyny döret (Excel/PDF)"
                 variant="secondary"
                 icon={<FileSpreadsheet size={16} color="#475569" />}
@@ -607,7 +608,7 @@ export function HrDashboardView() {
             </View>
           </View>
           <View className="pt-2">
-            <Button
+            <Button requires="hr.employees:edit"
               label="Resmileşdir we bazaga goş"
               onPress={handleCreateEmployee}
               loading={createEmployeeMutation.isPending}

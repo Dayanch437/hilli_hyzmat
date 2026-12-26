@@ -11,15 +11,19 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 > Whenever the frontend adds, renames, or adjusts an endpoint, payload field, or role code, a dated row is added to the top of the table below with an explicit `Backend Action` status. Always check this section first after pulling `bahadev`.
 
 ### Current Sync Snapshot (`2026-12-26`)
-- **Frontend `apiClient` calls**: `262` unique `(METHOD, PATH)` pairs (`243` before + `19` new Boss / approval calls below; counted from the source code).
-- **Routed in Backend (`backend/api/v1/app/urls.py` + `/users/staff/:id/`)**: `135 / 262` (`125` live + `10` stubbed `409 not_available`).
-- **Pending Backend Implementation (`127 / 262`)**: Procurement (`29`), Commercial (`28`), HR (`25`), Logistics (`24`), Boss (`17`), plus shared (`GET /attendance`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
+- **Frontend `apiClient` calls**: `264` unique `(METHOD, PATH)` pairs (`243` before + `21` new Boss / approval / rights calls below; counted from the source code).
+- **Routed in Backend (`backend/api/v1/app/urls.py` + `/users/staff/:id/`)**: `135 / 264` (`125` live + `10` stubbed `409 not_available`).
+- **Pending Backend Implementation (`129 / 264`)**: Procurement (`29`), Commercial (`28`), HR (`25`), Logistics (`24`), Boss (`19`), plus shared (`GET /attendance`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
 - With the mock fallback off, a screen whose endpoint is missing now shows an error with a retry button. It no longer shows made-up numbers or an endless spinner.
 
 ### Changelog & Action Items
 
 | Date | Scope | Change (Old → New / Added) | Backend Action Required |
 | --- | --- | --- | --- |
+| `2026-12-26` | **Rights by section and action** | The 10 general switches are replaced by `access` (56 sections × 5 actions). Menus, screens, buttons and requests follow it. The Boss composes it in `/boss/management`, per role and per person. | **Implement Sections 2.4 and 5.1**: store `access`, return it in `/auth/login` and `/auth/me`, enforce the table on every request. |
+| `2026-12-26` | **Reporting lines** | New `managerId` on employees and `PUT /boss/employees/:id/assignment` (Section 2.5). | **Add the field and the endpoint.** There is no manager field in the backend now. |
+| `2026-12-26` | **New employees wait for the Boss** | HR only enters the form. The person cannot sign in until the Boss gives a panel (Section 2.6). | **Implement `accessStatus`** and `403 awaiting_access`. |
+| `2026-12-26` | **WhatsApp to the supplier is automatic** | When the director accepts an order, the server sends it to the supplier by itself. The button only sends again. `whatsappSent` → `whatsappStatus`, `whatsappStatusLabel` (Section 5.13). | **Implement Section 5.13.** Nothing is sent by the backend now, `whatsapp_sync` is only stored. |
 | `2026-12-26` | **Purchase order approval (new flow)** | Every PO goes `UPJUNCILIK` → `BOSS` → `KOMMERSIYA_DIR`. New screens `/boss/approvals` and `/commercial/purchase-orders`, new endpoints in Section 5.12. `maxOrderLimitTmt` no longer decides whether the Boss is asked. | **Implement Section 5.12** together with `/procurement/*`. |
 | `2026-12-26` | **Boss import prices** | The screen for `GET /boss/valuations` and `POST /boss/valuations/:batchId/approve` now exists (`/boss/approvals`, second tab). Shapes are fixed in Section 5.12. | **Implement** together with `/logistics/*`. |
 | `2026-12-26` | **Cashier Z-report** | `POST /cashier/z-report/close` had no body. It now sends `{ actual_cash_tmt, difference_tmt, difference_reason? }`. The difference is counted against `breakdown.expected_cash_drawer_tmt` (opening + cash), not against cash sales only. | **Store the three fields**, recompute the difference on the server, answer `400` when it is not 0 and the reason is missing. Return them in the archive. |
@@ -105,6 +109,7 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
   "phone": "+993 65 91-00-03",
   "titleTm": "Logistika we Import Müdiri",
   "panels": ["LOGISTIKACY"],
+  "access": { "logistics.dashboard": ["view", "edit"], "logistics.orders": ["view", "edit", "export"] },
   "permissions": {
     "salesOrders": false,
     "pricesDiscounts": false,
@@ -122,12 +127,229 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 ```
 
 ### 2.3. RBAC Enforcement Rules (`RoleGuard`)
-1. Every panel layout (`app/<panel>/_layout.tsx`) enforces role/panel matching (`allowedRoles` checked against `user.panels` when present, falling back to `user.role`; `BOSS` receives all panels in `user.panels`).
+1. Every panel layout (`app/<panel>/_layout.tsx`) opens a screen only when `access` holds `view` of its section (Section 2.4). Without `access` it falls back to `user.panels`, then `user.role`. A person with no open section sees a "no panel yet" screen.
 2. **Panel ON/OFF Switch**: Controlled by Boss in `/boss/management`. If a role is toggled `enabled: false`, backend returns `403` (`code: "panel_disabled"`) on login and `401` on active sessions so frontend immediately signs out and redirects to `/login`. `BOSS` can never be disabled.
 3. **Per-Employee Revocation**: If an employee is deactivated (`active: false`), backend rejects active sessions with `401` and login with `401`/`403`.
-4. **10 RBAC Permission Keys** (`RbacPermissions`):
+4. **10 older permission keys**, kept only until `access` is enforced:
    - `salesOrders`, `pricesDiscounts`, `logoTigerErp`, `warehouseStock`, `cashRegister`
    - `accountingPayroll`, `createEdit`, `exportExcelPdf`, `deleteData`, `createPanel`
+
+### 2.4. Rights: section × action (decided by the Boss)
+Source in the frontend: `src/lib/access.ts` (`ACCESS_SECTIONS`, `ACCESS_RULES`). **The browser only hides and stops things. The server has to check the same table on every request.**
+
+**Shape.** `access` maps a section id to the granted actions:
+```json
+{ "cashier.dashboard": ["view"], "cashier.z-report": ["view", "approve"], "warehouse.inventory": ["view"] }
+```
+1. Actions: `view`, `edit` (add / change), `approve` (confirm, reject, close, dispatch), `export` (download / print), `delete`. No section has a `delete` function yet, so none lists it.
+2. A section that is missing, or has no `view`, is closed. Drop unknown ids and actions that the section does not list.
+3. One person may hold sections of several panels. `user.panels` = panels with at least one open section. `user.role` stays the main role.
+4. Effective rights = the person's own `access` if the Boss saved one, otherwise the `access` of the role. The two are not merged.
+5. `BOSS` always passes. `access` is not needed for that user.
+6. **Only `BOSS` may change roles, rights, panels and managers.** `HR` and holders of a module permission must not be able to do it through `PATCH /users/staff/:id/` (`role_ids`) either, nor reset the password of a `BOSS` account.
+7. A refused request gets `403` with `{ "detail": "Bu amala Başlyk rugsat bermedi", "code": "no_access" }`.
+8. Rights are read on every request, not from the token. The client also re-reads `/auth/me` every 60 seconds, so a right the Boss takes away leaves the screen without a new login.
+9. While `access` is missing from `/auth/me`, the client opens every section of `user.panels` and only the server decides.
+
+**`GET` requests** without a row in the second table need `view` of the section whose screen uses them. If several screens read the same endpoint, `view` of any of them is enough. `/<panel>/settings`, `/<panel>/profile`, chat and the connection tests need any open section of that panel. `POST /accountant/backup` should be allowed to `BOSS` only on the server.
+
+**The 10 older keys** (`permissions`) are still sent next to `access` in every save, derived from it. They can be dropped once the server enforces `access`.
+
+| Section | Screen | Actions |
+| --- | --- | --- |
+| `commercial.dashboard` | Esasy | view, approve |
+| `commercial.sellers` | Satyjylar | view, edit, export |
+| `commercial.logo-tiger-operator` | Logo Tiger | view, edit, approve, export |
+| `commercial.sales-pricing` | Bahalar | view, edit, approve, export |
+| `commercial.customers` | Müşderiler | view, edit, export |
+| `commercial.purchase-orders` | Buýruklar | view, approve |
+| `commercial.reports` | Hasabatlar | view, edit, export |
+| `seller.dashboard` | Esasy | view, edit |
+| `seller.directives` | Görkezmeler | view, edit |
+| `seller.checklist` | Gündelik iş | view, edit |
+| `seller.sales` | Satuwlar & Zakazlar | view, edit |
+| `seller.inventory` | Sklad & Bahalar | view, export |
+| `seller.bonuses` | Bonuslarym | view, export |
+| `cashier.dashboard` | Esasy | view, edit, export |
+| `cashier.pending-payments` | Tölegler | view, approve |
+| `cashier.tiger-sync` | Logo Tiger | view, edit, export |
+| `cashier.z-report` | Z-Atçot | view, approve, export |
+| `cashier.checklist` | Check-list | view, edit |
+| `cashier.bonuses` | Bonuslarym | view, export |
+| `accountant.dashboard` | Esasy | view, edit, export |
+| `accountant.accounts` | Hasaplar | view, edit, export |
+| `accountant.sales-revenue` | Satuwlar | view, edit, export |
+| `accountant.expenses` | Çykdajylar | view, edit, export |
+| `accountant.payroll` | Aýlyklar | view, edit, approve, export |
+| `accountant.tiger-sync` | Logo Tiger | view, edit, export |
+| `accountant.reports-tax` | Hasabatlar | view, edit, export |
+| `warehouse.dashboard` | Esasy | view, edit, export |
+| `warehouse.inventory` | Harytlar | view, edit, export |
+| `warehouse.movements` | Giriş & Çykyş | view, edit, export |
+| `warehouse.loading` | Ýüklemek | view, edit, approve, export |
+| `warehouse.logo-tiger` | Logo Tiger | view, edit, export |
+| `warehouse.audit` | Inwentarizasiýa | view, edit, approve, export |
+| `delivery.dashboard` | Esasy | view, edit |
+| `delivery.orders` | Sargytlar | view, edit |
+| `delivery.route` | Marşrut | view, edit |
+| `delivery.photos` | Fotolar | view, edit, export |
+| `delivery.vehicle-tools` | Ulag & Gurallar | view, edit |
+| `delivery.bonuses` | Bonuslarym | view, export |
+| `hr.dashboard` | Esasy | view |
+| `hr.employees` | Işgärler | view, edit, export |
+| `hr.attendance` | Tabel | view, edit, approve, export |
+| `hr.leave-documents` | Rugsatlar | view, edit, approve, export |
+| `hr.recruitment` | Wakansiýalar | view, edit, approve, export |
+| `hr.payroll-kpi` | Aýlyk & KPI | view, edit, export |
+| `logistics.dashboard` | Esasy | view, edit |
+| `logistics.orders` | Sargytlar | view, edit, export |
+| `logistics.invoices` | Inwoýslar | view, edit, export |
+| `logistics.reconciliation` | Swerka | view, edit, approve |
+| `logistics.valuation` | Bahalandyrma | view, edit, export |
+| `logistics.customs` | Gümrük | view, edit, approve, export |
+| `procurement.dashboard` | Esasy (Üpjünçilik) | view, export |
+| `procurement.requests` | Sklad talaplary | view, edit, export |
+| `procurement.orders` | Satyn alyş sargytlary | view, edit, export |
+| `procurement.suppliers` | Üpjünçiler & Bahalar | view, edit, export |
+| `procurement.payments` | Töleg & Hasap-faktura | view, edit, export |
+| `procurement.receiving` | Kabul ediş & Sklad | view, edit, approve, export |
+
+| Request | Right |
+| --- | --- |
+| `POST /accountant/transactions` | `accountant.dashboard:edit` |
+| `POST /accountant/report/send` | `accountant.dashboard:edit` |
+| `POST /accountant/accounts` | `accountant.accounts:edit` |
+| `POST /accountant/transfers` | `accountant.accounts:edit` |
+| `POST /accountant/revenue` | `accountant.sales-revenue:edit` |
+| `POST /accountant/expenses` | `accountant.expenses:edit` |
+| `POST /accountant/payroll/advance` | `accountant.payroll:edit` |
+| `POST /accountant/payroll/approve` | `accountant.payroll:approve` |
+| `POST /accountant/tiger-sync/force` | `accountant.tiger-sync:edit` |
+| `POST /accountant/tiger-sync/export` | `accountant.tiger-sync:export` |
+| `POST /accountant/tax/submit` | `accountant.reports-tax:edit` |
+| `POST /cashier/payments/manual` | `cashier.dashboard:edit` |
+| `POST /cashier/payments/:id/accept` | `cashier.pending-payments:approve` |
+| `POST /cashier/payments/:id/confirm` | `cashier.pending-payments:approve` |
+| `POST /cashier/payments/:id/reject` | `cashier.pending-payments:approve` |
+| `POST /cashier/tiger-sync` | `cashier.tiger-sync:edit` |
+| `POST /cashier/tiger-sync/run` | `cashier.tiger-sync:edit` |
+| `GET /cashier/tiger-sync/export` | `cashier.tiger-sync:export` |
+| `GET /cashier/x-report` | `cashier.z-report:view` |
+| `POST /cashier/z-report/close` | `cashier.z-report:approve` |
+| `POST /cashier/checklist/:id/complete` | `cashier.checklist:edit` |
+| `GET /cashier/bonuses/export-pdf` | `cashier.bonuses:export` |
+| `POST /commercial/approvals/:id/approve` | `commercial.dashboard:approve` |
+| `POST /commercial/approvals/:id/reject` | `commercial.dashboard:approve` |
+| `POST /commercial/directives` | `commercial.sellers:edit` |
+| `POST /commercial/sellers/:id/directive` | `commercial.sellers:edit` |
+| `PATCH /commercial/sellers/:id/target` | `commercial.sellers:edit` |
+| `POST /commercial/logo-tiger/sync` | `commercial.logo-tiger-operator:edit` |
+| `POST /commercial/logo-tiger/refresh-prices` | `commercial.logo-tiger-operator:edit` |
+| `POST /commercial/logo-tiger/price-lists/:id/approve` | `commercial.logo-tiger-operator:approve` |
+| `POST /commercial/logo-tiger/price-lists/:id/reject` | `commercial.logo-tiger-operator:approve` |
+| `PATCH /commercial/pricing/:id` | `commercial.sales-pricing:edit` |
+| `POST /commercial/discounts/:id/decision` | `commercial.sales-pricing:approve` |
+| `POST /commercial/customers` | `commercial.customers:edit` |
+| `POST /commercial/contracts` | `commercial.customers:edit` |
+| `POST /commercial/purchase-orders/:id/decision` | `commercial.purchase-orders:approve` |
+| `POST /commercial/reports/send-to-boss` | `commercial.reports:edit` |
+| `GET /commercial/reports/export` | `commercial.reports:export` |
+| `PATCH /delivery/checklist/:id` | `delivery.dashboard:edit` |
+| `PATCH /delivery/orders/:id/step` | `delivery.orders:edit` |
+| `POST /delivery/orders/:id/complete` | `delivery.orders:edit` |
+| `POST /delivery/orders/:id/signature` | `delivery.orders:edit` |
+| `POST /delivery/orders/:id/photos` | `delivery.photos:edit` |
+| `POST /delivery/route/optimize` | `delivery.route:edit` |
+| `POST /delivery/tools/confirm` | `delivery.vehicle-tools:edit` |
+| `POST /delivery/vehicle/report-issue` | `delivery.vehicle-tools:edit` |
+| `GET /delivery/bonuses/export-pdf` | `delivery.bonuses:export` |
+| `POST /hr/employees` | `hr.employees:edit` |
+| `PATCH /hr/employees/:id` | `hr.employees:edit` |
+| `POST /hr/attendance/mark` | `hr.attendance:edit` |
+| `POST /hr/attendance/notify-late` | `hr.attendance:edit` |
+| `PATCH /hr/attendance/schedule` | `hr.attendance:edit` |
+| `POST /hr/attendance/approve-monthly` | `hr.attendance:approve` |
+| `GET /hr/tabel/export` | `hr.attendance:export` |
+| `POST /hr/leave-documents` | `hr.leave-documents:edit` |
+| `POST /hr/documents/upload` | `hr.leave-documents:edit` |
+| `POST /hr/requests/:id/:id` | `hr.leave-documents:approve` |
+| `POST /hr/leaves/:id/:id` | `hr.leave-documents:approve` |
+| `POST /hr/vacancies` | `hr.recruitment:edit` |
+| `POST /hr/candidates/:id/:id` | `hr.recruitment:approve` |
+| `POST /hr/payroll-kpi/send-to-accountant` | `hr.payroll-kpi:edit` |
+| `POST /logistics/batches` | `logistics.dashboard:edit` |
+| `POST /logistics/batches/:id/notify-warehouse` | `logistics.reconciliation:edit` |
+| `POST /logistics/batches/:id/submit-valuation` | `logistics.valuation:edit` |
+| `POST /logistics/orders` | `logistics.orders:edit` |
+| `PATCH /logistics/orders/:id/stage` | `logistics.orders:edit` |
+| `POST /logistics/invoices/upload` | `logistics.invoices:edit` |
+| `PATCH /logistics/reconciliation/:id/items/:id` | `logistics.reconciliation:edit` |
+| `POST /logistics/reconciliation/:id/discrepancy-act` | `logistics.reconciliation:edit` |
+| `POST /logistics/reconciliation/:id/finalize` | `logistics.reconciliation:approve` |
+| `POST /logistics/valuations/:id/submit-to-boss` | `logistics.valuation:edit` |
+| `POST /logistics/valuations/:id/remind-boss` | `logistics.valuation:edit` |
+| `POST /logistics/customs/expenses` | `logistics.customs:edit` |
+| `PATCH /logistics/customs/:id/confirm-payment` | `logistics.customs:approve` |
+| `POST /procurement/requests` | `procurement.requests:edit` |
+| `POST /procurement/requests/merge-urgent` | `procurement.requests:edit` |
+| `POST /procurement/requests/:id/convert-to-po` | `procurement.orders:edit` |
+| `POST /procurement/orders` | `procurement.orders:edit` |
+| `PATCH /procurement/orders/:id/quotes` | `procurement.orders:edit` |
+| `POST /procurement/orders/:id/submit-approval` | `procurement.orders:edit` |
+| `POST /procurement/orders/:id/send-whatsapp` | `procurement.orders:edit` |
+| `POST /procurement/suppliers` | `procurement.suppliers:edit` |
+| `POST /procurement/rfq` | `procurement.suppliers:edit` |
+| `POST /procurement/rfq/broadcast` | `procurement.suppliers:edit` |
+| `POST /procurement/payments/upload` | `procurement.payments:edit` |
+| `POST /procurement/payments/:id/remind-approvers` | `procurement.payments:edit` |
+| `POST /procurement/receiving` | `procurement.receiving:edit` |
+| `POST /procurement/receiving/:id/discrepancy-act` | `procurement.receiving:edit` |
+| `POST /procurement/receiving/:id/confirm-handover` | `procurement.receiving:approve` |
+| `PATCH /seller/tasks/:id` | `seller.checklist:edit` |
+| `PATCH /seller/checklist/:id/subtasks` | `seller.checklist:edit` |
+| `POST /seller/checklist/:id/complete` | `seller.checklist:edit` |
+| `PATCH /seller/directives/:id/status` | `seller.directives:edit` |
+| `POST /seller/directives/:id/report` | `seller.directives:edit` |
+| `POST /seller/quick-lead` | `seller.dashboard:edit` |
+| `POST /seller/customers` | `seller.dashboard:edit` |
+| `POST /seller/sales` | `seller.sales:edit` |
+| `GET /seller/bonuses/export-pdf` | `seller.bonuses:export` |
+| `POST /warehouse/orders/:id/prepare` | `warehouse.dashboard:edit` |
+| `POST /warehouse/supplier-order` | `warehouse.dashboard:edit` |
+| `POST /warehouse/inbound` | `warehouse.movements:edit` |
+| `POST /warehouse/movements` | `warehouse.movements:edit` |
+| `GET /warehouse/movements/:id/waybill-pdf` | `warehouse.movements:export` |
+| `POST /warehouse/inventory` | `warehouse.inventory:edit` |
+| `PATCH /warehouse/inventory/:id/location` | `warehouse.inventory:edit` |
+| `PATCH /warehouse/loading/:id/checklist` | `warehouse.loading:edit` |
+| `POST /warehouse/loading/:id/dispatch` | `warehouse.loading:approve` |
+| `POST /warehouse/logo-tiger/sync` | `warehouse.logo-tiger:edit` |
+| `GET /warehouse/logo-tiger/export` | `warehouse.logo-tiger:export` |
+| `POST /warehouse/audit/scan` | `warehouse.audit:edit` |
+| `POST /warehouse/audit/:id/finalize` | `warehouse.audit:approve` |
+
+### 2.5. Who reports to whom
+`managerId` is an employee id, or `null` for the Boss. Usual manager by role:
+
+| Role | Reports to |
+| --- | --- |
+| `KOMMERSIYA_DIR`, `BUHGALTER`, `HR`, `LOGISTIKACY` | `BOSS` |
+| `SATYJY`, `UPJUNCILIK`, Tiger operator | `KOMMERSIYA_DIR` |
+| `KASSIR` | `BUHGALTER` |
+| `SKLADCY` | `LOGISTIKACY` |
+| `ELTIP_BERIJI` | `SKLADCY` |
+
+1. Leave `managerId` out of the answer while nobody was chosen. The client then shows the only active person of the usual role, or the Boss if there is none or more than one.
+2. Answer `400` when the new manager is the person or one of their subordinates.
+3. When a manager is switched off, their people stay with `managerId` unchanged until the Boss moves them.
+4. Being a manager gives no rights by itself. It decides who receives notices about whom.
+
+### 2.6. New employee: HR form → Boss → login
+1. `POST /hr/employees` stores the dossier and creates a staff record without a role, `accessStatus: "awaiting_boss"`. No password is made.
+2. The person appears in `GET /boss/employees` with `roleKey: ""`. The Boss is notified.
+3. Login of such a person: `403` `{ "detail": "Başlyk size entek panel bermedi", "code": "awaiting_access" }`.
+4. `PUT /boss/employees/:id/permissions` sets `accessStatus: "granted"`, opens the account and returns `temporaryPassword` once. If no role was assigned before, the role is the panel of the first open section.
+5. `PUT /boss/employees/:id/assignment` alone does not open the account.
 
 ---
 
@@ -172,16 +394,18 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `GET` | `/boss/dashboard` | Executive KPIs, revenue summary, staff status, alerts. |
 | `GET` | `/boss/directives` | List all directives assigned to staff. |
 | `POST` | `/boss/directives` | Create new directive `{ employee_id, text, priority, deadline?, whatsapp_sync? }`. `employee_id` accepts a staff id, `"all"`, or `"dept-satyjy" \| "dept-kassir" \| "dept-delivery" \| "dept-warehouse" \| "dept-accountant" \| "dept-commercial" \| "dept-logistics" \| "dept-hr"`. |
-| `GET` | `/boss/rbac/roles` | List all RBAC roles & permission matrices (`/boss/management`). |
-| `POST` | `/boss/rbac/roles` | Create/clone custom role panel `{ name, permissions, clonedFromId? }`. |
+| `GET` | `/boss/rbac/roles` | All roles `[{ id, roleKey?, name, staffSummary, enabled, isCustom, isCore, permissions, access }]`. A custom role is a template for composing a person's panel. |
+| `POST` | `/boss/rbac/roles` | Create a custom role `{ name, access, permissions }` → `{ success, role }`. |
 | `PATCH` | `/boss/rbac/roles/:id/toggle` | Toggle role panel ON/OFF `{ enabled }`. |
-| `PUT` | `/boss/rbac/roles/:id/permissions` | Update 10-key permission matrix `{ permissions }`. |
+| `PUT` | `/boss/rbac/roles/:id/permissions` | `{ access, permissions }` → `{ success, id, access }`. **Return the stored `access`**: without it the screen warns that only the general rights were saved. |
 | `DELETE` | `/boss/rbac/roles/:id` | Delete custom (non-core) role. |
-| `GET` | `/boss/employees?search=` | List quick-manageable employees in Management Center. |
-| `POST` | `/boss/employees` | Add employee `{ fullName, phone, roleLabel?, roleKey }`. Returns `{ success, employee, temporaryPassword }` (shown once). |
+| `GET` | `/boss/employees?search=` | Employees `[{ id, fullName, phone, roleKey, roleLabel, active, probation, managerId?, accessStatus, access, accessOverride?, panelTitle? }]`. `accessOverride` only when the person has their own rights. |
+| `POST` | `/boss/employees` | Add employee `{ fullName, phone, roleLabel?, roleKey, managerId }`. Returns `{ success, employee, temporaryPassword }` (shown once). |
 | `PATCH` | `/users/staff/:id/` | Edit existing employee details (`first_name`, `last_name`, `phone_number`, `role_ids`). Note trailing slash. |
 | `PATCH` | `/boss/employees/:id/toggle-status` | Activate/revoke employee account `{ active }`. |
-| `PUT` | `/boss/employees/:id/permissions` | Save per-employee permission overrides `{ permissions }`. |
+| `PUT` | `/boss/employees/:id/permissions` | Panel of one person `{ access, permissions, panelTitle? }` → `{ success, id, access, temporaryPassword? }`. Opens the account of a person who was waiting (Section 2.6). |
+| `DELETE` | `/boss/employees/:id/permissions` | Remove the person's own rights, the role applies again *(pending backend)*. |
+| `PUT` | `/boss/employees/:id/assignment` | `{ roleKey, managerId }`. Role and direct manager *(pending backend)*. |
 | `GET` | `/boss/dashboard-config` | Get Boss dashboard widget/KPI layout configuration. |
 | `PATCH` | `/boss/dashboard-config` | Save Boss dashboard live layout configuration. |
 | `PATCH` | `/boss/directives/:id/status` | Boss marks a directive as done `{ status: "Tamamlandy" }` → `{ success, message }` *(pending backend)*. |
@@ -447,7 +671,7 @@ category_share?: { label: string; pct: number }[];
 | `GET` | `/hr/dashboard` | Headcount, attendance rate, open vacancies, pending leave requests. |
 | `GET` | `/hr/employees` | Full HR employee roster with contract & department metadata. |
 | `GET` | `/hr/employees/:id` | Single employee HR dossier. |
-| `POST` | `/hr/employees` | Onboard new employee. |
+| `POST` | `/hr/employees` | Store the form of a new employee. Gives no login (Section 2.6). |
 | `PATCH` | `/hr/employees/:id` | Update employee HR record. |
 | `GET` | `/hr/attendance` | Daily/monthly attendance sheet (`Tabel`). |
 | `POST` | `/hr/attendance/mark` | Mark check-in/check-out/late/absent status. |
@@ -500,7 +724,7 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
 | `POST` | `/procurement/orders` | Create new purchase order (PO). |
 | `POST` | `/procurement/orders/:orderId/submit-approval` | Submit purchase order to the Boss (also again after a reject or return). Sets `approvalStage: "boss_pending"`. |
 | `PATCH` | `/procurement/orders/:orderId/quotes` | Update supplier price quotes on a purchase order. |
-| `POST` | `/procurement/orders/:orderId/send-whatsapp` | Send purchase order details to supplier via WhatsApp. |
+| `POST` | `/procurement/orders/:orderId/send-whatsapp` | Send the order to the supplier again (the first time is automatic, Section 5.13). |
 | `POST` | `/procurement/rfq` | Send Request for Quotation (RFQ) to a supplier. |
 | `POST` | `/procurement/rfq/broadcast` | Broadcast RFQ to multiple suppliers at once. |
 | `GET` | `/procurement/requests?urgency=&status=` | Warehouse replenishment requests list. |
@@ -556,6 +780,21 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
 4. Lock price, supplier and quantity of the order from `boss_pending` on, until it is rejected or returned.
 5. Return `approvalSubmitted: false` for orders never submitted, rejected or returned, and `true` for the rest. The "send to the Boss" button depends on it. Add `approvalStage`, `approvalNote`, `approvalChangedLabel` and the status `"Tassyklandy"` to orders of `GET /procurement/orders` and `GET /procurement/dashboard`.
 
+### 5.13. Automatic WhatsApp
+The browser cannot send WhatsApp messages by itself, so all of this is server work through a WhatsApp Business provider.
+
+| Event | Receiver |
+| --- | --- |
+| Director accepts a purchase order (`accepted`) | The supplier: order number, items, quantities, term |
+| `POST /procurement/rfq`, `POST /procurement/rfq/broadcast` | The chosen suppliers |
+| `POST /boss/directives` with `whatsapp_sync: true` | The person who got the directive |
+
+1. Put the message in a queue after the database commit. A WhatsApp failure must never undo the decision.
+2. Fields on the order: `whatsappStatus: "queued" | "sent" | "failed"`, `whatsappStatusLabel` (time of sending, or a readable reason). Leave both out before the first attempt.
+3. Retry three times (1, 5, 30 minutes), then `failed`. Send one accepted order once: use the order id and stage as the idempotency key.
+4. `POST /procurement/orders/:orderId/send-whatsapp` answers `409` (`order_state`) before `accepted`, and `503` with `detail` while no provider is set up. It never answers success without sending.
+5. A first message to a supplier needs a template approved by WhatsApp. Keep the token on the server only.
+
 ---
 
 ## 6. Cross-Panel Data Flows (Must Stay Synchronized in Backend)
@@ -579,7 +818,8 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
 1. **Director's right to return**: the frontend assumes the Commercial director may send an approved order back with a reason. The owner has confirmed only the order Boss → director.
 2. **Amount limit**: the Boss approves every PO now. If small orders should skip the Boss, name the limit; `maxOrderLimitTmt` is there for it.
 3. **Bonus rules**: who calculates the bonus and by which formula? `rules[]` is only text on the screen.
-4. **WhatsApp**: buttons open `wa.me` with ready text. Automatic sending needs a WhatsApp Business API on the server.
-5. **Role name**: is the backend role `Satyn Alma` the panel `UPJUNCILIK`?
+4. **WhatsApp provider**: automatic sending is decided (Section 5.13). Still needed: the provider, the sender number and the template texts.
+5. **Role name**: answered. `Satyn Alma` is the panel `UPJUNCILIK`. It is missing in the backend `Panel` enum.
 6. **Notifications**: the bell is empty, the three demo messages were removed. Proposal: `GET /notifications` and `POST /notifications/read-all` with `{ id, title, body, time, unread }`.
 7. **Stored documents**: contracts, CVs, profile photos and official PDF files have no download endpoint. Their buttons say that the server side is not connected.
+8. **Logo Tiger operator**: no panel of its own. The Boss can compose one from `commercial.logo-tiger-operator`. Is that enough?

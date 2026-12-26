@@ -32,7 +32,7 @@ import {
   useSubmitLogisticsValuationMutation,
   useUploadInvoiceExcelMutation,
 } from "@/hooks/useLogisticsQueries";
-import { parseAmount } from "@/lib/fileActions";
+import { parseAmount, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsBatchItem,
@@ -350,7 +350,7 @@ export function LogisticsDashboardView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.invoices:edit"
             label="Invoice / Excel ýükle"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
@@ -364,7 +364,7 @@ export function LogisticsDashboardView() {
               setUploadModalOpen(true);
             }}
           />
-          <Button
+          <Button requires="logistics.dashboard:edit"
             label="Täze import ýüki goş"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setCreateModalOpen(true)}
@@ -680,7 +680,7 @@ export function LogisticsDashboardView() {
               </View>
 
               <View className="gap-2.5 pt-1">
-                <Button
+                <Button requires="logistics.valuation:edit"
                   label="Başlyga bahalandyrmaga ugrat"
                   icon={<Check size={15} color="#FFFFFF" />}
                   fullWidth
@@ -710,7 +710,7 @@ export function LogisticsDashboardView() {
             </Text>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="logistics.invoices:edit"
                 label="Täze Invoice & Packing List ýükle"
                 icon={<Plus size={15} color="#FFFFFF" />}
                 fullWidth
@@ -726,14 +726,14 @@ export function LogisticsDashboardView() {
                   setUploadModalOpen(true);
                 }}
               />
-              <Button
+              <Button requires="logistics.reconciliation:edit"
                 label="Swerka tapawut aktyny döret (PDF)"
                 variant="secondary"
                 icon={<FileText size={15} color="#1E293B" />}
                 fullWidth
                 onPress={() => setShortageActModalOpen(true)}
               />
-              <Button
+              <Button requires="logistics.reconciliation:edit"
                 label="Skladça kabul ediş habaryny iber"
                 variant="secondary"
                 icon={<MessageSquare size={15} color="#1E293B" />}
@@ -821,7 +821,7 @@ export function LogisticsDashboardView() {
               variant="secondary"
               onPress={() => setUploadModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.invoices:edit"
               label="Ýükle we Swerka et"
               loading={uploadInvoiceMutation.isPending}
               onPress={handleUploadInvoiceExcel}
@@ -956,7 +956,7 @@ export function LogisticsDashboardView() {
               variant="secondary"
               onPress={() => setCreateModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.dashboard:edit"
               label="Import ýüküni goş"
               loading={createBatchMutation.isPending}
               onPress={handleCreateBatch}
@@ -990,9 +990,8 @@ export function LogisticsDashboardView() {
             </View>
 
             <Text className="text-[12.5px] text-slate-600 leading-5">
-              Tapawut akty döredilende hasap-hesip esasy awtomatiki usulda
-              hakyky kabul edilen toplum sanyna geçirilýär we PDF resminama
-              üpjünçä ibermäge taýýarlanýar.
+              Akty çap edip üpjünçä iberip bolýar. Hasap-hesibi hakyky sana
+              geçirmek Swerka bölüminde edilýär.
             </Text>
 
             <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
@@ -1002,14 +1001,18 @@ export function LogisticsDashboardView() {
                 onPress={() => setShortageActModalOpen(false)}
               />
               <Button
-                label="PDF Akty döret"
+                requires="logistics.reconciliation:edit"
+                label="Akty çap et (PDF)"
                 icon={<FileText size={15} color="#FFFFFF" />}
                 onPress={() => {
-                  setShortageActModalOpen(false);
-                  showToast(
-                    `${shortageBatchForAct.invoiceNo} üçin Swerka Tapawut Akty (PDF) döredildi`,
-                    "success"
-                  );
+                  printDocument(`Tapawut akty ${shortageBatchForAct.invoiceNo}`, [{ facts: [
+                    ["Zawod", `${shortageBatchForAct.factoryName} (${shortageBatchForAct.country})`],
+                    ["Konteýner", shortageBatchForAct.containerNo],
+                    ["Inwoýs boýunça", shortageBatchForAct.invoiceQty],
+                    ["Hakyky ýüklenen", shortageBatchForAct.actualLoadedQty],
+                    ["Tapawut", shortageBatchForAct.reconciliationLabel],
+                    ["Tapawut (USD)", formatUsdSpaced(shortageBatchForAct.shortageDiffUsd)],
+                  ] }]);
                 }}
               />
             </View>

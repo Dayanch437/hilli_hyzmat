@@ -21,6 +21,7 @@ import {
   Plus,
   Search,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -205,7 +206,7 @@ export function WarehouseMovementsView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="warehouse.movements:export"
             label="Hasabat ýükle (Excel/PDF)"
             variant="secondary"
             icon={<Download size={15} color="#334155" />}
@@ -431,7 +432,7 @@ export function WarehouseMovementsView() {
                   const isIn = mov.type === "in";
                   const isPending = mov.status === "Garaşylýar";
                   return (
-                    <Pressable
+                    <ActionPressable requires="warehouse.movements:export"
                       key={mov.id}
                       onPress={() => handlePrintWaybill(mov.id)}
                       className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
@@ -503,7 +504,7 @@ export function WarehouseMovementsView() {
                           </Text>
                         </View>
                       </View>
-                    </Pressable>
+                    </ActionPressable>
                   );
                 })
               )}
@@ -730,14 +731,14 @@ export function WarehouseMovementsView() {
 
             {/* Action Buttons */}
             <View className="gap-2.5 pt-1">
-              <Button
+              <Button requires="warehouse.movements:edit"
                 label="Amaly tassykla we galyndyny täzele"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={createMovementMutation.isPending}
                 onPress={handleSubmitMovement}
                 fullWidth
               />
-              <Button
+              <Button requires="warehouse.movements:export"
                 label="Nakladnoý çap et (PDF)"
                 variant="secondary"
                 loading={waybillPdfMutation.isPending}

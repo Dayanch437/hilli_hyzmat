@@ -146,13 +146,13 @@ export function WarehouseAuditView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="warehouse.audit:export"
             label="Barlag hasabaty (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#334155" />}
             onPress={() => printDocument(`Barlag hasabaty ${data.actNumber}`, [{ table: { headers: ["SKU","Haryt","Zona","Ulgamda","Hakyky","Tapawut","Status"], rows: filteredRows.map((r) => [r.sku, r.productName, r.zone, r.systemQty, r.physicalQty, r.diff, r.status]) } }])}
           />
-          <Button
+          <Button requires="warehouse.audit:approve"
             label="Täze inwentarizasiýa başla"
             icon={<Plus size={16} color="#FFFFFF" />}
             loading={finalizeMutation.isPending}
@@ -429,7 +429,7 @@ export function WarehouseAuditView() {
                 </Text>
               </View>
 
-              <Button
+              <Button requires="warehouse.audit:edit"
                 label="Barlag sanyny tassykla"
                 variant="secondary"
                 icon={<ScanBarcode size={15} color="#334155" />}
@@ -504,14 +504,14 @@ export function WarehouseAuditView() {
 
             {/* Action Buttons */}
             <View className="gap-2.5 mt-4">
-              <Button
+              <Button requires="warehouse.audit:approve"
                 label="Inwentarizasiýany tamamla & Tassykla"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={finalizeMutation.isPending}
                 onPress={() => handleFinalize(false)}
                 fullWidth
               />
-              <Button
+              <Button requires="warehouse.audit:export"
                 label="Inwentarizasiýa aktyny çap et (PDF)"
                 variant="secondary"
                 icon={<Printer size={15} color="#334155" />}

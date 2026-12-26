@@ -59,7 +59,7 @@ export function LogisticsShell({
   const { data: dashboard } = useLogisticsDashboardQuery();
 
   const resolvedBadgeCount =
-    invoicesBadgeCount ?? dashboard?.kpi.pendingInvoicesBadgeCount ?? 3;
+    invoicesBadgeCount ?? dashboard?.kpi.pendingInvoicesBadgeCount;
 
   const navItems: NavItem[] = [
     {
@@ -114,11 +114,8 @@ export function LogisticsShell({
       showSearch
       searchPlaceholder="Invoice #, konteýner ýa-da haryt gözle..."
       useProfileDropdown
-      profileDisplayName="Begenç A."
-      profileRoleLabel="Logistikaçy"
-      profileFullName="Begenç Amanow"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

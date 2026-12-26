@@ -351,14 +351,14 @@ export function ProcurementRequestsView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.requests:export"
             label="Talap sanawy (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.requests:edit"
             label="Täze talap döret"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -674,7 +674,7 @@ export function ProcurementRequestsView() {
               </View>
 
               <View className="gap-2 mt-3">
-                <Button
+                <Button requires="procurement.orders:edit"
                   label={
                     selectedRequest.isConverted
                       ? `Sargydy gör (${selectedRequest.convertedPoCode || "#PO"})`
@@ -688,7 +688,7 @@ export function ProcurementRequestsView() {
 
                 <View className="flex-row gap-2">
                   <View className="flex-1">
-                    <Button
+                    <Button requires="procurement.suppliers:edit"
                       label="Üpjünçä baha sora"
                       variant="secondary"
                       size="sm"
@@ -748,7 +748,7 @@ export function ProcurementRequestsView() {
             </View>
 
             <View className="mt-3">
-              <Button
+              <Button requires="procurement.requests:edit"
                 label={`Ähli gyssagly talaplary birleşdirip sargyt et (${urgentUnconvertedCount})`}
                 variant="secondary"
                 loading={mergeUrgentMutation.isPending}
@@ -921,7 +921,7 @@ export function ProcurementRequestsView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.requests:edit"
                 label="Talaby döret"
                 loading={createReqMutation.isPending}
                 onPress={handleCreateRequest}

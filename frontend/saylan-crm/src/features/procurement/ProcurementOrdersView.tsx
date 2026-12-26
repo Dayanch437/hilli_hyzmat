@@ -20,6 +20,7 @@ import {
   Star,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { APPROVAL_STAGES } from "@/features/approvals/PurchaseApprovalsPanel";
@@ -144,6 +145,21 @@ function OrderPipelineStepper({ currentStep }: { currentStep: 1 | 2 | 3 | 4 }) {
   );
 }
 
+function supplierMessageText(order: ProcurementOrderItem): string {
+  if (order.whatsappStatus === "sent") {
+    return ["WhatsApp-da ugradyldy", order.whatsappStatusLabel].filter(Boolean).join(": ");
+  }
+  if (order.whatsappStatus === "failed") {
+    return `WhatsApp-da ugradylmady: ${order.whatsappStatusLabel ?? "sebäbi näbelli"}`;
+  }
+  if (order.approvalStage !== "accepted" && !order.whatsappStatus) {
+    return "Direktor kabul edenden soň üpjünçä WhatsApp-da awtomat ugradylýar.";
+  }
+  return order.whatsappStatus === "queued"
+    ? "WhatsApp-da ugradylýar..."
+    : "WhatsApp ýagdaýy serwerden gelmedi.";
+}
+
 export function ProcurementOrdersView() {
   const { width } = useWindowDimensions();
   const isWide = width >= 1024;
@@ -257,8 +273,8 @@ export function ProcurementOrdersView() {
     try {
       const res = await sendWhatsappMutation.mutateAsync(selectedOrder.id);
       showToast(res.message, "success");
-    } catch {
-      showToast("WhatsApp arkaly ibermekde näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "WhatsApp-da ugradyp bolmady"), "error");
     }
   };
 
@@ -362,14 +378,14 @@ export function ProcurementOrdersView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.orders:export"
             label="Sargyt sanawy (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.orders:edit"
             label="Täze satyn alyş sargydy"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -681,7 +697,7 @@ export function ProcurementOrdersView() {
                     ) : null}
                   </View>
                 ) : null}
-                <Button
+                <Button requires="procurement.orders:edit"
                   label={
                     selectedOrder.approvalNote
                       ? "Başlyga täzeden ugrat"
@@ -694,9 +710,25 @@ export function ProcurementOrdersView() {
                   fullWidth
                 />
 
+                <View className="flex-row flex-wrap items-center justify-between gap-2">
+                  <Text className="text-[12.5px] text-slate-600 flex-1 min-w-[160px]">
+                    {supplierMessageText(selectedOrder)}
+                  </Text>
+                  {selectedOrder.approvalStage === "accepted" &&
+                  selectedOrder.whatsappStatus !== "queued" ? (
+                    <Button
+                      requires="procurement.orders:edit"
+                      label="Täzeden ugrat"
+                      variant="secondary"
+                      loading={sendWhatsappMutation.isPending}
+                      onPress={handleSendWhatsapp}
+                    />
+                  ) : null}
+                </View>
+
                 <View className="flex-row gap-2">
                   <View className="flex-1">
-                    <Button
+                    <Button requires="procurement.orders:export"
                       label="PO blanky çap et (PDF)"
                       variant="secondary"
                       size="sm"
@@ -717,16 +749,6 @@ export function ProcurementOrdersView() {
                       fullWidth
                     />
                   </View>
-                  <View className="flex-1">
-                    <Button
-                      label="Üpjünçä iber (WhatsApp)"
-                      variant="secondary"
-                      size="sm"
-                      loading={sendWhatsappMutation.isPending}
-                      onPress={handleSendWhatsapp}
-                      fullWidth
-                    />
-                  </View>
                 </View>
               </View>
             </Card>
@@ -744,7 +766,7 @@ export function ProcurementOrdersView() {
                   const isBest = Boolean(quote.isRecommended);
                   const diff = quote.diffFromBestTmt ?? 0;
                   return (
-                    <Pressable
+                    <ActionPressable requires="procurement.orders:edit" whenDenied="disable"
                       key={quote.id}
                       onPress={() => {
                         if (!isBest) handleSelectQuote(quote.id);
@@ -774,7 +796,7 @@ export function ProcurementOrdersView() {
                             : ""}
                         </Text>
                       </View>
-                    </Pressable>
+                    </ActionPressable>
                   );
                 })}
               </View>
@@ -854,7 +876,7 @@ export function ProcurementOrdersView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:export"
                 label="PDF göçürip al"
                 onPress={() => {
                   if (!selectedOrder) return;
@@ -996,7 +1018,7 @@ export function ProcurementOrdersView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:edit"
                 label="PO döret"
                 loading={createOrderMutation.isPending}
                 onPress={handleCreateOrder}

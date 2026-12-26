@@ -127,11 +127,8 @@ export function CommercialShell({
       showSearch
       searchPlaceholder="Satyjy, sargyt ýa-da faktura gözle..."
       useProfileDropdown
-      profileDisplayName="Aman G."
-      profileRoleLabel="Kommersiýa Dir."
-      profileFullName="Aman Geldiýew"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

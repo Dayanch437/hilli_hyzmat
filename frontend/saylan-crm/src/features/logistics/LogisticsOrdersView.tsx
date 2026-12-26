@@ -21,6 +21,7 @@ import {
   Search,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -30,7 +31,7 @@ import {
   useLogisticsOrdersQuery,
   useUpdateLogisticsOrderStageMutation,
 } from "@/hooks/useLogisticsQueries";
-import { exportCsv } from "@/lib/fileActions";
+import { callPhone, exportCsv, openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsOrderItem,
@@ -277,13 +278,13 @@ export function LogisticsOrdersView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.orders:export"
             label="Sargyt sanawy (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
             onPress={() => exportCsv("dasary-yurt-sargytlar", ["Sargyt","Üpjünçi","Ýurt","Ulag","Sany","Jemi (USD)","Tölenen %","Gelmeli","Status"], filteredItems.map((r) => [r.orderCode, r.supplierName, r.country, r.transportLabel, r.qty, r.totalUsd, r.paidPercent, r.etaFull, r.statusLabel]))}
           />
-          <Button
+          <Button requires="logistics.orders:edit"
             label="Täze daşary ýurt sargydy"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setNewOrderModalOpen(true)}
@@ -658,7 +659,7 @@ export function LogisticsOrdersView() {
                     const lineActive = selectedOrder.stage > step.stage;
                     return (
                       <React.Fragment key={step.stage}>
-                        <Pressable
+                        <ActionPressable requires="logistics.orders:edit" whenDenied="disable"
                           onPress={() => handleSelectStage(step.stage)}
                         accessibilityLabel={`Tapgyr: ${step.stage}`}
                           accessibilityRole="button"
@@ -677,7 +678,7 @@ export function LogisticsOrdersView() {
                               <View className="w-2 h-2 rounded-full bg-white" />
                             ) : null}
                           </View>
-                        </Pressable>
+                        </ActionPressable>
                         {i < STAGE_STEPS.length - 1 ? (
                           <View
                             className={`flex-1 h-[2px] ${
@@ -695,7 +696,7 @@ export function LogisticsOrdersView() {
                     const isCompleted = selectedOrder.stage > step.stage;
                     const isCurrent = selectedOrder.stage === step.stage;
                     return (
-                      <Pressable
+                      <ActionPressable requires="logistics.orders:edit" whenDenied="disable"
                         key={step.stage}
                         onPress={() => handleSelectStage(step.stage)}
                       >
@@ -711,7 +712,7 @@ export function LogisticsOrdersView() {
                           {step.label}
                           {isCompleted ? " ✓" : ""}
                         </Text>
-                      </Pressable>
+                      </ActionPressable>
                     );
                   })}
                 </View>
@@ -853,7 +854,7 @@ export function LogisticsOrdersView() {
               </View>
             ) : null}
 
-            <Button
+            <Button requires="logistics.orders:edit"
               label="Täze sargyt döret"
               icon={<Plus size={15} color="#FFFFFF" />}
               fullWidth
@@ -970,7 +971,7 @@ export function LogisticsOrdersView() {
               variant="secondary"
               onPress={() => setNewOrderModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.orders:edit"
               label="Sargyt döret"
               loading={createOrderMutation.isPending}
               onPress={handleModalCreateOrder}
@@ -1013,10 +1014,7 @@ export function LogisticsOrdersView() {
                 fullWidth
                 onPress={() => {
                   setContactModalOpen(false);
-                  showToast(
-                    `${selectedOrder.supplierPhone} belgisine jaň açylýar...`,
-                    "info"
-                  );
+                  callPhone(selectedOrder.supplierPhone);
                 }}
               />
               <Button
@@ -1026,10 +1024,7 @@ export function LogisticsOrdersView() {
                 fullWidth
                 onPress={() => {
                   setContactModalOpen(false);
-                  showToast(
-                    `${selectedOrder.supplierName} bilen WhatsApp çaty açyldy`,
-                    "success"
-                  );
+                  openWhatsApp(`${selectedOrder.supplierName}: `, selectedOrder.supplierPhone);
                 }}
               />
             </View>

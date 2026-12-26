@@ -13,6 +13,7 @@ import {
   Timer,
   X,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -438,7 +439,7 @@ export function SellerChecklistView() {
 
               <View className="gap-2">
                 {subTasks.map((sub) => (
-                  <Pressable
+                  <ActionPressable requires="seller.checklist:edit" whenDenied="disable"
                     key={sub.id}
                     onPress={() => handleToggleSubTask(sub.id)}
                     accessibilityRole="checkbox"
@@ -472,7 +473,7 @@ export function SellerChecklistView() {
                         {sub.metaRight}
                       </Text>
                     ) : null}
-                  </Pressable>
+                  </ActionPressable>
                 ))}
               </View>
 
@@ -529,7 +530,7 @@ export function SellerChecklistView() {
               />
 
               <View className="gap-2.5">
-                <Button
+                <Button requires="seller.checklist:edit"
                   label="Tabşyrygy ýerine ýetirdim diýip belle"
                   variant="primary"
                   icon={<Check size={16} color="#FFFFFF" />}
@@ -538,7 +539,7 @@ export function SellerChecklistView() {
                   fullWidth
                 />
 
-                <Pressable
+                <ActionPressable requires="seller.checklist:edit"
                   onPress={() => handleCompleteTask(true)}
                   disabled={completeTaskMutation.isPending}
                   accessibilityRole="button"
@@ -548,7 +549,7 @@ export function SellerChecklistView() {
                   <Text className="text-[14px] font-semibold text-[#15803D]">
                     WhatsApp arkaly habar ber
                   </Text>
-                </Pressable>
+                </ActionPressable>
               </View>
             </View>
           )}

@@ -445,13 +445,13 @@ export function CashierPendingPaymentsView() {
               </Pressable>
 
               <View className="flex-row flex-wrap gap-2.5 mt-5">
-                <Button
+                <Button requires="cashier.pending-payments:approve"
                   label="Tölegi tassykla & Çek çap et"
                   icon={<Check size={15} color="#FFFFFF" />}
                   loading={confirmMutation.isPending}
                   onPress={handleConfirm}
                 />
-                <Button
+                <Button requires="cashier.pending-payments:approve"
                   label="Yza gaýtar"
                   variant="secondary"
                   onPress={() => setRejectModalOpen(true)}
@@ -488,7 +488,7 @@ export function CashierPendingPaymentsView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="cashier.pending-payments:approve"
                 label="Hawa, yza gaýtar"
                 variant="danger"
                 loading={rejectMutation.isPending}

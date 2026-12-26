@@ -20,6 +20,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -404,7 +405,7 @@ export function AccountantDashboardView() {
               }
             )}
 
-            <Pressable
+            <ActionPressable requires="accountant.dashboard:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -413,7 +414,7 @@ export function AccountantDashboardView() {
               <Text className="text-[12.5px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -599,7 +600,7 @@ export function AccountantDashboardView() {
             </Text>
 
             <View className="mt-3.5">
-              <Button
+              <Button requires="accountant.tiger-sync:export"
                 label="Logo Tiger Swerka Atçot (PDF)"
                 variant="secondary"
                 size="sm"
@@ -636,7 +637,7 @@ export function AccountantDashboardView() {
             </View>
 
             <View className="gap-2.5 mt-4">
-              <Button
+              <Button requires="accountant.dashboard:edit"
                 label="Täze töleg / Çykdajy hasaba al"
                 variant="primary"
                 size="md"
@@ -644,7 +645,7 @@ export function AccountantDashboardView() {
                 onPress={() => setNewTxModalOpen(true)}
                 icon={<Plus size={16} color="#FFFFFF" />}
               />
-              <Button
+              <Button requires="accountant.dashboard:edit"
                 label="Maliýe hasabaty ugrat (Başlyga)"
                 variant="secondary"
                 size="md"
@@ -782,7 +783,7 @@ export function AccountantDashboardView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="accountant.dashboard:edit"
                 label="Hasaba al"
                 variant="primary"
                 fullWidth

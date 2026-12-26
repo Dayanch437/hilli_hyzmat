@@ -123,14 +123,14 @@ export function CommercialReportsView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.reports:export"
             label="Excel / PDF ýükle"
             variant="secondary"
             icon={<Download size={15} color="#1E293B" />}
             loading={exportMutation.isPending}
             onPress={() => handleExport("xlsx")}
           />
-          <Button
+          <Button requires="commercial.reports:edit"
             label="Başlyga hasabat ugrat"
             icon={<Check size={15} color="#FFFFFF" />}
             loading={sendToBossMutation.isPending}
@@ -595,14 +595,14 @@ export function CommercialReportsView() {
             </View>
 
             <View className="mt-4 gap-2.5">
-              <Button
+              <Button requires="commercial.reports:edit"
                 label="Başlyk (Döwran S.) üçin hasabat ugrat"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={sendToBossMutation.isPending}
                 onPress={handleSendToBoss}
                 fullWidth
               />
-              <Button
+              <Button requires="commercial.reports:export"
                 label="Kommersiýa hasabatyny çap et (PDF)"
                 variant="secondary"
                 icon={<FileText size={15} color="#1E293B" />}
@@ -610,7 +610,7 @@ export function CommercialReportsView() {
                 onPress={() => handleExport("pdf")}
                 fullWidth
               />
-              <Button
+              <Button requires="commercial.reports:export"
                 label="Excel (.xlsx) formatynda ýükle"
                 variant="secondary"
                 icon={<FileSpreadsheet size={15} color="#1E293B" />}

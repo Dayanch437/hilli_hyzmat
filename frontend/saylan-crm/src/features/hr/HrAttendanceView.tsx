@@ -21,6 +21,7 @@ import {
   Settings,
   UserCheck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -219,7 +220,7 @@ export function HrAttendanceView() {
           </Text>
         </View>
         <View className="flex-row flex-wrap items-center gap-2.5">
-          <Button
+          <Button requires="hr.attendance:export"
             label="Tabeli ýükle (Excel/PDF)"
             variant="secondary"
             size="sm"
@@ -234,7 +235,7 @@ export function HrAttendanceView() {
               }
             }}
           />
-          <Button
+          <Button requires="hr.attendance:edit"
             label="Gatnaşyk bellik goş"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -535,7 +536,7 @@ export function HrAttendanceView() {
             </View>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="hr.attendance:approve"
                 label={
                   summary.approvedForAccountant
                     ? "Tabel Buhgaltere tassyklanyldy ✓"
@@ -545,7 +546,7 @@ export function HrAttendanceView() {
                 loading={approveMutation.isPending}
                 fullWidth
               />
-              <Pressable
+              <ActionPressable requires="hr.attendance:edit"
                 onPress={async () => {
                   try {
                     const res = await notifyLateMutation.mutateAsync();
@@ -561,7 +562,7 @@ export function HrAttendanceView() {
                 <Text className="text-[14px] font-semibold text-[#10B981]">
                   Gijikenlere duýduryş iber (WhatsApp)
                 </Text>
-              </Pressable>
+              </ActionPressable>
             </View>
           </Card>
 
@@ -596,7 +597,7 @@ export function HrAttendanceView() {
                 </Text>
               </View>
             </View>
-            <Button
+            <Button requires="hr.attendance:edit"
               label="Tertibi üýtget"
               variant="secondary"
               icon={<Settings size={15} color="#475569" />}
@@ -683,7 +684,7 @@ export function HrAttendanceView() {
               )
             )}
           </View>
-          <Button
+          <Button requires="hr.attendance:edit"
             label="Belligi ýatda sakla"
             onPress={handleAddMark}
             loading={addMarkMutation.isPending}
@@ -718,7 +719,7 @@ export function HrAttendanceView() {
             placeholder="Bellige alyş usuly"
             className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
-          <Button
+          <Button requires="hr.attendance:edit"
             label="Sazlamany ýatda sakla"
             onPress={handleSaveSchedule}
             loading={scheduleMutation.isPending}

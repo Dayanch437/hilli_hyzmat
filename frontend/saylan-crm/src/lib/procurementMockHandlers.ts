@@ -115,7 +115,6 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     approvalStatusLabel: "Başlygyň jogabyna garaşýar",
     approvalSubmitted: true,
     approvalStage: "boss_pending",
-    whatsappSent: false,
     tabCategories: ["all", "requests", "payments"],
     orderListTab: "approval",
     quotes: [
@@ -175,7 +174,7 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Pul geçirim",
     approvalStatusLabel: "Tassyklanan • Ýolda",
     approvalSubmitted: true,
-    whatsappSent: true,
+    whatsappStatus: "sent",
     tabCategories: ["all", "requests", "payments"],
     orderListTab: "in_transit",
     quotes: [
@@ -233,7 +232,6 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Pul geçirim",
     approvalStatusLabel: "Baha deňeşdirmesi barlanýar",
     approvalSubmitted: false,
-    whatsappSent: false,
     tabCategories: ["all", "requests", "quotes", "payments"],
     orderListTab: "approval",
     quotes: [
@@ -291,7 +289,7 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Nagt / Kassa",
     approvalStatusLabel: "Kabul edildi • Logo Tiger deň",
     approvalSubmitted: true,
-    whatsappSent: true,
+    whatsappStatus: "sent",
     tabCategories: ["all", "requests"],
     orderListTab: "arrived",
     quotes: [
@@ -348,7 +346,7 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Pul geçirim",
     approvalStatusLabel: "Sklada kabul edildi • Logo Tiger",
     approvalSubmitted: true,
-    whatsappSent: true,
+    whatsappStatus: "sent",
     tabCategories: ["all"],
     orderListTab: "arrived",
     quotes: [
@@ -1176,7 +1174,6 @@ export function resolveProcurementMockResponse(
       paymentMethodLabel: body.paymentMethodLabel || "Pul geçirim",
       approvalStatusLabel: "Başlyga ugradylmady",
       approvalSubmitted: false,
-      whatsappSent: false,
       tabCategories: ["all", "requests", "quotes"],
       orderListTab: "approval",
       quotes: [
@@ -1268,7 +1265,8 @@ export function resolveProcurementMockResponse(
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
     if (target) {
-      target.whatsappSent = true;
+      target.whatsappStatus = "sent";
+      target.whatsappStatusLabel = `Şu gün ${hh}:${mm}`;
     }
     return buildOkResponse<SendOrderWhatsappResponse>(config, {
       success: true,
@@ -1548,7 +1546,6 @@ export function resolveProcurementMockResponse(
       paymentMethodLabel: "Pul geçirim",
       approvalStatusLabel: "Başlyga ugradylmady",
       approvalSubmitted: false,
-      whatsappSent: false,
       tabCategories: ["all", "requests", "quotes"],
       orderListTab: "approval",
       quotes: [
@@ -1643,7 +1640,6 @@ export function resolveProcurementMockResponse(
         paymentMethodLabel: "Pul geçirim",
         approvalStatusLabel: "Başlyk (Döwran S.) hökmany tassyklama",
         approvalSubmitted: false,
-        whatsappSent: false,
         tabCategories: ["all", "requests", "payments"],
         orderListTab: "approval",
         quotes: [
@@ -2246,6 +2242,10 @@ export function resolvePurchaseApprovalMock(
     };
     const [stage, label, text] = results[body.decision] ?? results.return;
     order.approvalStage = stage;
+    if (stage === "accepted") {
+      order.whatsappStatus = "sent";
+      order.whatsappStatusLabel = `Şu gün ${new Date().toTimeString().slice(0, 5)}`;
+    }
     order.approvalStatusLabel = label;
     order.approvalNote = body.reason;
     order.approvalChangedLabel = stamp();

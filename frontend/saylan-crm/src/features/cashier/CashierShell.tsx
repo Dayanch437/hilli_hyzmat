@@ -62,7 +62,7 @@ export function CashierShell({
   const user = useAuthStore((s) => s.user);
   const { data: dashboard } = useCashierDashboardQuery();
 
-  const pendingCount = dashboard?.kpi.pending_count ?? 4;
+  const pendingCount = dashboard?.kpi.pending_count;
 
   const navItems: NavItem[] = [
     {
@@ -116,9 +116,8 @@ export function CashierShell({
       hasSettingsView
       hasProfileView
       useProfileDropdown
-      profileFullName="Aýna Meredowa"
       activeNavStyle={activeNavStyle}
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

@@ -21,6 +21,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -240,7 +241,7 @@ export function DeliveryVehicleToolsView() {
           </View>
 
           <View className="flex-row flex-wrap gap-2.5 pt-5">
-            <Pressable
+            <ActionPressable requires="delivery.vehicle-tools:edit"
               onPress={() => setIssueModalCategory("vehicle")}
               className="flex-1 min-w-[205px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-brand bg-white flex-row items-center justify-center gap-1.5 active:bg-[#FEF2F2]"
             >
@@ -251,7 +252,7 @@ export function DeliveryVehicleToolsView() {
               >
                 Ulag barada hasabat / Problem bar
               </Text>
-            </Pressable>
+            </ActionPressable>
 
             <Pressable
               onPress={() => setDocsModalOpen(true)}
@@ -348,7 +349,7 @@ export function DeliveryVehicleToolsView() {
           </View>
 
           <View className="flex-row flex-wrap gap-2.5 pt-5">
-            <Pressable
+            <ActionPressable requires="delivery.vehicle-tools:edit"
               onPress={handleConfirmTools}
               disabled={confirmToolsMutation.isPending}
               className={`flex-1 min-w-[175px] min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[9px] bg-brand flex-row items-center justify-center gap-2 ${
@@ -363,9 +364,9 @@ export function DeliveryVehicleToolsView() {
                   ? "Tassyklanýar..."
                   : "Gurallary tassykla"}
               </Text>
-            </Pressable>
+            </ActionPressable>
 
-            <Pressable
+            <ActionPressable requires="delivery.vehicle-tools:edit"
               onPress={() => setIssueModalCategory("tools")}
               className="flex-1 min-w-[215px] min-h-[44px] lg:min-h-[36px] px-3.5 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
             >
@@ -376,7 +377,7 @@ export function DeliveryVehicleToolsView() {
               >
                 Gurallarda kemçilik bar / Sargyt
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
         </Card>
       </View>
@@ -431,7 +432,7 @@ export function DeliveryVehicleToolsView() {
             />
           </View>
 
-          <Button
+          <Button requires="delivery.vehicle-tools:edit"
             label="Hasabaty ugrat"
             loading={reportIssueMutation.isPending}
             onPress={handleSubmitIssue}

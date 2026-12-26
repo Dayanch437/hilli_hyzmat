@@ -28,6 +28,7 @@ import {
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
 import { useUiStore } from "@/store/uiStore";
+import { notConnected } from "@/lib/fileActions";
 
 const profileSchema = z.object({
   fullName: z.string().trim().min(2, "Ady we familiýasyny giriziň"),
@@ -182,8 +183,7 @@ export function CashierProfileView() {
   };
 
   const handleChangeAvatar = () => {
-    setAvatarInitialsMode((prev) => (prev + 1) % 3);
-    showToast("Profil suraty täzelendi", "success");
+    notConnected("Profil suraty");
   };
 
   if (!data && !isLoading) {

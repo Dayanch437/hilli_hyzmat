@@ -277,14 +277,14 @@ export function ProcurementDashboardView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.dashboard:export"
             label="Hasabat ýükle (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.orders:edit"
             label="Täze satyn alyş sargydy"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -577,7 +577,7 @@ export function ProcurementDashboardView() {
                   </Text>
                 ) : null}
                 {!selectedOrder.approvalSubmitted ? (
-                  <Button
+                  <Button requires="procurement.orders:edit"
                     label={
                       selectedOrder.approvalStage
                         ? "Başlyga täzeden ugrat"
@@ -640,7 +640,7 @@ export function ProcurementDashboardView() {
                 onPress={() => router.push("/procurement/requests" as never)}
                 fullWidth
               />
-              <Button
+              <Button requires="procurement.suppliers:edit"
                 label="Üpjünçilere baha soragy iber"
                 variant="secondary"
                 loading={broadcastRfqMutation.isPending}
@@ -865,7 +865,7 @@ export function ProcurementDashboardView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:edit"
                 label="Sargydy döret"
                 loading={createOrderMutation.isPending}
                 onPress={handleCreateOrder}

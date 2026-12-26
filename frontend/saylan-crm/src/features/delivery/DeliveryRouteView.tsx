@@ -18,12 +18,10 @@ import {
   Navigation,
   Phone,
   Settings,
-  Smartphone,
   Truck,
-  Volume2,
-  VolumeX,
 } from "lucide-react-native";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Card } from "@/components/ui/Card";
 import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
@@ -44,8 +42,6 @@ export function DeliveryRouteView() {
   const optimizeMutation = useOptimizeDeliveryRouteMutation();
 
   const [selectedStopId, setSelectedStopId] = useState<string>("stop-2");
-  const [navActive, setNavActive] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
 
   const stops = routeData?.stops ?? [];
   const kpi = routeData?.kpi;
@@ -79,26 +75,6 @@ export function DeliveryRouteView() {
       provider === "google"
         ? `Google Maps açyldy: ${target.address}`
         : `Ýandeks Nawigasiýa açyldy: ${target.address}`,
-      "info"
-    );
-  };
-
-  const handleToggleNavigation = () => {
-    const next = !navActive;
-    setNavActive(next);
-    showToast(
-      next
-        ? `GPS Nawigasiýa başlandy: ${selectedStop?.title ?? ""}`
-        : "GPS Nawigasiýa wagtlaýyn togtadyldy",
-      next ? "success" : "info"
-    );
-  };
-
-  const handleToggleVoice = () => {
-    const next = !voiceEnabled;
-    setVoiceEnabled(next);
-    showToast(
-      next ? "Sesli ugur görkeziji açyldy" : "Sesli ugur görkeziji öçürildi",
       "info"
     );
   };
@@ -209,7 +185,7 @@ export function DeliveryRouteView() {
               </Text>
             </View>
 
-            <Pressable
+            <ActionPressable requires="delivery.route:edit"
               onPress={handleOptimize}
               disabled={optimizeMutation.isPending}
               className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[9px] border border-slate-border bg-white active:bg-slate-50"
@@ -220,7 +196,7 @@ export function DeliveryRouteView() {
                   ? "Optimizirlenýär..."
                   : "Marşruty üýtget / Optimizirle"}
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <View className="gap-3">
@@ -360,14 +336,6 @@ export function DeliveryRouteView() {
               <Text className="text-[16px] font-bold text-slate-ink">
                 Ýol kartasy (Aşgabat şäheri)
               </Text>
-              {navActive ? (
-                <View className="px-2.5 py-1 rounded-full bg-[#DCFCE7] flex-row items-center gap-1.5">
-                  <View className="w-2 h-2 rounded-full bg-[#10B981]" />
-                  <Text className="text-[11.5px] font-semibold text-[#15803D]">
-                    Nawigasiýa aktiw
-                  </Text>
-                </View>
-              ) : null}
             </View>
 
             <View className="relative w-full h-[320px] rounded-[12px] border border-slate-border overflow-hidden bg-[#E5EAF0]">
@@ -625,43 +593,6 @@ export function DeliveryRouteView() {
                 numberOfLines={1}
               >
                 Ýandeks Nawigasiýa
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleToggleNavigation}
-              className={`flex-1 min-w-[135px] flex-row items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-[9px] border ${
-                navActive
-                  ? "bg-brand border-brand"
-                  : "bg-white border-slate-border active:bg-slate-50"
-              }`}
-            >
-              <Smartphone size={14} color={navActive ? "#FFFFFF" : "#475569"} />
-              <Text
-                className={`text-[12px] font-medium ${
-                  navActive ? "text-white" : "text-slate-ink"
-                }`}
-                numberOfLines={1}
-              >
-                {navActive ? "Nawigasiýa işjeň" : "Nawigasiýany başlat"}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleToggleVoice}
-              className={`flex-row items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[9px] border ${
-                voiceEnabled
-                  ? "bg-white border-slate-border active:bg-slate-50"
-                  : "bg-slate-100 border-slate-border"
-              }`}
-            >
-              {voiceEnabled ? (
-                <Volume2 size={14} color="#475569" />
-              ) : (
-                <VolumeX size={14} color="#94A3B8" />
-              )}
-              <Text className="text-[12px] font-medium text-slate-ink">
-                Sesli ugur
               </Text>
             </Pressable>
           </View>

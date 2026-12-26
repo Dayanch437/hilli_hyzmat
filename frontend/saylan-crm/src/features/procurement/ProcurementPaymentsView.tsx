@@ -349,14 +349,14 @@ export function ProcurementPaymentsView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.payments:export"
             label="Töleg sanawy (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.payments:edit"
             label="Täze töleg / Faktura ýükle"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -698,7 +698,7 @@ export function ProcurementPaymentsView() {
               </Pressable>
 
               <View className="gap-2 mt-3">
-                <Button
+                <Button requires="procurement.payments:edit"
                   label="Buhgaltere we Başlyga ýatlatma ugrat"
                   icon={<Check size={15} color="#FFFFFF" />}
                   loading={remindMutation.isPending}
@@ -777,7 +777,7 @@ export function ProcurementPaymentsView() {
             </View>
 
             <View className="mt-3">
-              <Button
+              <Button requires="procurement.payments:edit"
                 label="Fakturany ýükle we Tölege iber"
                 icon={<Plus size={15} color="#FFFFFF" />}
                 loading={uploadMutation.isPending}
@@ -926,7 +926,7 @@ export function ProcurementPaymentsView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.payments:edit"
                 label="Ýükle we Tölege iber"
                 loading={uploadMutation.isPending}
                 onPress={handleModalUpload}

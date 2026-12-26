@@ -6,13 +6,13 @@ import { resolveCommercialMockResponse } from "@/lib/commercialMockHandlers";
 import { resolveLogisticsMockResponse } from "@/lib/logisticsMockHandlers";
 import { resolveProcurementMockResponse } from "@/lib/procurementMockHandlers";
 import { resolveChatMockResponse } from "@/lib/chatApi";
-import { resolveBossManagementMock } from "@/lib/bossManagementApi";
+import { resolveBossManagementMock, withDemoAccess } from "@/lib/bossManagementApi";
 import { resolveBossMock } from "@/lib/bossMockHandlers";
 import { resolveBossValuationMock } from "@/lib/logisticsMockHandlers";
 import { resolvePurchaseApprovalMock } from "@/lib/procurementMockHandlers";
 import { dayLabel } from "@/lib/dates";
 import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
-import { useRbacStore } from "@/store/useRbacStore";
+import { isDemoRoleEnabled } from "@/store/useRbacStore";
 import {
   MOCK_ACCOUNTING_ENTRIES,
   MOCK_ATTENDANCE,
@@ -2956,7 +2956,7 @@ export async function resolveMockResponse(
       throw new Error("Telefon belgi ýa-da parol nädogry");
     }
 
-    if (!useRbacStore.getState().isRoleEnabled(role)) {
+    if (!isDemoRoleEnabled(role)) {
       throw new Error("Bu panel wagtlaýynça ýapyk");
     }
 
@@ -2968,7 +2968,7 @@ export async function resolveMockResponse(
     const res: LoginResponse = {
       success: true,
       token: `mock-jwt-${role.toLowerCase()}-${Date.now()}`,
-      user: demoUser,
+      user: withDemoAccess(demoUser),
     };
     return buildOkResponse(config, res);
   }
@@ -2978,7 +2978,7 @@ export async function resolveMockResponse(
     if (!user) {
       throw new Error("Sessiýa tapylmady");
     }
-    return buildOkResponse<AuthUser>(config, user);
+    return buildOkResponse<AuthUser>(config, withDemoAccess(user));
   }
 
   // 2. Boss / Baslyk endpoints

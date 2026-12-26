@@ -13,6 +13,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -286,7 +287,7 @@ export function SellerOverview() {
 
             <View className="flex-row flex-wrap gap-3">
               <View className="flex-1 min-w-[155px]">
-                <Button
+                <Button requires="seller.directives:edit"
                   label="Gördüm / Başladym"
                   variant="secondary"
                   icon={<MessageSquare size={15} color="#1E293B" />}
@@ -296,7 +297,7 @@ export function SellerOverview() {
                 />
               </View>
               <View className="flex-1 min-w-[155px]">
-                <Button
+                <Button requires="seller.directives:edit"
                   label="Ýerine ýetirdim (Check)"
                   variant="primary"
                   icon={<CheckCircle2 size={16} color="#FFFFFF" />}
@@ -324,7 +325,7 @@ export function SellerOverview() {
 
           <View className="gap-1">
             {checklist.map((item) => (
-              <Pressable
+              <ActionPressable requires="seller.checklist:edit" whenDenied="disable"
                 key={item.id}
                 onPress={() => toggleChecklist(item.id)}
                 accessibilityRole="checkbox"
@@ -354,7 +355,7 @@ export function SellerOverview() {
                 <Text className="text-[11px] text-slate-muted">
                   {item.completedAt || item.note || ""}
                 </Text>
-              </Pressable>
+              </ActionPressable>
             ))}
           </View>
         </Card>
@@ -560,7 +561,7 @@ export function SellerOverview() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="seller.dashboard:edit"
                 label="+ Müşderini hasaba al"
                 loading={quickLeadMutation.isPending}
                 onPress={handleRegisterCustomer}

@@ -14,6 +14,7 @@ import {
   Search,
   X,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -399,7 +400,7 @@ export function SellerDirectivesView() {
                     {!isDone && (item.urgent || isSelected) ? (
                       <View className="flex-row flex-wrap gap-2.5 pt-0.5">
                         <View className="flex-1 min-w-[140px]">
-                          <Button
+                          <Button requires="seller.directives:edit"
                             label="Gördüm / Başladym"
                             size="sm"
                             variant="secondary"
@@ -412,7 +413,7 @@ export function SellerDirectivesView() {
                           />
                         </View>
                         <View className="flex-1 min-w-[160px]">
-                          <Button
+                          <Button requires="seller.directives:edit"
                             label="Ýerine ýetirdim (Check)"
                             size="sm"
                             variant="primary"
@@ -570,7 +571,7 @@ export function SellerDirectivesView() {
               />
 
               <View className="gap-2.5">
-                <Button
+                <Button requires="seller.directives:edit"
                   label="Ýerine ýetirdim diýip hasabat ber"
                   variant="primary"
                   icon={<Check size={16} color="#FFFFFF" />}
@@ -579,7 +580,7 @@ export function SellerDirectivesView() {
                   fullWidth
                 />
 
-                <Pressable
+                <ActionPressable requires="seller.directives:edit"
                   onPress={() => handleSubmitReport(true)}
                   disabled={submitReportMutation.isPending}
                   accessibilityRole="button"
@@ -589,7 +590,7 @@ export function SellerDirectivesView() {
                   <Text className="text-[14px] font-semibold text-[#15803D]">
                     WhatsApp arkaly habar ber
                   </Text>
-                </Pressable>
+                </ActionPressable>
               </View>
             </View>
           )}

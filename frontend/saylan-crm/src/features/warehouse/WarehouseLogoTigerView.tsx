@@ -165,7 +165,7 @@ export function WarehouseLogoTigerView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="warehouse.logo-tiger:edit"
             label={
               autoSyncEnabled
                 ? "Awtomatiki sinkronizasiýa (Açyk)"
@@ -175,7 +175,7 @@ export function WarehouseLogoTigerView() {
             icon={<RefreshCw size={14} color="#334155" />}
             onPress={() => handleSync({ toggleAutoSync: true })}
           />
-          <Button
+          <Button requires="warehouse.logo-tiger:edit"
             label="Indi sinkronizirle (Deňeşdir)"
             icon={<RefreshCw size={14} color="#FFFFFF" />}
             loading={syncMutation.isPending}
@@ -578,14 +578,14 @@ export function WarehouseLogoTigerView() {
 
           {/* Stacked Action Buttons */}
           <View className="gap-2.5 mt-5">
-            <Button
+            <Button requires="warehouse.logo-tiger:edit"
               label="Logo Tiger Galyndylaryny Barlap Tassykla"
               icon={<Check size={15} color="#FFFFFF" />}
               loading={syncMutation.isPending}
               onPress={() => handleSync({ verifyOnly: true })}
               fullWidth
             />
-            <Button
+            <Button requires="warehouse.logo-tiger:export"
               label="Nakladnoý hasabatyny Excel (Logo) al"
               variant="secondary"
               icon={<FileSpreadsheet size={15} color="#334155" />}

@@ -12,6 +12,8 @@ import {
   getLiquidButtonStyle,
   LiquidButtonVariant,
 } from "@/lib/liquidGlass";
+import { useCan } from "@/hooks/useCan";
+import { Permission } from "@/lib/access";
 
 type ButtonVariant = LiquidButtonVariant;
 type ButtonSize = "sm" | "md" | "lg";
@@ -26,6 +28,8 @@ interface ButtonProps {
   disabled?: boolean;
   className?: string;
   fullWidth?: boolean;
+  /** Right given by the Boss. Without it the button is not shown. */
+  requires?: Permission;
 }
 
 const TEXT_CLASSES: Record<ButtonVariant, string> = {
@@ -67,7 +71,9 @@ export function Button({
   disabled = false,
   className = "",
   fullWidth = false,
+  requires,
 }: ButtonProps) {
+  const allowed = useCan(requires);
   const { width } = useWindowDimensions();
   const isTouch = Platform.OS !== "web" || width < 1024;
   const scale = useRef(new Animated.Value(1)).current;
@@ -95,6 +101,8 @@ export function Button({
       useNativeDriver: Platform.OS !== "web",
     }).start();
   };
+
+  if (!allowed) return null;
 
   return (
     <Animated.View

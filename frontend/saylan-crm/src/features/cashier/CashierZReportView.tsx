@@ -307,7 +307,7 @@ export function CashierZReportView() {
               </ScrollView>
 
               <View className="mt-4">
-                <Button
+                <Button requires="cashier.z-report:export"
                   label="Şu günki kassa hasabatyny çap et"
                   variant="secondary"
                   icon={<Printer size={15} color="#1E293B" />}
@@ -453,7 +453,7 @@ export function CashierZReportView() {
           </View>
 
           <View className="gap-2.5 mb-4">
-            <Button
+            <Button requires="cashier.z-report:approve"
               label={
                 kpi.is_closed
                   ? "Z-Atçot ýapyldy (Arhiwde)"
@@ -470,7 +470,7 @@ export function CashierZReportView() {
               }}
               fullWidth
             />
-            <Button
+            <Button requires="cashier.z-report:view"
               label="X-Atçot (Gözden geçirme hasabaty)"
               variant="secondary"
               icon={<FileText size={15} color="#1E293B" />}
@@ -548,7 +548,7 @@ export function CashierZReportView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="cashier.z-report:approve"
                 label="Hawa, Z-Atçot ýap"
                 loading={closeZMutation.isPending}
                 onPress={handleCloseZReport}
@@ -602,11 +602,18 @@ export function CashierZReportView() {
             </View>
 
             <Button
+              requires="cashier.z-report:export"
               label="X-Atçody çap et"
               icon={<Printer size={15} color="#FFFFFF" />}
               onPress={() => {
-                setXReportData(null);
-                showToast("X-Atçot kassa printerine ugradyldy", "success");
+                printDocument(`X-Atçot ${xReportData.report_id}`, [{ facts: [
+                  ["Wagty", xReportData.generated_at],
+                  ["Başlangyç galyndy", formatTmt(xReportData.opening_balance_tmt)],
+                  ["Nagt söwda", formatTmt(xReportData.cash_sales_tmt)],
+                  ["Karta we onlaýn", formatTmt(xReportData.card_sales_tmt)],
+                  ["Çek sany", xReportData.receipts_count],
+                  ["Jemi", formatTmt(xReportData.total_sales_tmt)],
+                ] }]);
               }}
               fullWidth
             />

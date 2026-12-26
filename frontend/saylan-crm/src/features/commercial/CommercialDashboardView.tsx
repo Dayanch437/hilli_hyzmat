@@ -17,6 +17,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -28,8 +29,10 @@ import {
   useCreateCommercialDirectiveMutation,
   useRefreshLogoTigerPricesMutation,
   useRejectCommercialRequestMutation,
+  useSendCommercialReportToBossMutation,
 } from "@/hooks/useCommercialQueries";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText, printDocument } from "@/lib/fileActions";
 import {
   CommercialApprovalItem,
   CommercialStaffStatus,
@@ -79,6 +82,7 @@ export function CommercialDashboardView() {
   const { data, isLoading, refetch } = useCommercialDashboardQuery();
   const approveMutation = useApproveCommercialRequestMutation();
   const rejectMutation = useRejectCommercialRequestMutation();
+  const sendReportMutation = useSendCommercialReportToBossMutation();
   const directiveMutation = useCreateCommercialDirectiveMutation();
   const refreshPricesMutation = useRefreshLogoTigerPricesMutation();
 
@@ -230,13 +234,13 @@ export function CommercialDashboardView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.reports:view"
             label="Başlyga hasabat (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
             onPress={() => setReportModalOpen(true)}
           />
-          <Button
+          <Button requires="commercial.sellers:edit"
             label="Görkezme / Meýilnama ber"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setDirectiveModalOpen(true)}
@@ -568,7 +572,7 @@ export function CommercialDashboardView() {
                     </Text>
 
                     <View className="flex-row items-center gap-2 mt-2.5">
-                      <Pressable
+                      <ActionPressable requires="commercial.dashboard:approve"
                         onPress={() => handleApprove(item)}
                         disabled={
                           approveMutation.isPending || rejectMutation.isPending
@@ -579,10 +583,10 @@ export function CommercialDashboardView() {
                         <Text className="text-[12px] font-semibold text-white">
                           Tassykla
                         </Text>
-                      </Pressable>
+                      </ActionPressable>
 
                       {item.secondaryAction === "view" ? (
-                        <Pressable
+                        <ActionPressable requires="commercial.dashboard:approve"
                           onPress={() => setInspectApproval(item)}
                           accessibilityRole="button"
                           className="px-3.5 py-1.5 rounded-[7px] border border-[#E2E8F0] bg-white"
@@ -590,9 +594,9 @@ export function CommercialDashboardView() {
                           <Text className="text-[12px] font-semibold text-slate-ink">
                             Gör
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       ) : (
-                        <Pressable
+                        <ActionPressable requires="commercial.dashboard:approve"
                           onPress={() => handleReject(item)}
                           disabled={
                             approveMutation.isPending ||
@@ -604,7 +608,7 @@ export function CommercialDashboardView() {
                           <Text className="text-[12px] font-semibold text-slate-ink">
                             Ret et
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       )}
                     </View>
                   </View>
@@ -626,13 +630,13 @@ export function CommercialDashboardView() {
             </View>
 
             <View className="mt-3.5 gap-2.5">
-              <Button
+              <Button requires="commercial.sellers:edit"
                 label="Satyja görkezme / Meýilnama ber"
                 icon={<Plus size={15} color="#FFFFFF" />}
                 onPress={() => setDirectiveModalOpen(true)}
                 fullWidth
               />
-              <Button
+              <Button requires="commercial.logo-tiger-operator:edit"
                 label="Logo Tiger bahalaryny täzele"
                 variant="secondary"
                 loading={refreshPricesMutation.isPending}
@@ -735,7 +739,7 @@ export function CommercialDashboardView() {
               variant="secondary"
               onPress={() => setDirectiveModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Görkezme iber"
               loading={directiveMutation.isPending}
               onPress={handleSubmitDirective}
@@ -769,13 +773,13 @@ export function CommercialDashboardView() {
             </View>
 
             <View className="flex-row justify-end gap-2">
-              <Button
+              <Button requires="commercial.dashboard:approve"
                 label="Ret et"
                 variant="secondary"
                 loading={rejectMutation.isPending}
                 onPress={() => handleReject(inspectApproval)}
               />
-              <Pressable
+              <ActionPressable requires="commercial.dashboard:approve"
                 onPress={() => handleApprove(inspectApproval)}
                 disabled={approveMutation.isPending}
                 className="px-4 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] bg-[#16A34A] justify-center"
@@ -783,7 +787,7 @@ export function CommercialDashboardView() {
                 <Text className="text-[14px] font-semibold text-white">
                   Tassykla
                 </Text>
-              </Pressable>
+              </ActionPressable>
             </View>
           </View>
         ) : null}
@@ -841,14 +845,35 @@ export function CommercialDashboardView() {
               onPress={() => setReportModalOpen(false)}
             />
             <Button
-              label="PDF eksport et & Başlyga iber"
-              icon={<FileText size={15} color="#FFFFFF" />}
-              onPress={() => {
-                setReportModalOpen(false);
-                showToast(
-                  "Kommersiýa hasabaty (PDF) taýýarlanyp Başlyga ugradyldy",
-                  "success"
-                );
+              requires="commercial.reports:export"
+              label="PDF çap et"
+              variant="secondary"
+              icon={<FileText size={15} color="#1E293B" />}
+              onPress={() =>
+                printDocument("Kommersiýa hasabaty", [{ facts: [
+                  ["Aýlyk satuw", `${formatTmtSpaced(kpi.monthlySalesTmt)} (${kpi.planCompletionPercent}%)`],
+                  ["Işdäki satyjylar", `${kpi.activeSellersCount} / ${kpi.totalSellersCount}`],
+                  ["Ortaça KPI", `${kpi.averageKpiPercent}%`],
+                  ["Logo Tiger fakturalary", kpi.logoTigerInvoicesCount],
+                  ["Logo Tiger säwlikleri", kpi.logoTigerErrorsCount],
+                  ["Garaşýan tassyklamalar", kpi.pendingApprovalsCount],
+                ] }])
+              }
+            />
+            <Button
+              requires="commercial.reports:edit"
+              label="Başlyga iber"
+              loading={sendReportMutation.isPending}
+              onPress={async () => {
+                try {
+                  const res = await sendReportMutation.mutateAsync(
+                    new Date().toISOString().slice(0, 7)
+                  );
+                  setReportModalOpen(false);
+                  showToast(res.message, "success");
+                } catch (err) {
+                  showToast(apiErrorText(err, "Hasabaty ugradyp bolmady"), "error");
+                }
               }}
             />
           </View>

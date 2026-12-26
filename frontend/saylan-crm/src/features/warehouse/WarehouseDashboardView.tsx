@@ -18,6 +18,7 @@ import {
   Search,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -255,7 +256,7 @@ export function WarehouseDashboardView() {
         </View>
 
         <View className="pt-1">
-          <Button
+          <Button requires="warehouse.movements:edit"
             label="Täze giriş / Kabul et"
             icon={<Plus size={16} color="#FFFFFF" />}
             onPress={() => setInboundModalOpen(true)}
@@ -447,7 +448,7 @@ export function WarehouseDashboardView() {
 
                       <View className="w-[96px] items-end">
                         {order.status === "Taýýarlanýar" ? (
-                          <Pressable
+                          <ActionPressable requires="warehouse.dashboard:edit"
                             onPress={() => handleOrderAction(order)}
                             disabled={prepareMutation.isPending}
                             accessibilityRole="button"
@@ -456,9 +457,9 @@ export function WarehouseDashboardView() {
                             <Text className="text-[12px] font-semibold text-white">
                               Ýükle
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         ) : (
-                          <Pressable
+                          <ActionPressable requires="warehouse.dashboard:edit"
                             onPress={() => handleOrderAction(order)}
                             disabled={prepareMutation.isPending}
                             accessibilityRole="button"
@@ -469,7 +470,7 @@ export function WarehouseDashboardView() {
                                 ? "Nakladnoý"
                                 : "Taýýarla"}
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         )}
                       </View>
                     </View>
@@ -536,7 +537,7 @@ export function WarehouseDashboardView() {
                         </View>
                       </View>
                       <View className="w-[96px] items-end">
-                        <Pressable
+                        <ActionPressable requires="warehouse.dashboard:export"
                           onPress={() => printDocument(`Resminama ${mov.docCode}`, [{ facts: [["SKU", mov.sku], ["Haryt", mov.productName], ["Zona", mov.zone], ["Sany", mov.quantityText], ["Görnüşi", mov.type], ["Status", mov.status], ["Wagt", mov.time]] }])}
                           accessibilityRole="button"
                           className="px-3 py-1.5 rounded-[8px] border border-[#CBD5E1] bg-white"
@@ -544,7 +545,7 @@ export function WarehouseDashboardView() {
                           <Text className="text-[12px] font-medium text-slate-700">
                             Nakladnoý
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       </View>
                     </View>
                   ));
@@ -603,7 +604,7 @@ export function WarehouseDashboardView() {
                         </View>
                       </View>
                       <View className="w-[96px] items-end">
-                        <Pressable
+                        <ActionPressable requires="warehouse.dashboard:edit"
                           onPress={() => setSupplierModalOpen(true)}
                           accessibilityRole="button"
                           className="px-3 py-1.5 rounded-[8px] border border-[#CBD5E1] bg-white"
@@ -611,7 +612,7 @@ export function WarehouseDashboardView() {
                           <Text className="text-[12px] font-medium text-slate-700">
                             {item.ordered ? "Iberildi ✓" : "Sargyt et"}
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       </View>
                     </View>
                   ))
@@ -671,7 +672,7 @@ export function WarehouseDashboardView() {
             </View>
 
             <View className="mt-3">
-              <Button
+              <Button requires="warehouse.dashboard:edit"
                 label="Üpjünçä sargyt iber"
                 variant="secondary"
                 onPress={() => setSupplierModalOpen(true)}
@@ -693,7 +694,7 @@ export function WarehouseDashboardView() {
             </View>
 
             <View className="gap-2.5 mt-3.5">
-              <Button
+              <Button requires="warehouse.movements:edit"
                 label="Haryt girişini resmileşdir"
                 icon={<Plus size={16} color="#FFFFFF" />}
                 onPress={() => setInboundModalOpen(true)}
@@ -706,7 +707,7 @@ export function WarehouseDashboardView() {
                 onPress={() => setScannerModalOpen(true)}
                 fullWidth
               />
-              <Button
+              <Button requires="warehouse.dashboard:export"
                 label="Nakladnoý çap et (PDF)"
                 variant="secondary"
                 icon={<Printer size={16} color="#334155" />}
@@ -810,7 +811,7 @@ export function WarehouseDashboardView() {
               variant="secondary"
               onPress={() => setInboundModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.movements:edit"
               label="Kabul et we ýazdyr"
               loading={inboundMutation.isPending}
               onPress={handleSubmitInbound}
@@ -861,7 +862,7 @@ export function WarehouseDashboardView() {
               variant="secondary"
               onPress={() => setSupplierModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.dashboard:edit"
               label="Sargydy iber"
               loading={supplierOrderMutation.isPending}
               onPress={handleSendSupplierOrder}
@@ -953,12 +954,16 @@ export function WarehouseDashboardView() {
                 onPress={() => setWaybillOrder(null)}
               />
               <Button
+                requires="warehouse.dashboard:export"
                 label="PDF çap et"
                 icon={<Printer size={15} color="#FFFFFF" />}
                 onPress={() => {
-                  const no = waybillOrder.waybillNo;
-                  setWaybillOrder(null);
-                  showToast(`${no} nakladnoýy PDF görnüşinde çap edildi`, "success");
+                  printDocument(`Nakladnoý ${waybillOrder.waybillNo}`, [{ facts: [
+                    ["Müşderi", waybillOrder.customerName],
+                    ["Mukdar", waybillOrder.quantityText],
+                    ["Zolak", waybillOrder.zone],
+                    ["Eltip beriji", waybillOrder.driverName],
+                  ] }]);
                 }}
               />
             </View>

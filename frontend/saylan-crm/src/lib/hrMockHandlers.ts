@@ -20,6 +20,7 @@ import {
   UpdateHrEmployeePayload,
   UpdateHrProfilePayload,
 } from "@/types/crm";
+import { addDemoAwaitingEmployee } from "@/lib/bossManagementApi";
 
 function parseBody<T>(raw: unknown): T {
   if (typeof raw === "string") {
@@ -909,13 +910,14 @@ export function resolveHrMockResponse(
       leaveRemainingDays: 24,
     };
     hrEmployees = [created, ...hrEmployees];
+    addDemoAwaitingEmployee(created.id, created.fullName, created.phone, created.roleTitle);
     pushHrActivity(`Şu gün — ${created.fullName} işe kabul edildi (${created.code})`);
     return buildOk(
       config,
       {
         success: true,
         employee: created,
-        message: `${created.fullName} üstünlikli işe kabul edildi`,
+        message: `${created.fullName} hasaba alyndy. Başlyk panel berenden soň ulgama girip biler.`,
       },
       201
     );

@@ -219,13 +219,13 @@ export function CommercialLogoTigerView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.logo-tiger-operator:export"
             label="Logo Tiger hasabaty (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
             onPress={() => exportCsv("tiger-amallar", ["Resminama","Operator","Görnüşi","Beýany","Wagt","Status"], filteredOperations.map((r) => [r.docCode, r.operatorName, r.typeLabel, r.summary, r.time, r.status]))}
           />
-          <Button
+          <Button requires="commercial.logo-tiger-operator:edit"
             label="ERP Sinkronizasiýa"
             icon={<RefreshCw size={15} color="#FFFFFF" />}
             loading={syncMutation.isPending}
@@ -555,7 +555,7 @@ export function CommercialLogoTigerView() {
               {selectedOp.isPendingApproval ? (
                 <View className="flex-row gap-2.5 mt-4">
                   <View className="flex-[65]">
-                    <Button
+                    <Button requires="commercial.logo-tiger-operator:approve"
                       label="Tassyklap Aktiwleşdir"
                       icon={<Check size={15} color="#FFFFFF" />}
                       loading={approveMutation.isPending}
@@ -564,7 +564,7 @@ export function CommercialLogoTigerView() {
                     />
                   </View>
                   <View className="flex-[35]">
-                    <Button
+                    <Button requires="commercial.logo-tiger-operator:approve"
                       label="Ret et"
                       variant="secondary"
                       loading={rejectMutation.isPending}
@@ -618,7 +618,7 @@ export function CommercialLogoTigerView() {
             </View>
 
             <View className="mt-4 gap-2.5">
-              <Button
+              <Button requires="commercial.sellers:edit"
                 label="Operatora görkezme ugrat"
                 variant="secondary"
                 onPress={() => setDirectiveModalOpen(true)}
@@ -683,7 +683,7 @@ export function CommercialLogoTigerView() {
               variant="secondary"
               onPress={() => setDirectiveModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Görkezme ugrat"
               loading={directiveMutation.isPending}
               onPress={handleSendOperatorDirective}

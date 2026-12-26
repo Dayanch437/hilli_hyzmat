@@ -21,6 +21,7 @@ import {
   Printer,
   Search,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -337,7 +338,7 @@ export function AccountantReportsTaxView() {
               );
             })}
 
-            <Pressable
+            <ActionPressable requires="accountant.reports-tax:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -346,7 +347,7 @@ export function AccountantReportsTaxView() {
               <Text className="text-[12px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -437,7 +438,7 @@ export function AccountantReportsTaxView() {
                       </View>
 
                       <View className="w-[112px]">
-                        <Pressable
+                        <ActionPressable requires="accountant.reports-tax:export"
                           onPress={() => handleRowAction(rep)}
                           accessibilityRole="button"
                           className="active:opacity-70"
@@ -445,7 +446,7 @@ export function AccountantReportsTaxView() {
                           <Text className="text-[12px] font-medium text-slate-700">
                             {rep.actionsLabel}
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       </View>
                     </View>
                   );
@@ -455,14 +456,14 @@ export function AccountantReportsTaxView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap gap-3 mt-4 justify-end">
-            <Button
+            <Button requires="accountant.reports-tax:edit"
               label="Täze salgyt tölegi / Deklarasiýa goş"
               variant="secondary"
               size="sm"
               onPress={() => setNewDeclModalOpen(true)}
               icon={<Plus size={14} color="#1E293B" />}
             />
-            <Button
+            <Button requires="accountant.reports-tax:export"
               label="Ýyllyk jemleýji hasabat (PDF)"
               variant="secondary"
               size="sm"
@@ -522,7 +523,7 @@ export function AccountantReportsTaxView() {
             </View>
 
             <View className="gap-2.5 mt-4">
-              <Button
+              <Button requires="accountant.reports-tax:edit"
                 label={
                   data?.tax_submitted
                     ? "Salgyt deklarasiýasy ugradyldy"
@@ -536,7 +537,7 @@ export function AccountantReportsTaxView() {
                 icon={<Check size={15} color="#FFFFFF" strokeWidth={2.5} />}
               />
 
-              <Button
+              <Button requires="accountant.reports-tax:export"
                 label="Salgyt töleg tabşyrygy (Poruçeniýe PDF)"
                 variant="secondary"
                 size="md"
@@ -663,7 +664,7 @@ export function AccountantReportsTaxView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="accountant.reports-tax:edit"
                 label="Goşmak"
                 variant="primary"
                 fullWidth

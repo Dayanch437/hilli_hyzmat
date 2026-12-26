@@ -21,6 +21,7 @@ import {
 import { formatTmt } from "@/lib/format";
 import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
+import { notConnected } from "@/lib/fileActions";
 
 export function CashierBonusesView() {
   const showToast = useUiStore((s) => s.showToast);
@@ -54,9 +55,7 @@ export function CashierBonusesView() {
       showToast("Soragyňyzy ýazyň", "error");
       return;
     }
-    setQuestionText("");
-    setQuestionModalOpen(false);
-    showToast("Soragyňyz Başlyga üstünlikli iberildi", "success");
+    notConnected("Başlyga sorag ibermek");
   };
 
   if (!data && !isLoading) {
@@ -271,7 +270,7 @@ export function CashierBonusesView() {
 
           <View className="flex-row flex-wrap gap-2.5">
             <View className="flex-1 min-w-[175px]">
-              <Button
+              <Button requires="cashier.bonuses:export"
                 label="Aýlyk hasabaty ýükle (PDF)"
                 loading={exportPdfMutation.isPending}
                 onPress={handleExportPdf}

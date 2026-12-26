@@ -385,7 +385,7 @@ export function SellerBonusesView() {
             </View>
 
             <View className="gap-2.5 pt-1">
-              <Button
+              <Button requires="seller.bonuses:export"
                 label="Bonus hasabatyny indir (PDF)"
                 variant="primary"
                 icon={<Download size={16} color="#FFFFFF" />}

@@ -28,7 +28,7 @@ import {
   useDecideCommercialDiscountMutation,
   useUpdateCommercialPriceMutation,
 } from "@/hooks/useCommercialQueries";
-import { exportCsv } from "@/lib/fileActions";
+import { exportCsv, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialPricingProduct,
@@ -232,7 +232,7 @@ export function CommercialSalesPricingView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.sales-pricing:export"
             label="Baha listi ýükle (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
@@ -584,12 +584,12 @@ export function CommercialSalesPricingView() {
                       </Text>
                     </View>
                     <View className="flex-row flex-wrap items-center gap-2">
-                      <Button
+                      <Button requires="commercial.sales-pricing:approve"
                         label="Tassykla"
                         size="sm"
                         onPress={() => handleDiscountDecision(req.id, "approve")}
                       />
-                      <Button
+                      <Button requires="commercial.sales-pricing:approve"
                         label="Ret et"
                         variant="secondary"
                         size="sm"
@@ -691,7 +691,7 @@ export function CommercialSalesPricingView() {
 
                 <View className="flex-row gap-2.5 mt-4">
                   <View className="flex-[65]">
-                    <Button
+                    <Button requires="commercial.sales-pricing:approve"
                       label="Tassyklap rugsat ber"
                       icon={<Check size={15} color="#FFFFFF" />}
                       loading={discountMutation.isPending}
@@ -702,7 +702,7 @@ export function CommercialSalesPricingView() {
                     />
                   </View>
                   <View className="flex-[35]">
-                    <Button
+                    <Button requires="commercial.sales-pricing:approve"
                       label="Ret et"
                       variant="secondary"
                       loading={discountMutation.isPending}
@@ -827,7 +827,7 @@ export function CommercialSalesPricingView() {
             </Pressable>
 
             <View className="mt-4">
-              <Button
+              <Button requires="commercial.sales-pricing:edit"
                 label="Bahany ýatda sakla & Logo Tiger-e geçir"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={updatePriceMutation.isPending}
@@ -885,12 +885,7 @@ export function CommercialSalesPricingView() {
                   showToast("Aksiýanyň adyny giriziň", "error");
                   return;
                 }
-                setPromoModalOpen(false);
-                setPromoTitle("");
-                showToast(
-                  `"${promoTitle.trim()}" (-${promoDiscount}%) aktiwleşdirildi`,
-                  "success"
-                );
+                notConnected("Aksiýa döretmek");
               }}
             />
           </View>

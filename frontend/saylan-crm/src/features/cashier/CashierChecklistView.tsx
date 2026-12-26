@@ -390,7 +390,7 @@ export function CashierChecklistView() {
 
               <View className="flex-row flex-wrap gap-2.5 mt-4">
                 <View className="flex-1 min-w-[190px]">
-                  <Button
+                  <Button requires="cashier.checklist:edit"
                     label={
                       selectedTask.status === "Tamamlandy"
                         ? "Ýerine ýetirildi"

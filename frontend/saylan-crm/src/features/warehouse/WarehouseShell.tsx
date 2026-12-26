@@ -53,7 +53,7 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
   const user = useAuthStore((s) => s.user);
   const { data: dashboard } = useWarehouseDashboardQuery();
 
-  const loadingBadgeCount = dashboard?.kpi.pendingLoadingCount ?? 4;
+  const loadingBadgeCount = dashboard?.kpi.pendingLoadingCount;
 
   const navItems: NavItem[] = [
     {
@@ -108,11 +108,8 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
       showSearch
       searchPlaceholder="Haryt, SKU ýa-da sargyt gözle..."
       useProfileDropdown
-      profileDisplayName="Myrat B."
-      profileRoleLabel="Skladçy"
-      profileFullName="Myrat Berdiýew"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

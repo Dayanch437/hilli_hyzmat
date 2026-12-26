@@ -210,14 +210,14 @@ export function HrRecruitmentView() {
           </Text>
         </View>
         <View className="flex-row flex-wrap items-center gap-2.5">
-          <Button
+          <Button requires="hr.recruitment:export"
             label="Kandidatlary ýükle (Excel)"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
             onPress={() => exportCsv("kandidatlar", ["Ady","Telefon","Wakansiýa","Tejribe","Şäher","Senesi","Status"], filteredCandidates.map((r) => [r.fullName, r.phone, r.vacancyTitle, r.experience, r.city, r.appliedDate, r.status]))}
           />
-          <Button
+          <Button requires="hr.recruitment:edit"
             label="Täze wakansiýa aç"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -520,7 +520,7 @@ export function HrRecruitmentView() {
                 </View>
 
                 <View className="gap-2.5 pt-1">
-                  <Button
+                  <Button requires="hr.recruitment:approve"
                     label="Işe kabul et (Resmileşdir)"
                     icon={<Check size={15} color="#FFFFFF" />}
                     onPress={() => handleCandidateAction("hire")}
@@ -529,7 +529,7 @@ export function HrRecruitmentView() {
                   />
                   <View className="flex-row gap-2.5">
                     <View className="flex-1">
-                      <Button
+                      <Button requires="hr.recruitment:approve"
                         label="Söhbetdeşlik belle"
                         variant="secondary"
                         size="sm"
@@ -538,7 +538,7 @@ export function HrRecruitmentView() {
                       />
                     </View>
                     <View className="flex-1">
-                      <Button
+                      <Button requires="hr.recruitment:approve"
                         label="Ret et"
                         variant="secondary"
                         size="sm"
@@ -611,7 +611,7 @@ export function HrRecruitmentView() {
             placeholder="Aýlyk şerti (4 000 TMT + Bonus)"
             className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
-          <Button
+          <Button requires="hr.recruitment:edit"
             label="Wakansiýany aç"
             onPress={handleCreateVacancy}
             loading={createVacancyMutation.isPending}
@@ -634,7 +634,7 @@ export function HrRecruitmentView() {
             placeholder="Sene we wagt (mysal: 5 Ýanwar, 15:00)"
             className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
-          <Button
+          <Button requires="hr.recruitment:approve"
             label="Söhbetdeşligi tassykla"
             onPress={() => handleCandidateAction("interview", interviewTime)}
             loading={candidateActionMutation.isPending}

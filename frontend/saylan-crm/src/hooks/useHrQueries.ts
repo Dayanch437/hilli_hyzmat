@@ -58,6 +58,7 @@ export function useCreateHrEmployeeMutation() {
       return data;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
       queryClient.invalidateQueries({ queryKey: ["hr-employees"] });
       queryClient.invalidateQueries({ queryKey: ["hr-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["hr-attendance"] });

@@ -21,6 +21,7 @@ import {
   Scale,
   Search,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -221,13 +222,13 @@ export function LogisticsInvoicesView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.invoices:export"
             label="Excel şablony ýükle"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
             onPress={() => exportCsv("packing-list-sablon", ["SKU", "Haryt", "Sany", "Agramy (kg)", "Göwrümi (m3)"], [["", "", "", "", ""]])}
           />
-          <Button
+          <Button requires="logistics.invoices:edit"
             label="Täze Invoice / Packing List ýükle"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => openUploadFor(selectedDoc)}
@@ -640,7 +641,7 @@ export function LogisticsInvoicesView() {
                     <Download size={15} color="#64748B" />
                   </Pressable>
                 ) : (
-                  <Pressable
+                  <ActionPressable requires="logistics.invoices:edit"
                     onPress={() => openUploadFor(selectedDoc)}
                     accessibilityRole="button"
                     className="flex-row items-center justify-between px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-dashed border-[#CBD5E1] bg-[#FEFCE8]"
@@ -651,7 +652,7 @@ export function LogisticsInvoicesView() {
                     <Text className="text-[12px] font-semibold text-[#991B1B]">
                       + Ýükle
                     </Text>
-                  </Pressable>
+                  </ActionPressable>
                 )}
               </View>
 
@@ -684,7 +685,7 @@ export function LogisticsInvoicesView() {
               Çalt Faýl Ýüklemek (Drag & Drop)
             </Text>
 
-            <Pressable
+            <ActionPressable requires="logistics.invoices:edit"
               onPress={() => openUploadFor(selectedDoc)}
               accessibilityRole="button"
               className="border border-dashed border-[#CBD5E1] bg-[#F8FAFC] rounded-[10px] py-6 px-4 items-center justify-center gap-1.5"
@@ -696,9 +697,9 @@ export function LogisticsInvoicesView() {
               <Text className="text-[11.5px] text-slate-muted text-center">
                 .PDF, .XLSX, .CSV • Awtomatiki sanaw okaýar
               </Text>
-            </Pressable>
+            </ActionPressable>
 
-            <Button
+            <Button requires="logistics.invoices:edit"
               label="Faýl saýla we ýükle"
               icon={<Plus size={15} color="#FFFFFF" />}
               fullWidth
@@ -786,7 +787,7 @@ export function LogisticsInvoicesView() {
               variant="secondary"
               onPress={() => setUploadModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.invoices:edit"
               label="Ýükle we Sanawy Oka"
               loading={uploadMutation.isPending}
               onPress={handleUploadSubmit}

@@ -6,11 +6,11 @@ import {
   Clock,
   Database,
   Download,
-  Lightbulb,
   Receipt,
   RefreshCw,
   Search,
   ShieldCheck,
+  X,
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -38,6 +38,7 @@ export function CashierTigerSyncView() {
 
   const records = data?.records ?? [];
   const stockComparison = data?.stock_comparison ?? [];
+  const stockDiffs = stockComparison.filter((r) => r.crmCount !== r.tigerCount);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -298,14 +299,14 @@ export function CashierTigerSyncView() {
             Swerka amallary
           </Text>
           <View className="gap-2.5 mb-5">
-            <Button
+            <Button requires="cashier.tiger-sync:edit"
               label="Logo Tiger bilen täze swerka et"
               icon={<RefreshCw size={15} color="#FFFFFF" />}
               loading={runSyncMutation.isPending}
               onPress={handleRunSync}
               fullWidth
             />
-            <Button
+            <Button requires="cashier.tiger-sync:export"
               label="Swerka hasabatyny ýükle (Excel / PDF)"
               variant="secondary"
               icon={<Download size={15} color="#1E293B" />}
@@ -328,7 +329,11 @@ export function CashierTigerSyncView() {
           <View className="gap-2 mb-4">
             {stockComparison.map((row) => (
               <View key={row.id} className="flex-row items-center gap-2">
-                <Check size={14} color="#10B981" />
+                {row.crmCount === row.tigerCount ? (
+                  <Check size={14} color="#10B981" />
+                ) : (
+                  <X size={14} color="#B91C1C" />
+                )}
                 <Text className="text-[14px] text-slate-ink">
                   <Text className="font-semibold">{row.category}:</Text> CRM:{" "}
                   {row.crmCount} sany | Logo Tiger: {row.tigerCount} sany
@@ -337,13 +342,15 @@ export function CashierTigerSyncView() {
             ))}
           </View>
 
-          <View className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-[10px] p-3 flex-row items-start gap-2.5">
-            <Lightbulb size={16} color="#047857" style={{ marginTop: 1 }} />
-            <Text className="text-[12px] text-[#065F46] leading-[18px] flex-1">
-              Ähli kassa çekleri we sklad galyndylary Logo Tiger ERP bilen 100%
-              gabat gelýär. Tapawut ýok.
+          {stockComparison.length > 0 && (
+            <Text
+              className={`text-[13px] ${stockDiffs.length ? "text-[#B91C1C]" : "text-[#047857]"}`}
+            >
+              {stockDiffs.length
+                ? `Tapawutly: ${stockDiffs.map((r) => r.category).join(", ")}`
+                : "Sklad galyndylarynda tapawut ýok."}
             </Text>
-          </View>
+          )}
         </Card>
       </View>
     </View>

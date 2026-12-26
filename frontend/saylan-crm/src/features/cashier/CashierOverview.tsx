@@ -9,6 +9,7 @@ import {
   Printer,
   RefreshCw,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -240,7 +241,7 @@ export function CashierOverview() {
                         {order.paymentMethod}
                       </Text>
                       <View className="w-[132px] items-end">
-                        <Pressable
+                        <ActionPressable requires="cashier.pending-payments:approve"
                           onPress={() => handleAcceptPayment(order)}
                           disabled={acceptingId === order.id}
                           accessibilityRole="button"
@@ -253,7 +254,7 @@ export function CashierOverview() {
                               ? "Tassyklanýar..."
                               : "Tölegi kabul et"}
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       </View>
                     </View>
                   ))}
@@ -273,7 +274,7 @@ export function CashierOverview() {
               Kassa amallary
             </Text>
             <View className="flex-row flex-wrap gap-2 mb-5">
-              <Pressable
+              <ActionPressable requires="cashier.dashboard:edit"
                 onPress={() => {
                   setManualType("Nagt");
                   setManualModalOpen(true);
@@ -285,9 +286,9 @@ export function CashierOverview() {
                 <Text className="text-[12px] font-medium text-slate-ink" numberOfLines={1}>
                   Nagt töleg giriz
                 </Text>
-              </Pressable>
+              </ActionPressable>
 
-              <Pressable
+              <ActionPressable requires="cashier.dashboard:edit"
                 onPress={() => {
                   setManualType("Karta terminal");
                   setManualModalOpen(true);
@@ -299,9 +300,9 @@ export function CashierOverview() {
                 <Text className="text-[12px] font-medium text-slate-ink" numberOfLines={1}>
                   Karta tölegi
                 </Text>
-              </Pressable>
+              </ActionPressable>
 
-              <Pressable
+              <ActionPressable requires="cashier.dashboard:export"
                 onPress={() => recentTransactions[0] ? printDocument(`Çek ${recentTransactions[0].code}`, [{ facts: [["Haryt", recentTransactions[0].productName], ["Müşderi", recentTransactions[0].customerName], ["Töleg", recentTransactions[0].paymentMethod], ["Möçber (TMT)", recentTransactions[0].amountTmt], ["Wagt", recentTransactions[0].createdAt]] }]) : showToast("Çap etmek üçin çek ýok", "info")}
                 accessibilityRole="button"
                 className="flex-1 min-w-[96px] flex-row items-center justify-center gap-1.5 border border-slate-border bg-white rounded-[8px] px-2.5 py-2.5 active:bg-slate-50"
@@ -310,7 +311,7 @@ export function CashierOverview() {
                 <Text className="text-[12px] font-medium text-slate-ink" numberOfLines={1}>
                   Çek çap et
                 </Text>
-              </Pressable>
+              </ActionPressable>
             </View>
 
             <Text className="text-[14px] font-semibold text-slate-ink mb-2.5">
@@ -331,7 +332,7 @@ export function CashierOverview() {
 
           <View className="flex-row flex-wrap gap-2.5 pt-1">
             <View className="flex-1 min-w-[140px]">
-              <Button
+              <Button requires="cashier.tiger-sync:edit"
                 label="Logo Tiger swerka et"
                 variant="secondary"
                 loading={syncMutation.isPending}
@@ -341,6 +342,7 @@ export function CashierOverview() {
             </View>
             <View className="flex-1 min-w-[165px]">
               <Button
+                requires="cashier.z-report:view"
                 label="Z-Atçot ýap we arhiwe geçir"
                 variant="primary"
                 onPress={() => setZReportModalOpen(true)}
@@ -454,7 +456,7 @@ export function CashierOverview() {
             placeholderTextColor="#94A3B8"
             className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink"
           />
-          <Button
+          <Button requires="cashier.dashboard:edit"
             label="Tölegi tassykla"
             loading={manualMutation.isPending}
             onPress={handleManualSubmit}

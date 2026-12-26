@@ -107,7 +107,7 @@ export function SellerShell({ activeNav, children }: SellerShellProps) {
       panelTitle={SELLER_TITLES[activeNav]}
       hasSettingsView
       hasProfileView
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

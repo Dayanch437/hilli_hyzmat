@@ -18,6 +18,7 @@ import {
   Plus,
   Search,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -171,14 +172,14 @@ export function HrLeaveDocumentsView() {
           </Text>
         </View>
         <View className="flex-row flex-wrap items-center gap-2.5">
-          <Button
+          <Button requires="hr.leave-documents:export"
             label="Resminama arhiwi (PDF)"
             variant="secondary"
             size="sm"
             icon={<FileArchive size={15} color="#475569" />}
             onPress={() => printDocument("Kadr resminamalary", [{ table: { headers: ["Işgär","Görnüşi","Möhlet","Döwür","Sebäp","Status"], rows: filteredRequests.map((r) => [r.employeeName, r.requestType, r.durationLabel, r.periodLabel, r.reason, r.status]) } }])}
           />
-          <Button
+          <Button requires="hr.leave-documents:edit"
             label="Täze rugsat / Buýruk döret"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -394,22 +395,22 @@ export function HrLeaveDocumentsView() {
                     <View className="w-[155px] flex-row items-center justify-end gap-1.5">
                       {req.status === "Garaşýar" ? (
                         <>
-                          <Pressable
+                          <ActionPressable requires="hr.leave-documents:approve"
                             onPress={() => handleAction(req.id, "approve")}
                             className="px-2.5 py-1.5 rounded-[7px] bg-[#10B981] active:opacity-90"
                           >
                             <Text className="text-[12px] font-semibold text-white">
                               Tassykla
                             </Text>
-                          </Pressable>
-                          <Pressable
+                          </ActionPressable>
+                          <ActionPressable requires="hr.leave-documents:approve"
                             onPress={() => handleAction(req.id, "reject")}
                             className="px-2.5 py-1.5 rounded-[7px] border border-slate-border bg-white active:bg-slate-50"
                           >
                             <Text className="text-[12px] font-medium text-slate-700">
                               Ret et
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         </>
                       ) : req.status === "Rugsatda" ? (
                         <>
@@ -478,7 +479,7 @@ export function HrLeaveDocumentsView() {
                 </View>
               ))}
             </View>
-            <Button
+            <Button requires="hr.leave-documents:export"
               label="Rugsat hasabatyny ýükle (PDF)"
               variant="secondary"
               onPress={() => printDocument("Zähmet rugsatlarynyň galyndysy", [{ table: { headers: ["Işgär","Galan gün"], rows: balances.map((r) => [r.employeeName, r.remainingDays]) } }])}
@@ -505,7 +506,7 @@ export function HrLeaveDocumentsView() {
                 </Pressable>
               ))}
             </View>
-            <Button
+            <Button requires="hr.leave-documents:edit"
               label="Resminama ýükle / Skanerle"
               icon={<Plus size={15} color="#FFFFFF" />}
               onPress={() => setUploadModalOpen(true)}
@@ -597,7 +598,7 @@ export function HrLeaveDocumentsView() {
               </Pressable>
             ))}
           </View>
-          <Button
+          <Button requires="hr.leave-documents:edit"
             label="Döret we hasaba al"
             onPress={handleCreate}
             loading={createMutation.isPending}
@@ -620,7 +621,7 @@ export function HrLeaveDocumentsView() {
             placeholder="Resminama ady (PDF / Skan)"
             className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
-          <Button
+          <Button requires="hr.leave-documents:edit"
             label="Ýükle we arhiwe geçir"
             loading={uploadMutation.isPending}
             onPress={async () => {
@@ -663,10 +664,16 @@ export function HrLeaveDocumentsView() {
               </Text>
             </View>
             <Button
+              requires="hr.leave-documents:export"
               label="PDF görnüşinde çap et"
               onPress={() => {
-                setPreviewReq(null);
-                showToast("Buýruk PDF görnüşinde çap etmäge ugradyldy", "success");
+                printDocument(previewReq.requestType, [{ facts: [
+                  ["Işgär", `${previewReq.employeeName} (${previewReq.employeeCode})`],
+                  ["Möhleti", previewReq.durationLabel],
+                  ["Döwri", previewReq.periodLabel],
+                  ["Sebäbi", previewReq.reason],
+                  ["Status", previewReq.status],
+                ] }]);
               }}
               fullWidth
             />

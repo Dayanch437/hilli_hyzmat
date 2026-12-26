@@ -23,6 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -400,7 +401,7 @@ export function AccountantExpensesView() {
               );
             })}
 
-            <Pressable
+            <ActionPressable requires="accountant.expenses:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -409,7 +410,7 @@ export function AccountantExpensesView() {
               <Text className="text-[12px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -748,7 +749,7 @@ export function AccountantExpensesView() {
               )}
 
               <View className="gap-2.5 pt-1">
-                <Button
+                <Button requires="accountant.expenses:edit"
                   label="Tölegi hasaba al we tassyklamaga iber"
                   variant="primary"
                   size="md"

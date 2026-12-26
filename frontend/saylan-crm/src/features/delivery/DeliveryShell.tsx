@@ -62,8 +62,8 @@ export function DeliveryShell({
   const user = useAuthStore((s) => s.user);
   const { data: dashboard } = useDeliveryDashboardQuery();
 
-  const ordersBadgeCount = dashboard?.kpi.ordersBadgeCount ?? 2;
-  const photosBadgeCount = dashboard?.kpi.photosBadgeCount ?? 3;
+  const ordersBadgeCount = dashboard?.kpi.ordersBadgeCount;
+  const photosBadgeCount = dashboard?.kpi.photosBadgeCount;
 
   const navItems: NavItem[] = [
     {
@@ -120,11 +120,8 @@ export function DeliveryShell({
       hasProfileView
       showSearch={false}
       useProfileDropdown
-      profileDisplayName="Serdar N."
-      profileRoleLabel="Eltip beriji / Ussa"
-      profileFullName="Serdar Nurmyradow"
       activeNavStyle={activeNavStyle}
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

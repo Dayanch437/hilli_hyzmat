@@ -23,6 +23,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Line, Path, Rect } from "react-native-svg";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -33,7 +34,7 @@ import {
   useUploadDeliveryPhotoMutation,
 } from "@/hooks/useCrmQueries";
 import { apiClient } from "@/lib/api";
-import { printDocument, openWhatsApp } from "@/lib/fileActions";
+import { notConnected, printDocument, openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryPhotoAsset, DeliveryPhotoOrderItem } from "@/types/crm";
 
@@ -261,12 +262,7 @@ export function DeliveryPhotosView() {
       showToast("Sargyt barada belligi ýazyň", "error");
       return;
     }
-    setNoteModalOpen(false);
-    setNoteText("");
-    showToast(
-      `Sargyt ${selectedOrder?.code ?? ""} üçin bellik arhiwe goşuldy`,
-      "success"
-    );
+    notConnected("Sargyt belligi");
   };
 
   if (!photosData && !isLoading) {
@@ -460,7 +456,7 @@ export function DeliveryPhotosView() {
                               Foto garaşylýar
                             </Text>
                           </View>
-                          <Pressable
+                          <ActionPressable requires="delivery.photos:edit"
                             onPress={() => {
                               setSelectedOrderId(order.id);
                               setUploadKind("photo");
@@ -471,7 +467,7 @@ export function DeliveryPhotosView() {
                             <Text className="text-[12px] font-medium text-slate-ink">
                               Foto ýükle
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         </>
                       ) : (
                         <View className="px-2.5 py-1 rounded-[6px] bg-[#F1F5F9]">
@@ -579,7 +575,7 @@ export function DeliveryPhotosView() {
                                   Görkez
                                 </Text>
                               </Pressable>
-                              <Pressable
+                              <ActionPressable requires="delivery.photos:edit"
                                 onPress={() => {
                                   setUploadKind("photo");
                                   setUploadLabel(asset.label);
@@ -591,7 +587,7 @@ export function DeliveryPhotosView() {
                                 <Text className="text-[11.5px] font-medium text-slate-ink">
                                   Täzele
                                 </Text>
-                              </Pressable>
+                              </ActionPressable>
                             </>
                           )}
                         </View>
@@ -600,7 +596,7 @@ export function DeliveryPhotosView() {
                   </View>
                 )}
 
-                <Pressable
+                <ActionPressable requires="delivery.photos:edit"
                   onPress={() => {
                     setUploadKind("photo");
                     setUploadLabel("");
@@ -617,11 +613,11 @@ export function DeliveryPhotosView() {
                   <Text className="text-[12px] text-slate-muted">
                     Maksimum 5 MB, JPEG / PNG
                   </Text>
-                </Pressable>
+                </ActionPressable>
               </View>
 
               <View className="flex-row flex-wrap gap-2.5 pt-2">
-                <Pressable
+                <ActionPressable requires="delivery.photos:export"
                   onPress={() => printDocument(`Foto hasabat ${selectedOrder.code}`, [{ facts: [["Haryt", selectedOrder.productName], ["Müşderi", selectedOrder.customerName], ["Salgy", selectedOrder.address], ["Status", selectedOrder.statusBadge], ["Surat sany", selectedOrder.assets.length]] }])}
                   className="flex-1 min-w-[165px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
                 >
@@ -632,7 +628,7 @@ export function DeliveryPhotosView() {
                   >
                     Arhiwden hasabaty ýükle
                   </Text>
-                </Pressable>
+                </ActionPressable>
 
                 <Pressable
                   onPress={() => openWhatsApp(`Sargyt ${selectedOrder.code}: ${selectedOrder.productName}, ${selectedOrder.address}. Surat sany: ${selectedOrder.assets.length}`)}
@@ -790,7 +786,7 @@ export function DeliveryPhotosView() {
             </View>
           )}
 
-          <Button
+          <Button requires="delivery.photos:edit"
             label="Suraty ýükle we tassykla"
             icon={<Camera size={16} color="#FFFFFF" />}
             loading={uploadMutation.isPending}

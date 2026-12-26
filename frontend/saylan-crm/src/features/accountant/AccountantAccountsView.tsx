@@ -25,6 +25,7 @@ import {
   Send,
   Wallet,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -422,7 +423,7 @@ export function AccountantAccountsView() {
               />
             </View>
 
-            <Pressable
+            <ActionPressable requires="accountant.accounts:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3.5 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -431,7 +432,7 @@ export function AccountantAccountsView() {
               <Text className="text-[12.5px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -555,7 +556,7 @@ export function AccountantAccountsView() {
 
           <View className="flex-row flex-wrap gap-3 mt-4">
             <View className="flex-1 min-w-[220px]">
-              <Button
+              <Button requires="accountant.accounts:edit"
                 label="Täze hasap ýa-da kassa goşmak"
                 variant="secondary"
                 size="md"
@@ -565,7 +566,7 @@ export function AccountantAccountsView() {
               />
             </View>
             <View className="flex-1 min-w-[220px]">
-              <Button
+              <Button requires="accountant.accounts:export"
                 label="Hasaplaşyk göçürmesi (Ekstrakt PDF)"
                 variant="secondary"
                 size="md"
@@ -781,7 +782,7 @@ export function AccountantAccountsView() {
               </View>
 
               <View className="gap-2.5 pt-1">
-                <Button
+                <Button requires="accountant.accounts:edit"
                   label="Pul transferini tassyklamaga iber"
                   variant="primary"
                   size="md"
@@ -790,7 +791,7 @@ export function AccountantAccountsView() {
                   onPress={handleSubmit(onSubmitTransfer)}
                   icon={<ArrowLeftRight size={15} color="#FFFFFF" />}
                 />
-                <Button
+                <Button requires="accountant.accounts:export"
                   label="Inkassasiýa çeki çap et"
                   variant="secondary"
                   size="md"
@@ -848,7 +849,7 @@ export function AccountantAccountsView() {
             </View>
 
             <View className="mt-4">
-              <Button
+              <Button requires="accountant.dashboard:edit"
                 label="Bank hasabatyny ugrat (Başlyga)"
                 variant="secondary"
                 size="md"
@@ -969,7 +970,7 @@ export function AccountantAccountsView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="accountant.accounts:edit"
                 label="Goşmak"
                 variant="primary"
                 fullWidth

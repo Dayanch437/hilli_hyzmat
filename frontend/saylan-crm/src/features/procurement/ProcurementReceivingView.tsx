@@ -320,14 +320,14 @@ export function ProcurementReceivingView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.receiving:export"
             label="Kabul ediş hasabaty (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.receiving:edit"
             label="Täze kabul ediş (Akt)"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -670,7 +670,7 @@ export function ProcurementReceivingView() {
               </Pressable>
 
               <View className="gap-2 mt-3">
-                <Button
+                <Button requires="procurement.receiving:approve"
                   label={
                     selectedItem.handoverConfirmed
                       ? "Sklada kabul edildi (Logo Tiger)"
@@ -742,7 +742,7 @@ export function ProcurementReceivingView() {
               </View>
 
               <View className="mt-3">
-                <Button
+                <Button requires="procurement.receiving:edit"
                   label="Tapawut ýüze çyksa akty döret"
                   variant="secondary"
                   icon={<AlertTriangle size={14} color="#334155" />}
@@ -906,7 +906,7 @@ export function ProcurementReceivingView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.receiving:edit"
                 label="Akty döret"
                 loading={createActMutation.isPending}
                 onPress={handleCreateAct}
@@ -996,7 +996,7 @@ export function ProcurementReceivingView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.receiving:edit"
                 label="Tapawut aktyny döret"
                 loading={discrepancyMutation.isPending}
                 onPress={handleCreateDiscrepancy}

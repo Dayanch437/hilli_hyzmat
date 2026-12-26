@@ -34,6 +34,7 @@ import {
   useUpdateReconciliationItemMutation,
 } from "@/hooks/useLogisticsQueries";
 import { useUiStore } from "@/store/uiStore";
+import { printDocument } from "@/lib/fileActions";
 import { LogisticsReconciliationLineItem } from "@/types/logistics";
 
 type ReconciliationTabKey = "all" | "mismatched" | "matched" | "other_batches";
@@ -241,14 +242,14 @@ export function LogisticsReconciliationView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.reconciliation:edit"
             label="Tapawut akty (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
             loading={generateActMutation.isPending}
             onPress={handleGenerateDiscrepancyAct}
           />
-          <Button
+          <Button requires="logistics.reconciliation:approve"
             label="Swerkany tassykla & Başlyga iber"
             icon={<Check size={15} color="#FFFFFF" />}
             loading={finalizeMutation.isPending}
@@ -722,7 +723,7 @@ export function LogisticsReconciliationView() {
               {/* Side-by-side Action Buttons */}
               <View className="flex-row gap-2.5 pt-0.5">
                 <View className="flex-1">
-                  <Button
+                  <Button requires="logistics.reconciliation:edit"
                     label="Akty tassykla"
                     icon={<Check size={14} color="#FFFFFF" />}
                     fullWidth
@@ -731,7 +732,7 @@ export function LogisticsReconciliationView() {
                   />
                 </View>
                 <View className="flex-1">
-                  <Button
+                  <Button requires="logistics.reconciliation:edit"
                     label="Zawoda arza (PDF)"
                     variant="secondary"
                     fullWidth
@@ -784,14 +785,14 @@ export function LogisticsReconciliationView() {
             </Pressable>
 
             <View className="gap-2.5 pt-0.5">
-              <Button
+              <Button requires="logistics.reconciliation:approve"
                 label="Başlyga bahalandyrmaga ugrat"
                 icon={<Check size={15} color="#FFFFFF" />}
                 fullWidth
                 loading={finalizeMutation.isPending}
                 onPress={handleFinalizeToValuation}
               />
-              <Button
+              <Button requires="logistics.reconciliation:edit"
                 label="Skladça (Myrat B.) kabul sanawyny iber"
                 variant="secondary"
                 fullWidth
@@ -826,9 +827,7 @@ export function LogisticsReconciliationView() {
           </View>
 
           <Text className="text-[12.5px] text-slate-600 leading-5">
-            Resminama `Tapawut_Akty_{batch.id}.pdf` ady bilen taýýarlandy.
-            Hasap-hesip esasy awtomatiki hakyky ýüklenen mukdara (
-            {batch.actualLoadedQtyTotal} toplum) geçirildi.
+            Aktda her haryt boýunça inwoýs we hakyky sanlar görkezilýär.
           </Text>
 
           <View className="flex-row flex-wrap justify-end gap-2.5">
@@ -838,14 +837,18 @@ export function LogisticsReconciliationView() {
               onPress={() => setActModalOpen(false)}
             />
             <Button
-              label="PDF Ýükle"
+              requires="logistics.reconciliation:edit"
+              label="PDF çap et"
               icon={<FileText size={15} color="#FFFFFF" />}
               onPress={() => {
-                setActModalOpen(false);
-                showToast(
-                  `Tapawut_Akty_${batch.id}.pdf ýüklenip alyndy`,
-                  "success"
-                );
+                printDocument(`Tapawut akty ${batch.invoiceNo}`, [{ facts: [
+                  ["Üpjünçi", `${batch.supplierName} (${batch.country})`],
+                  ["Konteýner", batch.containerNo],
+                  ["Inwoýs boýunça", batch.invoiceQtyTotal],
+                  ["Hakyky ýüklenen", batch.actualLoadedQtyTotal],
+                  ["Tapawut (sany)", batch.diffQtyTotal],
+                  ["Tapawut (USD)", formatUsdSpaced(batch.diffUsdTotal)],
+                ] }, { table: { headers: ["SKU", "Haryt", "Inwoýs", "Hakyky"], rows: (data?.items ?? []).map((i) => [i.sku, i.name, i.invoiceQty, i.actualLoadedQty]) } }]);
               }}
             />
           </View>

@@ -21,6 +21,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -336,7 +337,7 @@ export function AccountantPayrollView() {
               );
             })}
 
-            <Pressable
+            <ActionPressable requires="accountant.payroll:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -345,7 +346,7 @@ export function AccountantPayrollView() {
               <Text className="text-[12.5px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -536,7 +537,7 @@ export function AccountantPayrollView() {
             </View>
 
             <View className="gap-2.5 mt-4">
-              <Button
+              <Button requires="accountant.payroll:approve"
                 label={
                   data?.approved
                     ? "Aýlyk & Bonus tölegi tassyklanan"
@@ -550,7 +551,7 @@ export function AccountantPayrollView() {
                 icon={<CheckCircle2 size={16} color="#FFFFFF" />}
               />
 
-              <Button
+              <Button requires="accountant.payroll:edit"
                 label="Awans / Gyssagly töleg goşmak"
                 variant="secondary"
                 size="md"
@@ -589,7 +590,7 @@ export function AccountantPayrollView() {
             </View>
 
             <View className="mt-4">
-              <Button
+              <Button requires="accountant.payroll:export"
                 label="KPI & Bonus düzgünnamasy (PDF)"
                 variant="secondary"
                 size="sm"
@@ -687,7 +688,7 @@ export function AccountantPayrollView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="accountant.payroll:edit"
                 label="Awans goş"
                 variant="primary"
                 fullWidth

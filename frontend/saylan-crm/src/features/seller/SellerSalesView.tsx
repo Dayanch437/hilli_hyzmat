@@ -16,6 +16,7 @@ import {
   Truck,
   UserPlus,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -739,7 +740,7 @@ export function SellerSalesView() {
             </View>
 
             <View className="gap-2.5 pt-1">
-              <Button
+              <Button requires="seller.sales:edit"
                 label="Söwdany hasaba al we Kassire ugrat"
                 variant="primary"
                 icon={<ShoppingCart size={16} color="#FFFFFF" />}
@@ -750,7 +751,7 @@ export function SellerSalesView() {
                 fullWidth
               />
 
-              <Pressable
+              <ActionPressable requires="seller.sales:edit"
                 onPress={handleSubmit((vals) => onSubmitSale(vals, true))}
                 disabled={
                   createSaleMutation.isPending || quickLeadMutation.isPending
@@ -762,7 +763,7 @@ export function SellerSalesView() {
                 <Text className="text-[14px] font-semibold text-[#15803D]">
                   WhatsApp arkaly çeki ugrat
                 </Text>
-              </Pressable>
+              </ActionPressable>
             </View>
           </View>
         </Card>

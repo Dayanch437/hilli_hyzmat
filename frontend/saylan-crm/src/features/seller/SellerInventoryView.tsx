@@ -454,7 +454,7 @@ export function SellerInventoryView() {
                   fullWidth
                 />
 
-                <Button
+                <Button requires="seller.inventory:export"
                   label="Baha tagtasyny (Prais) çap et"
                   variant="secondary"
                   icon={<Printer size={15} color="#1E293B" />}

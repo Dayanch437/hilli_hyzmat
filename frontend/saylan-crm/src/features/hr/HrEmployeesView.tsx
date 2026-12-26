@@ -31,7 +31,7 @@ import {
   useHrEmployeesQuery,
   useUpdateHrEmployeeMutation,
 } from "@/hooks/useHrQueries";
-import { exportCsv, printDocument, notConnected } from "@/lib/fileActions";
+import { exportCsv, parseAmount, printDocument, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   HrDepartmentKey,
@@ -93,6 +93,7 @@ export function HrEmployeesView() {
   const [newName, setNewName] = useState("");
   const [newRole, setNewRole] = useState("Satyjy");
   const [newDept, setNewDept] = useState<HrDepartmentKey>("sales");
+  const [newSalary, setNewSalary] = useState("");
   const [newPhone, setNewPhone] = useState("+993 65 ");
   const [newPassport, setNewPassport] = useState("I-AŞ ");
   const [newContract, setNewContract] = useState<"Möhletsiz" | "Synag 3 aý">(
@@ -184,6 +185,11 @@ export function HrEmployeesView() {
       showToast("Işgäriň doly adyny giriziň", "error");
       return;
     }
+    const baseSalaryTmt = parseAmount(newSalary);
+    if (!baseSalaryTmt) {
+      showToast("Esasy aýlygy giriziň", "error");
+      return;
+    }
     try {
       const res = await createMutation.mutateAsync({
         fullName: newName,
@@ -192,10 +198,11 @@ export function HrEmployeesView() {
         phone: newPhone,
         passport: newPassport,
         contractType: newContract,
-        baseSalaryTmt: 4000,
+        baseSalaryTmt,
       });
       setHireModalOpen(false);
       setNewName("");
+      setNewSalary("");
       showToast(res.message, "success");
     } catch {
       showToast("Işgäri goşmakda näsazlyk ýüze çykdy", "error");
@@ -266,14 +273,14 @@ export function HrEmployeesView() {
           </Text>
         </View>
         <View className="flex-row flex-wrap items-center gap-2.5">
-          <Button
+          <Button requires="hr.employees:export"
             label="Excel ýükle"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
             onPress={() => exportCsv("isgarler", ["Kod","Ady","Wezipe","Telefon","Işe başlan","Şertnama","Status"], filteredEmployees.map((r) => [r.code, r.fullName, r.roleTitle, r.phone, r.hiredDate, r.contractNumber, r.status]))}
           />
-          <Button
+          <Button requires="hr.employees:edit"
             label="Täze işgär kabul et"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -553,19 +560,19 @@ export function HrEmployeesView() {
               </View>
 
               <View className="gap-2.5 pt-2">
-                <Button
+                <Button requires="hr.employees:edit"
                   label="Şahsy işi üýtget"
                   onPress={openEditModal}
                   fullWidth
                 />
-                <Button
+                <Button requires="hr.employees:export"
                   label="Şertnamany çap et (PDF)"
                   variant="secondary"
                   icon={<Printer size={15} color="#475569" />}
                   onPress={() => printDocument(`Zähmet şertnamasy: ${selectedEmployee.fullName}`, [{ facts: [["Kod", selectedEmployee.code], ["Wezipe", selectedEmployee.roleTitle], ["Şertnama belgisi", selectedEmployee.contractNumber], ["Şertnama görnüşi", selectedEmployee.contractType], ["Işe başlan senesi", selectedEmployee.hiredDateLong], ["Telefon", selectedEmployee.phone], ["Aýlyk (TMT)", selectedEmployee.baseSalaryTmt]] }])}
                   fullWidth
                 />
-                <Button
+                <Button requires="hr.leave-documents:edit"
                   label="Rugsat / Buýruk döret"
                   variant="secondary"
                   icon={<FileText size={15} color="#475569" />}
@@ -614,6 +621,14 @@ export function HrEmployeesView() {
               className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
           </View>
+          <TextInput
+            value={newSalary}
+            onChangeText={setNewSalary}
+            placeholder="Esasy aýlyk (TMT)"
+            keyboardType="numeric"
+            accessibilityLabel="Esasy aýlyk (TMT)"
+            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
+          />
           <View className="flex-row flex-wrap gap-2">
             {(
               [
@@ -660,7 +675,7 @@ export function HrEmployeesView() {
               </Pressable>
             ))}
           </View>
-          <Button
+          <Button requires="hr.employees:edit"
             label="Kabul et we ýatda sakla"
             onPress={handleHire}
             loading={createMutation.isPending}
@@ -732,7 +747,7 @@ export function HrEmployeesView() {
               )
             )}
           </View>
-          <Button
+          <Button requires="hr.employees:edit"
             label="Üýtgeşmeleri ýatda sakla"
             onPress={handleSaveEdit}
             loading={updateMutation.isPending}
@@ -775,7 +790,7 @@ export function HrEmployeesView() {
             placeholder="Sebäbi"
             className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
-          <Button
+          <Button requires="hr.leave-documents:edit"
             label="Buýrugy resmileşdir"
             onPress={handleCreateOrder}
             loading={leaveOrderMutation.isPending}

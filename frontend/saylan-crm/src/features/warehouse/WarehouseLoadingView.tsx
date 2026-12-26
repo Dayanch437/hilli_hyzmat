@@ -18,6 +18,7 @@ import {
   Search,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -236,7 +237,7 @@ export function WarehouseLoadingView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="warehouse.loading:export"
             label="Ýükleme sanawyny çap et (PDF)"
             variant="secondary"
             icon={<Printer size={15} color="#334155" />}
@@ -519,7 +520,7 @@ export function WarehouseLoadingView() {
 
                 <View className="gap-2.5">
                   {selectedOrder.checklist.map((item) => (
-                    <Pressable
+                    <ActionPressable requires="warehouse.loading:edit" whenDenied="disable"
                       key={item.id}
                       onPress={() =>
                         handleToggleChecklist(
@@ -549,7 +550,7 @@ export function WarehouseLoadingView() {
                       >
                         {item.label}
                       </Text>
-                    </Pressable>
+                    </ActionPressable>
                   ))}
                 </View>
               </View>
@@ -563,7 +564,7 @@ export function WarehouseLoadingView() {
 
               {/* Action Buttons */}
               <View className="gap-2.5">
-                <Button
+                <Button requires="warehouse.loading:approve"
                   label={
                     selectedOrder.status === "Ýüklendi ✓"
                       ? "Ulaga ýüklendi ✓"
@@ -578,7 +579,7 @@ export function WarehouseLoadingView() {
 
                 <View className="flex-row gap-2.5">
                   <View className="flex-1">
-                    <Button
+                    <Button requires="warehouse.loading:export"
                       label="Nakladnoý çap et (PDF)"
                       variant="secondary"
                       icon={<FileText size={14} color="#334155" />}

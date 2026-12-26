@@ -52,7 +52,10 @@ export interface ProcurementOrderItem {
   /** Reason of the last reject or return. */
   approvalNote?: string;
   approvalChangedLabel?: string;
-  whatsappSent?: boolean;
+  /** The server sends the order to the supplier by itself once the director accepts it. */
+  whatsappStatus?: "queued" | "sent" | "failed";
+  /** Time of sending, or the reason why it failed. */
+  whatsappStatusLabel?: string;
   tabCategories: ProcurementDashboardTab[];
   orderListTab: "approval" | "in_transit" | "arrived";
   quotes: ProcurementQuoteItem[];

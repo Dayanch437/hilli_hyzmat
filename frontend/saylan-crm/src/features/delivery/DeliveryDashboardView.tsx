@@ -14,6 +14,7 @@ import {
   Route,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -358,7 +359,7 @@ export function DeliveryDashboardView() {
                           </>
                         ) : order.status === "Ýüklenen" ? (
                           <>
-                            <Pressable
+                            <ActionPressable requires="delivery.orders:edit"
                               onPress={() =>
                                 handleOrderStep(order.id, "departed")
                               }
@@ -368,7 +369,7 @@ export function DeliveryDashboardView() {
                               <Text className="text-[12px] font-medium text-slate-ink">
                                 Ýola çyk
                               </Text>
-                            </Pressable>
+                            </ActionPressable>
                             <Pressable
                               onPress={() => setSelectedOrderId(order.id)}
                               className="px-2.5 py-1.5 rounded-[7px] border border-slate-border bg-white active:bg-slate-50"
@@ -457,7 +458,7 @@ export function DeliveryDashboardView() {
 
                 <View className="ml-[9px] h-4 w-[1.5px] bg-slate-200 my-0.5" />
 
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={() => {
                     if (!isDepartedDone) {
                       handleOrderStep(activeOrder.id, "departed");
@@ -484,11 +485,11 @@ export function DeliveryDashboardView() {
                   <Text className="text-[12.5px] text-slate-muted ml-2">
                     {activeOrder.departedAt || "—"}
                   </Text>
-                </Pressable>
+                </ActionPressable>
 
                 <View className="ml-[9px] h-4 w-[1.5px] bg-slate-200 my-0.5" />
 
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={() => {
                     if (!isInstalledDone) {
                       handleOrderStep(activeOrder.id, "installed");
@@ -523,11 +524,11 @@ export function DeliveryDashboardView() {
                       {activeOrder.installedAt}
                     </Text>
                   ) : null}
-                </Pressable>
+                </ActionPressable>
               </View>
 
               <View className="flex-row flex-wrap gap-2.5 pt-1">
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={() => setPhotoUploadOrder(activeOrder)}
                   className="flex-1 min-w-[165px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[10px] border border-slate-border bg-white flex-row items-center justify-center gap-2 active:bg-slate-50"
                 >
@@ -538,9 +539,9 @@ export function DeliveryDashboardView() {
                   >
                     Gurnalan mebeliň suratyny ýükle
                   </Text>
-                </Pressable>
+                </ActionPressable>
 
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={() => handleOrderStep(activeOrder.id, "installed")}
                   disabled={isInstalledDone || stepMutation.isPending}
                   className={`flex-1 min-w-[160px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[10px] bg-brand flex-row items-center justify-center gap-1.5 ${
@@ -556,7 +557,7 @@ export function DeliveryDashboardView() {
                   >
                     Gurnadym & Tamamladym
                   </Text>
-                </Pressable>
+                </ActionPressable>
               </View>
             </View>
           ) : (
@@ -610,7 +611,7 @@ export function DeliveryDashboardView() {
               {col.map((item) => {
                 if (!item) return null;
                 return (
-                  <Pressable
+                  <ActionPressable requires="delivery.dashboard:edit" whenDenied="disable"
                     key={item.id}
                     onPress={() => handleToggleChecklist(item.id)}
                     className="flex-row items-center justify-between gap-2 py-0.5"
@@ -643,7 +644,7 @@ export function DeliveryDashboardView() {
                         {item.completedAt}
                       </Text>
                     ) : null}
-                  </Pressable>
+                  </ActionPressable>
                 );
               })}
             </View>
@@ -671,7 +672,7 @@ export function DeliveryDashboardView() {
               JPG / PNG • GPS we wagt belligi awtomatiki goşular
             </Text>
           </View>
-          <Button
+          <Button requires="delivery.orders:edit"
             label="Suraty tassykla we ulgama ýükle"
             icon={<CheckCircle2 size={16} color="#FFFFFF" />}
             loading={stepMutation.isPending}

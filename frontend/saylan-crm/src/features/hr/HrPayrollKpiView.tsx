@@ -168,14 +168,14 @@ export function HrPayrollKpiView() {
           </Text>
         </View>
         <View className="flex-row flex-wrap items-center gap-2.5">
-          <Button
+          <Button requires="hr.payroll-kpi:export"
             label="Hasabaty ýükle (Excel/PDF)"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
             onPress={() => exportCsv("aylyk-kpi", ["Kod","Ady","Wezipe","Aýlyk (TMT)","KPI %","Bonus (TMT)","Awans (TMT)","Elde (TMT)"], filteredItems.map((r) => [r.code, r.fullName, r.roleTitle, r.baseSalaryTmt, r.kpiPct, r.bonusTmt, r.advanceTmt, r.baseSalaryTmt + r.bonusTmt - r.advanceTmt]))}
           />
-          <Button
+          <Button requires="hr.payroll-kpi:edit"
             label="Aýlyk & KPI hasabatyny tassyklamaga iber"
             size="sm"
             icon={<Check size={15} color="#FFFFFF" />}
@@ -448,7 +448,7 @@ export function HrPayrollKpiView() {
               ))}
             </View>
 
-            <Button
+            <Button requires="hr.payroll-kpi:export"
               label="Bölüm hasabatyny gör (PDF)"
               variant="secondary"
               icon={<FileText size={15} color="#475569" />}
@@ -511,13 +511,13 @@ export function HrPayrollKpiView() {
             </View>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="hr.payroll-kpi:edit"
                 label="Aýlyk hasabatyny Buhgaltere ugrat"
                 onPress={handleSubmitToAccountant}
                 loading={submitMutation.isPending}
                 fullWidth
               />
-              <Button
+              <Button requires="hr.payroll-kpi:export"
                 label="Hasabat listini çap et"
                 variant="secondary"
                 icon={<FileText size={15} color="#475569" />}

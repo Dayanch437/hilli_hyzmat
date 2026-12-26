@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   TrendingUp,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -347,7 +348,7 @@ export function AccountantSalesRevenueView() {
               );
             })}
 
-            <Pressable
+            <ActionPressable requires="accountant.sales-revenue:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -356,7 +357,7 @@ export function AccountantSalesRevenueView() {
               <Text className="text-[12.5px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -535,7 +536,7 @@ export function AccountantSalesRevenueView() {
             </View>
 
             <View className="mt-3.5">
-              <Button
+              <Button requires="accountant.sales-revenue:export"
                 label="Satyjy hasabatyny gör (PDF)"
                 variant="secondary"
                 size="sm"
@@ -605,7 +606,7 @@ export function AccountantSalesRevenueView() {
                 "Logo Tiger ERP bilen 100% tassyklanan."}
             </Text>
             <View className="mt-3.5">
-              <Button
+              <Button requires="accountant.sales-revenue:edit"
                 label="Täze satuw / Gelir hasaba al"
                 variant="primary"
                 size="md"
@@ -749,7 +750,7 @@ export function AccountantSalesRevenueView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="accountant.sales-revenue:edit"
                 label="Hasaba al"
                 variant="primary"
                 fullWidth

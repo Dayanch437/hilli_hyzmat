@@ -33,7 +33,7 @@ import {
   useRemindBossValuationMutation,
   useSubmitValuationToBossMutation,
 } from "@/hooks/useLogisticsQueries";
-import { exportCsv } from "@/lib/fileActions";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { LogisticsValuationItem } from "@/types/logistics";
 
@@ -195,13 +195,13 @@ export function LogisticsValuationView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.valuation:export"
             label="Hasabat ýükle (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
             onPress={() => exportCsv("oz-bahasy", ["SKU","Haryt","Sany","Invoice birlik (USD)","Gümrük birlik (USD)","Öz bahasy (TMT)","Başlyk bahasy (TMT)","Status"], filteredItems.map((r) => [r.sku, r.name, r.qty, r.invoiceUnitUsd, r.customsUnitUsd, r.landedUnitTmt, r.bossPriceTmt, r.statusLabel]))}
           />
-          <Button
+          <Button requires="logistics.valuation:edit"
             label="Başlyga (Döwran S.) ugrat"
             icon={<Check size={15} color="#FFFFFF" />}
             loading={submitToBossMutation.isPending}
@@ -589,7 +589,7 @@ export function LogisticsValuationView() {
             </View>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="logistics.valuation:edit"
                 label="Başlyk paneline ugrat (Döwran S.)"
                 icon={<Check size={15} color="#FFFFFF" />}
                 fullWidth
@@ -635,7 +635,7 @@ export function LogisticsValuationView() {
               </View>
             </View>
 
-            <Button
+            <Button requires="logistics.valuation:edit"
               label="Başlyga ýatlatma (Çat / WhatsApp) iber"
               variant="secondary"
               icon={<MessageSquare size={15} color="#1E293B" />}
@@ -683,14 +683,20 @@ export function LogisticsValuationView() {
               onPress={() => setPdfModalOpen(false)}
             />
             <Button
-              label="PDF Ýükle"
+              requires="logistics.valuation:export"
+              label="PDF çap et"
               icon={<FileText size={15} color="#FFFFFF" />}
               onPress={() => {
-                setPdfModalOpen(false);
-                showToast(
-                  `Oz_Bahasy_Hasabaty_${batch.id}.pdf ýüklenip alyndy`,
-                  "success"
-                );
+                printDocument(`Öz bahasy ${batch.invoiceNo}`, [
+                  { facts: [
+                    ["Üpjünçi", batch.supplierName],
+                    ["Inwoýs", formatUsdSpaced(batch.invoiceTotalUsd)],
+                    ["Çykdajy", formatUsdSpaced(batch.customsTotalUsd)],
+                    ["Jemi öz bahasy", `${formatUsdSpaced(batch.landedTotalUsd)} (${formatTmtSpaced(batch.landedTotalTmt)})`],
+                  ] },
+                  { table: { headers: ["SKU", "Haryt", "Sany", "Inwoýs (USD)", "Çykdajy (USD)", "Öz bahasy (TMT)"],
+                    rows: (data?.items ?? []).map((i) => [i.sku, i.name, i.qty, i.invoiceUnitUsd, i.customsUnitUsd, i.landedUnitTmt]) } },
+                ]);
               }}
             />
           </View>

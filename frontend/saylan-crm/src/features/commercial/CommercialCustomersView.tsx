@@ -29,7 +29,7 @@ import {
   useCreateCommercialContractMutation,
   useCreateCommercialCustomerMutation,
 } from "@/hooks/useCommercialQueries";
-import { exportCsv } from "@/lib/fileActions";
+import { exportCsv, notConnected, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialCustomerStatus,
@@ -258,13 +258,13 @@ export function CommercialCustomersView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.customers:export"
             label="Müşderileri ýükle (Excel)"
             variant="secondary"
             icon={<Download size={15} color="#1E293B" />}
             onPress={() => exportCsv("musderiler", ["Kod","Müşderi","Kompaniýa","Telefon","Şäher","Satuw (TMT)","Sargyt","Satyjy","Status"], filteredCustomers.map((r) => [r.code, r.name, r.companyName, r.phone, r.city, r.totalSalesTmt, r.ordersCount, r.assignedSeller, r.status]))}
           />
-          <Button
+          <Button requires="commercial.customers:edit"
             label="Täze müşderi goş"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setAddModalOpen(true)}
@@ -790,7 +790,7 @@ export function CommercialCustomersView() {
             </View>
 
             <View className="mt-4">
-              <Button
+              <Button requires="commercial.customers:edit"
                 label="Şertnama döret"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={createContractMutation.isPending}
@@ -884,7 +884,7 @@ export function CommercialCustomersView() {
               variant="secondary"
               onPress={() => setAddModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.customers:edit"
               label="Müşderini goş"
               loading={createCustomerMutation.isPending}
               onPress={handleAddCustomer}
@@ -924,10 +924,15 @@ export function CommercialCustomersView() {
                 onPress={() => setContractModalOpen(false)}
               />
               <Button
-                label="Şertnamany PDF ýükle"
+                requires="commercial.customers:export"
+                label="Müşderi kartasyny çap et"
                 onPress={() => {
-                  setContractModalOpen(false);
-                  showToast("Şertnama PDF görnüşinde ýüklendi", "success");
+                  printDocument(`Müşderi ${selectedCustomer.name}`, [{ facts: [
+                    ["Kody", selectedCustomer.code],
+                    ["Kärhana", selectedCustomer.companyName],
+                    ["Şahsy arzanladyş", selectedCustomer.personalDiscountLabel],
+                    ["Jogapkär satyjy", selectedCustomer.assignedSeller],
+                  ] }]);
                 }}
               />
             </View>
@@ -969,9 +974,7 @@ export function CommercialCustomersView() {
                   showToast("Bellik tekstini giriziň", "error");
                   return;
                 }
-                setNoteModalOpen(false);
-                setCrmNoteText("");
-                showToast("CRM belligi üstünlikli goşuldy", "success");
+                notConnected("CRM belligi");
               }}
             />
           </View>

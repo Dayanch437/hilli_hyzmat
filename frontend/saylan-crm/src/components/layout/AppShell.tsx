@@ -9,18 +9,28 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
+  Boxes,
+  Briefcase,
+  Calculator,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
   LogOut,
+  LucideIcon,
+  Receipt,
   Search,
   Settings,
+  Ship,
+  ShoppingCart,
+  Store,
+  Truck,
   User,
+  Users,
 } from "lucide-react-native";
 import { Avatar } from "@/components/ui/Avatar";
 import { ModalSheet } from "@/components/ui/ModalSheet";
@@ -31,9 +41,10 @@ import {
   getGlassSurfaceStyle,
   getLiquidButtonStyle,
 } from "@/lib/liquidGlass";
+import { AccessSection, ACCESS_SECTIONS, allowedSections, can } from "@/lib/access";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
-import { ROLE_LABELS, ROLE_PANEL_TITLES } from "@/types/auth";
+import { ROLE_LABELS, ROLE_PANEL_TITLES, UserRole } from "@/types/auth";
 
 export interface NavItem {
   key: string;
@@ -63,13 +74,36 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+const PANEL_ICONS: Record<UserRole, LucideIcon> = {
+  BOSS: LayoutGrid,
+  KOMMERSIYA_DIR: Briefcase,
+  SATYJY: Store,
+  KASSIR: Receipt,
+  BUHGALTER: Calculator,
+  SKLADCY: Boxes,
+  ELTIP_BERIJI: Truck,
+  HR: Users,
+  LOGISTIKACY: Ship,
+  UPJUNCILIK: ShoppingCart,
+};
+
+/** Menu row for a section the Boss gave from another panel. */
+function sectionNavItem(section: AccessSection): NavItem {
+  const Icon = PANEL_ICONS[section.panel];
+  return {
+    key: section.id,
+    label: section.id.endsWith(".dashboard") ? ROLE_PANEL_TITLES[section.panel] : section.label,
+    icon: (color) => <Icon size={18} color={color} />,
+  };
+}
+
 const EXPANDED_SIDEBAR_WIDTH = 220;
 const RAIL_SIDEBAR_WIDTH = 64;
 
 export function AppShell({
-  navItems,
+  navItems: panelNavItems,
   activeKey,
-  onSelectNav,
+  onSelectNav: onSelectPanelNav,
   panelTitle,
   panelSubtitle,
   hasSettingsView = false,
@@ -92,6 +126,24 @@ export function AppShell({
   const queryClient = useQueryClient();
 
   const { user, clearSession } = useAuthStore();
+  const panelPath = usePathname().split("/")[1];
+
+  // Only what the Boss gave: this panel's own rows, then sections of other panels.
+  const navItems =
+    !user || user.role === "BOSS"
+      ? panelNavItems
+      : [
+          ...panelNavItems.filter((item) => can(user, `${panelPath}.${item.key}:view`)),
+          ...(user.access ? allowedSections(user) : [])
+            .filter((s) => !s.id.startsWith(`${panelPath}.`))
+            .map(sectionNavItem),
+        ];
+
+  const onSelectNav = (key: string) => {
+    const other = ACCESS_SECTIONS.find((s) => s.id === key);
+    if (other) router.push(other.route as never);
+    else onSelectPanelNav(key);
+  };
   const {
     sidebarCollapsed,
     toggleSidebarCollapsed,

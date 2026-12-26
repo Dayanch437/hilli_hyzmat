@@ -272,13 +272,13 @@ export function WarehouseInventoryView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="warehouse.inventory:export"
             label="Excel ýükle"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={() => exportCsv("sklad-galyndylar", ["SKU","Haryt","Kategoriýa","Zona","Galyndy","Bronlanan","Iň az","Status"], items.map((r) => [r.sku, r.productName, r.categoryLabel, r.zone, r.stockCount, r.reservedCount, r.minLimit, r.status]))}
           />
-          <Button
+          <Button requires="warehouse.inventory:edit"
             label="Täze haryt goş"
             icon={<Plus size={16} color="#FFFFFF" />}
             onPress={() => setAddModalOpen(true)}
@@ -615,20 +615,20 @@ export function WarehouseInventoryView() {
 
               {/* Stacked Action Buttons */}
               <View className="gap-2.5">
-                <Button
+                <Button requires="warehouse.inventory:edit"
                   label="Giriş / Galyndy täzele"
                   icon={<Plus size={16} color="#FFFFFF" />}
                   onPress={() => setStockModalOpen(true)}
                   fullWidth
                 />
-                <Button
+                <Button requires="warehouse.inventory:edit"
                   label="Polka ýerini üýtget"
                   variant="secondary"
                   icon={<ArrowLeftRight size={15} color="#334155" />}
                   onPress={handleOpenLocationModal}
                   fullWidth
                 />
-                <Button
+                <Button requires="warehouse.inventory:export"
                   label="Barcode / Etiketka çap et"
                   variant="secondary"
                   icon={<ScanBarcode size={15} color="#334155" />}
@@ -754,7 +754,7 @@ export function WarehouseInventoryView() {
               variant="secondary"
               onPress={() => setAddModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.inventory:edit"
               label="Harydy goş"
               loading={createMutation.isPending}
               onPress={handleCreateProduct}
@@ -793,7 +793,7 @@ export function WarehouseInventoryView() {
               variant="secondary"
               onPress={() => setStockModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.inventory:edit"
               label="Täzele"
               loading={updateLocationMutation.isPending}
               onPress={handleUpdateStock}
@@ -832,7 +832,7 @@ export function WarehouseInventoryView() {
               variant="secondary"
               onPress={() => setLocationModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.inventory:edit"
               label="Ýerini ýatda sakla"
               loading={updateLocationMutation.isPending}
               onPress={handleUpdateLocation}

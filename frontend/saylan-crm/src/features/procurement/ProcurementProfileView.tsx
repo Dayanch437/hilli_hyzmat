@@ -31,6 +31,7 @@ import {
   useRevokeProcurementOtherSessionsMutation,
   useUpdateProcurementProfileMutation,
 } from "@/hooks/useProcurementQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { ProcurementSessionItem } from "@/types/procurement";
 
@@ -278,8 +279,7 @@ export function ProcurementProfileView() {
 
                 <Pressable
                   onPress={() => {
-                    setAvatarRemoved(true);
-                    showToast("Profil suraty aýryldy", "info");
+                    notConnected("Profil suraty");
                   }}
                   accessibilityRole="button"
                   accessibilityLabel="Profil suratyny pozmak"
@@ -571,7 +571,7 @@ export function ProcurementProfileView() {
             label="Tassykla"
             onPress={() => {
               setAvatarModalOpen(false);
-              showToast("Profil awatary täzelendi", "success");
+              notConnected("Profil suraty");
             }}
             fullWidth
           />

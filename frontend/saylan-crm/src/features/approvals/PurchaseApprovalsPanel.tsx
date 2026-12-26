@@ -191,13 +191,13 @@ export function PurchaseApprovalsPanel({ owner }: { owner: ApprovalOwner }) {
 
               {item.stage === cfg.stage ? (
                 <View className="flex-row flex-wrap gap-2.5">
-                  <Button
+                  <Button requires="commercial.purchase-orders:approve"
                     label={cfg.yesLabel}
                     loading={busy}
                     disabled={decision.isPending}
                     onPress={() => send(item, cfg.yes)}
                   />
-                  <Button
+                  <Button requires="commercial.purchase-orders:approve"
                     label={cfg.noLabel}
                     variant="secondary"
                     disabled={decision.isPending}
@@ -229,7 +229,7 @@ export function PurchaseApprovalsPanel({ owner }: { owner: ApprovalOwner }) {
             accessibilityLabel="Sebäbi"
             className="border border-slate-border rounded-[10px] px-3 py-2.5 min-h-[88px] text-[14px] text-slate-ink bg-white outline-none"
           />
-          <Button
+          <Button requires="commercial.purchase-orders:approve"
             label={cfg.noLabel}
             disabled={reason.trim().length < 3}
             loading={decision.isPending}

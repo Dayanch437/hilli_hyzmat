@@ -19,6 +19,7 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -324,7 +325,7 @@ export function AccountantTigerSyncView() {
               );
             })}
 
-            <Pressable
+            <ActionPressable requires="accountant.tiger-sync:export"
               onPress={handleExportTable}
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
@@ -333,7 +334,7 @@ export function AccountantTigerSyncView() {
               <Text className="text-[12px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -497,7 +498,7 @@ export function AccountantTigerSyncView() {
           </View>
 
           <View className="gap-2.5 mt-4">
-            <Button
+            <Button requires="accountant.tiger-sync:edit"
               label="Häzir sinhronizirle (Force Sync)"
               variant="primary"
               size="md"
@@ -506,7 +507,7 @@ export function AccountantTigerSyncView() {
               onPress={handleForceSync}
               icon={<RefreshCw size={15} color="#FFFFFF" />}
             />
-            <Button
+            <Button requires="accountant.dashboard:edit"
               label="Swerka hasabatyny ugrat (Başlyga)"
               variant="secondary"
               size="md"
@@ -562,7 +563,7 @@ export function AccountantTigerSyncView() {
             </View>
 
             <View className="mt-3.5">
-              <Button
+              <Button requires="accountant.tiger-sync:export"
                 label="Swerka güwänamasyny çap et"
                 variant="secondary"
                 size="sm"

@@ -128,11 +128,8 @@ export function AccountantShell({
       showSearch
       searchPlaceholder="Maliýe, sargyt ýa-da kontragent gözle..."
       useProfileDropdown
-      profileDisplayName="Aýjemal G."
-      profileRoleLabel="Buhgalter"
-      profileFullName="Aýjemal Gurbanowa"
       activeNavStyle={activeNavStyle}
-      statusPillText={user?.statusText || "Işde"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

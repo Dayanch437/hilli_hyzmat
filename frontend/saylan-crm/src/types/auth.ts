@@ -1,3 +1,5 @@
+import type { AccessMap } from "@/lib/access";
+
 export type UserRole =
   | "BOSS"
   | "SATYJY"
@@ -21,6 +23,8 @@ export interface AuthUser {
   statusText?: string;
   panels?: UserRole[];
   permissions?: Record<string, boolean>;
+  /** Sections and actions given by the Boss. Missing: the server does not send them yet. */
+  access?: AccessMap;
   mustChangePassword?: boolean;
 }
 

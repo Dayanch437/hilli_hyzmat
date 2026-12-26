@@ -16,6 +16,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -27,6 +28,7 @@ import {
 import { formatTmt } from "@/lib/format";
 import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
+import { notConnected } from "@/lib/fileActions";
 
 type BonusTabKey = "all" | "installation" | "boss_award";
 const PAGE_SIZE = 5;
@@ -85,9 +87,7 @@ export function DeliveryBonusesView() {
       showToast("Başlyga iberiljek soragy ýazyň", "error");
       return;
     }
-    setQuestionModalOpen(false);
-    setQuestionText("");
-    showToast("Soragyňyz Başlyga üstünlikli iberildi", "success");
+    notConnected("Başlyga sorag ibermek");
   };
 
   if (!data && !isLoading) {
@@ -363,7 +363,7 @@ export function DeliveryBonusesView() {
           </View>
 
           <View className="flex-row flex-wrap gap-2.5 pt-5">
-            <Pressable
+            <ActionPressable requires="delivery.bonuses:export"
               onPress={handleExportPdf}
               disabled={exportPdfMutation.isPending}
               className={`flex-1 min-w-[165px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] bg-brand items-center justify-center ${
@@ -378,7 +378,7 @@ export function DeliveryBonusesView() {
                   ? "Taýýarlanýar..."
                   : "Aýlyk hasabaty ýükle (PDF)"}
               </Text>
-            </Pressable>
+            </ActionPressable>
 
             <Pressable
               onPress={() => setQuestionModalOpen(true)}

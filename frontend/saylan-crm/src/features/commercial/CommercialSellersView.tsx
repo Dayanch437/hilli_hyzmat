@@ -29,7 +29,7 @@ import {
   useSendSellerDirectiveMutation,
   useUpdateSellerTargetMutation,
 } from "@/hooks/useCommercialQueries";
-import { openWhatsApp } from "@/lib/fileActions";
+import { exportCsv, openWhatsApp, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialSellerPlanItem,
@@ -79,6 +79,8 @@ function renderSellerStatusBadge(status: CommercialSellerStatus) {
     </View>
   );
 }
+
+const SELLER_COLUMNS = ["Kody", "Satyjy", "Meýilnama (TMT)", "Satuw (TMT)", "Ýerine ýetiriş %", "Sargyt", "KPI %", "Bonus (TMT)"];
 
 export function CommercialSellersView() {
   const { width } = useWindowDimensions();
@@ -146,6 +148,10 @@ export function CommercialSellersView() {
         item.roleTitle.toLowerCase().includes(effectiveSearch)
     );
   }, [sellers, activeTab, effectiveSearch]);
+
+  const sellerRows = filteredSellers.map((s) => [
+    s.code, s.name, s.planTmt, s.achievedTmt, s.progressPercent, s.ordersCount, s.kpiPercent, s.bonusTmt,
+  ]);
 
   const filteredDirectives = useMemo(() => {
     if (!effectiveSearch) return directives;
@@ -272,13 +278,13 @@ export function CommercialSellersView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.sellers:export"
             label="Hasabat ýükle (Excel/PDF)"
             variant="secondary"
             icon={<FileDown size={15} color="#1E293B" />}
             onPress={() => setExportModalOpen(true)}
           />
-          <Button
+          <Button requires="commercial.sellers:edit"
             label="Täze meýilnama / Görkezme"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setDirectiveModalOpen(true)}
@@ -716,14 +722,14 @@ export function CommercialSellersView() {
               {/* 2 Action Buttons */}
               <View className="flex-row gap-2.5 mt-4">
                 <View className="flex-1">
-                  <Button
+                  <Button requires="commercial.sellers:edit"
                     label="Meýilnamany üýtget"
                     onPress={handleOpenEditTarget}
                     fullWidth
                   />
                 </View>
                 <View className="flex-1">
-                  <Button
+                  <Button requires="commercial.sellers:edit"
                     label="Görkezme ugrat"
                     variant="secondary"
                     onPress={() => setDirectiveModalOpen(true)}
@@ -822,7 +828,7 @@ export function CommercialSellersView() {
 
             {/* Primary & WhatsApp Buttons */}
             <View className="mt-3.5 gap-2.5">
-              <Button
+              <Button requires="commercial.sellers:edit"
                 label="Meýilnama & Görkezme ugrat"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={sendDirectiveMutation.isPending}
@@ -875,7 +881,7 @@ export function CommercialSellersView() {
               variant="secondary"
               onPress={() => setTargetModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Ýatda sakla"
               loading={updateTargetMutation.isPending}
               onPress={handleSaveTarget}
@@ -928,7 +934,7 @@ export function CommercialSellersView() {
               variant="secondary"
               onPress={() => setDirectiveModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Görkezme ugrat"
               loading={sendDirectiveMutation.isPending}
               onPress={handleSendSelectedDirective}
@@ -946,27 +952,23 @@ export function CommercialSellersView() {
       >
         <View className="gap-3">
           <Button
-            label="Excel (.xlsx) görnüşinde ýükle"
+            requires="commercial.sellers:export"
+            label="Excel (CSV) ýükle"
             icon={<FileDown size={15} color="#FFFFFF" />}
             onPress={() => {
               setExportModalOpen(false);
-              showToast(
-                `Satyjylar hasabaty (${data.monthLabel}.xlsx) ýüklendi`,
-                "success"
-              );
+              exportCsv(`satyjylar-${data.month}`, SELLER_COLUMNS, sellerRows);
             }}
             fullWidth
           />
           <Button
-            label="PDF görnüşinde ýükle"
+            requires="commercial.sellers:export"
+            label="PDF çap et"
             variant="secondary"
             icon={<FileDown size={15} color="#1E293B" />}
             onPress={() => {
               setExportModalOpen(false);
-              showToast(
-                `Satyjylar hasabaty (${data.monthLabel}.pdf) ýüklendi`,
-                "success"
-              );
+              printDocument(`Satyjylar hasabaty, ${data.monthLabel}`, [{ table: { headers: SELLER_COLUMNS, rows: sellerRows } }]);
             }}
             fullWidth
           />

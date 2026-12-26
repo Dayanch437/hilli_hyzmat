@@ -28,7 +28,7 @@ import {
   useConfirmCustomsPaymentMutation,
   useLogisticsCustomsQuery,
 } from "@/hooks/useLogisticsQueries";
-import { exportCsv } from "@/lib/fileActions";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsCustomsExpenseCategory,
@@ -226,13 +226,13 @@ export function LogisticsCustomsView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.customs:export"
             label="Çykdajy hasabaty (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
             onPress={() => exportCsv("gumruk-cykdajylar", ["Deklarasiýa","Invoice","Üpjünçi","Gümrük (USD)","Ýol (USD)","Goşmaça (USD)","Jemi (USD)","Jemi (TMT)","Status"], filteredItems.map((r) => [r.declarationNo, r.invoiceNo, r.supplierFull, r.customsDutyUsd, r.transportUsd, r.extraFeesUsd, r.totalUsd, r.totalTmt, r.statusLabel]))}
           />
-          <Button
+          <Button requires="logistics.customs:edit"
             label="Täze çykdajy / töleg goş"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setAddModalOpen(true)}
@@ -640,14 +640,14 @@ export function LogisticsCustomsView() {
               </View>
 
               <View className="gap-2.5 pt-0.5">
-                <Button
+                <Button requires="logistics.customs:approve"
                   label="Gümrük tölegini tassykla"
                   icon={<Check size={15} color="#FFFFFF" />}
                   fullWidth
                   loading={confirmPaymentMutation.isPending}
                   onPress={handleConfirmPayment}
                 />
-                <Button
+                <Button requires="logistics.customs:export"
                   label="Deklarasiýa & Çek (PDF)"
                   variant="secondary"
                   icon={<FileText size={15} color="#1E293B" />}
@@ -778,7 +778,7 @@ export function LogisticsCustomsView() {
               </View>
             ) : null}
 
-            <Button
+            <Button requires="logistics.customs:edit"
               label="Çykdajyny goş"
               icon={<Plus size={15} color="#FFFFFF" />}
               fullWidth
@@ -869,7 +869,7 @@ export function LogisticsCustomsView() {
               variant="secondary"
               onPress={() => setAddModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.customs:edit"
               label="Çykdajyny goş"
               loading={addExpenseMutation.isPending}
               onPress={handleAddExpense}
@@ -912,14 +912,20 @@ export function LogisticsCustomsView() {
                 onPress={() => setPdfModalOpen(false)}
               />
               <Button
-                label="PDF Ýükle"
+                requires="logistics.customs:export"
+                label="PDF çap et"
                 icon={<FileText size={15} color="#FFFFFF" />}
                 onPress={() => {
-                  setPdfModalOpen(false);
-                  showToast(
-                    `Deklarasiya_${selectedRecord.id}.pdf ýüklenip alyndy`,
-                    "success"
-                  );
+                  printDocument(`Deklarasiýa ${selectedRecord.declarationNo}`, [{ facts: [
+                    ["Üpjünçi", selectedRecord.supplierFull],
+                    ["Inwoýs", selectedRecord.invoiceNo],
+                    ["Ulag", selectedRecord.driverLabel],
+                    ["Gümrük (USD)", selectedRecord.customsDutyUsd],
+                    ["Ýol (USD)", selectedRecord.transportUsd],
+                    ["Goşmaça (USD)", selectedRecord.extraFeesUsd],
+                    ["Jemi", `${formatUsdSpaced(selectedRecord.totalUsd)} (${formatTmtSpaced(selectedRecord.totalTmt)})`],
+                    ["Status", selectedRecord.statusLabel],
+                  ] }]);
                 }}
               />
             </View>

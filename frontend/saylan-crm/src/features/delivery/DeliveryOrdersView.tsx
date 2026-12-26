@@ -24,6 +24,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
@@ -622,7 +623,7 @@ export function DeliveryOrdersView() {
                       Gurnalan mebeliň suratyny ýükle
                     </Text>
                   </View>
-                  <Pressable
+                  <ActionPressable requires="delivery.orders:edit"
                     onPress={() => setPhotoModalOpen(true)}
                     className="border border-dashed border-slate-300 bg-[#F8FAFC] rounded-[8px] py-1.5 min-h-[44px] lg:min-h-[36px] px-3 flex-row items-center justify-center gap-1.5 active:bg-slate-100"
                   >
@@ -632,10 +633,10 @@ export function DeliveryOrdersView() {
                         ? `Surat goş (${selectedOrder.photoCount} bar)`
                         : "Surat goş"}
                     </Text>
-                  </Pressable>
+                  </ActionPressable>
                 </View>
 
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={() => {
                     setSignerName(selectedOrder.customerName);
                     setSignatureModalOpen(true);
@@ -655,11 +656,11 @@ export function DeliveryOrdersView() {
                       </Text>
                     </View>
                   </View>
-                </Pressable>
+                </ActionPressable>
               </View>
 
               <View className="flex-row flex-wrap gap-3 pt-1">
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={handleCompleteOrder}
                   disabled={isInstalledDone || completeMutation.isPending}
                   className={`flex-[1.35] min-w-[200px] min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] bg-brand flex-row items-center justify-center gap-2 ${
@@ -672,7 +673,7 @@ export function DeliveryOrdersView() {
                   <Text className="text-[14px] font-semibold text-white">
                     Gurnadym & Tamamladym
                   </Text>
-                </Pressable>
+                </ActionPressable>
 
                 <Pressable
                   onPress={() => setIssueModalOpen(true)}
@@ -710,7 +711,7 @@ export function DeliveryOrdersView() {
               JPG / PNG • GPS we wagt belligi awtomatiki goşular
             </Text>
           </View>
-          <Button
+          <Button requires="delivery.orders:edit"
             label="Suraty tassykla we ulgama ýükle"
             icon={<CheckCircle2 size={16} color="#FFFFFF" />}
             loading={stepMutation.isPending}
@@ -778,7 +779,7 @@ export function DeliveryOrdersView() {
             </Text>
           </View>
 
-          <Button
+          <Button requires="delivery.orders:edit"
             label="Goly tassykla we sakla"
             loading={signatureMutation.isPending}
             onPress={handleSaveSignature}
