@@ -381,8 +381,8 @@ class OtherPagesTests(CommercialBase):
         self.send("get", "reports/export?format=pdf", code=409)
 
     def test_settings_and_profile(self):
-        data = self.send("patch", "settings", {"bonusRule": "X", "twoFactorWhatsApp": True})["settings"]
-        self.assertEqual((data["settings"]["bonusRule"], data["settings"]["twoFactorWhatsApp"]), ("X", False))
+        data = self.send("patch", "settings", {"monthlyPlanSplit": "X", "twoFactorWhatsApp": True})["settings"]
+        self.assertEqual((data["settings"]["monthlyPlanSplit"], data["settings"]["twoFactorWhatsApp"]), ("X", False))
         self.send("patch", "profile", {"phone": "+993 61 22-33-44"})
         self.assertEqual(self.get("profile")["fields"][2]["value"], "+993 61 22-33-44")
         for path in ("refresh-prices", "sync", "test-connection"):

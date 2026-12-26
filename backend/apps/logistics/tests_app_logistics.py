@@ -132,14 +132,17 @@ class PipelineTests(LogisticsBase):
         self.send("post", f"valuations/{pk}/remind-boss")
         self.assertEqual(Message.objects.count(), 2)
 
-        waiting = self.get("/boss/valuations", self.boss)[0]
-        self.assertEqual((waiting["landedTotalUsd"], waiting["items"][0]["landedUnitTmt"]), (1200, 2340))
+        page = self.get("/boss/valuations", self.boss)
+        waiting = page["batches"][0]
+        self.assertEqual((page["pendingCount"], waiting["batch"]["landedTotalUsd"], waiting["items"][0]["landedUnitTmt"]), (1, 1200, 2340))
         path = f"/boss/valuations/{pk}/approve"
         for wrong in ([("S1", 1)], [("S1", 1), ("X", 1)], [("S1", 1), ("S1", 1), ("N1", 1)], [("S1", 1), ("N1", 0)]):
             self.send("post", path, {"prices": [{"sku": s, "priceTmt": p} for s, p in wrong]}, self.boss, 400)
         prices = {"items": [{"sku": "S1", "bossPriceTmt": 8500}, {"sku": "N1", "bossPriceTmt": 5000}]}
         self.send("post", path, prices, self.boss)
         self.send("post", path, prices, self.boss, 409)
+        page = self.get("/boss/valuations", self.boss)
+        self.assertEqual((page["pendingCount"], page["batches"][0]["batch"]["id"]), (0, pk))
 
         change = PriceChange.objects.get()  # S1 already costs 8500 in Tiger
         self.assertEqual((change.item_code, change.new_price, change.status), ("N1", 5000, "approved"))

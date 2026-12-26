@@ -56,7 +56,9 @@ def get_sales_by_category(date_from: str, date_to: str) -> list[dict]:
             ISNULL(I.STGRPCODE, '') AS category,
             ISNULL(SUM({NET}), 0) AS net_revenue, ISNULL(SUM({COST}), 0) AS total_cost,
             ISNULL(SUM(CASE WHEN STL.OUTCOST > 0 THEN {NET} END), 0) AS costed_revenue,
-            COUNT(DISTINCT STL.INVOICEREF) AS invoice_count
+            COUNT(DISTINCT STL.INVOICEREF) AS invoice_count,
+            ISNULL(SUM(CASE WHEN STL.LINETYPE <> 0 THEN 0
+                WHEN STL.TRCODE IN (2, 3) THEN -STL.AMOUNT ELSE STL.AMOUNT END), 0) AS pieces
         {_sales_lines()}
         LEFT JOIN {lg_table("ITEMS")} I WITH (NOLOCK)
             ON I.LOGICALREF = STL.STOCKREF AND STL.LINETYPE = 0

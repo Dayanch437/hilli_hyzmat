@@ -4,7 +4,7 @@ from .common import default_date_range
 
 def get_daily_sales(date_from: str, date_to: str) -> list[dict]:
     """
-    Net sales (returns subtracted) and cost per day. Days without sales are absent.
+    Net sales (returns subtracted), cost and sales invoices per day. Days without sales are absent.
     Tiger fills costs in later; `costed_revenue` is the part of the sales that has one.
     """
     stline = lg_table("STLINE", period=True)
@@ -15,7 +15,8 @@ def get_daily_sales(date_from: str, date_to: str) -> list[dict]:
             CONVERT(varchar(10), STL.DATE_, 120) AS date,
             ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END), 0) AS net_revenue,
             ISNULL(SUM(CASE WHEN STL.TRCODE IN (2, 3) THEN -(STL.AMOUNT * STL.OUTCOST) ELSE (STL.AMOUNT * STL.OUTCOST) END), 0) AS total_cost,
-            ISNULL(SUM(CASE WHEN STL.OUTCOST > 0 THEN CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END END), 0) AS costed_revenue
+            ISNULL(SUM(CASE WHEN STL.OUTCOST > 0 THEN CASE WHEN STL.TRCODE IN (2, 3) THEN -STL.LINENET ELSE STL.LINENET END END), 0) AS costed_revenue,
+            COUNT(DISTINCT CASE WHEN STL.TRCODE IN (7, 8, 9) THEN STL.INVOICEREF END) AS invoice_count
         FROM {stline} STL WITH (NOLOCK)
         INNER JOIN {invoice} INV WITH (NOLOCK) ON INV.LOGICALREF = STL.INVOICEREF
         WHERE STL.TRCODE IN (2, 3, 7, 8, 9)

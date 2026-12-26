@@ -5,7 +5,10 @@ from django.urls import path
 from . import (
     accountant,
     auth,
+    bonuses,
     boss,
+    boss_pages,
+    boss_reports,
     cashier,
     chat,
     checklists,
@@ -34,6 +37,17 @@ def route(url, view):
 
 
 extra_pages = [
+    route("boss/bonuses", bonuses.BonusesView),
+    route("boss/bonuses/<str:pk>/approve", bonuses.BonusApproveView),
+    route("boss/bonus-rule", bonuses.BonusRuleView),
+    route("boss/sales-archive", boss_reports.SalesArchiveView),
+    route("boss/monthly-report", boss_reports.MonthlyReportView),
+    route("boss/tiger-sync", boss_pages.TigerSyncView),
+    route("boss/settings", boss_pages.SettingsView),
+    route("boss/integrations/<str:pk>/test", boss_pages.IntegrationTestView),
+    route("boss/backup", boss_pages.BackupView),
+    route("boss/profile", boss_pages.ProfileView),
+    route("boss/directives/<int:pk>/status", directives.BossDirectiveStatusView),
     route("notifications", notifications.NotificationListView),
     route("notifications/read-all", notifications.ReadAllView),
     route("notifications/<int:pk>/read", notifications.ReadOneView),
@@ -68,11 +82,10 @@ extra_pages = [
     route("procurement/chat/send", purchasing.ChatSendView),
     # Not in the contract: without these nobody could approve or pay a purchase
     route("boss/purchases", purchasing.BossPurchasesView),
-    path(
-        "boss/purchases/<str:pk>/<str:action>",
-        purchasing.BossOrderView.as_view(),
-        name="app-boss-purchase-action",
-    ),
+    route("boss/purchase-orders", purchasing.BossOrdersView),
+    route("boss/purchase-orders/<str:pk>/decision", purchasing.BossDecisionView),
+    route("commercial/purchase-orders", purchasing.DirectorOrdersView),
+    route("commercial/purchase-orders/<str:pk>/decision", purchasing.DirectorDecisionView),
     path(
         "boss/purchase-payments/<str:pk>/<str:action>",
         purchasing.BossPaymentView.as_view(),

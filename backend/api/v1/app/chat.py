@@ -201,6 +201,12 @@ def presence_text(staff: Staff) -> str:
     return f"{short_time(staff.last_seen)} görüldi"
 
 
+def status_text(staff: Staff, waiting: int) -> str:
+    """The app shows this line under a name, so unread messages are named here."""
+    text = presence_text(staff)
+    return f"{waiting} täze habar • {text}" if waiting else text
+
+
 @extend_schema(tags=["App: Chat"], responses={200: OpenApiTypes.OBJECT})
 class ChannelListView(AppView):
     def get(self, request):
@@ -260,6 +266,7 @@ class ChannelListView(AppView):
         ]
         dms.sort(key=lambda c: c.get("lastMessageAt", ""), reverse=True)  # stable: rest by name
 
+        waiting = {pk: unread.get(chat.pk, 0) for pk, chat in direct.items()}
         staff = [
             {
                 "id": str(person.pk),
@@ -267,9 +274,11 @@ class ChannelListView(AppView):
                 "role": role_of(person)[0],
                 "roleLabel": role_of(person)[1],
                 "online": person.is_online,
-                "statusText": presence_text(person),
+                "statusText": status_text(person, waiting.get(person.pk, 0)),
+                "unreadCount": waiting.get(person.pk, 0),
             }
-            for person in colleagues
+            # Whoever wrote something new comes first
+            for person in sorted(colleagues, key=lambda p: -waiting.get(p.pk, 0))
         ]
         channels = groups + dms
         return Response(

@@ -543,8 +543,14 @@ class UploadInput(serializers.Serializer):
     parsedLineItems = ParsedLineInput(many=True, required=False, max_length=2000)
     invoice = serializers.FileField(required=False)
     packingList = serializers.FileField(required=False)
+    # The names the app uses for the same two files
+    invoiceFile = serializers.FileField(required=False)
+    packingListFile = serializers.FileField(required=False)
 
     def validate(self, data):
+        for ours, theirs in (("invoice", "invoiceFile"), ("packingList", "packingListFile")):
+            if data.get(theirs):
+                data[ours] = data[theirs]
         for field in ("invoice", "packingList"):
             if data.get(field) and data[field].size > MAX_FILE:
                 raise serializers.ValidationError({field: "Faýl iň köp 10 MB bolmaly."})
@@ -1323,23 +1329,23 @@ class ReturnInput(serializers.Serializer):
 
 @extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})
 class BossValuationsView(AppView):
-    """Imports waiting for retail prices, oldest first; `?approved=true` shows finished ones."""
+    """Imports waiting for retail prices, oldest first, then this month's finished ones."""
 
     permission_classes = (IsBaslyk,)
 
-    @extend_schema(parameters=[OpenApiParameter("approved", OpenApiTypes.BOOL)])
     def get(self, request):
         current = ImportSettings.current()
-        if request.query_params.get("approved") in ("true", "1"):
-            rows = shipments().exclude(approved_at=None).order_by("-approved_at")
-        else:
-            rows = shipments().filter(approved_at=None).exclude(submitted_at=None)
-            rows = rows.order_by("submitted_at")
+        waiting = shipments().filter(approved_at=None).exclude(submitted_at=None)
+        waiting = list(waiting.order_by("submitted_at")[:LISTED])
+        done = shipments().filter(approved_at__gte=start_of_month()).order_by("-approved_at")
         return Response(
-            [
-                {**valuation_summary(s, current), "items": valuation_items(s, current)}
-                for s in rows[:LISTED]
-            ]
+            {
+                "pendingCount": len(waiting),
+                "batches": [
+                    {"batch": valuation_summary(s, current), "items": valuation_items(s, current)}
+                    for s in (*waiting, *done[:LISTED])
+                ],
+            }
         )
 
 

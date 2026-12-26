@@ -74,35 +74,40 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 - **Not needed:** `GET /employees` and `GET /bonuses` have no screen. For `/checklists/:role` use each panel's own checklist.
 - **For real testing** set `EXPO_PUBLIC_ENABLE_MOCK_FALLBACK=false`. Otherwise a missing call shows sample data.
 
-### Your newest changes (`bahadev`, commit `29e68c7`)
+### Your newest changes: built
 
-Keep your paths and field names: the backend will follow Sections 5.1 and 5.12 of your contract. **None of this is on the server yet:**
+Sections 5.1, 5.12 and 5.14 of your contract are on the server with your paths and field names. Your pages should work without changes. What is worth knowing:
 
-| Your change | Backend today |
+| Part | How the server behaves |
 |---|---|
-| `/boss/purchase-orders`, `/commercial/purchase-orders` and their `decision` | Not built. Until then `/boss/purchases` does the same job for Başlyk (see "Purchasing" in section 4) |
-| Every order goes to Başlyk, then to the commercial director | Not decided. Today only orders above 50 000 TMT go to Başlyk, and the director takes no part. Dayanch will answer |
-| `GET /boss/valuations` as `{ pendingCount, batches }` | Returns a list. `approve` already accepts your `items` and `bossPriceTmt` |
-| `logistics/invoices/upload` with `invoiceFile`, `packingListFile` | Expects `invoice` and `packingList`; `.xls` files cannot be read, only `.xlsx` and `.csv` |
-| `procurement/payments/upload` with `file` | ✅ Works |
-| `cashier/z-report/close` with the counted cash | The new fields are ignored |
-| Başlyk bonuses, sales archive, monthly report, settings, profile, backup, Tiger check | Not built |
-| `PATCH /boss/directives/{id}/status` and the new fields of `/boss/dashboard` | Not built |
+| `/boss/purchase-orders`, `/commercial/purchase-orders`, `…/decision` | Every order goes to Başlyk, then to the director. A wrong step is `409 order_state`; `reject` and `return` without a reason are `400`. Başlyk may also decide for the director |
+| `/boss/purchases` | Now only `payments`: supplier invoices above their order. No page shows them yet (item 37) |
+| `/boss/valuations` | `{ pendingCount, batches }`, waiting ones first, then this month's approved ones |
+| `logistics/invoices/upload` | Accepts `invoiceFile` and `packingListFile`. `.xls` cannot be read, only `.xlsx` and `.csv` |
+| `cashier/z-report/close` | `actual_cash_tmt` and `difference_reason` are saved. The server counts the difference itself and answers `400` when it is not 0 and has no reason. The archive has `countedCashTmt`, `differenceTmt`, `differenceReason` |
+| `/boss/bonuses`, `/boss/bonus-rule` | Approving keeps the amount as it is at that moment, so approve a month after it has ended. A second approval is `409 already_decided`. A row id can be a Tiger seller without an account (`t5`) or a person (`s12`) |
+| Sales behind the bonus | A seller linked to Tiger: Tiger invoices minus returns. Others: app sales the cashier confirmed |
+| `/boss/sales-archive` | `rows` has the newest 500 invoices. `paymentMethod` and `paymentGroup` are empty when only Tiger knows the sale, because Tiger does not note how it was paid |
+| `/boss/monthly-report` | `nonBuyReasons` is empty: no page asks for the reason. Category plans do not exist, so `plan` and `pct` are "—" |
+| `costMissing` in both reports | Tiger has no cost prices for the month yet. Show "no cost yet" instead of profit `0`. On `/boss/dashboard` the month's profit is then absent |
+| `/boss/settings` | Attendance, GPS and WhatsApp switches always come back `false`. `autoBackup` is `true` when a fresh backup exists |
+| `/boss/profile` | `notifOrders` and `notifCashier` really switch Başlyk's notifications. `notifLate`, `notifDigest` and `twoFactorEnabled` stay `false` |
+| `/seller/dashboard` | `bonus_missing: true` when Tiger is down, so the bonus is unknown and not 0 |
 | `GET /attendance?period=` | Waits, with all attendance |
 
-Answers to your open questions: the backend role `Satyn Alma` **is** the panel `UPJUNCILIK`. The amount limit and the director's right to return an order wait for Dayanch, and so do the bonus rules.
+Answers to your open questions: the backend role `Satyn Alma` **is** the panel `UPJUNCILIK`. Every purchase needs Başlyk, so the amount limit is saved but does nothing.
 
 | Panel | Calls | Notes |
 |---|---|---|
 | Login and sessions | 4 / 4 | |
 | Team chat | 3 / 3 | |
-| Başlyk (`BOSS`) | 15 / 18 | |
+| Başlyk (`BOSS`) | 29 / 30 | The missing one is attendance |
 | Seller (`SATYJY`) | 19 / 19 | Live Logo Tiger products and prices |
 | Cashier (`KASSIR`) | 23 / 23 | |
 | Warehouse (`SKLADCY`) | 23 / 24 | The missing one is a path the app does not use |
 | Driver (`ELTIP_BERIJI`) | 19 / 20 | The missing one is a path the app does not use |
 | Accountant (`BUHGALTER`) | 26 / 26 | |
-| Commercial director (`KOMMERSIYA_DIR`) | 26 / 26 | |
+| Commercial director (`KOMMERSIYA_DIR`) | 28 / 28 | |
 | Logistics (`LOGISTIKACY`) | 24 / 24 | |
 | Purchasing (`UPJUNCILIK`) | 29 / 29 | WhatsApp and price inquiries answer `409 not_available` |
 | HR (`HR`) | 17 / 25 | Attendance and leave come later; those calls answer `409 not_available` |
@@ -268,17 +273,17 @@ The "sync" buttons only check that Tiger answers.
 18. **Show the server's error text.** The director may approve up to 10%. Above that the server answers `403`, and `detail` says that only Başlyk can approve it. The app shows a general error.
 19. **Fixed names in the forms.** The operator task sends `op-rowsen` or `op-selbi`, and the contract form has four fixed companies. Use the `operators` and `customers` lists from the server. The approval ids (`d12`, `p5`) must be sent back unchanged.
 20. **Hidden and missing figures.** `pricing` and `reports` have a `hidden` list like the accountant's. `reports` also has `costMissing`: show "no cost yet" instead of profit `0`.
-21. **Settings:** the discount and bonus rules are saved as notes only. The six switches always stay off.
+21. **Settings:** the discount rules are saved as notes only. The six switches always stay off.
 22. **Promotions** have no API in the contract; the list is empty. The month menu must use `availableMonths` and `availablePeriods`.
 23. **Long lists:** `pricing` returns about 1,500 products. Show them in a virtual list. `customers` returns 500; use `?search=` to find the others.
 
 ### Logistics
 
-24. **Başlyk needs a page for import prices.** Without it an import never gets its retail prices.
+24. ✅ **Import prices** have their page. The calls:
 
     | Call | Use |
     |---|---|
-    | `GET /api/v1/boss/valuations` | Imports that wait, each with `items` and the landed cost |
+    | `GET /api/v1/boss/valuations` | `{ pendingCount, batches: [{ batch, items }] }` |
     | `POST /api/v1/boss/valuations/{id}/approve` | `{ "items": [{ "sku": "S1", "bossPriceTmt": 8500 }] }` as you proposed, with a price for every product |
     | `POST /api/v1/boss/valuations/{id}/return` | `{ "note": "..." }` sends it back to logistics |
 
@@ -313,21 +318,20 @@ The "sync" buttons only check that Tiger answers.
 
 ### Purchasing
 
-The role `Satyn Alma` opens `UPJUNCILIK`. Orders above 50 000 TMT wait for Başlyk; smaller ones are approved when they are sent. Only Başlyk can change that limit: for others the settings page answers `403` when the limit differs, and `canChangeLimit` is `false`.
+The role `Satyn Alma` opens `UPJUNCILIK`. Every order goes to Başlyk and then to the commercial director.
 
-37. **Approving purchases.** Your `/boss/approvals` screen needs `/boss/purchase-orders`, which is not built yet. What works today:
+37. **Invoices above their order have no page.** The server sends them to Başlyk, but your `/boss/approvals` shows only orders:
 
     | Call | Use |
     |---|---|
-    | `GET /api/v1/boss/purchases` | `orders` and `payments` that wait for Başlyk |
-    | `POST /api/v1/boss/purchases/{id}/approve` or `/return` | `{ "note": "" }`; `return` needs a note |
-    | `POST /api/v1/boss/purchase-payments/{id}/approve` or `/reject` | The same; only invoices above their order come here |
+    | `GET /api/v1/boss/purchases` | `payments` that wait for Başlyk |
+    | `POST /api/v1/boss/purchase-payments/{id}/approve` or `/reject` | `{ "note": "" }`; `reject` needs a note |
 
 38. **The accountant needs a list of supplier invoices.** `GET /api/v1/accountant/purchase-payments`, then `POST /api/v1/accountant/purchase-payments/{id}/pay` with `{ "accountLabel": "" }`.
 39. **Suppliers' offers have to be typed in.** The app has no form for it, and the server does not invent offers: a new order has one. Send `POST /api/v1/procurement/orders/{id}/quotes` with `supplierName`, `totalPriceTmt`, `deliveryDays`, `note`.
 40. **Changing a supplier's price or phone:** `PATCH /api/v1/procurement/suppliers/{id}` with the same fields as adding one.
 41. ✅ **The real invoice is uploaded.** To open it use `attachmentUrl` with the login header.
-42. **Order of steps.** An invoice or a receiving act needs an approved order; otherwise the answer is `409` with `code: "purchase_state"` and the reason in `detail`.
+42. **Order of steps.** An invoice or a receiving act needs an approved order; otherwise the answer is `409` with `code: "order_state"` and the reason in `detail`.
 43. **Names in the code:** "Myrat B.", "Maral O.", "MDF-Turkmen HJ", `#PO-2026-105`. `chat/send` finds a person by exact name, so use names from the server. A supplier cannot be written to.
 44. **Always empty:** ratings, budget and due dates. Hide them.
 
@@ -338,7 +342,6 @@ The role `Satyn Alma` opens `UPJUNCILIK`. Orders above 50 000 TMT wait for Başl
 | Order | Work |
 |---|---|
 | Later | Attendance and leave: `/attendance/today`, `/hr/attendance/*`, `/hr/leave-documents/*`, `/hr/tabel/export` |
-| Waiting for rules from Dayanch | Bonuses. The pages answer, but every value is `0` |
 
 **These answer `409 not_available`:** all `export` and `export-pdf` calls, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `accountant/backup`, `POST /accountant/accounts`, `POST /warehouse/inventory`, and in purchasing `rfq`, `rfq/broadcast` and `send-whatsapp`.
 
@@ -420,7 +423,7 @@ cd backend
 /root/.local/bin/uv sync --python 3.12 --frozen --no-dev
 .venv/bin/python manage.py migrate --noinput
 .venv/bin/python manage.py collectstatic --noinput
-systemctl restart hilli-backend
+systemctl restart hilli-backend hilli-live
 ```
 
 If one command fails, stop there and do not restart the service.
@@ -443,7 +446,7 @@ Going back to the old code is usually enough:
 ```bash
 cd /opt/hilli_hyzmat
 git checkout <the commit you wrote down>
-systemctl restart hilli-backend
+systemctl restart hilli-backend hilli-live
 ```
 
 Run `git checkout main` before the next deploy. Talk to Dayanch before restoring a database backup, because that erases everything entered since the backup.

@@ -55,7 +55,10 @@ class Coded(models.Model):
 
 
 class PurchaseSettings(models.Model):
-    """One row for the company. Only Baslyk may change `max_order_limit`."""
+    """
+    One row for the company. `max_order_limit` has no effect: Baslyk approves every order.
+    It is kept because the app shows it and the owner may bring it back.
+    """
 
     max_order_limit = amount(default=Decimal(50000))
     min_quotes = models.PositiveSmallIntegerField(default=3)
@@ -104,7 +107,8 @@ class PurchaseOrder(Coded):
     class Status(models.TextChoices):
         DRAFT = "draft", "Comparing prices"
         WAITING = "waiting", "Waiting for Baslyk"
-        APPROVED = "approved", "Approved, on the way"
+        DIRECTOR = "director", "Waiting for the commercial director"
+        APPROVED = "approved", "Accepted, on the way"
         ARRIVED = "arrived", "Handed to the warehouse"
 
     prefix = "PO"
@@ -118,9 +122,12 @@ class PurchaseOrder(Coded):
     payment_method = models.CharField(max_length=50, blank=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
-    # Empty when the order was within the limit and needed nobody
     approved_by = person(null=True, blank=True)
+    accepted_by = person(null=True, blank=True)
     decision_note = models.TextField(blank=True)
+    # Why a draft is a draft again: boss_rejected or commercial_returned
+    sent_back = models.CharField(max_length=20, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
     arrived_at = models.DateTimeField(null=True, blank=True)
 
     class Meta(Coded.Meta):

@@ -27,6 +27,7 @@ from users.models import Role, Staff
 from users.phones import format_phone, normalize_phone
 
 from .auth import PANEL_TITLES, display_name
+from .bonuses import staff_bonuses
 from .boss import employees
 from .common import AlreadyDecided, AppView, PanelAccess, UnavailableView, money
 from .directives import create_directive
@@ -129,7 +130,9 @@ def has_all_documents(staff: Staff) -> bool:
     return {Kind.PASSPORT, Kind.CONTRACT} <= {d.kind for d in staff.hr_documents.all()}
 
 
-def employee_payload(staff: Staff, sees_salary: bool, kpi: float = 0, advance=0) -> dict:
+def employee_payload(
+    staff: Staff, sees_salary: bool, kpi: float = 0, advance=0, bonus: float = 0
+) -> dict:
     file, panels = file_of(staff), staff.get_panels()
     position = file.position or (PANEL_TITLES[panels[0]] if panels else "")
     documents = list(staff.hr_documents.all())
@@ -165,7 +168,7 @@ def employee_payload(staff: Staff, sees_salary: bool, kpi: float = 0, advance=0)
         "tabelStatus": "",
         "baseSalaryTmt": money(file.base_salary) if sees_salary else 0,
         "kpiPct": kpi,
-        "bonusTmt": 0,  # no bonus rules yet
+        "bonusTmt": money(bonus) if sees_salary else 0,
         "advanceTmt": money(advance) if sees_salary else 0,
         "leaveRemainingDays": 0,
         "hasLogin": bool(panels),
@@ -690,9 +693,9 @@ def average(values: list[float]) -> float:
     return round(sum(values) / len(values), 1) if values else 0
 
 
-def month_kpi(month: date) -> dict[int, float]:
+def month_kpi(sellers) -> dict[int, float]:
     """Plan completion of sellers who have a plan; nothing else is measured yet."""
-    return {s.staff.pk: s.percent for s in list_sellers(month) if s.staff and s.plan}
+    return {s.staff.pk: s.percent for s in sellers if s.staff and s.plan}
 
 
 @extend_schema(tags=["App: HR"], responses={200: OpenApiTypes.OBJECT})
@@ -700,7 +703,9 @@ class PayrollKpiView(HrView):
     @extend_schema(parameters=[OpenApiParameter("month", OpenApiTypes.STR)])
     def get(self, request):
         month = read_payroll_month(request.query_params.get("month"))
-        people, kpi = list(roster()), month_kpi(month)
+        people, sellers = list(roster()), list_sellers(month)
+        kpi = month_kpi(sellers)
+        bonuses = staff_bonuses(month, sellers) if self.sees_salary else {}
         paid = (
             {row["account_code"]: row["paid"] for row in get_payroll(*month_days(month))}
             if self.sees_salary
@@ -710,10 +715,11 @@ class PayrollKpiView(HrView):
             employee_payload(
                 p, self.sees_salary, kpi.get(p.pk, 0),
                 paid.get(p.tiger_account_code, 0) if p.tiger_account_code else 0,
+                bonuses.get(p.pk, 0),
             )
             for p in people
         ]
-        sellers = [p for p in people if Panel.SATYJY in p.get_panels()]
+        selling = [p for p in people if Panel.SATYJY in p.get_panels()]
         return Response(
             {
                 "monthLabel": month_label(month),
@@ -722,7 +728,7 @@ class PayrollKpiView(HrView):
                 "kpi": {
                     "totalBaseSalaryTmt": money(sum(r["baseSalaryTmt"] for r in rows)),
                     "employeeCount": len(rows),
-                    "totalBonusTmt": 0,
+                    "totalBonusTmt": money(sum(r["bonusTmt"] for r in rows)),
                     "avgKpiPct": average(list(kpi.values())),
                     "turnoverPct": 0,
                 },
@@ -731,7 +737,7 @@ class PayrollKpiView(HrView):
                 },
                 "settlement": {
                     "attendanceApproved": False,
-                    "kpiComplete": bool(sellers) and all(p.pk in kpi for p in sellers),
+                    "kpiComplete": bool(selling) and all(p.pk in kpi for p in selling),
                     "advancesRecorded": False,
                     "approvalStatus": sheet_status(month),
                 },
@@ -764,7 +770,7 @@ class PayrollSendView(HrView):
         month = read_payroll_month(self.read(MonthInput).get("month"))
         if PayrollApproval.objects.filter(month=month).exists():
             raise AlreadyDecided(f"{month_label(month)} aýlygyny buhgalter eýýäm tassyklady.")
-        kpi, people = month_kpi(month), list(roster())
+        kpi, people = month_kpi(list_sellers(month)), list(roster())
         rows = [
             {
                 "staffId": p.pk,

@@ -19,10 +19,19 @@ from users.models import Staff
 from users.phones import format_phone
 
 from .auth import PANEL_TITLES, display_name
-from .common import AppView, PanelAccess, money, short_time
+from .bonuses import (
+    MonthBonuses,
+    approved_months,
+    own_bonus,
+    own_bonus_or_none,
+    rate_rows,
+    reached_rate,
+    tiers_of,
+)
+from .common import AppView, PanelAccess, money, short_time, tmt
 from .discounts import DIRECTOR_LIMIT
 from .seller import STAGE_LABELS, start_of_month
-from .sellers import find_seller, month_label, own_plan, short_name, this_month
+from .sellers import month_label, short_name, this_month
 
 LANGUAGES = ("Türkmençe (TM)", "Rusça (RU)")
 
@@ -90,7 +99,6 @@ SETTINGS = {
         "maxSellerDiscount": "",
         "vipDiscountRule": "",
         "monthlyPlanSplit": "",
-        "bonusRule": "",
         "autoApprovalOnLimitExceed": False,
         "alertBelow85Plan": False,
         "autoSyncPriceListToErp": False,
@@ -338,6 +346,7 @@ class SellerProfileView(ProfileView):
             }
             for order in orders.order_by("-updated_at")[:30]
         ]
+        own = own_bonus_or_none(staff)
         return {
             **self.common(),
             "role": facts["roleBadge"],
@@ -348,7 +357,11 @@ class SellerProfileView(ProfileView):
             "twoFactorEnabled": False,
             "lastLogin": facts["lastLogin"],
             "activeDevices": "",
-            "kpi": {"monthlySalesTmt": money(month), "monthlyBonusTmt": 0, "attendanceDays": 0},
+            "kpi": {
+                "monthlySalesTmt": money(month),
+                "monthlyBonusTmt": money(own[0].total) if own else 0,
+                "attendanceDays": 0,
+            },
             "recentActivity": activity[:5],
             "fullActivity": activity,
         }
@@ -367,7 +380,7 @@ class CashierProfileView(ProfileView):
             **self.common(),
             **employee_facts(self.request.user, self.panel),
             "monthlyKpiPct": 0,
-            "monthlyBonusTmt": 0,
+            "monthlyBonusTmt": hand_awards(self.request.user)[1],
             "avatarUri": None,
         }
 
@@ -436,7 +449,7 @@ class AccountantSettingsView(SettingsView):
 
 @extend_schema(tags=["App: Commercial"])
 class CommercialSettingsView(SettingsView):
-    """The rules chosen here are notes: the discount limit is fixed and no bonus is calculated."""
+    """The rules chosen here are notes: the discount limit is fixed, the bonus rule is Baslyk's."""
 
     panel = Panel.KOMMERSIYA_DIR
 
@@ -784,38 +797,84 @@ class WarehouseProfileView(ProfileView):
         return self.save()
 
 
-# Bonus pages: honest zeros until Baslyk gives the rules
 NO_RULES = "Bonus düzgünleri heniz girizilmedi"
 
 
 @extend_schema(tags=["App: Seller"], responses={200: OpenApiTypes.OBJECT})
 class SellerBonusesView(PersonalView):
+    """The sales bonus by Baslyk's rule as one line, then what was given by hand."""
+
     panel = Panel.SATYJY
 
     def get(self, request):
-        money_keys = ("monthly_bonus_tmt", "today_bonus_tmt", "pending_bonus_tmt", "plan_pct",
-                      "plan_current_tmt", "plan_target_tmt")
-        counts = ("all", "today", "month", "confirmed", "pending")
-        plan = {}
-        if own_plan(request.user) and not request.user.is_baslyk:
-            me = find_seller(str(request.user.pk))
-            plan = {
-                "plan_pct": me.percent,
-                "plan_current_tmt": money(me.achieved),
-                "plan_target_tmt": money(me.plan),
+        bonus, me, today = own_bonus(request.user)
+        tiers, day = tiers_of(this_month()), timezone.localdate()
+        state = "Tassyklanyldy" if bonus.approved else "Garaşylýar"
+        items = []
+        if me and bonus.from_sales:
+            rate = money(reached_rate(bonus.plan_percent, tiers))
+            items.append(
+                {
+                    "id": "sales",
+                    "dateLabel": month_label(this_month()),
+                    "orderProduct": "Şu aýyň satuwy",
+                    "kind": "Satuw",
+                    "categoryTag": "Satuw bonusy",
+                    "saleTotalLabel": tmt(bonus.sales),
+                    # An approved amount may come from an older rule
+                    "bonusRateLabel": "" if bonus.approved else f"{rate}%",
+                    "earnedTmt": money(bonus.from_sales),
+                    "status": state,
+                    "isToday": False,
+                    "isThisMonth": True,
+                }
+            )
+        items += [
+            {
+                "id": f"award-{award.pk}",
+                "dateLabel": short_time(award.created_at),
+                "orderProduct": award.reason,
+                "kind": "Tabşyryk",
+                "categoryTag": "Tabşyryk bonusy",
+                "saleTotalLabel": "",
+                "bonusRateLabel": "Başlykdan sylag",
+                "earnedTmt": money(award.amount),
+                "status": "Tassyklanyldy",
+                "isToday": timezone.localtime(award.created_at).date() == day,
+                "isThisMonth": True,
             }
+            for award in bonus.awards
+        ]
+        confirmed = sum(i["status"] == "Tassyklanyldy" for i in items)
         return Response(
             {
                 "summary": {
-                    **dict.fromkeys(money_keys, 0),
-                    **plan,
-                    "counts": dict.fromkeys(counts, 0),
+                    "monthly_bonus_tmt": money(bonus.total),
+                    "today_bonus_tmt": money(today),
+                    "pending_bonus_tmt": 0 if bonus.approved else money(bonus.from_sales),
+                    "plan_pct": me.percent if me else 0,
+                    "plan_current_tmt": money(me.achieved) if me else 0,
+                    "plan_target_tmt": money(me.plan) if me else 0,
+                    "counts": {
+                        "all": len(items),
+                        "today": sum(i["isToday"] for i in items),
+                        "month": len(items),
+                        "confirmed": confirmed,
+                        "pending": len(items) - confirmed,
+                    },
                 },
-                "items": [],
-                "rates": [],
-                "pastMonths": [],
+                "items": items,
+                "rates": rate_rows(tiers),
+                "pastMonths": approved_months(request.user),
             }
         )
+
+
+def hand_awards(staff: Staff) -> tuple[list, float, float]:
+    """This month's awards of someone who has no sales bonus: rows, month and today."""
+    awards, day = MonthBonuses(this_month()).of_staff(staff).awards, timezone.localdate()
+    today = [a for a in awards if timezone.localtime(a.created_at).date() == day]
+    return awards, money(sum(a.amount for a in awards)), money(sum(a.amount for a in today))
 
 
 @extend_schema(tags=["App: Cashier"], responses={200: OpenApiTypes.OBJECT})
@@ -827,15 +886,27 @@ class CashierBonusesView(PersonalView):
                    "plan_current_tmt", "plan_target_tmt", "plan_pct")
         texts = ("today_delta_label", "today_subtitle", "accuracy_subtitle", "payout_date_label",
                  "payout_subtitle")
+        awards, month, today = hand_awards(request.user)
         return Response(
             {
                 "summary": {
                     **dict.fromkeys(numbers, 0),
                     **dict.fromkeys(texts, ""),
-                    "motivation_note": NO_RULES,
-                    "counts": {"all": 0, "cashier_sync": 0, "boss_award": 0},
+                    "monthly_total_tmt": month,
+                    "today_earned_tmt": today,
+                    "motivation_note": "" if awards else NO_RULES,
+                    "counts": {
+                        "all": len(awards), "cashier_sync": 0, "boss_award": len(awards),
+                    },
                 },
-                "items": [],
+                "items": [
+                    {
+                        "id": str(a.pk), "dateAction": short_time(a.created_at),
+                        "reason": a.reason, "amountTmt": money(a.amount),
+                        "category": "boss_award", "status": "Tassyklanan",
+                    }
+                    for a in awards
+                ],
                 "rules": [],
             }
         )
@@ -849,13 +920,24 @@ class DriverBonusesView(PersonalView):
         numbers = ("monthTotalTmt", "todayEarnedTmt", "satisfactionPct")
         texts = ("monthSubHighlight", "monthSubRest", "todaySub", "satisfactionHighlight",
                  "satisfactionRest", "payoutDateLabel", "payoutSub")
+        awards, month, today = hand_awards(request.user)
         return Response(
             {
-                "kpi": {**dict.fromkeys(numbers, 0), **dict.fromkeys(texts, "")},
+                "kpi": {
+                    **dict.fromkeys(numbers, 0), **dict.fromkeys(texts, ""),
+                    "monthTotalTmt": month, "todayEarnedTmt": today,
+                },
                 "goal": {"title": "", "currentTmt": 0, "targetTmt": 0, "progressPct": 0,
-                         "motivationText": NO_RULES},
+                         "motivationText": "" if awards else NO_RULES},
                 "rules": [],
-                "counts": {"all": 0, "installation": 0, "bossAward": 0},
-                "history": [],
+                "counts": {"all": len(awards), "installation": 0, "bossAward": len(awards)},
+                "history": [
+                    {
+                        "id": str(a.pk), "dateCode": short_time(a.created_at),
+                        "reason": a.reason, "category": "boss_award",
+                        "amountTmt": money(a.amount), "status": "Tassyklanan",
+                    }
+                    for a in awards
+                ],
             }
         )

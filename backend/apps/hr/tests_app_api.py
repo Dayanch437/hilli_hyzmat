@@ -185,12 +185,15 @@ class BossHomeTests(AppBase):
                    "net_total": 8500.0, "date": today}
         with patch(
             SALES, return_value=[{"date": today, "net_revenue": 1000, "total_cost": 600, "costed_revenue": 1000}]
-        ), patch(INVOICES, return_value=[invoice]):
+        ), patch(INVOICES, return_value=[invoice]), patch(
+            "api.v1.app.home.month_net", return_value=(None, 0)
+        ), patch("api.v1.app.home.get_sales_by_category", return_value=[]):
             data = self.call("get", "/boss/dashboard").data
         self.assertEqual(
             data["kpi"],
             {"sales_today": 1000, "staff_online": {"online": 1, "total": 2}, "net_profit": 400,
-             "pending_directives": 1},
+             "pending_directives": 1, "customers": {"total": 0, "bought": 0, "asked": 0},
+             "tasks": {"done": 1, "total": 2}, "open_positions": 0},
         )
         self.assertEqual((data["recent_sales"][0]["code"], data["live_staff"]), ("F7", []))
 

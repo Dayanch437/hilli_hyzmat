@@ -24,6 +24,7 @@ class PurchasingBase(OrderBase):
     def setUp(self):
         super().setUp()
         self.buyer = make_staff("guwanc_m", Roles.SATYN_ALMA, first_name="Guwanç", last_name="Mämmedow")
+        self.director = make_staff("aman", Roles.KOMMERSIAL_DIREKTOR, first_name="Aman", last_name="D.")
         self.accountant = make_staff("maral", Roles.BASH_BUGALTER, first_name="Maral", last_name="O")
         for target in (PRODUCT, "api.v1.app.stock.get_product"):
             patcher = patch(target, side_effect={"S1": SOFA}.get)
@@ -45,9 +46,17 @@ class PurchasingBase(OrderBase):
         return self.send("post", "orders", {"requestCode": "", "materialName": "MDF 18mm", "supplierName": supplier,
                                             "quantityText": "100 list", "totalPriceTmt": total, **data}, code=201)["order"]["id"]
 
+    def decide(self, who, pk, decision, reason=None, user=None, code=200):
+        body = {"decision": decision, **({"reason": reason} if reason else {})}
+        user = user or {"boss": self.boss, "commercial": self.director}[who]
+        return self.send("post", f"/{who}/purchase-orders/{pk}/decision", body, user, code)
+
     def approved(self, total=10000) -> str:
         pk = self.order(total)
         self.send("post", f"orders/{pk}/submit-approval")
+        self.decide("boss", pk, "approve")
+        self.decide("commercial", pk, "accept")
+        Message.objects.all().delete()
         return pk
 
     def bill(self, pk, amount, method="Pul geçirim", code=201):
@@ -81,9 +90,14 @@ class AccessTests(PurchasingBase):
     def test_only_baslyk_decides_and_only_the_accountant_pays(self):
         pk = self.order(60000)
         self.send("post", f"orders/{pk}/submit-approval")
-        for user in (self.buyer, self.accountant, self.keeper):
+        for user in (self.buyer, self.accountant, self.keeper, self.director):
             self.get("/boss/purchases", user, code=403)
-            self.send("post", f"/boss/purchases/{pk}/approve", user=user, code=403)
+            self.get("/boss/purchase-orders", user, code=403)
+            self.decide("boss", pk, "approve", user=user, code=403)
+        self.decide("boss", pk, "approve")
+        for user in (self.buyer, self.accountant, self.keeper):
+            self.get("/commercial/purchase-orders", user, code=403)
+            self.decide("commercial", pk, "accept", user=user, code=403)
         bill = self.bill(self.approved(), 10000)["payment"]["id"]
         self.send("post", f"/accountant/purchase-payments/{bill}/pay", code=403)
         Role.objects.filter(name=Roles.BASH_BUGALTER).update(access={"createEdit": True})
@@ -97,40 +111,68 @@ class AccessTests(PurchasingBase):
         self.send("patch", "settings", {**form, "maxOrderLimitTmt": 100000}, code=403)
         self.assertEqual(PurchaseSettings.current().max_order_limit, 50000)
         self.send("patch", "settings", {**form, "maxOrderLimitTmt": 5000}, self.boss)
-        pk = self.order(6000)
-        self.assertEqual(self.send("post", f"orders/{pk}/submit-approval")["status"], "Başlyk tassyk.")
+        self.assertEqual(PurchaseSettings.current().max_order_limit, 5000)
 
 
 class OrderTests(PurchasingBase):
-    def test_limit_is_the_border(self):
-        pk = self.order(50000)
-        self.assertEqual(self.send("post", f"orders/{pk}/submit-approval")["status"], "Ýolda")
-        self.assertFalse(Message.objects.exists())
-        pk = self.order("50000.01")
-        self.assertEqual(self.send("post", f"orders/{pk}/submit-approval")["status"], "Başlyk tassyk.")
+    def stage(self, pk):
+        row = next(o for o in self.get("orders")["orders"] if o["id"] == pk)
+        return row.get("approvalStage"), row["status"]
+
+    def test_every_order_needs_baslyk_and_then_the_director(self):
+        pk = self.order(1)  # even the smallest one
+        self.assertEqual(self.stage(pk), (None, "Baha barlagda"))
+        self.decide("boss", pk, "approve", code=409)
+        self.send("post", f"orders/{pk}/submit-approval")
         self.assertIn(pk, Message.objects.get().text)
-        self.send("post", f"orders/{pk}/submit-approval", code=409)
+        self.assertEqual(self.send("post", f"orders/{pk}/submit-approval", code=409)["code"], "order_state")
         self.bill(pk, 100, code=409)
         self.act(pk, code=409)
-        self.assertEqual([o["id"] for o in self.get("/boss/purchases", self.boss)["orders"]], [pk])
-        self.send("post", f"/boss/purchases/{pk}/approve", {"note": "Bolýar"}, self.boss)
-        self.send("post", f"/boss/purchases/{pk}/approve", user=self.boss, code=409)
-        row = self.get("orders?status=in_transit")["orders"][0]
-        self.assertEqual((row["id"], row["approvalStatusLabel"]), (pk, "Tassyklady: Döwran S."))
+        self.assertEqual(self.get("/commercial/purchase-orders", self.director), {"pendingCount": 0, "items": []})
+        self.decide("commercial", pk, "accept", code=409)
+        page = self.get("/boss/purchase-orders", self.boss)
+        self.assertEqual((page["pendingCount"], page["items"][0]["id"], page["items"][0]["stage"]), (1, pk, "boss_pending"))
 
-    def test_returned_order_can_be_changed_and_sent_again(self):
+        self.decide("boss", pk, "approve")
+        self.assertEqual(self.decide("boss", pk, "approve", code=409)["code"], "order_state")
+        self.assertEqual(self.stage(pk), ("commercial_pending", "Tassyklandy"))
+        self.bill(pk, 1, code=409)
+        self.assertEqual(self.get("/commercial/purchase-orders", self.director)["pendingCount"], 1)
+        self.assertEqual(self.do(self.director, "get", "/notifications").data["items"][0]["title"], f"Satyn alyş sargydy #{pk}")
+        self.decide("commercial", pk, "accept")
+        self.assertEqual(self.stage(pk), ("accepted", "Ýolda"))
+        self.assertEqual(self.get("orders?status=in_transit")["orders"][0]["approvalStatusLabel"], "Tassyklady: Aman D.")
+        self.bill(pk, 1)
+
+    def test_a_refusal_needs_a_reason_and_the_order_starts_again(self):
         pk = self.order(60000)
         self.send("post", f"orders/{pk}/submit-approval")
         self.send("post", f"orders/{pk}/quotes", {"supplierName": "B", "totalPriceTmt": 1}, code=409)
-        self.send("post", f"/boss/purchases/{pk}/return", user=self.boss, code=400)  # a reason is needed
-        self.send("post", f"/boss/purchases/{pk}/return", {"note": "Gymmat"}, self.boss)
+        for wrong in (("reject", None), ("reject", "  "), ("accept", None), ("x", "y")):
+            self.decide("boss", pk, *wrong, code=400)
+        self.decide("boss", pk, "reject", "Gymmat")
         self.assertIn("Gymmat", Task.objects.get().description)
+        self.assertEqual(self.stage(pk), ("boss_rejected", "Baha barlagda"))
         self.send("post", f"orders/{pk}/quotes", {"supplierName": "Balkan", "totalPriceTmt": 45000}, code=201)
         quotes = self.get("orders")["orders"][0]["quotes"]
         self.assertEqual([(q["supplierName"], q["diffFromBestTmt"], q["isRecommended"]) for q in quotes], [("Balkan", 0, False), ("MDF HJ", 15000, True)])
         got = self.send("patch", f"orders/{pk}/quotes", {"recommendedQuoteId": quotes[0]["id"]})["order"]
         self.assertEqual((got["supplierName"], got["totalPriceTmt"], got["quotes"][0]["unitPriceTmt"]), ("Balkan", 45000, 450))
-        self.assertEqual(self.send("post", f"orders/{pk}/submit-approval")["status"], "Ýolda")
+
+        self.send("post", f"orders/{pk}/submit-approval")
+        self.assertEqual(self.get("orders")["orders"][0]["approvalNote"], "")
+        self.decide("boss", pk, "approve")
+        self.decide("commercial", pk, "return", code=400)
+        self.decide("commercial", pk, "return", "Möçberi az")
+        self.assertEqual(self.stage(pk)[0], "commercial_returned")
+        self.assertEqual(self.get("/commercial/purchase-orders", self.director)["items"][0]["note"], "Möçberi az")
+
+        # After the director returns it, Baslyk decides again
+        self.send("post", f"orders/{pk}/submit-approval")
+        self.assertEqual(self.stage(pk)[0], "boss_pending")
+        self.decide("commercial", pk, "accept", code=409)
+        self.decide("boss", pk, "approve")
+        self.decide("commercial", pk, "accept", user=self.boss)  # there may be no director
         self.assertEqual(self.get("orders")["kpi"]["savingsTmt"], 15000)
 
     def test_quote_of_another_order_and_bad_ids(self):

@@ -78,3 +78,13 @@ class NotificationTests(OrderBase):
         Role.objects.filter(name=Roles.KASSIR).update(is_enabled=False)
         self.order()
         self.assertEqual(Notification.objects.count(), 1)
+
+    def test_staff_list_says_who_wrote(self):
+        path = f"/chat/channels/dm-{self.seller.pk}/messages"
+        self.do(self.driver, "post", path, {"text": "a"}), self.do(self.driver, "post", path, {"text": "b"})
+        staff = self.do(self.seller, "get", "/chat/channels").data["staff"]
+        self.assertEqual((staff[0]["name"], staff[0]["unreadCount"]), ("Serdar", 2))
+        self.assertTrue(staff[0]["statusText"].startswith("2 täze habar • "))
+        self.assertEqual({p["unreadCount"] for p in staff[1:]}, {0})
+        self.do(self.seller, "get", f"/chat/channels/dm-{self.driver.pk}/messages")
+        self.assertNotIn("täze habar", str(self.do(self.seller, "get", "/chat/channels").data["staff"]))

@@ -258,6 +258,27 @@ class BossDirectivesView(AppView):
         )
 
 
+class BossStatusInput(serializers.Serializer):
+    status = serializers.ChoiceField(choices=(DONE,))
+
+
+@extend_schema(tags=["App: Tasks"], responses={200: OpenApiTypes.OBJECT})
+class BossDirectiveStatusView(AppView):
+    """Baslyk closes a task for everyone; what each person did stays as it was."""
+
+    permission_classes = (IsBaslyk,)
+
+    @extend_schema(request=BossStatusInput)
+    @transaction.atomic
+    def patch(self, request, pk: int):
+        self.read(BossStatusInput)
+        tasks = Task.objects.filter(is_directive=True).exclude(status=Status.CANCELLED)
+        task = get_object_or_404(tasks.select_for_update(), pk=pk)
+        if task.status != Status.COMPLETED:
+            task.finish()
+        return Response({"success": True, "message": "Görkezme tamamlandy"})
+
+
 def my_progress(staff: Staff):
     return (
         TaskProgress.objects.filter(

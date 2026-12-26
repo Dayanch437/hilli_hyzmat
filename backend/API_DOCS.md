@@ -116,7 +116,7 @@ A directive for several people completes when all of them finish. Tiger being do
 |---|---|---|---|
 | `GET` | `/api/v1/inventory`, `/inventory/{code}` | Seller, warehouse, commercial | Products in stock (all matches with `?search=`); `?category=`, `?status=`. Stock = Tiger minus app sales not yet entered in Tiger |
 | `GET`, `POST` | `/api/v1/seller/sales` | Seller | Own sales. The price always comes from Tiger. `address` is optional and separate from `note` |
-| `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` is one day's share of the month's plan; bonuses are 0 until rules exist |
+| `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` is one day's share of the month's plan; `bonus_earned` follows `Baslyk`'s rule; `bonus_missing` when Tiger is down |
 | `POST` | `/api/v1/seller/quick-lead`, `/seller/customers` | Seller | Quick sale, visit or price inquiry |
 | `GET` | `/api/v1/cashier/dashboard`, `/pending-payments`, `/transactions`, `/x-report`, `/z-report` | Cashier | Own shift; `Baslyk` sees everyone's |
 | `POST` | `/api/v1/cashier/payments/{id}/accept`, `/confirm`, `/reject`, `/payments/manual` | Cashier | |
@@ -135,7 +135,7 @@ A directive for several people completes when all of them finish. Tiger being do
 | `seller/checklist`, `seller/tasks`, `cashier/checklist`, `delivery/checklist/{id}` | Daily duties; everyone gets a fresh copy each day. `Baslyk` edits them in the admin site |
 | `seller/profile`, `cashier/profile`, `warehouse/profile`, `delivery/profile` | Name, phone (also the login), email and preferences |
 | `cashier/settings`, `warehouse/settings`, `delivery/settings` | Saved per person. Switches nothing implements (2FA, auto-sync, WhatsApp, GPS) always stay off |
-| `seller/bonuses`, `cashier/bonuses`, `delivery/bonuses` | Zeros until bonus rules exist |
+| `seller/bonuses`, `cashier/bonuses`, `delivery/bonuses` | The sales bonus by `Baslyk`'s rule and awards given by hand |
 | `cashier/tiger-sync`, `/run`, `warehouse/logo-tiger/status`, `/sync`, `/test-connection` | Show what the operator has entered; sync only checks that Tiger answers |
 | `warehouse/inventory`, `warehouse/inventory/{code}/location` | Tiger stock plus shelf places. Changing stock or adding a product is refused |
 | `warehouse/movements`, `warehouse/inbound` | Notes for the Tiger operator; they do not change stock |
@@ -234,15 +234,29 @@ Columns of the product file: `sku`, `name`, `invoice_qty`, `packing_qty`, `price
 
 Attendance, leave and `tabel/export` answer `409` `not_available`.
 
-**Import prices** (`Baslyk`; not in the app's contract)
+**Baslyk's pages**
+
+| Method | Path (`/api/v1/boss/...`) | Notes |
+|---|---|---|
+| `GET` | `bonuses?period=2026-12` | Sellers and staff with the month's bonus |
+| `POST` | `bonuses` | Award by hand: `{"period", "rowId", "amountTmt", "reason"}` |
+| `POST` | `bonuses/{rowId}/approve` | `{"period"}`; freezes the amount |
+| `PUT` | `bonus-rule` | `{"tiers": [{"minPlanPercent", "ratePercent"}]}`; this month and later |
+| `GET` | `sales-archive?period=`, `monthly-report?period=` | Tiger figures; `costMissing` when Tiger has no cost prices yet |
+| `GET`, `PATCH` | `settings`, `profile` | Settings are one set for the company |
+| `POST` | `tiger-sync`, `integrations/{id}/test` | Reads Tiger only |
+| `POST` | `backup` | Runs `BACKUP_COMMAND`; `409` when it is not set |
+| `PATCH` | `directives/{id}/status` | `{"status": "Tamamlandy"}` closes a task for everyone |
+
+**Import prices** (`Baslyk`)
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/api/v1/boss/valuations` | Shipments waiting for prices, with `items`; `?approved=true` for finished ones |
+| `GET` | `/api/v1/boss/valuations` | `{pendingCount, batches: [{batch, items}]}`: waiting ones, then this month's approved ones |
 | `POST` | `/api/v1/boss/valuations/{id}/approve` | `{"items": [{"sku", "bossPriceTmt"}]}` for every product. New prices go to the operator's list and the warehouse gets a task |
 | `POST` | `/api/v1/boss/valuations/{id}/return` | `{"note"}`: back to logistics for correction |
 
-**Purchasing** (panel `UPJUNCILIK`, role `Satyn Alma`). Ids look like `PO-2026-108`, `TL-…` (request), `HF-…` (invoice), `ACT-…` (goods). A step out of order returns `409` `purchase_state`.
+**Purchasing** (panel `UPJUNCILIK`, role `Satyn Alma`). Ids look like `PO-2026-108`, `TL-…` (request), `HF-…` (invoice), `ACT-…` (goods). A step out of order returns `409` `order_state`.
 
 | Path (`/api/v1/procurement/...`) | Notes |
 |---|---|
@@ -250,17 +264,20 @@ Attendance, leave and `tabel/export` answer `409` `not_available`.
 | `requests`, `receiving`, `receiving/{id}/...` | The warehouse too |
 | `requests/{id}/convert-to-po`, `requests/merge-urgent` | The order starts with the estimated cost and the cheapest known supplier |
 | `POST orders/{id}/quotes`, `PATCH orders/{id}/quotes` | Add an offer; choose one with `{"recommendedQuoteId"}`. Only before the order is sent |
-| `orders/{id}/submit-approval` | Up to the limit: approved at once. Above it: waits for `Baslyk` |
+| `orders/{id}/submit-approval` | Waits for `Baslyk`, then for the commercial director |
 | `suppliers/price-compare?sku=` | Suppliers with a price for the same code |
 | `payments/upload` | Needs an approved order. Goes to the accountant, or to `Baslyk` when the invoices exceed the order. `50% Awans` pays half |
 | `receiving/{id}/confirm-handover` | Goods go to the operator's list as a movement |
-| `settings` | Only `Baslyk` may change `maxOrderLimitTmt` (50 000) |
+| `settings` | Only `Baslyk` may change `maxOrderLimitTmt`; it has no effect, every order needs approval |
 | `rfq`, `rfq/broadcast`, `orders/{id}/send-whatsapp` | `409` `not_available`: the server cannot write to suppliers |
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| `GET` | `/api/v1/boss/purchases` | `Baslyk` | `{orders, payments}` waiting for a decision |
-| `POST` | `/api/v1/boss/purchases/{id}/approve`, `/return` | `Baslyk` | `{"note"}`, required for `return` |
+| `GET` | `/api/v1/boss/purchase-orders` | `Baslyk` | `{pendingCount, items}`; every order that was ever sent |
+| `POST` | `/api/v1/boss/purchase-orders/{id}/decision` | `Baslyk` | `{"decision": "approve"\|"reject", "reason"}`; `reject` needs a reason |
+| `GET` | `/api/v1/commercial/purchase-orders` | Commercial director | Orders `Baslyk` approved |
+| `POST` | `/api/v1/commercial/purchase-orders/{id}/decision` | Commercial director | `{"decision": "accept"\|"return", "reason"}` |
+| `GET` | `/api/v1/boss/purchases` | `Baslyk` | `{payments}`: invoices above their order |
 | `POST` | `/api/v1/boss/purchase-payments/{id}/approve`, `/reject` | `Baslyk` | `{"note"}`, required for `reject` |
 | `GET` | `/api/v1/accountant/purchase-payments` | Accountant | Invoices to pay |
 | `POST` | `/api/v1/accountant/purchase-payments/{id}/pay` | Accountant | Notes an expense for the operator |
