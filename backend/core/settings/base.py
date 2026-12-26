@@ -44,10 +44,16 @@ ASGI_APPLICATION = "core.asgi.application"
 # Redis carries live events from Gunicorn to the live service. Without REDIS_URL they stay
 # inside one process, which is enough for development.
 REDIS_URL = os.environ.get("REDIS_URL", "")
+# A quiet live connection waits 5 s for Redis at a time. redis-py's own limit is also 5 s and
+# would close the WebSocket, so ours must be longer.
+REDIS_READ_TIMEOUT = 15
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [REDIS_URL], "prefix": "hilli"},
+        "CONFIG": {
+            "hosts": [{"address": REDIS_URL, "socket_timeout": REDIS_READ_TIMEOUT}],
+            "prefix": "hilli",
+        },
     }
     if REDIS_URL
     else {"BACKEND": "channels.layers.InMemoryChannelLayer"}

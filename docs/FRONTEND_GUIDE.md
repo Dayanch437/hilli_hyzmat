@@ -196,9 +196,7 @@ The "sync" buttons only check that Tiger answers.
 
 46. **Refresh signs people out.** `login.tsx` sets `rememberMe` to `false`, and `setSession` in `src/store/authStore.ts` then clears the storage, so a refresh finds nothing. Without the tick, keep the token and user in the browser's `window.sessionStorage` (it survives a refresh and ends with the tab). With the tick, keep them in `localStorage` as now. `hydrate` must look in both, and `clearSession` must clear both.
 
-47. **The unread number does not move while the chat is closed.** In `src/components/overlays/TeamChatOverlay.tsx`, the channels query has `refetchInterval: isOpen ? 15_000 : false`. Use `isOpen ? 15_000 : 30_000`.
-
-    **The WebSocket is on for http://162.62.62.80.** Your code already supports it; on your computer set `EXPO_PUBLIC_WS_URL=ws://162.62.62.80` when you start the app. The server speaks your format on `/ws/chat?token=...`:
+47. **Chat over WebSocket.** It is on for http://162.62.62.80. Your code already supports it; on your computer set `EXPO_PUBLIC_WS_URL=ws://162.62.62.80` when you start the app. The server speaks your format on `/ws/chat?token=...`:
 
     | Event | Meaning |
     |---|---|
@@ -207,10 +205,20 @@ The "sync" buttons only check that Tiger answers.
     | `{ type: "presence", onlineCount, staffId, online }` | Someone came or left. `staffId` and `online` are new: update that person in the staff list |
     | `{ type: "notification", notification }` | New: one item for the bell, the same shape as in number 48 |
 
-    Two things are missing in `connectChatWebSocket` (`src/lib/chatApi.ts`):
+    Reconnecting is done well in your code. **What is left: stop the timers while the WebSocket is connected.** Now the app asks for messages every 5 seconds even when they already come live. Let `connectChatWebSocket` report `onopen` and `onclose`, keep that as `wsConnected`, and use:
 
-    - **Reconnect.** When the connection drops, try again after 2, 5, 10 and then every 30 seconds, and reload the channel list once connected. Close code `4401` means the login has ended: do not try again.
-    - **Keep the slow polling** (30 to 60 seconds) as a backup. The server sends nothing for the time a person was not connected.
+    | Query | WebSocket connected | Not connected |
+    |---|---|---|
+    | Messages of the open chat | `false` | `5_000` |
+    | Channel list | `false` | `30_000` |
+    | `/notifications` in `AppShell.tsx` | `false` | `30_000` |
+
+    ```ts
+    refetchInterval: wsConnected ? false : 5_000,
+    ```
+
+    - **After every reconnect** reload all three once: the server does not repeat what was missed. Now only the channel list is reloaded.
+    - **A message in the chat that is open:** reload that chat once. `GET …/messages` is what marks messages as read; without it the unread number would grow while the person is reading.
 
     The app only listens; messages are still sent with `POST`.
 
@@ -229,7 +237,7 @@ The "sync" buttons only check that Tiger answers.
       "time": "14:05", "unread": true, "kind": "order", "target": "12", "createdAt": "2026-12-26T14:05:11+05:00" }
     ```
 
-    - Ask every 30 seconds while someone is signed in. Fill `notifications` in `uiStore.ts` from it, and let `markAllNotificationsRead` call `read-all`.
+    - Ask once after login, and every 30 seconds only while the WebSocket is not connected. Fill `notifications` in `uiStore.ts` from it, and let `markAllNotificationsRead` call `read-all`.
     - When `unreadCount` grows, show a toast and play a short sound.
     - `kind` and `target` say what to open:
 

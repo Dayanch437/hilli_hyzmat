@@ -6,7 +6,9 @@ from unittest.mock import patch
 
 from asgiref.sync import async_to_sync, sync_to_async
 from asgiref.testing import ApplicationCommunicator
-from django.test import TransactionTestCase
+from channels_redis.core import RedisChannelLayer
+from django.conf import settings
+from django.test import SimpleTestCase, TransactionTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -169,3 +171,9 @@ class LiveTests(TransactionTestCase):
     def test_connections_left_by_a_crash_do_not_count(self):
         LiveConnection.objects.create(staff=self.seller, channel="x", seen_at=timezone.now() - timedelta(minutes=5))
         self.assertEqual(live.connected_ids(), set())
+
+
+class RedisTests(SimpleTestCase):
+    def test_a_quiet_connection_is_not_closed(self):
+        """Redis must be allowed to stay silent longer than one wait for a message."""
+        self.assertGreater(settings.REDIS_READ_TIMEOUT, RedisChannelLayer.brpop_timeout)
