@@ -13,12 +13,14 @@ import {
   AlertTriangle,
   Box,
   ChevronRight,
+  Lock,
   MessageCircle,
   Package,
   Plus,
   Printer,
   Search,
   Tag,
+  Unlock,
 } from "lucide-react-native";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -29,10 +31,13 @@ import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useInventoryDetailQuery,
   useInventoryQuery,
+  useReleaseReservationMutation,
+  useReserveInventoryMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
-import { printDocument, openWhatsApp } from "@/lib/fileActions";
+import { apiErrorText, printDocument, openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
+import { BRANCH_OPTIONS, BranchCode } from "@/types/crm";
 
 type CategoryTabKey =
   | "all"
@@ -57,6 +62,10 @@ export function SellerInventoryView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey | null>(null);
   const [selectedCode, setSelectedCode] = useState<string>("M-1024");
+  const [reserveBranch, setReserveBranch] = useState<BranchCode>("MAG-1");
+
+  const reserveMutation = useReserveInventoryMutation();
+  const releaseMutation = useReleaseReservationMutation();
 
   const { data: items, isLoading, refetch } = useInventoryQuery({
     category: categoryTab === "all" ? "" : categoryTab,
@@ -77,6 +86,36 @@ export function SellerInventoryView() {
   const handleOrderSelected = () => {
     if (!selectedItem) return;
     router.push(`/seller/sales?itemId=${encodeURIComponent(selectedItem.id)}` as never);
+  };
+
+  const freeStock = selectedItem
+    ? Math.max(0, selectedItem.stock - (selectedItem.reservedStock ?? 0))
+    : 0;
+
+  const handleToggleReserve = async () => {
+    if (!selectedItem) return;
+    try {
+      if (selectedItem.activeReservationId) {
+        const res = await releaseMutation.mutateAsync(
+          selectedItem.activeReservationId
+        );
+        showToast(res.message || "Rezerv boşadyldy", "success");
+      } else {
+        const res = await reserveMutation.mutateAsync({
+          item_code: selectedItem.code || selectedItem.sku,
+          quantity: 1,
+          branch_code: reserveBranch,
+          bucket: "order",
+        });
+        showToast(
+          res.message ||
+            `${selectedItem.name} 1 sany rezerv edildi (${reserveBranch})`,
+          "success"
+        );
+      }
+    } catch (err) {
+      showToast(apiErrorText(err, "Rezerv amaly başartmady"), "error");
+    }
   };
 
   const handlePrintPriceTag = () => { if (!selectedItem) return; printDocument(selectedItem.name, [{ facts: [["Kod", selectedItem.code || selectedItem.sku], ["Bahasy", formatTmt(selectedItem.promoPriceTmt || selectedItem.priceTmt)], ["Reňki", selectedItem.color], ["Ölçegi", selectedItem.dimensions], ["Material", selectedItem.material]] }]); };
@@ -406,11 +445,11 @@ export function SellerInventoryView() {
 
               <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 gap-1.5">
                 <Text className="text-[12px] font-semibold text-slate-muted mb-0.5">
-                  Galyndylar (Anyk):
+                  Galyndylar (1 Merkezi Sklad + 2 Magazin):
                 </Text>
                 <View className="flex-row justify-between">
                   <Text className="text-[12px] text-slate-ink">
-                    • Sergi zaly (Salon):
+                    • Sergi zaly (Magazin 1 / 2):
                   </Text>
                   <Text className="text-[12px] font-semibold text-slate-ink">
                     {selectedItem.showroomStock ?? 1} sany
@@ -418,29 +457,30 @@ export function SellerInventoryView() {
                 </View>
                 <View className="flex-row justify-between">
                   <Text className="text-[12px] text-slate-ink">
-                    • Esasy Sklad-1:
+                    • Merkezi Sklad:
                   </Text>
                   <Text className="text-[12px] font-semibold text-slate-ink">
-                    {selectedItem.warehouseLabel === "Sklad-2"
-                      ? 0
-                      : selectedItem.warehouseStock ?? 0}{" "}
+                    {selectedItem.warehouseStock ??
+                      Math.max(0, selectedItem.stock - (selectedItem.showroomStock ?? 1))}{" "}
                     sany
                   </Text>
                 </View>
-                <View className="flex-row justify-between">
-                  <Text className="text-[12px] text-slate-ink">
-                    • Sklad-2:
-                  </Text>
-                  <Text className="text-[12px] font-semibold text-slate-ink">
-                    {selectedItem.warehouse2Stock ?? 0} sany
-                  </Text>
-                </View>
+                {(selectedItem.reservedStock ?? 0) > 0 ? (
+                  <View className="flex-row justify-between">
+                    <Text className="text-[12px] text-[#B45309]">
+                      • Rezervde:
+                    </Text>
+                    <Text className="text-[12px] font-semibold text-[#B45309]">
+                      {selectedItem.reservedStock} sany
+                    </Text>
+                  </View>
+                ) : null}
                 <View className="flex-row justify-between pt-1 border-t border-slate-200 mt-1">
                   <Text className="text-[12px] font-bold text-slate-ink">
-                    • Jemi elýeterli:
+                    • Erkin elýeterli:
                   </Text>
                   <Text className="text-[12px] font-bold text-slate-ink">
-                    {selectedItem.stock} sany
+                    {freeStock} sany
                   </Text>
                 </View>
               </View>
@@ -453,6 +493,58 @@ export function SellerInventoryView() {
                   onPress={handleOrderSelected}
                   fullWidth
                 />
+
+                <View className="flex-row items-center gap-2">
+                  <View className="flex-row border border-slate-border rounded-[10px] overflow-hidden bg-white">
+                    {BRANCH_OPTIONS.map((opt) => {
+                      const active = reserveBranch === opt.value;
+                      return (
+                        <Pressable
+                          key={opt.value}
+                          onPress={() => setReserveBranch(opt.value)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: active }}
+                          className={`px-2.5 h-11 lg:h-9 items-center justify-center ${
+                            active ? "bg-slate-ink" : "bg-white"
+                          }`}
+                        >
+                          <Text
+                            className={`text-[11px] font-semibold ${
+                              active ? "text-white" : "text-slate-ink"
+                            }`}
+                          >
+                            {opt.value === "MAG-1" ? "M1" : "M2"}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <View className="flex-1">
+                    <Button
+                      label={
+                        selectedItem.activeReservationId
+                          ? "Rezerwi boşat"
+                          : "1 sany Rezerv et"
+                      }
+                      variant="secondary"
+                      icon={
+                        selectedItem.activeReservationId ? (
+                          <Unlock size={15} color="#1E293B" />
+                        ) : (
+                          <Lock size={15} color="#1E293B" />
+                        )
+                      }
+                      disabled={
+                        !selectedItem.activeReservationId && freeStock <= 0
+                      }
+                      loading={
+                        reserveMutation.isPending || releaseMutation.isPending
+                      }
+                      onPress={handleToggleReserve}
+                      fullWidth
+                    />
+                  </View>
+                </View>
 
                 <Button requires="seller.inventory:export"
                   label="Baha tagtasyny (Prais) çap et"

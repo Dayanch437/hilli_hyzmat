@@ -65,6 +65,8 @@ import {
   InventoryItem,
   RejectCashierPaymentPayload,
   RejectCashierPaymentResponse,
+  ReserveInventoryPayload,
+  ReserveInventoryResponse,
   SaleOrder,
   SellerBonusesResponse,
   SellerChecklistResponse,
@@ -378,6 +380,25 @@ export async function fetchInventoryByCode(
 ): Promise<InventoryItem> {
   const response = await apiClient.get<InventoryItem>(
     `/inventory/${encodeURIComponent(code)}`
+  );
+  return response.data;
+}
+
+export async function reserveInventoryItem(
+  payload: ReserveInventoryPayload
+): Promise<ReserveInventoryResponse> {
+  const response = await apiClient.post<ReserveInventoryResponse>(
+    "/inventory/reserve",
+    payload
+  );
+  return response.data;
+}
+
+export async function releaseInventoryReservation(
+  reservationId: string
+): Promise<{ success: boolean; message?: string }> {
+  const response = await apiClient.delete<{ success: boolean; message?: string }>(
+    `/inventory/reserve/${encodeURIComponent(reservationId)}`
   );
   return response.data;
 }

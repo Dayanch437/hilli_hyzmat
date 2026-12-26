@@ -3176,6 +3176,8 @@ export async function resolveMockResponse(
               body.payment_method === "card_online"
             ? "Karta"
             : "Nagt",
+        branchCode: body.branch_code,
+        orderKind: body.order_kind,
         dateLabel: "Şu gün • Häzir",
         statusLabel: "Kassire iberildi",
         statusVariant: "warning",
@@ -4011,6 +4013,46 @@ export async function resolveMockResponse(
       return true;
     });
     return buildOkResponse(config, filtered);
+  }
+
+  if (method === "POST" && path === "/inventory/reserve") {
+    const body = parseBody<{ item_code: string; quantity?: number }>(config.data);
+    const found = mockInventory.find(
+      (i) => i.code === body.item_code || i.sku === body.item_code || i.id === body.item_code
+    );
+    const qty = Math.max(1, Number(body.quantity) || 1);
+    if (found) {
+      const reserved = (found.reservedStock ?? 0) + qty;
+      found.reservedStock = Math.min(found.stock, reserved);
+      found.activeReservationId = `res-${found.id}-${Date.now()}`;
+      return buildOkResponse(config, {
+        success: true,
+        reservation_id: found.activeReservationId,
+        item_code: body.item_code,
+        quantity: qty,
+        free_stock: Math.max(0, found.stock - found.reservedStock),
+        message: `${found.name} (${qty} sany) rezerv edildi`,
+      });
+    }
+    return buildOkResponse(config, {
+      success: false,
+      reservation_id: "",
+      item_code: body.item_code,
+      quantity: qty,
+      free_stock: 0,
+      message: "Haryt tapylmady",
+    });
+  }
+
+  const releaseReserveMatch = path.match(/^\/inventory\/reserve\/([^/]+)$/);
+  if (method === "DELETE" && releaseReserveMatch) {
+    const resId = decodeURIComponent(releaseReserveMatch[1]);
+    const found = mockInventory.find((i) => i.activeReservationId === resId);
+    if (found) {
+      found.reservedStock = Math.max(0, (found.reservedStock ?? 1) - 1);
+      found.activeReservationId = undefined;
+    }
+    return buildOkResponse(config, { success: true, message: "Rezerv boşadyldy" });
   }
 
   const inventoryCodeMatch = path.match(/^\/inventory\/([^/]+)$/);

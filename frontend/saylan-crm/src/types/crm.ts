@@ -1,5 +1,31 @@
 export type StatusVariant = "success" | "warning" | "danger" | "info" | "neutral";
 
+export type BranchCode = "MAG-1" | "MAG-2";
+export type OrderKind = "stock" | "production" | "custom";
+
+export const BRANCH_OPTIONS: { value: BranchCode; label: string }[] = [
+  { value: "MAG-1", label: "Magazin 1" },
+  { value: "MAG-2", label: "Magazin 2" },
+];
+
+export const ORDER_KIND_OPTIONS: { value: OrderKind; label: string }[] = [
+  { value: "stock", label: "Taýýar" },
+  { value: "production", label: "Önümçilik" },
+  { value: "custom", label: "Individual" },
+];
+
+export function branchLabel(code?: BranchCode | string): string {
+  if (code === "MAG-1") return "Magazin 1";
+  if (code === "MAG-2") return "Magazin 2";
+  return code || "—";
+}
+
+export function orderKindLabel(kind?: OrderKind | string): string {
+  if (kind === "production") return "Önümçilik";
+  if (kind === "custom") return "Individual";
+  return "Taýýar";
+}
+
 export interface Directive {
   id: string;
   assignee: string;
@@ -66,6 +92,8 @@ export interface InventoryItem {
   categoryDetail?: string;
   color: string;
   stock: number;
+  reservedStock?: number;
+  activeReservationId?: string;
   showroomStock?: number;
   warehouseStock?: number;
   warehouse2Stock?: number;
@@ -534,12 +562,30 @@ export interface SellerDashboardResponse {
   bonus_today_tmt?: number;
 }
 
+export interface ReserveInventoryPayload {
+  item_code: string;
+  quantity: number;
+  branch_code?: BranchCode;
+  bucket?: "order" | "storage" | "showroom";
+}
+
+export interface ReserveInventoryResponse {
+  success: boolean;
+  reservation_id: string;
+  item_code: string;
+  quantity: number;
+  free_stock: number;
+  message?: string;
+}
+
 export interface CreateSellerSalePayload {
   customer_name: string;
   phone: string;
   item_id: string;
   quantity: number;
   payment_method: "cash" | "card_terminal" | "card_online" | "installment";
+  branch_code?: BranchCode;
+  order_kind?: OrderKind;
   address?: string;
   note?: string;
   discount_request_id?: string;
@@ -553,6 +599,8 @@ export interface SellerSaleItem {
   customerPhone: string;
   amountTmt: number;
   paymentMethod: "Nagt" | "Karta" | "Garaşaryna";
+  branchCode?: BranchCode;
+  orderKind?: OrderKind;
   dateLabel: string;
   statusLabel: string;
   statusVariant: "success" | "warning";

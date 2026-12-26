@@ -46,6 +46,8 @@ export interface BossArchiveSaleRow {
   code: string;
   productName: string;
   seller: string;
+  branchCode?: "MAG-1" | "MAG-2";
+  orderKind?: "stock" | "production" | "custom";
   paymentMethod: string;
   paymentGroup: "cash" | "card" | "credit";
   amountTmt: number;
