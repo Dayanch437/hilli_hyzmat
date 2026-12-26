@@ -34,7 +34,6 @@ const CURRENCY_OPTIONS: { label: string; rate: number }[] = [
   { label: "USD ($) — 19.50 TMT (Hasaplaýyş kursy)", rate: 19.5 },
   { label: "USD ($) — 19.80 TMT (Täjirçilik kursy)", rate: 19.8 },
   { label: "USD ($) — 20.00 TMT (Ätiýaç kursy)", rate: 20.0 },
-  { label: "EUR (€) — 21.20 TMT (Ýewro kursy)", rate: 21.2 },
 ];
 
 const ALLOCATION_OPTIONS = [

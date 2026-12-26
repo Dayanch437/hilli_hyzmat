@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Image,
   Platform,
@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { router, usePathname } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Boxes,
@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Database,
   LayoutGrid,
   LogOut,
   LucideIcon,
@@ -42,8 +43,13 @@ import {
   getLiquidButtonStyle,
 } from "@/lib/liquidGlass";
 import { AccessSection, ACCESS_SECTIONS, allowedSections, can } from "@/lib/access";
+import { apiClient } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
-import { useUiStore } from "@/store/uiStore";
+import {
+  NotificationItem,
+  playNotificationBeep,
+  useUiStore,
+} from "@/store/uiStore";
 import { ROLE_LABELS, ROLE_PANEL_TITLES, UserRole } from "@/types/auth";
 
 export interface NavItem {
@@ -85,6 +91,7 @@ const PANEL_ICONS: Record<UserRole, LucideIcon> = {
   HR: Users,
   LOGISTIKACY: Ship,
   UPJUNCILIK: ShoppingCart,
+  TIGER_OPERATOR: Database,
 };
 
 /** Menu row for a section the Boss gave from another panel. */
@@ -150,9 +157,83 @@ export function AppShell({
     searchQuery,
     setSearchQuery,
     notifications,
+    setNotifications,
+    markNotificationRead,
     markAllNotificationsRead,
+    requestOpenChatChannel,
     showToast,
   } = useUiStore();
+
+  const prevUnreadRef = useRef<number | null>(null);
+
+  const notificationsQuery = useQuery<{
+    unreadCount: number;
+    items: NotificationItem[];
+  }>({
+    queryKey: ["notifications"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<{
+        unreadCount: number;
+        items: NotificationItem[];
+      }>("/notifications");
+      return data;
+    },
+    enabled: Boolean(user),
+    refetchInterval: 30_000,
+    staleTime: 15_000,
+  });
+
+  useEffect(() => {
+    const data = notificationsQuery.data;
+    if (!data?.items) return;
+    setNotifications(data.items);
+    if (prevUnreadRef.current !== null && data.unreadCount > prevUnreadRef.current) {
+      const newest = data.items.find((i) => i.unread);
+      if (newest) {
+        showToast(`${newest.title}: ${newest.body}`, "info");
+      }
+      playNotificationBeep();
+    }
+    prevUnreadRef.current = data.unreadCount;
+  }, [notificationsQuery.data, setNotifications, showToast]);
+
+  const handleNotificationPress = (n: NotificationItem) => {
+    if (n.unread) {
+      markNotificationRead(n.id);
+    }
+    setNotifModalOpen(false);
+    if (n.kind === "chat" && n.target) {
+      requestOpenChatChannel(n.target);
+      return;
+    }
+    if (n.kind === "task") {
+      router.push(
+        (user?.role === "BOSS" ? "/boss/directives" : "/seller/directives") as never
+      );
+      return;
+    }
+    if (n.kind === "order") {
+      const map: Partial<Record<UserRole, string>> = {
+        KASSIR: "/cashier/pending-payments",
+        SKLADCY: "/warehouse/loading",
+        ELTIP_BERIJI: "/delivery/orders",
+        SATYJY: "/seller/sales",
+        BOSS: "/boss/dashboard",
+      };
+      const dest = (user?.role && map[user.role]) || "/boss/dashboard";
+      router.push(dest as never);
+      return;
+    }
+    if (n.kind === "approval") {
+      if (n.target?.startsWith("HF-") || user?.role === "BUHGALTER") {
+        router.push("/accountant/expenses" as never);
+      } else if (user?.role === "BOSS") {
+        router.push("/boss/approvals" as never);
+      } else {
+        router.push("/commercial/dashboard" as never);
+      }
+    }
+  };
 
   // Tablet always uses 64px icon rail; desktop toggles between 220px and 64px
   const isRailMode = isTablet || sidebarCollapsed;
@@ -844,8 +925,10 @@ export function AppShell({
             </Text>
           ) : null}
           {notifications.map((n) => (
-            <View
+            <Pressable
               key={n.id}
+              onPress={() => handleNotificationPress(n)}
+              accessibilityRole="button"
               className={`p-3.5 rounded-[10px] border ${
                 n.unread
                   ? "bg-brand-light/40 border-brand-soft"
@@ -859,7 +942,7 @@ export function AppShell({
                 <Text className="text-[11px] text-slate-muted">{n.time}</Text>
               </View>
               <Text className="text-[13px] text-slate-600 mt-1">{n.body}</Text>
-            </View>
+            </Pressable>
           ))}
           {unreadCount > 0 ? <Button
             label="Hemmesini okaldy belle"

@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { StatusTabs } from "@/components/ui/StatusTabs";
+import { BossPurchasePaymentsPanel } from "@/features/approvals/BossPurchasePaymentsPanel";
 import { PurchaseApprovalsPanel } from "@/features/approvals/PurchaseApprovalsPanel";
 import { ValuationApprovalsPanel } from "@/features/approvals/ValuationApprovalsPanel";
 import {
+  useBossPurchasePaymentsQuery,
   useBossValuationsQuery,
   usePurchaseApprovalsQuery,
 } from "@/hooks/useBossQueries";
@@ -12,6 +14,7 @@ export function BossApprovalsView() {
   const [section, setSection] = useState("orders");
   const { data: orders } = usePurchaseApprovalsQuery("boss");
   const { data: valuations } = useBossValuationsQuery();
+  const { data: payments } = useBossPurchasePaymentsQuery();
 
   return (
     <View className="gap-4">
@@ -33,6 +36,11 @@ export function BossApprovalsView() {
             count: orders?.pendingCount,
           },
           {
+            key: "payments",
+            label: "Fakturalar",
+            count: payments?.payments?.length,
+          },
+          {
             key: "valuations",
             label: "Import bahalary",
             count: valuations?.pendingCount,
@@ -41,6 +49,8 @@ export function BossApprovalsView() {
       />
       {section === "orders" ? (
         <PurchaseApprovalsPanel owner="boss" />
+      ) : section === "payments" ? (
+        <BossPurchasePaymentsPanel />
       ) : (
         <ValuationApprovalsPanel />
       )}

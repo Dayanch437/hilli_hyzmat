@@ -398,6 +398,53 @@ export function useUpdateSellerTaskMutation() {
 // 4. Accountant / Buhgalter Queries & Mutations
 // ============================================================================
 
+export interface SellerDiscountRequestItem {
+  id: string;
+  item_id: string;
+  item_name?: string;
+  quantity: number;
+  percent: number;
+  customer_name: string;
+  reason?: string;
+  status: "pending" | "approved" | "rejected" | string;
+  created_at?: string;
+}
+
+export function useSellerDiscountRequestsQuery() {
+  return useQuery<SellerDiscountRequestItem[]>({
+    queryKey: ["seller-discount-requests"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<
+        SellerDiscountRequestItem[] | { items?: SellerDiscountRequestItem[]; results?: SellerDiscountRequestItem[] }
+      >("/seller/discount-requests");
+      if (Array.isArray(data)) return data;
+      return data.items ?? data.results ?? [];
+    },
+  });
+}
+
+export function useCreateSellerDiscountRequestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      item_id: string;
+      quantity: number;
+      percent: number;
+      customer_name: string;
+      reason?: string;
+    }) =>
+      (
+        await apiClient.post<{ success?: boolean; message?: string }>(
+          "/seller/discount-requests",
+          payload
+        )
+      ).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["seller-discount-requests"] });
+    },
+  });
+}
+
 export function useAccountantDashboardQuery() {
   return useQuery({
     queryKey: ["accountant-dashboard"],
@@ -526,6 +573,52 @@ export function useCreateAccountantExpenseMutation() {
     mutationFn: (payload: CreateAccountantExpensePayload) =>
       createAccountantExpense(payload),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["accountant-expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["accountant-dashboard"] });
+    },
+  });
+}
+
+export interface AccountantPurchasePaymentItem {
+  id: string;
+  invoiceNo?: string;
+  orderCode?: string;
+  supplierName?: string;
+  material?: string;
+  amountTmt?: number;
+  payableTmt?: number;
+  method?: string;
+  stage?: string;
+  createdAt?: string;
+}
+
+export function useAccountantPurchasePaymentsQuery() {
+  return useQuery<AccountantPurchasePaymentItem[]>({
+    queryKey: ["accountant-purchase-payments"],
+    queryFn: async () =>
+      (await apiClient.get<AccountantPurchasePaymentItem[]>("/accountant/purchase-payments"))
+        .data,
+  });
+}
+
+export function usePayAccountantPurchaseMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      accountLabel,
+    }: {
+      id: string;
+      accountLabel: string;
+    }) =>
+      (
+        await apiClient.post<{ success: boolean; message: string }>(
+          `/accountant/purchase-payments/${encodeURIComponent(id)}/pay`,
+          { accountLabel }
+        )
+      ).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["accountant-purchase-payments"] });
       queryClient.invalidateQueries({ queryKey: ["accountant-expenses"] });
       queryClient.invalidateQueries({ queryKey: ["accountant-dashboard"] });
     },

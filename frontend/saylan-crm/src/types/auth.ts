@@ -10,7 +10,8 @@ export type UserRole =
   | "SKLADCY"
   | "KOMMERSIYA_DIR"
   | "LOGISTIKACY"
-  | "UPJUNCILIK";
+  | "UPJUNCILIK"
+  | "TIGER_OPERATOR";
 
 export interface AuthUser {
   id: string;
@@ -51,6 +52,7 @@ export const ROLE_ROUTES: Record<UserRole, string> = {
   KOMMERSIYA_DIR: "/commercial/dashboard",
   LOGISTIKACY: "/logistics/dashboard",
   UPJUNCILIK: "/procurement/dashboard",
+  TIGER_OPERATOR: "/tiger-operator/dashboard",
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -64,6 +66,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   KOMMERSIYA_DIR: "Kommersiýa Dir.",
   LOGISTIKACY: "Logistikaçy",
   UPJUNCILIK: "Üpjünçilik",
+  TIGER_OPERATOR: "Tiger Operatory",
 };
 
 export const ROLE_PANEL_TITLES: Record<UserRole, string> = {
@@ -77,4 +80,5 @@ export const ROLE_PANEL_TITLES: Record<UserRole, string> = {
   KOMMERSIYA_DIR: "Kommersiýa Direktory Paneli",
   LOGISTIKACY: "Logistika we Import Paneli",
   UPJUNCILIK: "Üpjünçilik we Satyn Alyş Paneli",
+  TIGER_OPERATOR: "Logo Tiger Operator Paneli",
 };

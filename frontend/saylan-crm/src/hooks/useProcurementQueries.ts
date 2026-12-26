@@ -157,6 +157,56 @@ export function useUpdateOrderQuotesMutation() {
   });
 }
 
+export function useAddOrderQuoteMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      payload,
+    }: {
+      orderId: string;
+      payload: {
+        supplierName: string;
+        totalPriceTmt: number;
+        deliveryDays?: number;
+        note?: string;
+      };
+    }) => {
+      const { data } = await apiClient.post(
+        `/procurement/orders/${encodeURIComponent(orderId)}/quotes`,
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useUpdateSupplierMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Record<string, unknown>;
+    }) => {
+      const { data } = await apiClient.patch(
+        `/procurement/suppliers/${encodeURIComponent(id)}`,
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-suppliers"] });
+    },
+  });
+}
+
 export function useSendOrderWhatsappMutation() {
   const queryClient = useQueryClient();
   return useMutation({

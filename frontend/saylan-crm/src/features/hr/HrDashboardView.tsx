@@ -94,6 +94,11 @@ export function HrDashboardView() {
   const localSearch = useHrStore((s) => s.dashboardSearch);
   const setLocalSearch = useHrStore((s) => s.setDashboardSearch);
   const [hireModalOpen, setHireModalOpen] = useState(false);
+  const [createdPasswordInfo, setCreatedPasswordInfo] = useState<{
+    fullName: string;
+    phone: string;
+    temporaryPassword: string | null;
+  } | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [roleTitle, setRoleTitle] = useState("Satyjy");
@@ -168,7 +173,13 @@ export function HrDashboardView() {
         contractType,
         baseSalaryTmt: baseSalaryTmt,
       });
+      const tempPass = (res as { temporaryPassword?: string | null }).temporaryPassword;
       setHireModalOpen(false);
+      setCreatedPasswordInfo({
+        fullName,
+        phone,
+        temporaryPassword: tempPass ?? null,
+      });
       setFullName("");
       showToast(res.message, "success");
     } catch {
@@ -615,6 +626,39 @@ export function HrDashboardView() {
               fullWidth
             />
           </View>
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={Boolean(createdPasswordInfo)}
+        title="Işgär goşuldy"
+        subtitle={createdPasswordInfo?.fullName ?? ""}
+        onClose={() => setCreatedPasswordInfo(null)}
+      >
+        <View className="gap-3">
+          {createdPasswordInfo?.temporaryPassword ? (
+            <>
+              <Text className="text-[13px] text-slate-600">
+                Bu wagtlaýyn parol diňe bir gezek görkezilýär. Işgäre beriň:
+              </Text>
+              <Text selectable className="text-[14px] text-slate-700">
+                Telefon: {createdPasswordInfo.phone}
+              </Text>
+              <Text selectable className="text-[18px] font-bold text-brand">
+                Parol: {createdPasswordInfo.temporaryPassword}
+              </Text>
+            </>
+          ) : (
+            <Text className="text-[13.5px] text-slate-600">
+              Işgär bazaga goşuldy. Başlyk rol we panel berýänçä ulgama giriş
+              açyk däl.
+            </Text>
+          )}
+          <Button
+            label="Belläp aldym"
+            onPress={() => setCreatedPasswordInfo(null)}
+            fullWidth
+          />
         </View>
       </ModalSheet>
     </View>

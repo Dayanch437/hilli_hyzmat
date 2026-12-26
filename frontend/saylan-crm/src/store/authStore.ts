@@ -104,6 +104,16 @@ export const DEMO_USERS: Record<UserRole, AuthUser> = {
     shiftStart: "08:30",
     statusText: "Işde (08:30-den bäri)",
   },
+  TIGER_OPERATOR: {
+    id: "emp-tiger-01",
+    name: "Röwşen A.",
+    role: "TIGER_OPERATOR",
+    avatar: null,
+    phone: "+993 65 93-00-05",
+    titleTm: "Logo Tiger Operatory",
+    shiftStart: "08:45",
+    statusText: "Işde (08:45-den bäri)",
+  },
 };
 
 interface AuthState {
@@ -121,11 +131,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isHydrated: false,
 
   setSession: async (token, user, rememberMe = true) => {
-    if (rememberMe) {
-      await sessionStorage.saveSession(token, JSON.stringify(user));
-    } else {
-      await sessionStorage.clearSession();
-    }
+    await sessionStorage.saveSession(token, JSON.stringify(user), rememberMe);
     set({ token, user, isHydrated: true });
   },
 

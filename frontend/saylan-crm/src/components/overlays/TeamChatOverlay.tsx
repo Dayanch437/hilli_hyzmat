@@ -28,7 +28,7 @@ import {
   sendChatMessage,
 } from "@/lib/chatApi";
 import { useAuthStore } from "@/store/authStore";
-import { useUiStore } from "@/store/uiStore";
+import { playNotificationBeep, useUiStore } from "@/store/uiStore";
 import { apiErrorText } from "@/lib/fileActions";
 
 type ChatTab = "groups" | "dm" | "staff";
@@ -71,6 +71,9 @@ export function TeamChatOverlay({
   const queryClient = useQueryClient();
   const { user, token } = useAuthStore();
   const showToast = useUiStore((s) => s.showToast);
+  const prependNotification = useUiStore((s) => s.prependNotification);
+  const requestedChatChannelId = useUiStore((s) => s.requestedChatChannelId);
+  const requestOpenChatChannel = useUiStore((s) => s.requestOpenChatChannel);
 
   const [activeTab, setActiveTab] = useState<ChatTab>("groups");
   const [selectedChannelId, setSelectedChannelId] = useState<string>("ch-general");
@@ -78,13 +81,24 @@ export function TeamChatOverlay({
   const [showTagBar, setShowTagBar] = useState(false);
   const [wsOnlineOverride, setWsOnlineOverride] = useState<number | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const isOpenRef = useRef(isOpen);
+  const selectedChannelRef = useRef(selectedChannelId);
+  isOpenRef.current = isOpen;
+  selectedChannelRef.current = selectedChannelId;
+
+  useEffect(() => {
+    if (!requestedChatChannelId) return;
+    setActiveTab(requestedChatChannelId.startsWith("dm-") ? "dm" : "groups");
+    setSelectedChannelId(requestedChatChannelId);
+    requestOpenChatChannel(null);
+  }, [requestedChatChannelId, requestOpenChatChannel]);
 
   const channelsQuery = useQuery({
     queryKey: ["team-chat", "channels"],
     queryFn: fetchChatChannels,
     enabled: Boolean(user),
     staleTime: 15_000,
-    refetchInterval: isOpen ? 15_000 : false,
+    refetchInterval: isOpen ? 15_000 : 30_000,
   });
 
   const messagesQuery = useQuery({
@@ -118,33 +132,77 @@ export function TeamChatOverlay({
     },
   });
 
-  // Real-time WebSocket subscription (/ws/chat) when configured
+  // Real-time WebSocket subscription (/ws/chat) with auto-reconnect
   useEffect(() => {
     if (!user) return;
-    const disconnect = connectChatWebSocket(token, (event) => {
-      if (event.type === "presence" && typeof event.onlineCount === "number") {
-        setWsOnlineOverride(event.onlineCount);
-      }
-      if (event.type === "message" && event.channelId && event.message) {
-        queryClient.setQueryData(
-          ["team-chat", "messages", event.channelId],
-          (prev: { channelId: string; messages: ChatMessage[] } | undefined) => {
-            if (!prev) return prev;
-            if (prev.messages.some((m) => m.id === event.message?.id)) return prev;
-            return {
-              channelId: prev.channelId,
-              messages: [...prev.messages, event.message!],
-            };
+    const disconnect = connectChatWebSocket(
+      token,
+      (event) => {
+        if (event.type === "presence") {
+          if (typeof event.onlineCount === "number") {
+            setWsOnlineOverride(event.onlineCount);
           }
-        );
+          if (event.staffId && typeof event.online === "boolean") {
+            queryClient.setQueryData(
+              ["team-chat", "channels"],
+              (prev: { channels: ChatChannel[]; staff: ChatStaffMember[]; onlineCount: number; totalUnread: number } | undefined) => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  onlineCount:
+                    typeof event.onlineCount === "number"
+                      ? event.onlineCount
+                      : prev.onlineCount,
+                  staff: prev.staff.map((m) =>
+                    m.id === event.staffId ? { ...m, online: event.online! } : m
+                  ),
+                };
+              }
+            );
+          }
+        }
+        if (event.type === "notification" && event.notification) {
+          prependNotification(event.notification);
+          showToast(`${event.notification.title}: ${event.notification.body}`, "info");
+          playNotificationBeep();
+        }
+        if (event.type === "message" && event.channelId && event.message) {
+          queryClient.setQueryData(
+            ["team-chat", "messages", event.channelId],
+            (prev: { channelId: string; messages: ChatMessage[] } | undefined) => {
+              if (!prev) return prev;
+              if (prev.messages.some((m) => m.id === event.message?.id)) return prev;
+              return {
+                channelId: prev.channelId,
+                messages: [...prev.messages, event.message!],
+              };
+            }
+          );
+          queryClient.invalidateQueries({ queryKey: ["team-chat", "channels"] });
+
+          const isOwn = event.message.senderId === user.id;
+          const isCurrentOpen =
+            isOpenRef.current && selectedChannelRef.current === event.channelId;
+          const isDm = event.channelId.startsWith("dm-");
+          // DM messages also arrive as a `notification` event — alert only once
+          if (!isOwn && !isCurrentOpen && !isDm) {
+            showToast(
+              `${event.message.senderName}: ${event.message.text}`,
+              "info"
+            );
+            playNotificationBeep();
+          }
+        }
+        if (event.type === "unread") {
+          queryClient.invalidateQueries({ queryKey: ["team-chat", "channels"] });
+        }
+      },
+      () => {
         queryClient.invalidateQueries({ queryKey: ["team-chat", "channels"] });
       }
-      if (event.type === "unread") {
-        queryClient.invalidateQueries({ queryKey: ["team-chat", "channels"] });
-      }
-    });
+    );
     return disconnect;
-  }, [user, token, queryClient]);
+  }, [user, token, queryClient, prependNotification, showToast]);
 
   // Refresh channel unread badge when opening a channel
   useEffect(() => {
