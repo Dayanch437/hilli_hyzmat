@@ -23,6 +23,7 @@ from users.models import Staff
 from .auth import display_name
 from .checks import tiger_latency_ms
 from .common import NotAvailable, money, short_time
+from .notifications import Kind, notify
 from .orders import reserved_stock
 from .seller import INVENTORY_LIMIT, LOW_STOCK, start_of_month
 from .warehouse import WarehouseView, icon, pieces
@@ -276,6 +277,8 @@ class SupplierOrderView(WarehouseView):
         )
         task.assigned_to.set(buyers)
         TaskProgress.objects.bulk_create(TaskProgress(task=task, staff=b) for b in buyers)
+        others = [b for b in buyers if b.pk != request.user.pk]
+        notify(others, Kind.TASK, f"Skladdan talap: {display_name(request.user)}", text, task.pk)
         return Response(
             {"success": True, "message": f"Sargyt haýyşy {len(buyers)} işgäre ugradyldy"},
             status=status.HTTP_201_CREATED,

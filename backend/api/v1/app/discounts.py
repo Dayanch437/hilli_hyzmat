@@ -12,9 +12,12 @@ from rest_framework.response import Response
 
 from crm.enums import DecisionStatus
 from crm.models import DiscountRequest, ItemPolicy, PriceChange
+from users.enums import Panel
 from users.models import Staff
 
+from .auth import display_name
 from .common import AlreadyDecided, money, short_time
+from .notifications import Kind, bosses, notify, people_with
 from .orders import discounted
 from .seller import SellerView, sellable_product
 
@@ -131,6 +134,16 @@ class DiscountRequestsView(SellerView):
             percent=data["percent"],
             customer_name=data.get("customer_name", ""),
             reason=data.get("reason", ""),
+        )
+        # Above the director's limit only Baslyk can decide
+        within = row.percent <= director_limit(row.item_code)
+        directors = people_with(Panel.KOMMERSIYA_DIR, request.user) if within else []
+        notify(
+            directors or bosses(request.user),
+            Kind.APPROVAL,
+            f"Arzanladyş soragy {row.code}: {money(row.percent)}%",
+            f"{row.item_name}. Satyjy: {display_name(request.user)}",
+            f"d{row.pk}",
         )
         return Response(
             {

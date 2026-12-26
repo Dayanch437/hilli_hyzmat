@@ -60,6 +60,8 @@ class Staff(AbstractUser):
     kept_session = models.CharField(max_length=255, blank=True)
     dashboard_config = models.JSONField(default=dict, blank=True)
     last_seen = models.DateTimeField(null=True, blank=True)
+    # When the last live connection closed; empty while one is open
+    left_at = models.DateTimeField(null=True, blank=True)
     # Preferences of the app's profile and settings pages, by page name
     app_data = models.JSONField(default=dict, blank=True)
 
@@ -88,12 +90,19 @@ class Staff(AbstractUser):
 
     @property
     def is_online(self) -> bool:
-        return bool(self.last_seen and timezone.now() - self.last_seen < ONLINE_WINDOW)
+        """
+        With a live connection this ends the moment it closes. Without one, activity in the
+        last five minutes counts.
+        """
+        if self.last_seen is None or timezone.now() - self.last_seen >= ONLINE_WINDOW:
+            return False
+        return self.left_at is None or self.last_seen > self.left_at
 
     def touch(self) -> None:
         """Remember activity, writing at most once a minute."""
         now = timezone.now()
-        if self.last_seen is None or now - self.last_seen > timedelta(minutes=1):
+        came_back = bool(self.left_at and self.last_seen and self.last_seen <= self.left_at)
+        if self.last_seen is None or came_back or now - self.last_seen > timedelta(minutes=1):
             type(self).objects.filter(pk=self.pk).update(last_seen=now)
             self.last_seen = now
 

@@ -11,7 +11,9 @@ from rest_framework import permissions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.v1.app.notifications import bosses, notify, people_with
 from api.v1.common.permissions import has_access
+from chat.models import Notification
 from crm.enums import DecisionStatus, OrderStatus
 from crm.models import Contract, Customer, FinanceEntry, Order, PriceChange, StockMovement
 from tiger.client import TigerConnectionError
@@ -287,6 +289,13 @@ class TigerPriceQueueView(ApprovedPrices, QueueView):
             new_price=data.validated_data["new_price"],
             note=data.validated_data.get("note", ""),
             created_by=request.user,
+        )
+        notify(
+            people_with(Panel.KOMMERSIYA_DIR, request.user) or bosses(request.user),
+            Notification.Kind.APPROVAL,
+            f"Täze baha teklibi {change.code}",
+            f"{change.item_name}: {change.new_price} TMT",
+            f"p{change.pk}",
         )
         return Response(price_payload(change), status=status.HTTP_201_CREATED)
 

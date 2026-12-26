@@ -40,6 +40,19 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = "users.Staff"
 
+ASGI_APPLICATION = "core.asgi.application"
+# Redis carries live events from Gunicorn to the live service. Without REDIS_URL they stay
+# inside one process, which is enough for development.
+REDIS_URL = os.environ.get("REDIS_URL", "")
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {"hosts": [REDIS_URL], "prefix": "hilli"},
+    }
+    if REDIS_URL
+    else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+}
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

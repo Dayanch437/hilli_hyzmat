@@ -189,6 +189,54 @@ The "sync" buttons only check that Tiger answers.
     - HR may use the same call, but gets `403` for finance staff such as the cashier, and for Başlyk.
     - "Paroly unutdyňyzmy?" on the login page has no call behind it. Show a text such as "Başlykdan täze parol soraň".
 
+46. **Refresh signs people out.** `login.tsx` sets `rememberMe` to `false`, and `setSession` in `src/store/authStore.ts` then clears the storage, so a refresh finds nothing. Without the tick, keep the token and user in the browser's `window.sessionStorage` (it survives a refresh and ends with the tab). With the tick, keep them in `localStorage` as now. `hydrate` must look in both, and `clearSession` must clear both.
+
+47. **The unread number does not move while the chat is closed.** In `src/components/overlays/TeamChatOverlay.tsx`, the channels query has `refetchInterval: isOpen ? 15_000 : false`. Use `isOpen ? 15_000 : 30_000`.
+
+    **The WebSocket is on for http://162.62.62.80.** Your code already supports it; on your computer set `EXPO_PUBLIC_WS_URL=ws://162.62.62.80` when you start the app. The server speaks your format on `/ws/chat?token=...`:
+
+    | Event | Meaning |
+    |---|---|
+    | `{ type: "message", channelId, message }` | A new message in one of the person's channels, also their own from another device |
+    | `{ type: "unread", channelId, unreadCount: 0 }` | They opened that channel on another tab or device |
+    | `{ type: "presence", onlineCount, staffId, online }` | Someone came or left. `staffId` and `online` are new: update that person in the staff list |
+    | `{ type: "notification", notification }` | New: one item for the bell, the same shape as in number 48 |
+
+    Two things are missing in `connectChatWebSocket` (`src/lib/chatApi.ts`):
+
+    - **Reconnect.** When the connection drops, try again after 2, 5, 10 and then every 30 seconds, and reload the channel list once connected. Close code `4401` means the login has ended: do not try again.
+    - **Keep the slow polling** (30 to 60 seconds) as a backup. The server sends nothing for the time a person was not connected.
+
+    The app only listens; messages are still sent with `POST`.
+
+    **Alert for a new message:** on a `message` event whose `senderId` is not the signed-in person, and whose channel is not open, show a toast with the sender and the text and play a short sound. A direct message also arrives as `notification`, so alert only once.
+
+48. **Connect the bell.** The server now has the list you proposed:
+
+    | Call | Use |
+    |---|---|
+    | `GET /api/v1/notifications` | `{ "unreadCount": 2, "items": [...] }`, the latest 50 |
+    | `POST /api/v1/notifications/{id}/read` | One is read |
+    | `POST /api/v1/notifications/read-all` | All are read |
+
+    ```json
+    { "id": "7", "title": "Täze satuw #1012", "body": "DIWAN LOFT, 8500 TMT. Satyjy: Jemal",
+      "time": "14:05", "unread": true, "kind": "order", "target": "12", "createdAt": "2026-12-26T14:05:11+05:00" }
+    ```
+
+    - Ask every 30 seconds while someone is signed in. Fill `notifications` in `uiStore.ts` from it, and let `markAllNotificationsRead` call `read-all`.
+    - When `unreadCount` grows, show a toast and play a short sound.
+    - `kind` and `target` say what to open:
+
+    | `kind` | Who gets it | `target` |
+    |---|---|---|
+    | `chat` | The person a direct message is for | Channel id, `dm-4`. Opening that channel marks it read |
+    | `task` | The people a task is for | Task id. Opening the task list marks it read |
+    | `order` | New sale: cashiers. Paid: warehouse. Loaded: drivers | Order id |
+    | `approval` | Discount or price: commercial director, or Başlyk above the limit. Supplier invoice: accountants | `d12`, `p5` or `HF-2026-3` |
+
+    Purchases and imports that wait for Başlyk arrive as a direct message, so as `chat`. Group channels do not ring; they have their own unread number. Nothing is sent while the app is closed: real push needs `https` and comes later.
+
 ### Wrong information on screen
 
 8. **Başlyk home page has fixed numbers:** 34 customers, 92% finished work, 92 800 TMT profit, +14.2%. Today's sales also shows 48 500 when the server gives an error.

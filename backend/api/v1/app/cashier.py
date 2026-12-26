@@ -17,6 +17,7 @@ from users.enums import AccessKey, Panel
 from .auth import display_name
 from .common import AppView, PanelAccess, money, short_time
 from .checks import tiger_latency_ms
+from .notifications import Kind, notify, people_with
 from .orders import PAID_STATUSES, PEOPLE, SALE_METHODS, get_order, product_label, sale_payload
 from .seller import start_of_day
 
@@ -83,6 +84,16 @@ def pending_orders():
 
 def day_label(value) -> str:
     return timezone.localtime(value).strftime("%d.%m.%Y")
+
+
+def tell_warehouse(order: Order) -> None:
+    notify(
+        people_with(Panel.SKLADCY, order.cashier),
+        Kind.ORDER,
+        f"Tölenen sargyt {order.code}",
+        f"Taýýarlamaly: {product_label(order)}",
+        order.pk,
+    )
 
 
 class CashierView(AppView):
@@ -176,6 +187,7 @@ class AcceptView(CashierView):
     def post(self, request, pk: int):
         order = get_order(pk)
         order.pay(request.user)
+        tell_warehouse(order)
         return self.receipt(order)
 
 
@@ -187,6 +199,7 @@ class ConfirmView(CashierView):
         method = CONFIRM_METHODS[self.read(ConfirmInput)["payment_method"]]
         order = get_order(pk)
         order.pay(request.user, method)
+        tell_warehouse(order)
         return self.receipt(order)
 
 

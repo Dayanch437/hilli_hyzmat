@@ -16,6 +16,7 @@ from . import (
     home,
     hr,
     logistics,
+    notifications,
     profiles,
     purchasing,
     seller,
@@ -33,6 +34,9 @@ def route(url, view):
 
 
 extra_pages = [
+    route("notifications", notifications.NotificationListView),
+    route("notifications/read-all", notifications.ReadAllView),
+    route("notifications/<int:pk>/read", notifications.ReadOneView),
     route("procurement/dashboard", purchasing.DashboardView),
     route("procurement/orders", purchasing.OrdersView),
     route("procurement/orders/<str:pk>/submit-approval", purchasing.SubmitView),

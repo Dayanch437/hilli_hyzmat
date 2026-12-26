@@ -15,6 +15,7 @@ from users.phones import format_phone
 
 from .auth import display_name
 from .common import AppView, PanelAccess, money, short_time
+from .notifications import Kind, notify, people_with
 from .orders import PEOPLE, get_order, product_label, reserved_stock
 from .seller import INVENTORY_LIMIT, LOW_STOCK, start_of_day
 
@@ -81,6 +82,16 @@ class ChecklistInput(serializers.Serializer):
 
 class PrepareInput(serializers.Serializer):
     action = serializers.ChoiceField(choices=("prepare", "load"), required=False)
+
+
+def tell_drivers(order: Order) -> None:
+    notify(
+        people_with(Panel.ELTIP_BERIJI, order.loaded_by),
+        Kind.ORDER,
+        f"Ýüklenen sargyt {order.code}",
+        f"{product_label(order)}. Salgy: {order.delivery_address or 'ýazylmady'}",
+        order.pk,
+    )
 
 
 class WarehouseView(AppView):
@@ -223,6 +234,7 @@ class DispatchView(WarehouseView):
     def post(self, request, pk: int):
         order = get_order(pk)
         order.load(request.user)
+        tell_drivers(order)
         return Response(
             {
                 "success": True,
@@ -242,6 +254,7 @@ class PrepareView(WarehouseView):
         action, order = self.read(PrepareInput).get("action"), get_order(pk)
         if action == "load" or (action is None and order.status == OrderStatus.PREPARED):
             order.load(request.user)
+            tell_drivers(order)
             message = f"{order.code} ({order.item_name}) üstünlikli ýüklendi"
         else:
             order.prepare(request.user)

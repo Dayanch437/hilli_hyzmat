@@ -1,0 +1,16 @@
+# Live chat events (WebSocket). Copy to /etc/systemd/system/ and needs Redis plus
+# REDIS_URL=redis://127.0.0.1:6379/0 in backend/.env. The API works without this service.
+[Unit]
+Description=Hilli Hyzmat live connections
+After=network.target postgresql.service redis-server.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/hilli_hyzmat/backend
+# No access log: the login token is part of the address
+ExecStart=/opt/hilli_hyzmat/backend/.venv/bin/uvicorn core.asgi:application --host 127.0.0.1 --port 8001 --ws-ping-interval 20 --ws-ping-timeout 20 --ws-max-size 4096 --no-access-log --log-level warning
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
