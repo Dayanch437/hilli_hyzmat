@@ -73,6 +73,8 @@ export function TeamChatOverlay({
   const showToast = useUiStore((s) => s.showToast);
   const prependNotification = useUiStore((s) => s.prependNotification);
   const requestedChatChannelId = useUiStore((s) => s.requestedChatChannelId);
+  const wsConnected = useUiStore((s) => s.wsConnected);
+  const setWsConnected = useUiStore((s) => s.setWsConnected);
   const requestOpenChatChannel = useUiStore((s) => s.requestOpenChatChannel);
 
   const [activeTab, setActiveTab] = useState<ChatTab>("groups");
@@ -98,14 +100,18 @@ export function TeamChatOverlay({
     queryFn: fetchChatChannels,
     enabled: Boolean(user),
     staleTime: 15_000,
-    refetchInterval: isOpen ? 15_000 : 30_000,
+    // Live events keep this fresh; the slow timer is only a safety net
+    refetchInterval: wsConnected ? 60_000 : isOpen ? 15_000 : 30_000,
   });
 
   const messagesQuery = useQuery({
     queryKey: ["team-chat", "messages", selectedChannelId],
     queryFn: () => fetchChatMessages(selectedChannelId),
     enabled: Boolean(user) && isOpen && activeTab !== "staff" && Boolean(selectedChannelId),
-    refetchInterval: isOpen && activeTab !== "staff" ? 5_000 : false,
+    // Loading a chat marks it as read, so opening one always asks the server
+    staleTime: 0,
+    refetchInterval:
+      isOpen && activeTab !== "staff" && !wsConnected ? 5_000 : false,
   });
 
   const sendMutation = useMutation({
@@ -184,6 +190,16 @@ export function TeamChatOverlay({
           const isCurrentOpen =
             isOpenRef.current && selectedChannelRef.current === event.channelId;
           const isDm = event.channelId.startsWith("dm-");
+          // Load once to mark it as read, but not while the tab is hidden
+          if (
+            !isOwn &&
+            isCurrentOpen &&
+            (Platform.OS !== "web" || document.visibilityState === "visible")
+          ) {
+            queryClient.invalidateQueries({
+              queryKey: ["team-chat", "messages", event.channelId],
+            });
+          }
           // DM messages also arrive as a `notification` event — alert only once
           if (!isOwn && !isCurrentOpen && !isDm) {
             showToast(
@@ -195,14 +211,22 @@ export function TeamChatOverlay({
         }
         if (event.type === "unread") {
           queryClient.invalidateQueries({ queryKey: ["team-chat", "channels"] });
+          queryClient.invalidateQueries({ queryKey: ["notifications"] });
         }
       },
-      () => {
-        queryClient.invalidateQueries({ queryKey: ["team-chat", "channels"] });
+      (connected) => {
+        setWsConnected(connected);
+        if (!connected) {
+          setWsOnlineOverride(null);
+          return;
+        }
+        // The server does not repeat what was missed while disconnected
+        queryClient.invalidateQueries({ queryKey: ["team-chat"] });
+        queryClient.invalidateQueries({ queryKey: ["notifications"] });
       }
     );
     return disconnect;
-  }, [user, token, queryClient, prependNotification, showToast]);
+  }, [user, token, queryClient, prependNotification, showToast, setWsConnected]);
 
   // Refresh channel unread badge when opening a channel
   useEffect(() => {

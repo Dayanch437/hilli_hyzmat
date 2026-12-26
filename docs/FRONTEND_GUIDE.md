@@ -205,20 +205,16 @@ The "sync" buttons only check that Tiger answers.
     | `{ type: "presence", onlineCount, staffId, online }` | Someone came or left. `staffId` and `online` are new: update that person in the staff list |
     | `{ type: "notification", notification }` | New: one item for the bell, the same shape as in number 48 |
 
-    Reconnecting is done well in your code. **What is left: stop the timers while the WebSocket is connected.** Now the app asks for messages every 5 seconds even when they already come live. Let `connectChatWebSocket` report `onopen` and `onclose`, keep that as `wsConnected`, and use:
+    ✅ **Already changed in `main`, at Dayanch's request.** Merge `main` into `bahadev` before you edit `TeamChatOverlay.tsx`, `chatApi.ts`, `uiStore.ts` or `AppShell.tsx`. The app no longer asks every 5 seconds while the WebSocket is connected (`wsConnected` in `uiStore.ts`):
 
     | Query | WebSocket connected | Not connected |
     |---|---|---|
-    | Messages of the open chat | `false` | `5_000` |
-    | Channel list | `false` | `30_000` |
-    | `/notifications` in `AppShell.tsx` | `false` | `30_000` |
+    | Messages of the open chat | no timer | 5 seconds |
+    | Channel list | 60 seconds, as a safety net | 15 seconds, 30 when the chat is closed |
+    | `/notifications` | 60 seconds, as a safety net | 30 seconds |
 
-    ```ts
-    refetchInterval: wsConnected ? false : 5_000,
-    ```
-
-    - **After every reconnect** reload all three once: the server does not repeat what was missed. Now only the channel list is reloaded.
-    - **A message in the chat that is open:** reload that chat once. `GET …/messages` is what marks messages as read; without it the unread number would grow while the person is reading.
+    - After every connect all three are loaded once: the server does not repeat what was missed.
+    - A message in the open chat loads that chat once, because `GET …/messages` is what marks messages as read. This does not happen while the browser tab is hidden.
 
     The app only listens; messages are still sent with `POST`.
 
@@ -237,7 +233,7 @@ The "sync" buttons only check that Tiger answers.
       "time": "14:05", "unread": true, "kind": "order", "target": "12", "createdAt": "2026-12-26T14:05:11+05:00" }
     ```
 
-    - Ask once after login, and every 30 seconds only while the WebSocket is not connected. Fill `notifications` in `uiStore.ts` from it, and let `markAllNotificationsRead` call `read-all`.
+    - Ask once after login, then as in the table of number 47. Fill `notifications` in `uiStore.ts` from it, and let `markAllNotificationsRead` call `read-all`.
     - When `unreadCount` grows, show a toast and play a short sound.
     - `kind` and `target` say what to open:
 

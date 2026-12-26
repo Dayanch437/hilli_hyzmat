@@ -164,6 +164,7 @@ export function AppShell({
     markAllNotificationsRead,
     requestOpenChatChannel,
     showToast,
+    wsConnected,
   } = useUiStore();
 
   const prevUnreadRef = useRef<number | null>(null);
@@ -181,20 +182,25 @@ export function AppShell({
       return data;
     },
     enabled: Boolean(user),
-    refetchInterval: 30_000,
+    refetchInterval: wsConnected ? 60_000 : 30_000,
     staleTime: 15_000,
   });
 
   useEffect(() => {
     const data = notificationsQuery.data;
     if (!data?.items) return;
+    const shown = useUiStore.getState().notifications;
     setNotifications(data.items);
     if (prevUnreadRef.current !== null && data.unreadCount > prevUnreadRef.current) {
       const newest = data.items.find((i) => i.unread);
-      if (newest) {
+      // Already announced when it came through the live connection
+      const announced = shown.some(
+        (n) => n.id === newest?.id && n.createdAt === newest?.createdAt
+      );
+      if (newest && !announced) {
         showToast(`${newest.title}: ${newest.body}`, "info");
+        playNotificationBeep();
       }
-      playNotificationBeep();
     }
     prevUnreadRef.current = data.unreadCount;
   }, [notificationsQuery.data, setNotifications, showToast]);

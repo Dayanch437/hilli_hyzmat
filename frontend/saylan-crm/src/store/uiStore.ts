@@ -54,6 +54,9 @@ interface UiState {
   searchQuery: string;
   notifications: NotificationItem[];
   requestedChatChannelId: string | null;
+  /** Live connection is open: timers slow down or stop. */
+  wsConnected: boolean;
+  setWsConnected: (connected: boolean) => void;
   showToast: (message: string, type?: ToastType) => void;
   dismissToast: (id: string) => void;
   setSidebarOpen: (open: boolean) => void;
@@ -75,6 +78,8 @@ export const useUiStore = create<UiState>((set) => ({
   searchQuery: "",
   notifications: [],
   requestedChatChannelId: null,
+  wsConnected: false,
+  setWsConnected: (connected) => set({ wsConnected: connected }),
   showToast: (message, type = "info") => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((state) => ({
@@ -98,10 +103,13 @@ export const useUiStore = create<UiState>((set) => ({
   setSearchQuery: (query) => set({ searchQuery: query }),
   setNotifications: (items) => set({ notifications: items }),
   prependNotification: (item) =>
-    set((state) => {
-      if (state.notifications.some((n) => n.id === item.id)) return state;
-      return { notifications: [item, ...state.notifications].slice(0, 50) };
-    }),
+    // One chat keeps one notification: a newer message replaces it and moves it to the top
+    set((state) => ({
+      notifications: [
+        item,
+        ...state.notifications.filter((n) => n.id !== item.id),
+      ].slice(0, 50),
+    })),
   markNotificationRead: (id) => {
     set((state) => ({
       notifications: state.notifications.map((n) =>
