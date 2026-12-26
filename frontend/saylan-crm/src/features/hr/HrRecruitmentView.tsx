@@ -23,13 +23,14 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useActionHrCandidateMutation,
   useCreateHrVacancyMutation,
   useHrRecruitmentQuery,
 } from "@/hooks/useHrQueries";
+import { exportCsv, openWhatsApp, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { HrCandidate, HrCandidateStatus } from "@/types/crm";
 
@@ -75,7 +76,7 @@ export function HrRecruitmentView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrRecruitmentQuery();
+  const { data, isLoading, refetch } = useHrRecruitmentQuery();
   const createVacancyMutation = useCreateHrVacancyMutation();
   const candidateActionMutation = useActionHrCandidateMutation();
 
@@ -89,7 +90,7 @@ export function HrRecruitmentView() {
 
   const [vacTitle, setVacTitle] = useState("");
   const [vacSalary, setVacSalary] = useState("4 000 TMT + Bonus");
-  const [interviewTime, setInterviewTime] = useState("19 Dekabr, 15:00");
+  const [interviewTime, setInterviewTime] = useState("");
 
   const candidates = data?.candidates ?? [];
   const vacancies = data?.vacancies ?? [];
@@ -157,6 +158,10 @@ export function HrRecruitmentView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi) {
     return (
       <View className="py-12">
@@ -204,15 +209,13 @@ export function HrRecruitmentView() {
             işgärleri işe kabul etmek.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row flex-wrap items-center gap-2.5">
           <Button
             label="Kandidatlary ýükle (Excel)"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
-            onPress={() =>
-              showToast("Kandidatlar sanawy Excel görnüşinde ýüklendi", "success")
-            }
+            onPress={() => exportCsv("kandidatlar", ["Ady","Telefon","Wakansiýa","Tejribe","Şäher","Senesi","Status"], filteredCandidates.map((r) => [r.fullName, r.phone, r.vacancyTitle, r.experience, r.city, r.appliedDate, r.status]))}
           />
           <Button
             label="Täze wakansiýa aç"
@@ -505,12 +508,7 @@ export function HrRecruitmentView() {
                       Rezýume:
                     </Text>
                     <Pressable
-                      onPress={() =>
-                        showToast(
-                          `${selectedCandidate.resumeFile} açyldy`,
-                          "info"
-                        )
-                      }
+                      onPress={() => notConnected(selectedCandidate.resumeFile)}
                       className="flex-row items-center gap-1"
                     >
                       <Paperclip size={13} color="#475569" />
@@ -586,12 +584,7 @@ export function HrRecruitmentView() {
             <Button
               label="Wakansiýa bildirişini paýlaş"
               variant="secondary"
-              onPress={() =>
-                showToast(
-                  "Wakansiýa bildiriş salgysy göçürildi we paýlaşmaga taýýar",
-                  "success"
-                )
-              }
+              onPress={() => openWhatsApp(`Saýlan Mebel işe çagyrýar:\n${vacancies.map((v) => `${v.title}: ${v.salaryLabel}`).join("\n")}`)}
               fullWidth
             />
           </Card>
@@ -638,7 +631,7 @@ export function HrRecruitmentView() {
           <TextInput
             value={interviewTime}
             onChangeText={setInterviewTime}
-            placeholder="Sene we wagt (19 Dekabr, 15:00)"
+            placeholder="Sene we wagt (mysal: 5 Ýanwar, 15:00)"
             className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
           />
           <Button

@@ -24,7 +24,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useFinalizeReconciliationMutation,
@@ -94,7 +94,7 @@ export function LogisticsReconciliationView() {
   const [useActualQtyBase, setUseActualQtyBase] = useState(true);
   const [actModalOpen, setActModalOpen] = useState(false);
 
-  const { data, isLoading } = useLogisticsReconciliationQuery(activeBatchId);
+  const { data, isLoading, refetch } = useLogisticsReconciliationQuery(activeBatchId);
   const updateItemMutation = useUpdateReconciliationItemMutation();
   const generateActMutation = useGenerateDiscrepancyActMutation();
   const finalizeMutation = useFinalizeReconciliationMutation();
@@ -195,6 +195,10 @@ export function LogisticsReconciliationView() {
       showToast("Skladça habar ibermekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -827,7 +831,7 @@ export function LogisticsReconciliationView() {
             {batch.actualLoadedQtyTotal} toplum) geçirildi.
           </Text>
 
-          <View className="flex-row justify-end gap-2.5">
+          <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button
               label="Ýap"
               variant="secondary"

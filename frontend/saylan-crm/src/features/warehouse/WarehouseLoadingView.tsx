@@ -20,13 +20,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useDispatchLoadingOrderMutation,
   useUpdateLoadingChecklistMutation,
   useWarehouseLoadingQuery,
 } from "@/hooks/useWarehouseQueries";
+import { printDocument, callPhone } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   WarehouseLoadingOrder,
@@ -84,7 +85,7 @@ export function WarehouseLoadingView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseLoadingQuery();
+  const { data, isLoading, refetch } = useWarehouseLoadingQuery();
   const checklistMutation = useUpdateLoadingChecklistMutation();
   const dispatchMutation = useDispatchLoadingOrderMutation();
 
@@ -187,6 +188,10 @@ export function WarehouseLoadingView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -230,17 +235,12 @@ export function WarehouseLoadingView() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
           <Button
             label="Ýükleme sanawyny çap et (PDF)"
             variant="secondary"
             icon={<Printer size={15} color="#334155" />}
-            onPress={() =>
-              showToast(
-                "Şu günki ýükleme sanawy PDF görnüşinde taýýarlandy",
-                "success"
-              )
-            }
+            onPress={() => printDocument("Ýükleme sanawy", [{ table: { headers: ["Sargyt","Haryt","Sany","Zona","Sürüji","Ulag","Müşderi","Salgy","Status"], rows: filteredOrders.map((r) => [r.orderCode, r.title, r.piecesText, r.zone, r.driverName, r.vehiclePlate, r.customerLabel, r.address, r.status]) } }])}
           />
           <Button
             label="Barcode / QR Skanerle"
@@ -582,12 +582,7 @@ export function WarehouseLoadingView() {
                       label="Nakladnoý çap et (PDF)"
                       variant="secondary"
                       icon={<FileText size={14} color="#334155" />}
-                      onPress={() =>
-                        showToast(
-                          `${selectedOrder.orderCode} nakladnoýy PDF görnüşinde çap edildi`,
-                          "success"
-                        )
-                      }
+                      onPress={() => printDocument(`Nakladnoý ${selectedOrder.orderCode}`, [{ facts: [["Haryt", selectedOrder.title], ["SKU", selectedOrder.sku], ["Sany", selectedOrder.piecesText], ["Müşderi", selectedOrder.customerLabel], ["Salgy", selectedOrder.address], ["Sürüji", selectedOrder.driverName], ["Ulag", `${selectedOrder.vehicleLabel} ${selectedOrder.vehiclePlate}`], ["Töleg", selectedOrder.paymentStatusText]] }])}
                       fullWidth
                     />
                   </View>
@@ -596,12 +591,7 @@ export function WarehouseLoadingView() {
                       label="Eltip berijä jaň et"
                       variant="secondary"
                       icon={<Phone size={14} color="#334155" />}
-                      onPress={() =>
-                        showToast(
-                          `${selectedOrder.driverName} (${selectedOrder.driverPhone}) bilen habarlaşylýar...`,
-                          "info"
-                        )
-                      }
+                      onPress={() => callPhone(selectedOrder.driverPhone)}
                       fullWidth
                     />
                   </View>
@@ -633,7 +623,7 @@ export function WarehouseLoadingView() {
             placeholderTextColor="#94A3B8"
             className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
           />
-          <View className="flex-row justify-end gap-2.5">
+          <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button
               label="Ýap"
               variant="secondary"

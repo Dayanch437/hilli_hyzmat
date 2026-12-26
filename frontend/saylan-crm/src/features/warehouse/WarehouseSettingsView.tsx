@@ -19,7 +19,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useTestTigerConnectionMutation,
   useUpdateWarehouseSettingsMutation,
@@ -59,9 +59,11 @@ const PRINTER_OPTIONS = [
 ];
 
 function GreenToggle({
+  label,
   value,
   onToggle,
 }: {
+  label: string;
   value: boolean;
   onToggle: () => void;
 }) {
@@ -69,6 +71,7 @@ function GreenToggle({
     <Pressable
       onPress={onToggle}
       accessibilityRole="switch"
+      accessibilityLabel={label}
       className={`w-11 h-6 rounded-full justify-center px-0.5 ${
         value ? "bg-[#10B981]" : "bg-[#CBD5E1]"
       }`}
@@ -149,7 +152,7 @@ export function WarehouseSettingsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseSettingsQuery();
+  const { data, isLoading, refetch } = useWarehouseSettingsQuery();
   const saveMutation = useUpdateWarehouseSettingsMutation();
   const testTigerMutation = useTestTigerConnectionMutation();
 
@@ -224,6 +227,10 @@ export function WarehouseSettingsView() {
       showToast("Logo Tiger baglanyşygyny barlap bolmady", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !activeForm) {
     return (
@@ -427,6 +434,7 @@ export function WarehouseSettingsView() {
                   Haryt kabul edilende awtomatiki etiketka / ştrih-kod çap et
                 </Text>
                 <GreenToggle
+                  label="Haryt kabul edilende awtomatiki etiketka / ştrih-kod çap et"
                   value={activeForm.autoPrintBarcodeOnInbound}
                   onToggle={() =>
                     updateField(
@@ -442,6 +450,7 @@ export function WarehouseSettingsView() {
                   Eltip berijä sargyt ýüklenende nakladnoýy awtomatiki taýýarla
                 </Text>
                 <GreenToggle
+                  label="Eltip berijä sargyt ýüklenende nakladnoýy awtomatiki taýýarla"
                   value={activeForm.autoPrepareWaybillOnLoad}
                   onToggle={() =>
                     updateField(
@@ -457,6 +466,7 @@ export function WarehouseSettingsView() {
                   Galyndy limitden peselende Logo Tiger-e duýduryş iber
                 </Text>
                 <GreenToggle
+                  label="Galyndy limitden peselende Logo Tiger-e duýduryş iber"
                   value={activeForm.notifyTigerOnLowStock}
                   onToggle={() =>
                     updateField(
@@ -498,6 +508,7 @@ export function WarehouseSettingsView() {
                   <Pressable
                     onPress={() => setShowCurrentPw((p) => !p)}
                     accessibilityRole="button"
+                    accessibilityLabel="Paroly görkez ýa-da gizle"
                   >
                     {showCurrentPw ? (
                       <EyeOff size={15} color="#64748B" />
@@ -524,6 +535,7 @@ export function WarehouseSettingsView() {
                   <Pressable
                     onPress={() => setShowNewPw((p) => !p)}
                     accessibilityRole="button"
+                    accessibilityLabel="Paroly görkez ýa-da gizle"
                   >
                     {showNewPw ? (
                       <EyeOff size={15} color="#64748B" />
@@ -551,6 +563,7 @@ export function WarehouseSettingsView() {
                   </Text>
                 </View>
                 <GreenToggle
+                  label="Iki basgançakly barlag (2FA) — WhatsApp"
                   value={activeForm.twoFactorWhatsapp}
                   onToggle={() =>
                     updateField(
@@ -594,6 +607,7 @@ export function WarehouseSettingsView() {
                   Giriş-çykyş nakladnoýlaryny awtomatiki sinkronizirle
                 </Text>
                 <GreenToggle
+                  label="Giriş-çykyş nakladnoýlaryny awtomatiki sinkronizirle"
                   value={activeForm.autoSyncWaybills}
                   onToggle={() =>
                     updateField(
@@ -609,6 +623,7 @@ export function WarehouseSettingsView() {
                   Sklad galyndylaryny her 15 minutdan täzele
                 </Text>
                 <GreenToggle
+                  label="Sklad galyndylaryny her 15 minutdan täzele"
                   value={activeForm.syncEvery15Min}
                   onToggle={() =>
                     updateField("syncEvery15Min", !activeForm.syncEvery15Min)

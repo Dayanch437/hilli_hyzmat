@@ -22,16 +22,18 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useHrPayrollKpiQuery,
   useSubmitHrPayrollMutation,
 } from "@/hooks/useHrQueries";
+import { exportCsv, printDocument } from "@/lib/fileActions";
+import { recentMonths } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 
 type PayrollTab = "all" | "sales" | "office" | "delivery";
 
-const PAYROLL_MONTHS = ["Dekabr 2026", "Noýabr 2026", "Oktýabr 2026"];
+const PAYROLL_MONTHS = recentMonths(3).map((m) => m.label);
 const FEATURED_PAYROLL_CODES = [
   "#SK-042",
   "#SYL-014",
@@ -53,7 +55,7 @@ export function HrPayrollKpiView() {
   const showToast = useUiStore((s) => s.showToast);
 
   const [selectedMonth, setSelectedMonth] = useState(PAYROLL_MONTHS[0]);
-  const { data, isLoading } = useHrPayrollKpiQuery(selectedMonth);
+  const { data, isLoading, refetch } = useHrPayrollKpiQuery(selectedMonth);
   const submitMutation = useSubmitHrPayrollMutation();
 
   const [activeTab, setActiveTab] = useState<PayrollTab>("all");
@@ -96,6 +98,10 @@ export function HrPayrollKpiView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi || !deptKpi || !settlement) {
     return (
       <View className="py-12">
@@ -126,17 +132,17 @@ export function HrPayrollKpiView() {
   const deptBars = [
     {
       label: "Satyjylar (Senior & Orta)",
-      pct: deptKpi.salesPct || 91.3,
+      pct: deptKpi.salesPct,
       color: "#991B1B",
     },
     {
       label: "Kassa & Ofis (Kassir, Buhgalter)",
-      pct: deptKpi.officePct || 98.0,
+      pct: deptKpi.officePct,
       color: "#10B981",
     },
     {
       label: "Eltip beriji & Ussa (Gurnama)",
-      pct: deptKpi.deliveryPct || 93.5,
+      pct: deptKpi.deliveryPct,
       color: "#2563EB",
     },
   ];
@@ -161,15 +167,13 @@ export function HrPayrollKpiView() {
             awanslar we KPI görkezijileriniň jemlemesi.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row flex-wrap items-center gap-2.5">
           <Button
             label="Hasabaty ýükle (Excel/PDF)"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
-            onPress={() =>
-              showToast("Dekabr 2026 aýlyk hasabaty ýüklendi", "success")
-            }
+            onPress={() => exportCsv("aylyk-kpi", ["Kod","Ady","Wezipe","Aýlyk (TMT)","KPI %","Bonus (TMT)","Awans (TMT)","Elde (TMT)"], filteredItems.map((r) => [r.code, r.fullName, r.roleTitle, r.baseSalaryTmt, r.kpiPct, r.bonusTmt, r.advanceTmt, r.baseSalaryTmt + r.bonusTmt - r.advanceTmt]))}
           />
           <Button
             label="Aýlyk & KPI hasabatyny tassyklamaga iber"
@@ -194,7 +198,7 @@ export function HrPayrollKpiView() {
             {formatTmt(kpi.totalBaseSalaryTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            Dekabr aýy • {kpi.employeeCount} işgär
+            {selectedMonth} • {kpi.employeeCount} işgär
           </Text>
         </Card>
 
@@ -448,9 +452,7 @@ export function HrPayrollKpiView() {
               label="Bölüm hasabatyny gör (PDF)"
               variant="secondary"
               icon={<FileText size={15} color="#475569" />}
-              onPress={() =>
-                showToast("Bölümler boýunça KPI hasabaty (PDF) açyldy", "info")
-              }
+              onPress={() => printDocument(`Bölümler boýunça KPI, ${selectedMonth}`, [{ facts: [["Satuw %", deptKpi.salesPct], ["Ofis %", deptKpi.officePct], ["Eltip beriş %", deptKpi.deliveryPct]] }])}
               fullWidth
             />
           </Card>
@@ -519,9 +521,7 @@ export function HrPayrollKpiView() {
                 label="Hasabat listini çap et"
                 variant="secondary"
                 icon={<FileText size={15} color="#475569" />}
-                onPress={() =>
-                  showToast("Aýlyk hasabat listi çap etmäge ugradyldy", "info")
-                }
+                onPress={() => printDocument(`Aýlyk hasabat, ${selectedMonth}`, [{ table: { headers: ["Kod","Ady","Wezipe","Aýlyk (TMT)","KPI %","Bonus (TMT)","Awans (TMT)","Elde (TMT)"], rows: filteredItems.map((r) => [r.code, r.fullName, r.roleTitle, r.baseSalaryTmt, r.kpiPct, r.bonusTmt, r.advanceTmt, r.baseSalaryTmt + r.bonusTmt - r.advanceTmt]) } }])}
                 fullWidth
               />
             </View>

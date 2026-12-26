@@ -21,7 +21,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useApproveLogoTigerPriceListMutation,
@@ -30,6 +30,7 @@ import {
   useRejectLogoTigerPriceListMutation,
   useSyncCommercialLogoTigerMutation,
 } from "@/hooks/useCommercialQueries";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { CommercialLogoTigerOpStatus } from "@/types/commercial";
 
@@ -70,7 +71,7 @@ export function CommercialLogoTigerView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialLogoTigerQuery();
+  const { data, isLoading, refetch } = useCommercialLogoTigerQuery();
   const syncMutation = useSyncCommercialLogoTigerMutation();
   const approveMutation = useApproveLogoTigerPriceListMutation();
   const rejectMutation = useRejectLogoTigerPriceListMutation();
@@ -170,6 +171,10 @@ export function CommercialLogoTigerView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -218,9 +223,7 @@ export function CommercialLogoTigerView() {
             label="Logo Tiger hasabaty (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast("Logo Tiger hasabaty (Excel) ýüklendi", "success")
-            }
+            onPress={() => exportCsv("tiger-amallar", ["Resminama","Operator","Görnüşi","Beýany","Wagt","Status"], filteredOperations.map((r) => [r.docCode, r.operatorName, r.typeLabel, r.summary, r.time, r.status]))}
           />
           <Button
             label="ERP Sinkronizasiýa"
@@ -674,7 +677,7 @@ export function CommercialLogoTigerView() {
             className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[82px]"
           />
 
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"

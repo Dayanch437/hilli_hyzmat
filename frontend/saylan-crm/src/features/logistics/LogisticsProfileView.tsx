@@ -20,12 +20,13 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useLogisticsProfileQuery,
   useRevokeOtherSessionsMutation,
   useUpdateLogisticsProfileMutation,
 } from "@/hooks/useLogisticsQueries";
+import { printDocument, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 export function LogisticsProfileView() {
@@ -34,7 +35,7 @@ export function LogisticsProfileView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useLogisticsProfileQuery();
+  const { data, isLoading, refetch } = useLogisticsProfileQuery();
   const updateProfileMutation = useUpdateLogisticsProfileMutation();
   const revokeSessionsMutation = useRevokeOtherSessionsMutation();
 
@@ -83,6 +84,10 @@ export function LogisticsProfileView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -119,12 +124,7 @@ export function LogisticsProfileView() {
             label="Iş hasabatyny ýükle (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                "Begenc_Amanow_Logistika_Hasabaty_Dekabr2026.pdf ýüklenip alyndy",
-                "success"
-              )
-            }
+            onPress={() => printDocument(`Iş hasabaty: ${data.profile.fullName}`, [{ facts: [["Ady", data.profile.fullName], ["Telefon", data.profile.phone]] }])}
           />
           <Button
             label="Profili ýatda sakla"
@@ -218,9 +218,7 @@ export function LogisticsProfileView() {
               </Text>
               <View className="flex-row items-center gap-2 pt-0.5">
                 <Pressable
-                  onPress={() =>
-                    showToast("Profil suratyny täzelemek açyldy", "info")
-                  }
+                  onPress={() => notConnected("Profil suraty")}
                   accessibilityRole="button"
                   className="px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] bg-white flex-row items-center gap-1.5"
                 >
@@ -230,9 +228,7 @@ export function LogisticsProfileView() {
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    showToast("Profil suraty pozuldy", "info")
-                  }
+                  onPress={() => notConnected("Profil suraty")}
                   accessibilityRole="button"
                   className="px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] bg-white"
                 >
@@ -334,9 +330,7 @@ export function LogisticsProfileView() {
             {profile.documents.map((doc) => (
               <Pressable
                 key={doc.id}
-                onPress={() =>
-                  showToast(`${doc.fileName} ýüklenip alynýar...`, "info")
-                }
+                onPress={() => notConnected(doc.fileName)}
                 accessibilityRole="button"
                 className="flex-row items-center justify-between px-3.5 py-2.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
               >

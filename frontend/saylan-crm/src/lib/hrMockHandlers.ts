@@ -1,4 +1,5 @@
 import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { dayLabel, MONTHS_TK } from "@/lib/dates";
 import {
   AddHrAttendancePayload,
   CreateHrEmployeePayload,
@@ -958,7 +959,7 @@ export function resolveHrMockResponse(
     const dateParam = params.get("date");
     const payload = buildHrAttendance();
     if (dateParam) {
-      payload.dateLabel = dateParam;
+      payload.dateLabel = dayLabel(new Date(`${dateParam}T00:00`));
     }
     return buildOk(config, payload);
   }
@@ -1179,7 +1180,8 @@ export function resolveHrMockResponse(
     const monthParam = params.get("month");
     const payload = buildHrPayrollKpi();
     if (monthParam) {
-      payload.monthLabel = monthParam;
+      const [y, m] = monthParam.split("-");
+      payload.monthLabel = `${MONTHS_TK[Number(m) - 1]} ${y}`;
     }
     return buildOk(config, payload);
   }

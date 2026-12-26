@@ -44,6 +44,11 @@
   min-width: 0;
 }
 
+/* A wrapping row must not grow past its parent, or it never wraps */
+.flex-wrap {
+  max-width: 100%;
+}
+
 .crm-grid > * {
   min-width: 0;
 }

@@ -21,7 +21,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useApproveHrLeaveMutation,
@@ -30,6 +30,7 @@ import {
   useHrLeaveDocumentsQuery,
   useUploadHrDocumentMutation,
 } from "@/hooks/useHrQueries";
+import { printDocument, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { HrLeaveCategory, HrLeaveRequest } from "@/types/crm";
 
@@ -49,7 +50,7 @@ export function HrLeaveDocumentsView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrLeaveDocumentsQuery();
+  const { data, isLoading, refetch } = useHrLeaveDocumentsQuery();
   const { data: employeesData } = useHrEmployeesQuery();
   const actionMutation = useApproveHrLeaveMutation();
   const createMutation = useCreateHrLeaveOrderMutation();
@@ -130,6 +131,10 @@ export function HrLeaveDocumentsView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi || !tabCounts) {
     return (
       <View className="py-12">
@@ -165,15 +170,13 @@ export function HrLeaveDocumentsView() {
             buýruklar we kadr resminamalary.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row flex-wrap items-center gap-2.5">
           <Button
             label="Resminama arhiwi (PDF)"
             variant="secondary"
             size="sm"
             icon={<FileArchive size={15} color="#475569" />}
-            onPress={() =>
-              showToast("Kadr resminama arhiwi (PDF) taýýarlandy", "success")
-            }
+            onPress={() => printDocument("Kadr resminamalary", [{ table: { headers: ["Işgär","Görnüşi","Möhlet","Döwür","Sebäp","Status"], rows: filteredRequests.map((r) => [r.employeeName, r.requestType, r.durationLabel, r.periodLabel, r.reason, r.status]) } }])}
           />
           <Button
             label="Täze rugsat / Buýruk döret"
@@ -478,9 +481,7 @@ export function HrLeaveDocumentsView() {
             <Button
               label="Rugsat hasabatyny ýükle (PDF)"
               variant="secondary"
-              onPress={() =>
-                showToast("Zähmet rugsatlarynyň galyndy hasabaty (PDF) ýüklendi", "success")
-              }
+              onPress={() => printDocument("Zähmet rugsatlarynyň galyndysy", [{ table: { headers: ["Işgär","Galan gün"], rows: balances.map((r) => [r.employeeName, r.remainingDays]) } }])}
               fullWidth
             />
           </Card>
@@ -494,9 +495,7 @@ export function HrLeaveDocumentsView() {
               {templates.map((tpl) => (
                 <Pressable
                   key={tpl.id}
-                  onPress={() =>
-                    showToast(`“${tpl.title}” şablony ýüklendi`, "info")
-                  }
+                  onPress={() => notConnected(tpl.title)}
                   className="flex-row items-center gap-2 py-1 active:opacity-75"
                 >
                   <FileText size={15} color="#64748B" />

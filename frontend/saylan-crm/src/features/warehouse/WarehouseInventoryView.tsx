@@ -21,7 +21,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -29,6 +29,7 @@ import {
   useUpdateWarehouseLocationMutation,
   useWarehouseInventoryQuery,
 } from "@/hooks/useWarehouseQueries";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   WarehouseInventoryItem,
@@ -128,7 +129,7 @@ export function WarehouseInventoryView() {
 
   const effectiveSearch = (localSearch || globalSearch).trim();
 
-  const { data, isLoading } = useWarehouseInventoryQuery({
+  const { data, isLoading, refetch } = useWarehouseInventoryQuery({
     category: activeTab,
     zone: selectedZone,
     search: effectiveSearch,
@@ -223,6 +224,10 @@ export function WarehouseInventoryView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -266,17 +271,12 @@ export function WarehouseInventoryView() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
           <Button
             label="Excel ýükle"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#334155" />}
-            onPress={() =>
-              showToast(
-                "Sklad galyndylary Excel (.xlsx) görnüşinde ýüklendi",
-                "success"
-              )
-            }
+            onPress={() => exportCsv("sklad-galyndylar", ["SKU","Haryt","Kategoriýa","Zona","Galyndy","Bronlanan","Iň az","Status"], items.map((r) => [r.sku, r.productName, r.categoryLabel, r.zone, r.stockCount, r.reservedCount, r.minLimit, r.status]))}
           />
           <Button
             label="Täze haryt goş"
@@ -632,12 +632,7 @@ export function WarehouseInventoryView() {
                   label="Barcode / Etiketka çap et"
                   variant="secondary"
                   icon={<ScanBarcode size={15} color="#334155" />}
-                  onPress={() =>
-                    showToast(
-                      `${selectedItem.sku} etiketkasy çap edilmäge ugradyldy`,
-                      "success"
-                    )
-                  }
+                  onPress={() => printDocument(selectedItem.productName, [{ facts: [["SKU", selectedItem.sku], ["Barkod", selectedItem.barcode], ["Zona", selectedItem.zone]] }])}
                   fullWidth
                 />
               </View>
@@ -753,7 +748,7 @@ export function WarehouseInventoryView() {
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -792,7 +787,7 @@ export function WarehouseInventoryView() {
               className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
-          <View className="flex-row justify-end gap-2.5 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
             <Button
               label="Ýap"
               variant="secondary"
@@ -831,7 +826,7 @@ export function WarehouseInventoryView() {
               className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
-          <View className="flex-row justify-end gap-2.5 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
             <Button
               label="Ýap"
               variant="secondary"

@@ -124,7 +124,7 @@ export function DeliveryShell({
       profileRoleLabel="Eltip beriji / Ussa"
       profileFullName="Serdar Nurmyradow"
       activeNavStyle={activeNavStyle}
-      statusPillText={user?.statusText || "Ýolda / Işde (08:45-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

@@ -183,7 +183,7 @@ const INITIAL_EMPLOYEES: QuickEmployeeItem[] = [
     phone: "+993 65 44-66-88",
     roleLabel: "Eltip beriji",
     roleKey: "ELTIP_BERIJI",
-    active: false,
+    active: true,
   },
   {
     id: "qemp-6",

@@ -19,7 +19,8 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useCreateSellerQuickLeadMutation,
@@ -56,7 +57,7 @@ type SaleFormValues = z.infer<typeof saleSchema>;
 export function SellerSalesView() {
   const { itemId: preselectedItemId } = useLocalSearchParams<{ itemId?: string }>();
   const showToast = useUiStore((s) => s.showToast);
-  const { data, isLoading } = useSellerSalesQuery();
+  const { data, isLoading, refetch } = useSellerSalesQuery();
   const { data: inventory } = useInventoryQuery();
   const createSaleMutation = useCreateSellerSaleMutation();
   const quickLeadMutation = useCreateSellerQuickLeadMutation();
@@ -188,7 +189,11 @@ export function SellerSalesView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Satuwlar we zakazlar ýüklenýär..." />;
   }
 
@@ -217,32 +222,40 @@ export function SellerSalesView() {
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Şu günki satuwym"
-          value={formatTmt(summary.today_tmt)}
-          subtitle={`${summary.today_count} sargyt • Plan: ${formatTmt(summary.plan_tmt)}`}
-          icon={<TrendingUp size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Aýlyk jemi söwda"
-          value={formatTmt(summary.monthly_tmt)}
-          subtitle={`${summary.monthly_count} mebel satyldy • Aýlyk plan`}
-          icon={<TrendingUp size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Dowam edýän zakazlar"
-          value={`${summary.ongoing_count} sargyt`}
-          subtitle="Eltilýän ýa-da garaşylýan"
-          icon={<Truck size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Kassire geçirilen"
-          value={`${summary.cashier_count} sargyt`}
-          subtitle="Tassyklanan & Logo Tiger"
-          icon={<CheckCircle2 size={18} color="#64748B" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu günki satuwym"
+            value={formatTmt(summary.today_tmt)}
+            subtitle={`${summary.today_count} sargyt • Plan: ${formatTmt(summary.plan_tmt)}`}
+            icon={<TrendingUp size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Aýlyk jemi söwda"
+            value={formatTmt(summary.monthly_tmt)}
+            subtitle={`${summary.monthly_count} mebel satyldy • Aýlyk plan`}
+            icon={<TrendingUp size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Dowam edýän zakazlar"
+            value={`${summary.ongoing_count} sargyt`}
+            subtitle="Eltilýän ýa-da garaşylýan"
+            icon={<Truck size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Kassire geçirilen"
+            value={`${summary.cashier_count} sargyt`}
+            subtitle="Tassyklanan & Logo Tiger"
+            icon={<CheckCircle2 size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col lg:flex-row gap-5 items-start">
         <Card className="w-full lg:flex-[1.38]">

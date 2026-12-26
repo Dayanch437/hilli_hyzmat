@@ -25,12 +25,13 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useAccountantExpensesQuery,
   useCreateAccountantExpenseMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, openWhatsApp, pickFile } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   AccountantExpenseCategoryKey,
@@ -94,7 +95,7 @@ export function AccountantExpensesView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantExpensesQuery();
+  const { data, isLoading, refetch } = useAccountantExpensesQuery();
   const createExpenseMutation = useCreateAccountantExpenseMutation();
 
   const [activeTab, setActiveTab] = useState<ExpenseTabKey>("all");
@@ -145,16 +146,14 @@ export function AccountantExpensesView() {
   const selectedAccountObj = ACCOUNT_OPTIONS[selectedAccountIdx];
 
   const handleExportTable = () => {
-    showToast(
-      `Çykdajylar sanawy (${filteredItems.length} ýazgy) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("cykdajylar", ["Kod","Wagt","Beýany","Üpjünçi","Hasap","Kategoriýa","Möçber (TMT)","Status"], filteredItems.map((r) => [r.code, r.dateTime, r.description, r.supplier, r.accountLabel, r.category, r.amountTmt, r.status]));
   };
 
-  const handleAttachInvoice = () => {
-    const fileName = `hasap_faktura_${Math.floor(2401 + Math.random() * 90)}.pdf`;
-    setAttachedFile(fileName);
-    showToast(`"${fileName}" üstünlikli berkidildi`, "info");
+  const handleAttachInvoice = async () => {
+    const file = await pickFile(".pdf,.jpg,.jpeg,.png");
+    if (!file) return;
+    setAttachedFile(file.name);
+    showToast("Häzir diňe faýlyň ady ýazylýar, faýlyň özi serwere geçmeýär", "info");
   };
 
   const handleSubmitExpense = async () => {
@@ -187,34 +186,22 @@ export function AccountantExpensesView() {
   };
 
   const handleNotifyWhatsApp = () => {
-    showToast(
-      `WhatsApp habarnamasy "${selectedSupplier}" we Başlyga ugradyldy`,
-      "success"
-    );
+    openWhatsApp(`Saýlan Mebel. ${selectedSupplier}: töleg boýunça habarlaşmak isleýäris.`);
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Çykdajylar we tölegler ýüklenýär..." />;
   }
 
   const hidePayrollKpi = (data?.hidden ?? []).includes("payroll_tmt");
 
-  const kpi = data?.kpi ?? {
-    monthly_total_tmt: 142800,
-    monthly_count: 36,
-    plan_note: "Plan çäginde",
-    materials_tmt: 68500,
-    opex_tmt: 32300,
-    payroll_tmt: 42000,
-  };
+  const kpi = data.kpi;
 
-  const tabCounts = data?.tab_counts ?? {
-    all: 36,
-    today: 3,
-    month: 36,
-    pending: 2,
-    confirmed: 34,
-  };
+  const tabCounts = data.tab_counts;
 
   const breakdown = data?.breakdown ?? [];
 
@@ -739,7 +726,11 @@ export function AccountantExpensesView() {
                       {attachedFile}
                     </Text>
                   </View>
-                  <Pressable onPress={() => setAttachedFile(null)}>
+                  <Pressable
+                    onPress={() => setAttachedFile(null)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Faýly aýyr"
+                  >
                     <X size={15} color="#047857" />
                   </Pressable>
                 </View>

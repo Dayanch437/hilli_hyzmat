@@ -22,7 +22,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useAccountantSettingsQuery,
   useChangePasswordMutation,
@@ -30,6 +30,7 @@ import {
   useTriggerAccountantBackupMutation,
   useUpdateAccountantSettingsMutation,
 } from "@/hooks/useCrmQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 const CURRENCY_OPTIONS = [
@@ -94,7 +95,7 @@ export function AccountantSettingsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useAccountantSettingsQuery();
+  const { data, isLoading, refetch } = useAccountantSettingsQuery();
   const updateSettingsMutation = useUpdateAccountantSettingsMutation();
   const testTigerMutation = useTestAccountantTigerMutation();
   const backupMutation = useTriggerAccountantBackupMutation();
@@ -117,8 +118,8 @@ export function AccountantSettingsView() {
   const [syncInterval, setSyncInterval] = useState(SYNC_INTERVAL_OPTIONS[1]);
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [notifNewSale, setNotifNewSale] = useState(true);
   const [notifNewExpense, setNotifNewExpense] = useState(true);
   const [notifPayroll, setNotifPayroll] = useState(true);
@@ -194,8 +195,12 @@ export function AccountantSettingsView() {
   };
 
   const handleUpdatePassword = async () => {
-    const cleanNew = newPassword.replace(/•/g, "").trim();
-    if (!cleanNew || cleanNew.length < 6) {
+    const cleanNew = newPassword;
+    if (!currentPassword) {
+      showToast("Häzirki paroly giriziň", "error");
+      return;
+    }
+    if (cleanNew.length < 6) {
       showToast("Täze parol azyndan 6 nyşan bolmaly", "error");
       return;
     }
@@ -204,11 +209,11 @@ export function AccountantSettingsView() {
         currentPassword,
         newPassword: cleanNew,
       });
-      setCurrentPassword("••••••••••••");
-      setNewPassword("••••••••••••");
+      setCurrentPassword("");
+      setNewPassword("");
       showToast("Hasap paroly üstünlikli täzelendi", "success");
-    } catch {
-      showToast("Paroly täzelemekde näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "Paroly täzeläp bolmady"), "error");
     }
   };
 
@@ -221,25 +226,17 @@ export function AccountantSettingsView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Buhgalter sazlamalary ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    fiscal_period: "2026 / Dekabr",
-    tiger_api_status: "Baglanan (Online)",
-    tiger_api_host: "http://192.168.1.50:8080",
-    security_label: "Iki basgançakly (2FA)",
-    security_sub: "WhatsApp tassyklama aktiw",
-    lang_currency: "Türkmen (TM) / TMT",
-  };
+  const kpi = data.kpi;
 
-  const configuredAccounts = data?.configuredAccounts ?? [
-    "Esasy Nagt Kassa (Salon - KS-01)",
-    "Halkbank (Hasaplaşyk - № ...450001)",
-    "Senagat Bank (Karta/POS - № ...560002)",
-    "Ätiýaçlyk we Ulag Kassa (KS-02)",
-  ];
+  const configuredAccounts = data.configuredAccounts;
 
   return (
     <View className="gap-5">
@@ -770,8 +767,7 @@ export function AccountantSettingsView() {
 
           <Text className="text-[11.5px] text-slate-muted mt-2.5">
             Aktiw girişler:{" "}
-            {data?.security.activeSessions ||
-              "Windows PC (Aşgabat), iPhone 14 Pro"}
+            {data?.security.activeSessions || "-"}
           </Text>
 
           <View className="border-t border-slate-200 mt-4 pt-4">
@@ -807,7 +803,7 @@ export function AccountantSettingsView() {
               Ätiýaçlyk nusga (Backup)
             </Text>
             <Text className="text-[12px] text-slate-muted mt-1">
-              Soňky ätiýaçlyk göçürme: {data?.backup.lastBackupAt || "Düýn, 23:45"}
+              Soňky ätiýaçlyk göçürme: {data?.backup.lastBackupAt || "-"}
             </Text>
 
             <View className="mt-3">

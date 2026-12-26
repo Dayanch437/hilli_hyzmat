@@ -19,12 +19,13 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useUpdateWarehouseProfileMutation,
   useWarehouseProfileQuery,
 } from "@/hooks/useWarehouseQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 function MetaItem({ label, value }: { label: string; value: string }) {
@@ -43,7 +44,7 @@ export function WarehouseProfileView() {
   const isWide = width >= 1080;
 
   const showToast = useUiStore((s) => s.showToast);
-  const { data, isLoading } = useWarehouseProfileQuery();
+  const { data, isLoading, refetch } = useWarehouseProfileQuery();
   const updateProfileMutation = useUpdateWarehouseProfileMutation();
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -73,6 +74,10 @@ export function WarehouseProfileView() {
       showToast("Profil maglumatlaryny täzelemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -244,9 +249,7 @@ export function WarehouseProfileView() {
               {documents.map((doc) => (
                 <Pressable
                   key={doc.id}
-                  onPress={() =>
-                    showToast(`${doc.fileName} PDF görnüşinde açyldy`, "info")
-                  }
+                  onPress={() => notConnected(doc.fileName)}
                   accessibilityRole="button"
                   className="flex-row items-center gap-2 min-w-[230px] flex-1 py-1.5"
                 >
@@ -383,7 +386,7 @@ export function WarehouseProfileView() {
               className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"

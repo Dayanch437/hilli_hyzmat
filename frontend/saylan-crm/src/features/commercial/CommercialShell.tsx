@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import {
   BarChart3,
   Briefcase,
+  ClipboardCheck,
   Database,
   Home,
   Tag,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react-native";
 import { AppShell, NavItem } from "@/components/layout/AppShell";
 import { useCommercialDashboardQuery } from "@/hooks/useCommercialQueries";
+import { usePurchaseApprovalsQuery } from "@/hooks/useBossQueries";
 import { useAuthStore } from "@/store/authStore";
 
 export type CommercialNavKey =
@@ -18,6 +20,7 @@ export type CommercialNavKey =
   | "logo-tiger-operator"
   | "sales-pricing"
   | "customers"
+  | "purchase-orders"
   | "reports"
   | "settings"
   | "profile";
@@ -28,6 +31,7 @@ const COMMERCIAL_ROUTES: Record<CommercialNavKey, string> = {
   "logo-tiger-operator": "/commercial/logo-tiger-operator",
   "sales-pricing": "/commercial/sales-pricing",
   customers: "/commercial/customers",
+  "purchase-orders": "/commercial/purchase-orders",
   reports: "/commercial/reports",
   settings: "/commercial/settings",
   profile: "/commercial/profile",
@@ -39,6 +43,7 @@ const COMMERCIAL_TITLES: Record<CommercialNavKey, string> = {
   "logo-tiger-operator": "Logo Tiger Operatory",
   "sales-pricing": "Satuwlar & Bahalar",
   customers: "Müşderiler & CRM",
+  "purchase-orders": "Satyn alyş buýruklary",
   reports: "Kommersiýa Hasabaty",
   settings: "Sazlamalar",
   profile: "Şahsy Profil",
@@ -57,9 +62,10 @@ export function CommercialShell({
 }: CommercialShellProps) {
   const user = useAuthStore((s) => s.user);
   const { data: dashboard } = useCommercialDashboardQuery();
+  const { data: purchaseOrders } = usePurchaseApprovalsQuery("commercial");
 
   const resolvedBadgeCount =
-    salesPricingBadgeCount ?? dashboard?.kpi.pendingApprovalsCount ?? 3;
+    salesPricingBadgeCount ?? dashboard?.kpi.pendingApprovalsCount ?? 0;
 
   const navItems: NavItem[] = [
     {
@@ -90,6 +96,13 @@ export function CommercialShell({
       icon: (color) => <Briefcase size={18} color={color} />,
     },
     {
+      key: "purchase-orders",
+      label: "Buýruklar",
+      icon: (color) => <ClipboardCheck size={18} color={color} />,
+      badgeCount: purchaseOrders?.pendingCount,
+      badgeVariant: "solid",
+    },
+    {
       key: "reports",
       label: "Hasabatlar",
       icon: (color) => <BarChart3 size={18} color={color} />,
@@ -118,7 +131,7 @@ export function CommercialShell({
       profileRoleLabel="Kommersiýa Dir."
       profileFullName="Aman Geldiýew"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:40-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

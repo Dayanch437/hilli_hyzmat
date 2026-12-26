@@ -21,13 +21,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAddCustomsExpenseMutation,
   useConfirmCustomsPaymentMutation,
   useLogisticsCustomsQuery,
 } from "@/hooks/useLogisticsQueries";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsCustomsExpenseCategory,
@@ -102,7 +103,7 @@ export function LogisticsCustomsView() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
-  const { data, isLoading } = useLogisticsCustomsQuery();
+  const { data, isLoading, refetch } = useLogisticsCustomsQuery();
   const addExpenseMutation = useAddCustomsExpenseMutation();
   const confirmPaymentMutation = useConfirmCustomsPaymentMutation();
 
@@ -178,6 +179,10 @@ export function LogisticsCustomsView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -225,12 +230,7 @@ export function LogisticsCustomsView() {
             label="Çykdajy hasabaty (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                "Gumruk_Cykdajylar_Dekabr2026.xlsx üstünlikli eksport edildi",
-                "success"
-              )
-            }
+            onPress={() => exportCsv("gumruk-cykdajylar", ["Deklarasiýa","Invoice","Üpjünçi","Gümrük (USD)","Ýol (USD)","Goşmaça (USD)","Jemi (USD)","Jemi (TMT)","Status"], filteredItems.map((r) => [r.declarationNo, r.invoiceNo, r.supplierFull, r.customsDutyUsd, r.transportUsd, r.extraFeesUsd, r.totalUsd, r.totalTmt, r.statusLabel]))}
           />
           <Button
             label="Täze çykdajy / töleg goş"
@@ -863,7 +863,7 @@ export function LogisticsCustomsView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -905,7 +905,7 @@ export function LogisticsCustomsView() {
               </Text>
             </View>
 
-            <View className="flex-row justify-end gap-2.5">
+            <View className="flex-row flex-wrap justify-end gap-2.5">
               <Button
                 label="Ýap"
                 variant="secondary"

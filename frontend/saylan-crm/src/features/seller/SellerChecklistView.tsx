@@ -16,7 +16,8 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useCompleteChecklistTaskMutation,
@@ -24,6 +25,7 @@ import {
   useUpdateChecklistSubtasksMutation,
 } from "@/hooks/useCrmQueries";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText } from "@/lib/fileActions";
 import { SellerChecklistSubTask, SellerChecklistTask } from "@/types/crm";
 
 type ChecklistTab = "all" | "pending" | "in_progress" | "completed";
@@ -31,7 +33,7 @@ type CategoryFilter = "Möhletli" | "Düzgün boýunça" | "Sklad";
 
 export function SellerChecklistView() {
   const showToast = useUiStore((s) => s.showToast);
-  const { data, isLoading } = useSellerChecklistQuery();
+  const { data, isLoading, refetch } = useSellerChecklistQuery();
   const updateSubtasksMutation = useUpdateChecklistSubtasksMutation();
   const completeTaskMutation = useCompleteChecklistTaskMutation();
 
@@ -96,7 +98,16 @@ export function SellerChecklistView() {
       s.id === subId ? { ...s, completed: !s.completed } : s
     );
     setSubTasks(next);
-    updateSubtasksMutation.mutate({ id: selectedTask.id, sub_tasks: next });
+    const previous = subTasks;
+    updateSubtasksMutation.mutate(
+      { id: selectedTask.id, sub_tasks: next },
+      {
+        onError: (err) => {
+          setSubTasks(previous);
+          showToast(apiErrorText(err, "Bellik ýatda saklanmady"), "error");
+        },
+      }
+    );
   };
 
   const handleAttachPhoto = () => {
@@ -104,9 +115,7 @@ export function SellerChecklistView() {
       fileInputRef.current.click();
       return;
     }
-    const simulated = `sklad_suraty_${Date.now().toString().slice(-4)}.jpg`;
-    setPhotoName(simulated);
-    showToast(`Foto subutnama goşuldy: ${simulated}`, "info");
+    showToast("Surat goşmak häzirlikçe diňe web görnüşinde işleýär", "info");
   };
 
   const handleWebFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,7 +152,11 @@ export function SellerChecklistView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Gündelik iş porýadogy ýüklenýär..." />;
   }
 
@@ -172,32 +185,40 @@ export function SellerChecklistView() {
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Şu günki tabşyryklar"
-          value={`${summary.total} tabşyryk`}
-          subtitle="Şu günki jemi tabşyryk"
-          icon={<ClipboardList size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Ýerine ýetirildi"
-          value={`${summary.completed} tamam`}
-          subtitle={`${summary.completion_pct}% ýerine ýetirildi`}
-          icon={<CheckCircle2 size={18} color="#10B981" />}
-        />
-        <KpiCard
-          title="Häzir işlenilýär"
-          value={`${summary.in_progress} dowam edýär`}
-          subtitle={summary.active_task_label}
-          icon={<Clock size={18} color="#F59E0B" />}
-        />
-        <KpiCard
-          title="Garaşylýanlar"
-          value={`${summary.pending} tabşyryk`}
-          subtitle="Möhletli işler"
-          icon={<Timer size={18} color="#64748B" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu günki tabşyryklar"
+            value={`${summary.total} tabşyryk`}
+            subtitle="Şu günki jemi tabşyryk"
+            icon={<ClipboardList size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Ýerine ýetirildi"
+            value={`${summary.completed} tamam`}
+            subtitle={`${summary.completion_pct}% ýerine ýetirildi`}
+            icon={<CheckCircle2 size={18} color="#10B981" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Häzir işlenilýär"
+            value={`${summary.in_progress} dowam edýär`}
+            subtitle={summary.active_task_label}
+            icon={<Clock size={18} color="#F59E0B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Garaşylýanlar"
+            value={`${summary.pending} tabşyryk`}
+            subtitle="Möhletli işler"
+            icon={<Timer size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col lg:flex-row gap-5 items-start">
         <Card className="w-full lg:flex-[1.38]">

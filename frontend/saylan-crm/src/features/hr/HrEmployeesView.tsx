@@ -22,7 +22,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCreateHrEmployeeMutation,
@@ -31,6 +31,7 @@ import {
   useHrEmployeesQuery,
   useUpdateHrEmployeeMutation,
 } from "@/hooks/useHrQueries";
+import { exportCsv, printDocument, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   HrDepartmentKey,
@@ -75,7 +76,7 @@ export function HrEmployeesView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrEmployeesQuery();
+  const { data, isLoading, refetch } = useHrEmployeesQuery();
   const createMutation = useCreateHrEmployeeMutation();
   const updateMutation = useUpdateHrEmployeeMutation();
   const leaveOrderMutation = useCreateHrLeaveOrderMutation();
@@ -219,6 +220,10 @@ export function HrEmployeesView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi) {
     return (
       <View className="py-12">
@@ -260,15 +265,13 @@ export function HrEmployeesView() {
             resminamalary we wezipe taryhy.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row flex-wrap items-center gap-2.5">
           <Button
             label="Excel ýükle"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
-            onPress={() =>
-              showToast("Işgärler bazasy Excel faýly hökmünde ýüklendi", "success")
-            }
+            onPress={() => exportCsv("isgarler", ["Kod","Ady","Wezipe","Telefon","Işe başlan","Şertnama","Status"], filteredEmployees.map((r) => [r.code, r.fullName, r.roleTitle, r.phone, r.hiredDate, r.contractNumber, r.status]))}
           />
           <Button
             label="Täze işgär kabul et"
@@ -540,7 +543,7 @@ export function HrEmployeesView() {
                 {selectedEmployee.documents.map((doc) => (
                   <Pressable
                     key={doc}
-                    onPress={() => showToast(`“${doc}” açyldy`, "info")}
+                    onPress={() => notConnected(doc)}
                     className="flex-row items-center gap-2 py-1 active:opacity-75"
                   >
                     <FileText size={14} color="#64748B" />
@@ -559,12 +562,7 @@ export function HrEmployeesView() {
                   label="Şertnamany çap et (PDF)"
                   variant="secondary"
                   icon={<Printer size={15} color="#475569" />}
-                  onPress={() =>
-                    showToast(
-                      `${selectedEmployee.fullName} — zähmet şertnamasy (PDF) çap etmäge taýýarlandy`,
-                      "success"
-                    )
-                  }
+                  onPress={() => printDocument(`Zähmet şertnamasy: ${selectedEmployee.fullName}`, [{ facts: [["Kod", selectedEmployee.code], ["Wezipe", selectedEmployee.roleTitle], ["Şertnama belgisi", selectedEmployee.contractNumber], ["Şertnama görnüşi", selectedEmployee.contractType], ["Işe başlan senesi", selectedEmployee.hiredDateLong], ["Telefon", selectedEmployee.phone], ["Aýlyk (TMT)", selectedEmployee.baseSalaryTmt]] }])}
                   fullWidth
                 />
                 <Button

@@ -22,7 +22,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAccountantDashboardQuery,
@@ -32,6 +32,7 @@ import {
   useSendAccountantReportMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   AccountantAccountKey,
@@ -64,7 +65,7 @@ export function AccountantDashboardView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data: dashboard, isLoading: dashboardLoading } =
+  const { data: dashboard, isLoading: dashboardLoading, refetch } =
     useAccountantDashboardQuery();
   const { data: transactions, isLoading: txLoading } =
     useAccountantTransactionsQuery();
@@ -113,10 +114,7 @@ export function AccountantDashboardView() {
   };
 
   const handleExportTable = () => {
-    showToast(
-      `Maliýe amallary (${filteredTransactions.length} ýazgy) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("maliye-amallary", ["Kod","Wagt","Beýany","Kontragent","Hasap","Möçber (TMT)","Status"], filteredTransactions.map((r) => [r.code, r.dateTime, r.description, r.counterparty, r.accountLabel, r.amountTmt, r.status]));
   };
 
   const handleExportTigerPdf = async () => {
@@ -168,73 +166,25 @@ export function AccountantDashboardView() {
     }
   };
 
-  if ((dashboardLoading || txLoading) && !dashboard) {
+  if (!dashboard && !dashboardLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (dashboardLoading || txLoading || !dashboard) {
     return <LoadingState label="Buhgalter paneli ýüklenýär..." />;
   }
 
-  const kpi = dashboard?.kpi ?? {
-    monthly_revenue_tmt: 285400,
-    monthly_orders_count: 112,
-    monthly_growth_pct: "+14.2%",
-    total_expenses_tmt: 142800,
-    expenses_subtitle: "Material, aýlyk, arenda, ulag",
-    net_profit_tmt: 142600,
-    plan_completion_pct: 118,
-    tiger_sync_status: "100% Gabat gelýär",
-    tiger_diff_tmt: 0,
-    tiger_badge_count: 0,
-  };
+  const kpi = dashboard.kpi;
 
-  const tabCounts = dashboard?.tab_counts ?? {
-    all: 42,
-    income: 24,
-    expense: 12,
-    payroll: 6,
-    pending: 3,
-  };
+  const tabCounts = dashboard.tab_counts;
 
-  const balances = dashboard?.balances ?? [
-    {
-      id: "bal-nagt",
-      label: "Esasy Kassa (Salon nagt)",
-      amountTmt: 42350,
-      accountKey: "nagt" as const,
-    },
-    {
-      id: "bal-halkbank",
-      label: "Halkbank (Bank hasaby)",
-      amountTmt: 128450,
-      accountKey: "halkbank" as const,
-    },
-    {
-      id: "bal-senagat",
-      label: "Senagat Bank (Karta)",
-      amountTmt: 64200,
-      accountKey: "senagat" as const,
-    },
-    {
-      id: "bal-ulag",
-      label: "Ätiýaçlyk / Ulag kassa",
-      amountTmt: 18500,
-      accountKey: "ulag" as const,
-    },
-  ];
+  const balances = dashboard.balances;
 
-  const totalBalance = dashboard?.total_balance_tmt ?? 253500;
+  const totalBalance = dashboard.total_balance_tmt;
 
-  const tigerAudit = dashboard?.tiger_audit ?? {
-    online: true,
-    status_label: "Online (Aktiw)",
-    crm_total_tmt: 285400,
-    tiger_total_tmt: 285400,
-    match_label: "100% Gabat gelýär (Tapawut ýok)",
-  };
+  const tigerAudit = dashboard.tiger_audit;
 
-  const pendingPayments = dashboard?.pending_payments ?? [
-    { id: "pend-salary", label: "Işgär aýlyklary (10 adam):", amountTmt: 45000 },
-    { id: "pend-bonus", label: "Işgär bonuslary:", amountTmt: 8400 },
-    { id: "pend-tax", label: "Döwlet salgytlary:", amountTmt: 14200 },
-  ];
+  const pendingPayments = dashboard.pending_payments;
 
   const hiddenMetrics = new Set(dashboard?.hidden ?? []);
   const hideNetProfit = hiddenMetrics.has("net_profit_tmt");

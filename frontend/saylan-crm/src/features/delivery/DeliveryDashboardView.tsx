@@ -16,7 +16,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useDeliveryDashboardQuery,
@@ -36,7 +36,7 @@ export function DeliveryDashboardView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: dashboard, isLoading } = useDeliveryDashboardQuery();
+  const { data: dashboard, isLoading, refetch } = useDeliveryDashboardQuery();
   const stepMutation = useUpdateDeliveryOrderStepMutation();
   const checklistMutation = useToggleDeliveryChecklistMutation();
 
@@ -110,6 +110,10 @@ export function DeliveryDashboardView() {
       showToast("Check-list ýagdaýyny täzelemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!dashboard && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !dashboard || !kpi) {
     return (
@@ -447,7 +451,7 @@ export function DeliveryDashboardView() {
                     </Text>
                   </View>
                   <Text className="text-[12.5px] text-slate-muted ml-2">
-                    {activeOrder.loadedAt || "09:15"}
+                    {activeOrder.loadedAt || "-"}
                   </Text>
                 </View>
 

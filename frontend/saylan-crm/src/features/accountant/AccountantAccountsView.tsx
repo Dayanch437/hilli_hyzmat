@@ -27,7 +27,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAccountantAccountsQuery,
@@ -36,6 +36,7 @@ import {
   useSendAccountantReportMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, printDocument, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { AccountantAccountItem } from "@/types/crm";
 
@@ -74,7 +75,7 @@ export function AccountantAccountsView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantAccountsQuery();
+  const { data, isLoading, refetch } = useAccountantAccountsQuery();
   const transferMutation = useCreateAccountantTransferMutation();
   const createAccountMutation = useCreateAccountantAccountMutation();
   const sendReportMutation = useSendAccountantReportMutation();
@@ -184,18 +185,32 @@ export function AccountantAccountsView() {
   };
 
   const handlePrintReceipt = () => {
-    showToast("Inkassasiýa çeki çap etmek üçin taýýarlandy", "info");
+    const v = watch();
+    const from = (data?.accounts ?? []).find((a) => a.id === v.fromAccountId);
+    const to = (data?.accounts ?? []).find((a) => a.id === v.toAccountId);
+    if (!parseAmount(v.amountInput.replace(/TMT/i, ""))) {
+      showToast("Ilki geçiriljek möçberi giriziň", "error");
+      return;
+    }
+    printDocument("Inkassasiýa çeki", [
+      {
+        facts: [
+          ["Haýsy hasapdan", from?.name],
+          ["Haýsy hasaba", to?.name],
+          ["Möçber", v.amountInput],
+          ["Wagty", v.dateTime],
+          ["Bellik", v.note],
+        ],
+      },
+    ]);
   };
 
   const handleExportTable = () => {
-    showToast(
-      `Bank we kassa hasaplary (${filteredAccounts.length} hasap) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("hasaplar", ["Hasap","Kod","Görnüşi","Şahamça","Galyndy (TMT)","Soňky amal","Status"], filteredAccounts.map((r) => [r.name, r.code, r.accountTypeLabel, r.branchName, r.balanceTmt, r.lastActivityDate, r.status]));
   };
 
   const handleExportExtract = () => {
-    showToast("Hasaplaşyk göçürmesi (Ekstrakt PDF) üstünlikli ýüklendi", "success");
+    printDocument("Hasaplaşyk göçürmesi", [{ table: { headers: ["Hasap","Kod","Görnüşi","Şahamça","Galyndy (TMT)","Soňky amal","Status"], rows: filteredAccounts.map((r) => [r.name, r.code, r.accountTypeLabel, r.branchName, r.balanceTmt, r.lastActivityDate, r.status]) } }]);
   };
 
   const handleSendBankReport = async () => {
@@ -236,25 +251,17 @@ export function AccountantAccountsView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Maliýe we bank hasaplary ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    total_balance_tmt: 253500,
-    cash_register_tmt: 42350,
-    halkbank_tmt: 128450,
-    halkbank_number: "№ 232019931102450001",
-    senagat_tmt: 64200,
-    senagat_number: "№ 232049932204560002",
-  };
+  const kpi = data.kpi;
 
-  const distribution = data?.distribution ?? {
-    bank_total_tmt: 192650,
-    bank_percent: 76,
-    cash_total_tmt: 60850,
-    cash_percent: 24,
-  };
+  const distribution = data.distribution;
 
   const tabs: { key: AccountsTabKey; label: string }[] = [
     { key: "all", label: `Ähli hasaplar (${counts.all})` },

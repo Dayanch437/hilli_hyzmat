@@ -786,6 +786,11 @@ export function AppShell({
         onClose={() => setNotifModalOpen(false)}
       >
         <View className="gap-3">
+          {notifications.length === 0 ? (
+            <Text className="text-[13.5px] text-slate-600 py-4 text-center">
+              Täze duýduryş ýok
+            </Text>
+          ) : null}
           {notifications.map((n) => (
             <View
               key={n.id}
@@ -804,14 +809,14 @@ export function AppShell({
               <Text className="text-[13px] text-slate-600 mt-1">{n.body}</Text>
             </View>
           ))}
-          <Button
+          {unreadCount > 0 ? <Button
             label="Hemmesini okaldy belle"
             variant="secondary"
             onPress={() => {
               markAllNotificationsRead();
               showToast("Ähli duýduryşlar okaldy", "success");
             }}
-          />
+          /> : null}
         </View>
       </ModalSheet>
 

@@ -9,7 +9,8 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusTabs } from "@/components/ui/StatusTabs";
@@ -18,12 +19,13 @@ import {
   useExportCashierBonusesPdfMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 
 export function CashierBonusesView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierBonusesQuery();
+  const { data, isLoading, refetch } = useCashierBonusesQuery();
   const exportPdfMutation = useExportCashierBonusesPdfMutation();
 
   const [categoryTab, setCategoryTab] = useState("all");
@@ -57,89 +59,85 @@ export function CashierBonusesView() {
     showToast("Soragyňyz Başlyga üstünlikli iberildi", "success");
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Bonus maglumatlary ýüklenýär..." />;
   }
 
-  const summary = data?.summary ?? {
-    monthly_total_tmt: 950,
-    today_delta_tmt: 100,
-    today_delta_label: "şu günki swerkadan",
-    today_earned_tmt: 100,
-    today_subtitle: "14 çek • 0 tapawut (Logo Tiger)",
-    accuracy_pct: 100,
-    accuracy_subtitle: "Tapawutsyz kassa • 17 gün yzygiderli",
-    payout_date_label: "01 Ýanwar",
-    payout_subtitle: "Aýlyk bilen bilelikde berilýär",
-    plan_current_tmt: 950,
-    plan_target_tmt: 1500,
-    plan_pct: 63,
-    motivation_note:
-      "Ýene 11 gün tapawutsyz Z-Atçot ýapsaňyz +250 TMT goşmaça sylag!",
-    counts: { all: 14, cashier_sync: 11, boss_award: 3 },
-  };
+  const summary = data.summary;
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <Card className="flex-1 min-w-[210px]">
-          <View className="flex-row items-start justify-between gap-2">
-            <Text
-              className="text-[13px] font-medium text-slate-600 flex-1"
-              numberOfLines={1}
-            >
-              Şu aýky jemi bonus
+      <Grid>
+          <GridItem mobile={2} tablet={4} desktop={3}>
+          <Card className="w-full">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="text-[13px] font-medium text-slate-600 flex-1"
+                numberOfLines={1}
+              >
+                Şu aýky jemi bonus
+              </Text>
+              <Award size={18} color="#64748B" />
+            </View>
+            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+              {formatTmt(summary.monthly_total_tmt)}
             </Text>
-            <Award size={18} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
-            {formatTmt(summary.monthly_total_tmt)}
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
-            <Text className="font-semibold text-[#10B981]">
-              +{formatTmt(summary.today_delta_tmt)}
-            </Text>{" "}
-            {summary.today_delta_label}
-          </Text>
-        </Card>
-
-        <KpiCard
-          title="Şu günki gazanç"
-          value={`+${formatTmt(summary.today_earned_tmt)}`}
-          subtitle={summary.today_subtitle}
-          icon={<Banknote size={18} color="#64748B" />}
-        />
-
-        <Card className="flex-1 min-w-[210px]">
-          <View className="flex-row items-start justify-between gap-2">
-            <Text
-              className="text-[13px] font-medium text-slate-600 flex-1"
-              numberOfLines={1}
-            >
-              Kassa takyklygy (KPI)
+            <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+              <Text className="font-semibold text-[#10B981]">
+                +{formatTmt(summary.today_delta_tmt)}
+              </Text>{" "}
+              {summary.today_delta_label}
             </Text>
-            <CheckCircle2 size={18} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-[#10B981] mt-2 tracking-tight">
-            {summary.accuracy_pct}%
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
-            {summary.accuracy_subtitle}
-          </Text>
-        </Card>
+          </Card>
+          </GridItem>
 
-        <KpiCard
-          title="Töleg senesi"
-          value={summary.payout_date_label}
-          subtitle={summary.payout_subtitle}
-          icon={<Calendar size={18} color="#64748B" />}
-        />
-      </View>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu günki gazanç"
+            value={`+${formatTmt(summary.today_earned_tmt)}`}
+            subtitle={summary.today_subtitle}
+            icon={<Banknote size={18} color="#64748B" />}
+          />
+        </GridItem>
+
+          <GridItem mobile={2} tablet={4} desktop={3}>
+          <Card className="w-full">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="text-[13px] font-medium text-slate-600 flex-1"
+                numberOfLines={1}
+              >
+                Kassa takyklygy (KPI)
+              </Text>
+              <CheckCircle2 size={18} color="#64748B" />
+            </View>
+            <Text className="text-[24px] font-bold text-[#10B981] mt-2 tracking-tight">
+              {summary.accuracy_pct}%
+            </Text>
+            <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+              {summary.accuracy_subtitle}
+            </Text>
+          </Card>
+          </GridItem>
+
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Töleg senesi"
+            value={summary.payout_date_label}
+            subtitle={summary.payout_subtitle}
+            icon={<Calendar size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col xl:flex-row gap-5 items-start">
         <Card className="w-full xl:flex-[62]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
-            Bonuslaryň taryhy (Dekabr 2026)
+            Bonuslaryň taryhy ({monthLabel()})
           </Text>
 
           <StatusTabs

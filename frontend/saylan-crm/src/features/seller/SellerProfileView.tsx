@@ -24,7 +24,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useChangePasswordMutation,
@@ -32,6 +32,7 @@ import {
   useUpdateSellerProfileMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 import { SellerNotificationPrefs } from "@/types/crm";
 
@@ -51,7 +52,7 @@ const LANGUAGES: ("Türkmençe (TM)" | "Rusça (RU)")[] = [
 
 export function SellerProfileView() {
   const showToast = useUiStore((s) => s.showToast);
-  const { data: profile, isLoading } = useSellerProfileQuery();
+  const { data: profile, isLoading, refetch } = useSellerProfileQuery();
   const updateProfileMutation = useUpdateSellerProfileMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
@@ -173,17 +174,17 @@ export function SellerProfileView() {
     }
   };
 
-  if (isLoading && !profile) {
+  if (!profile && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !profile) {
     return <LoadingState label="Şahsy profil ýüklenýär..." />;
   }
 
-  const kpi = profile?.kpi || {
-    monthlySalesTmt: 114200,
-    monthlyBonusTmt: 1200,
-    attendanceDays: 22,
-  };
+  const kpi = profile.kpi;
   const recentActivity = profile?.recentActivity || [];
-  const fullActivity = profile?.fullActivity || recentActivity;
+  const fullActivity = profile.fullActivity;
 
   return (
     <View className="gap-5">
@@ -207,7 +208,7 @@ export function SellerProfileView() {
             Şahsy Profil we Hasap
           </Text>
           <Text className="text-[13px] text-slate-muted mt-0.5">
-            Merdan K. — Satyjy. Şahsy maglumatlar, bildirişler, iş aktiwligi we hasap howpsuzlygy.
+            Şahsy maglumatlar, bildirişler, iş aktiwligi we hasap howpsuzlygy.
           </Text>
         </View>
 
@@ -439,7 +440,7 @@ export function SellerProfileView() {
                     Işe başlan senesi
                   </Text>
                   <TextInput
-                    value={profile?.startedAt || "15 Mart 2023"}
+                    value={profile?.startedAt || "-"}
                     editable={false}
                     className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-muted bg-slate-canvas outline-none"
                   />
@@ -683,7 +684,7 @@ export function SellerProfileView() {
       <ModalSheet
         visible={activityModalOpen}
         title="Ähli aktiwlik taryhy"
-        subtitle="Merdan Kulyýew (Satyjy) — Dekabr 2026 amallary"
+        subtitle={`${watchedFullName}, ${monthLabel()}`}
         onClose={() => setActivityModalOpen(false)}
       >
         <View className="gap-3">

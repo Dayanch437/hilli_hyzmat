@@ -21,13 +21,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useAccountantTigerSyncQuery,
   useForceAccountantTigerSyncMutation,
   useSendAccountantReportMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { AccountantTigerSyncRecord } from "@/types/crm";
 
@@ -46,7 +47,7 @@ export function AccountantTigerSyncView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantTigerSyncQuery();
+  const { data, isLoading, refetch } = useAccountantTigerSyncQuery();
   const forceSyncMutation = useForceAccountantTigerSyncMutation();
   const sendReportMutation = useSendAccountantReportMutation();
 
@@ -100,80 +101,30 @@ export function AccountantTigerSyncView() {
   };
 
   const handleExportTable = () => {
-    showToast(
-      `Logo Tiger swerka hasabaty (${filteredRecords.length} ýazgy) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("tiger-swerka", ["Kod","Wagt","Beýany","CRM (TMT)","Tiger (TMT)","Tapawut (TMT)","Tiger ID","Status"], filteredRecords.map((r) => [r.code, r.dateTime, r.description, r.crmAmountTmt, r.tigerAmountTmt, r.diffTmt, r.tigerId, r.status]));
   };
 
   const handlePrintCertificate = () => {
-    showToast(
-      "Logo Tiger ERP Swerka güwänamasy (Dekabr 2026) çap etmek üçin taýýarlandy",
-      "info"
-    );
+    printDocument("Logo Tiger swerka güwänamasy", [{ facts: [["Deňeşdirilen", data?.kpi.compared_count], ["Gabat gelen", data?.kpi.matched_count], ["Tapawut (TMT)", data?.kpi.diff_tmt], ["Soňky swerka", data?.kpi.last_sync_exact]] }]);
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Logo Tiger ERP swerka hasabaty ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    compared_count: 148,
-    matched_count: 148,
-    accuracy_label: "100% Gabat gelýär",
-    diff_tmt: 0,
-    last_sync_short: "Şu gün, 11:30",
-    last_sync_exact: "Şu gün, 11:30:45",
-  };
+  const kpi = data.kpi;
 
-  const tabCounts = data?.tab_counts ?? {
-    all: 148,
-    sales: 112,
-    expenses: 36,
-    inventory: 84,
-    mismatched: 0,
-  };
+  const tabCounts = data.tab_counts;
 
-  const connection = data?.connection ?? {
-    online: true,
-    status_pill: "Baglanyşyk: ONLINE (Aktiw)",
-    api_server: "192.168.1.50:8080 / TigerREST",
-    crm_total_tmt: 285400,
-    tiger_total_tmt: 285400,
-    diff_tmt: 0,
-  };
+  const connection = data.connection;
 
-  const categories = data?.categories ?? [
-    {
-      id: "cat-sales",
-      label: "Satuwlar & Gelirler",
-      valueLabel: "285 400 TMT / 285 400 TMT",
-      percentLabel: "(100% Gabat)",
-    },
-    {
-      id: "cat-expenses",
-      label: "Çykdajylar & Tölegler",
-      valueLabel: "142 800 TMT / 142 800 TMT",
-      percentLabel: "(100% Gabat)",
-    },
-    {
-      id: "cat-inv",
-      label: "Sklad galyndylary",
-      valueLabel: "342 sany / 342 sany",
-      percentLabel: "(100% Gabat)",
-    },
-    {
-      id: "cat-pay",
-      label: "Işgär zähmet haky",
-      valueLabel: "45 000 TMT / 45 000 TMT",
-      percentLabel: "(100% Gabat)",
-    },
-  ];
+  const categories = data.categories;
 
-  const alerts = data?.alerts ?? [
-    "Ähli kassa we bank amallary gabat geldi.",
-    "Sklad galyndylary Logo Tiger bilen deňeşdirildi.",
-  ];
+  const alerts = data.alerts;
 
   const tabs: { key: TigerTabKey; label: string }[] = [
     { key: "all", label: `Ähli amallar (${tabCounts.all})` },

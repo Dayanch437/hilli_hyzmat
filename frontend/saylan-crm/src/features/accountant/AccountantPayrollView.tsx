@@ -23,7 +23,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAccountantPayrollQuery,
@@ -31,6 +31,8 @@ import {
   useCreatePayrollAdvanceMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, printDocument, openWhatsApp } from "@/lib/fileActions";
+import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 import { AccountantPayrollEmployee } from "@/types/crm";
 
@@ -44,7 +46,7 @@ export function AccountantPayrollView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantPayrollQuery();
+  const { data, isLoading, refetch } = useAccountantPayrollQuery();
   const approveMutation = useApproveAccountantPayrollMutation();
   const advanceMutation = useCreatePayrollAdvanceMutation();
 
@@ -84,10 +86,7 @@ export function AccountantPayrollView() {
   }, [employees, activeTab, pillFilter, effectiveQuery]);
 
   const handleExportTable = () => {
-    showToast(
-      `Aýlyk we bonus hasabaty (${filteredEmployees.length} işgär) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("aylyk", ["Kod","Ady","Wezipe","Aýlyk (TMT)","Bonus (TMT)","Awans (TMT)","Elde (TMT)","Status"], filteredEmployees.map((r) => [r.employeeCode, r.fullName, r.position, r.baseSalaryTmt, r.bonusTmt, r.advanceTmt, r.netPayTmt, r.status]));
   };
 
   const handleApprovePayroll = async () => {
@@ -121,45 +120,26 @@ export function AccountantPayrollView() {
   };
 
   const handleWhatsAppReport = () => {
-    showToast(
-      "Dekabr aýynyň aýlyk we bonus hasabaty WhatsApp arkaly Başlyga ugradyldy",
-      "success"
-    );
+    openWhatsApp(`Aýlyk we bonus hasabaty\n${filteredEmployees.map((e) => `${e.fullName}: ${formatTmt(e.netPayTmt)}`).join("\n")}`);
   };
 
   const handleDownloadRulesPdf = () => {
-    showToast(
-      "KPI & Bonus düzgünnamasy (PDF) üstünlikli ýüklendi",
-      "info"
-    );
+    printDocument("KPI we bonus düzgünnamasy", [{ table: { headers: ["Düzgün"], rows: (data?.rules ?? []).map((r) => [r]) } }]);
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Aýlyk we bonus hasaplaşygy ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    total_salary_tmt: 45000,
-    employees_count: 10,
-    total_bonus_tmt: 8400,
-    total_advance_tmt: 12500,
-    net_remaining_tmt: 40900,
-  };
+  const kpi = data.kpi;
 
-  const tabCounts = data?.tab_counts ?? {
-    all: 10,
-    sellers: 3,
-    delivery: 3,
-    office: 4,
-    pending: 10,
-  };
+  const tabCounts = data.tab_counts;
 
-  const rules = data?.rules ?? [
-    "Awans limiti: Aýyň 15-ne çenli maks. 30%",
-    "Satyjy bonus derejesi: 2.5% – 3.5% (Satuw planyna görä)",
-    "Eltip beriji bonus: her gurnalan mebel üçin +50 TMT",
-    "Kassa bonus: Z-atçot we Tiger swerka takyklygy üçin",
-  ];
+  const rules = data.rules;
 
   const tabs: { key: PayrollTabKey; label: string }[] = [
     { key: "all", label: `Ähli işgärler (${tabCounts.all})` },
@@ -203,7 +183,7 @@ export function AccountantPayrollView() {
             {formatTmt(kpi.total_salary_tmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
-            Dekabr aýy • {kpi.employees_count} işgär
+            {monthLabel()} • {kpi.employees_count} işgär
           </Text>
         </Card>
 

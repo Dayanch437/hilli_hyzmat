@@ -18,130 +18,44 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/DataState";
 import { formatTmt } from "@/lib/format";
+import {
+  useApproveBossBonusMutation,
+  useBossBonusesQuery,
+  useGrantBossBonusMutation,
+} from "@/hooks/useBossQueries";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import { recentMonths } from "@/lib/dates";
+import { apiErrorText, exportCsv, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 type DeptFilter = "all" | "Satyjy" | "Kassir" | "Eltip beriji";
 
-interface MonthlyBonusRow {
-  id: string;
-  name: string;
-  role: string;
-  kpiText: string;
-  attendance: string;
-  taskPct: string;
-  bonusTmt: number;
-  status: "Tassyklanan" | "Garaşylýan";
-}
-
-const INITIAL_ROWS: MonthlyBonusRow[] = [
-  {
-    id: "mb-1",
-    name: "Merdan K.",
-    role: "Satyjy",
-    kpiText: "114 200 TMT (104% plan)",
-    attendance: "100%",
-    taskPct: "96%",
-    bonusTmt: 2850,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-2",
-    name: "Aýna M.",
-    role: "Kassir",
-    kpiText: "74 çek uruldy (100%)",
-    attendance: "100%",
-    taskPct: "100%",
-    bonusTmt: 1500,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-3",
-    name: "Jemal S.",
-    role: "Satyjy",
-    kpiText: "82 500 TMT (92% plan)",
-    attendance: "100%",
-    taskPct: "94%",
-    bonusTmt: 1200,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-4",
-    name: "Serdar N.",
-    role: "Eltip beriji",
-    kpiText: "32 sargyt (88% plan)",
-    attendance: "88%",
-    taskPct: "85%",
-    bonusTmt: 950,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-5",
-    name: "Batyr K.",
-    role: "Satyjy",
-    kpiText: "42 100 TMT (76% plan)",
-    attendance: "84%",
-    taskPct: "80%",
-    bonusTmt: 600,
-    status: "Garaşylýan",
-  },
-  {
-    id: "mb-6",
-    name: "Döwran P.",
-    role: "Eltip beriji",
-    kpiText: "28 sargyt (90% plan)",
-    attendance: "96%",
-    taskPct: "92%",
-    bonusTmt: 850,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-7",
-    name: "Myrat B.",
-    role: "Skladçy",
-    kpiText: "100% sklad swerka",
-    attendance: "100%",
-    taskPct: "90%",
-    bonusTmt: 450,
-    status: "Tassyklanan",
-  },
-];
-
-const PERIOD_OPTIONS = ["Dekabr 2026", "Noýabr 2026", "Oktýabr 2026"];
-
-const REASON_OPTIONS = [
-  "Ýokary satuw görkezijisi",
-  "Gijikmesiz gatnaşyk (+300 TMT)",
-  "Gündelik check-list 100%",
-  "Müşderi razylygy >95%",
-];
-
-const BONUS_RULES = [
-  "Satuw meýilnamasy >100%: +2% (Satuwdan)",
-  "Gündelik check-list 100%: +200 TMT",
-  "Gijikmesiz gatnaşyk: +300 TMT",
-  "Müşderi razylygy >95%: +300 TMT",
-];
+const PERIODS = recentMonths(3);
 
 export function BossBonusesView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const [rows, setRows] = useState<MonthlyBonusRow[]>(INITIAL_ROWS);
-  const [period, setPeriod] = useState("Dekabr 2026");
+  const [periodKey, setPeriodKey] = useState(PERIODS[0].key);
+  const period = PERIODS.find((p) => p.key === periodKey)?.label ?? periodKey;
+  const { data, isLoading, refetch } = useBossBonusesQuery(periodKey);
+  const grantMutation = useGrantBossBonusMutation();
+  const approveMutation = useApproveBossBonusMutation();
   const [deptFilter, setDeptFilter] = useState<DeptFilter>("all");
   const [searchText, setSearchText] = useState("");
 
-  const [selectedEmpId, setSelectedEmpId] = useState("mb-1");
-  const [bonusAmount, setBonusAmount] = useState("500");
-  const [reason, setReason] = useState(REASON_OPTIONS[0]);
+  const [selectedEmpId, setSelectedEmpId] = useState("");
+  const [bonusAmount, setBonusAmount] = useState("");
+  const [reason, setReason] = useState("");
   const [openMenu, setOpenMenu] = useState<"period" | "emp" | "reason" | null>(
     null
   );
 
+  if (isLoading) return <LoadingState label="Bonuslar ýüklenýär..." />;
+  if (!data) return <ErrorState onRetry={() => refetch()} />;
+
+  const rows = data.rows;
   const totalBonusTmt = rows.reduce((sum, r) => sum + r.bonusTmt, 0);
-  const topBonusRow = rows.reduce(
-    (best, r) => (r.bonusTmt > best.bonusTmt ? r : best),
-    rows[0]
-  );
+  const topBonusRow = [...rows].sort((a, b) => b.bonusTmt - a.bonusTmt)[0];
 
   const filteredRows = rows.filter((row) => {
     if (deptFilter !== "all" && row.role !== deptFilter) return false;
@@ -153,31 +67,47 @@ export function BossBonusesView() {
     );
   });
 
-  const selectedEmployee =
-    rows.find((r) => r.id === selectedEmpId) || rows[0];
+  const selectedEmployee = rows.find((r) => r.id === selectedEmpId);
 
-  const handleGrantBonus = () => {
-    const parsed = Number(bonusAmount.replace(/[^\d]/g, ""));
-    if (!parsed || parsed <= 0) {
+  const handleApprove = async (rowId: string) => {
+    try {
+      const res = await approveMutation.mutateAsync({ rowId, period: periodKey });
+      showToast(res.message, "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Bonusy tassyklap bolmady"), "error");
+    }
+  };
+
+  const handleGrantBonus = async () => {
+    if (!selectedEmployee) {
+      showToast("Işgäri saýlaň", "error");
+      return;
+    }
+    const parsed = parseAmount(bonusAmount);
+    if (parsed === null) {
       showToast("Dogry bonus mukdaryny giriziň", "error");
       return;
     }
+    if (!reason) {
+      showToast("Bonusyň sebäbini saýlaň", "error");
+      return;
+    }
 
-    setRows((prev) =>
-      prev.map((row) =>
-        row.id === selectedEmployee.id
-          ? {
-              ...row,
-              bonusTmt: row.bonusTmt + parsed,
-              status: "Tassyklanan",
-            }
-          : row
-      )
-    );
-    showToast(
-      `${selectedEmployee.name} üçin +${formatTmt(parsed)} bonus tassyklanyp goşuldy`,
-      "success"
-    );
+    try {
+      await grantMutation.mutateAsync({
+        period: periodKey,
+        rowId: selectedEmployee.id,
+        amountTmt: parsed,
+        reason,
+      });
+      setBonusAmount("");
+      showToast(
+        `${selectedEmployee.name}: +${formatTmt(parsed)} bonus goşuldy`,
+        "success"
+      );
+    } catch (err) {
+      showToast(apiErrorText(err, "Bonus goşup bolmady"), "error");
+    }
   };
 
   const deptFilters: { key: DeptFilter; label: string }[] = [
@@ -229,10 +159,10 @@ export function BossBonusesView() {
             <Award size={17} color="#64748B" />
           </View>
           <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            {formatTmt(topBonusRow.bonusTmt)}
+            {formatTmt(topBonusRow?.bonusTmt ?? 0)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            {topBonusRow.name} ({topBonusRow.role})
+            {topBonusRow ? `${topBonusRow.name} (${topBonusRow.role})` : "Bonus ýok"}
           </Text>
         </Card>
 
@@ -244,7 +174,7 @@ export function BossBonusesView() {
             <Target size={17} color="#64748B" />
           </View>
           <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            92.4%
+            {data.planPercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
             Dükanyň umumy ýerine ýetirişi
@@ -291,25 +221,19 @@ export function BossBonusesView() {
 
               {openMenu === "period" && (
                 <View className="absolute left-0 top-[44px] w-[150px] bg-white border border-slate-border rounded-[10px] overflow-hidden shadow-sm z-30">
-                  {PERIOD_OPTIONS.map((opt) => (
+                  {PERIODS.map((opt) => (
                     <Pressable
-                      key={opt}
+                      key={opt.key}
                       onPress={() => {
-                        setPeriod(opt);
+                        setPeriodKey(opt.key);
                         setOpenMenu(null);
                       }}
                       className={`px-3 py-2.5 border-b border-slate-100 ${
-                        opt === period ? "bg-brand-light" : "bg-white"
+                        opt.key === periodKey ? "bg-brand-light" : "bg-white"
                       }`}
                     >
-                      <Text
-                        className={`text-[12px] ${
-                          opt === period
-                            ? "font-semibold text-brand"
-                            : "text-slate-ink"
-                        }`}
-                      >
-                        {opt}
+                      <Text className="text-[12px] text-slate-ink">
+                        {opt.label}
                       </Text>
                     </Pressable>
                   ))}
@@ -435,21 +359,12 @@ export function BossBonusesView() {
                     </Text>
                     <View className="w-[94px] items-end">
                       <Pressable
-                        onPress={() => {
-                          if (row.status === "Garaşylýan") {
-                            setRows((prev) =>
-                              prev.map((item) =>
-                                item.id === row.id
-                                  ? { ...item, status: "Tassyklanan" }
-                                  : item
-                              )
-                            );
-                            showToast(
-                              `${row.name} bonusu tassyklandy`,
-                              "success"
-                            );
-                          }
-                        }}
+                        disabled={
+                          row.status !== "Garaşylýan" || approveMutation.isPending
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${row.name} bonusyny tassykla`}
+                        onPress={() => handleApprove(row.id)}
                       >
                         <Badge
                           label={row.status}
@@ -475,7 +390,7 @@ export function BossBonusesView() {
             <Text className="text-[13px] font-semibold text-slate-ink mb-1">
               Bonus düzgünleri (Aýlyk)
             </Text>
-            {BONUS_RULES.map((rule) => (
+            {data.rules.map((rule) => (
               <Text
                 key={rule}
                 className="text-[12px] text-slate-600 leading-5"
@@ -500,7 +415,9 @@ export function BossBonusesView() {
                 className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
               >
                 <Text className="text-[12px] font-medium text-slate-ink">
-                  {selectedEmployee.name} ({selectedEmployee.role})
+                  {selectedEmployee
+                    ? `${selectedEmployee.name} (${selectedEmployee.role})`
+                    : "Işgäri saýlaň"}
                 </Text>
                 <ChevronDown size={14} color="#64748B" />
               </Pressable>
@@ -562,7 +479,7 @@ export function BossBonusesView() {
                     className="text-[12px] text-slate-ink flex-1"
                     numberOfLines={1}
                   >
-                    {reason}
+                    {reason || "Sebäbini saýlaň"}
                   </Text>
                   <ChevronDown size={14} color="#64748B" />
                 </Pressable>
@@ -571,7 +488,7 @@ export function BossBonusesView() {
 
             {openMenu === "reason" && (
               <View className="border border-slate-border rounded-[8px] bg-white overflow-hidden">
-                {REASON_OPTIONS.map((opt) => (
+                {data.reasons.map((opt) => (
                   <Pressable
                     key={opt}
                     onPress={() => {
@@ -598,6 +515,7 @@ export function BossBonusesView() {
 
             <Button
               label="Bonusy tassyklap goş"
+              loading={grantMutation.isPending}
               icon={<Plus size={15} color="#FFFFFF" />}
               size="sm"
               onPress={handleGrantBonus}
@@ -606,9 +524,10 @@ export function BossBonusesView() {
 
             <Pressable
               onPress={() =>
-                showToast(
-                  `${period} bonus hasabaty Excel (.xlsx) ýüklendi`,
-                  "success"
+                exportCsv(
+                  `bonuslar-${periodKey}`,
+                  ["Işgär", "Wezipe", "Görkeziji", "Gatnaşyk", "Tabşyryk", "Bonus (TMT)", "Status"],
+                  filteredRows.map((r) => [r.name, r.role, r.kpiText, r.attendance, r.taskPct, r.bonusTmt, r.status])
                 )
               }
               accessibilityRole="button"

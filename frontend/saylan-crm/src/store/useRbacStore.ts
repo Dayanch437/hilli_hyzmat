@@ -180,7 +180,7 @@ const INITIAL_ROLES: RbacRoleItem[] = [
     staffSummary: "2 işgär",
     grantedCount: 5,
     totalPermissions: 16,
-    enabled: false,
+    enabled: true,
     isCustom: false,
     isCore: true,
     permissions: {

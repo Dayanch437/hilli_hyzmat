@@ -19,12 +19,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useLogisticsSettingsQuery,
   useTestLogisticsIntegrationsMutation,
   useUpdateLogisticsSettingsMutation,
 } from "@/hooks/useLogisticsQueries";
+import { useChangePasswordMutation } from "@/hooks/useCrmQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { LogisticsSettingsData } from "@/types/logistics";
 
@@ -150,7 +152,7 @@ export function LogisticsSettingsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useLogisticsSettingsQuery();
+  const { data, isLoading, refetch } = useLogisticsSettingsQuery();
   const updateSettingsMutation = useUpdateLogisticsSettingsMutation();
   const testIntegrationMutation = useTestLogisticsIntegrationsMutation();
 
@@ -158,8 +160,9 @@ export function LogisticsSettingsView() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   // Password form
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const changePasswordMutation = useChangePasswordMutation();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [showCurrentPwd, setShowCurrentPwd] = useState(false);
   const [showNewPwd, setShowNewPwd] = useState(false);
 
@@ -180,12 +183,23 @@ export function LogisticsSettingsView() {
     }
   };
 
-  const handleUpdatePassword = () => {
-    if (!currentPassword.trim() || !newPassword.trim()) {
-      showToast("Häzirki we täze paroly giriziň", "error");
+  const handleUpdatePassword = async () => {
+    if (!currentPassword) {
+      showToast("Häzirki paroly giriziň", "error");
       return;
     }
-    showToast("Begenç A. hasabynyň paroly üstünlikli täzelendi", "success");
+    if (newPassword.length < 6) {
+      showToast("Täze parol azyndan 6 simwol bolmaly", "error");
+      return;
+    }
+    try {
+      await changePasswordMutation.mutateAsync({ currentPassword, newPassword });
+      setCurrentPassword("");
+      setNewPassword("");
+      showToast("Parol täzelendi", "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Paroly täzeläp bolmady"), "error");
+    }
   };
 
   const handleTestIntegrations = async () => {
@@ -196,6 +210,10 @@ export function LogisticsSettingsView() {
       showToast("Integrasiýa barlagynda näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !form) {
     return (
@@ -326,7 +344,7 @@ export function LogisticsSettingsView() {
                 setForm({
                   ...form,
                   currencyOption: val,
-                  exchangeRateTmt: found?.rate ?? 19.5,
+                  exchangeRateTmt: found?.rate ?? form.exchangeRateTmt,
                 });
                 setOpenDropdown(null);
               }}
@@ -475,7 +493,7 @@ export function LogisticsSettingsView() {
                     secureTextEntry={!showCurrentPwd}
                     className="flex-1 text-[13px] text-slate-ink outline-none"
                   />
-                  <Pressable onPress={() => setShowCurrentPwd((p) => !p)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrentPwd((p) => !p)}>
                     {showCurrentPwd ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -496,7 +514,7 @@ export function LogisticsSettingsView() {
                     secureTextEntry={!showNewPwd}
                     className="flex-1 text-[13px] text-slate-ink outline-none"
                   />
-                  <Pressable onPress={() => setShowNewPwd((p) => !p)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNewPwd((p) => !p)}>
                     {showNewPwd ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -509,6 +527,7 @@ export function LogisticsSettingsView() {
 
             <Button
               label="Paroly täzele"
+                loading={changePasswordMutation.isPending}
               fullWidth
               onPress={handleUpdatePassword}
             />

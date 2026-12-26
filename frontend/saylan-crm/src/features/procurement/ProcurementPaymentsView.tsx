@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { FileField } from "@/components/ui/FileField";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   CompactFilterDropdown,
@@ -38,6 +39,7 @@ import {
   useSendProcurementChatMutation,
   useUploadPaymentInvoiceMutation,
 } from "@/hooks/useProcurementQueries";
+import { parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   PaymentMethodType,
@@ -120,7 +122,7 @@ export function ProcurementPaymentsView() {
 
   const [selectedQuickPo, setSelectedQuickPo] = useState<string>("#PO-2026-105");
   const [quickPoDropdownOpen, setQuickPoDropdownOpen] = useState(false);
-  const [quickFileName, setQuickFileName] = useState<string>("");
+  const [quickFile, setQuickFile] = useState<File | null>(null);
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [modalPoCode, setModalPoCode] = useState("#PO-2026-105");
@@ -129,7 +131,7 @@ export function ProcurementPaymentsView() {
   const [modalAmount, setModalAmount] = useState("26500");
   const [modalMethod, setModalMethod] =
     useState<PaymentMethodType>("Pul geçirim");
-  const [modalFile, setModalFile] = useState("HF-2026-313_Faktura.pdf");
+  const [modalFile, setModalFile] = useState<File | null>(null);
 
   const [previewDoc, setPreviewDoc] = useState<DocumentPreviewData | null>(null);
   const [chatTarget, setChatTarget] = useState<QuickChatTarget | null>(null);
@@ -236,19 +238,21 @@ export function ProcurementPaymentsView() {
 
   const handleQuickUpload = async () => {
     if (!currentQuickPoOption) return;
-    const file =
-      quickFileName ||
-      `HF_${currentQuickPoOption.poCode.replace("#", "")}_${currentQuickPoOption.supplierName.replace(/\s+/g, "-")}.pdf`;
+    if (!quickFile) {
+      showToast("Ilki faýly saýlaň", "error");
+      return;
+    }
     try {
       const res = await uploadMutation.mutateAsync({
         poCode: currentQuickPoOption.poCode,
         supplierName: currentQuickPoOption.supplierName,
         amountTmt: currentQuickPoOption.amountTmt,
         paymentMethod: "Pul geçirim",
-        fileName: file,
+        fileName: quickFile.name,
+        file: quickFile,
       });
       setSelectedPaymentId(res.payment.id);
-      setQuickFileName("");
+      setQuickFile(null);
       showToast(res.message, "success");
     } catch {
       showToast("Hasap-fakturany ýüklemek başartmady", "error");
@@ -261,13 +265,23 @@ export function ProcurementPaymentsView() {
       return;
     }
     setModalSupplierError("");
+    const amountTmt = parseAmount(modalAmount);
+    if (amountTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
+    if (!modalFile) {
+      showToast("Ilki faýly saýlaň", "error");
+      return;
+    }
     try {
       const res = await uploadMutation.mutateAsync({
         poCode: modalPoCode,
         supplierName: modalSupplier,
-        amountTmt: Number(modalAmount.replace(/\s/g, "")) || 15000,
+        amountTmt,
         paymentMethod: modalMethod,
-        fileName: modalFile,
+        fileName: modalFile.name,
+        file: modalFile,
       });
       setSelectedPaymentId(res.payment.id);
       setUploadModalOpen(false);
@@ -296,7 +310,7 @@ export function ProcurementPaymentsView() {
     );
   }
 
-  const { kpi, tabCounts, quickUploadPoOptions, maxOrderLimitTmt } = data;
+  const { kpi, tabCounts, quickUploadPoOptions } = data;
   const kpiCardWidth = isWide
     ? "flex-1 min-w-[200px]"
     : isTablet
@@ -733,7 +747,7 @@ export function ProcurementPaymentsView() {
               </Text>
               <CompactFilterDropdown
                 valueLabel={
-                  (currentQuickPoOption?.label || "#PO-2026-105").replace(
+                  (currentQuickPoOption?.label || "Sargyt saýlaň").replace(
                     " — ",
                     ": "
                   )
@@ -753,28 +767,14 @@ export function ProcurementPaymentsView() {
               />
             </View>
 
-            <Pressable
-              onPress={() => {
-                const picked = `HF_${(currentQuickPoOption?.poCode || "#PO-105").replace("#", "")}_Scan.pdf`;
-                setQuickFileName(picked);
-                showToast(`Faýl saýlandy: ${picked}`, "info");
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Hasap-faktura faýlyny saýla"
-              className="mt-3 border border-dashed border-[#94A3B8] bg-[#F8FAFC] rounded-[10px] px-3 py-3 flex-row items-center gap-3 min-h-[56px]"
-            >
-              <UploadCloud size={20} color="#475569" />
-              <View className="flex-1">
-                <Text className="text-[12px] font-semibold text-slate-700">
-                  {quickFileName
-                    ? `Saýlandy: ${quickFileName}`
-                    : "Hasap-faktura (PDF / Surat) ýa-da Töleg çeki taşlaň"}
-                </Text>
-                <Text className="text-[11px] text-slate-600 mt-0.5">
-                  .PDF, .JPG, .PNG • Maks. 5MB
-                </Text>
-              </View>
-            </Pressable>
+            <View className="mt-3">
+              <FileField
+                label="Hasap-faktura ýa-da töleg çeki"
+                accept=".pdf,.jpg,.jpeg,.png"
+                file={quickFile}
+                onChange={setQuickFile}
+              />
+            </View>
 
             <View className="mt-3">
               <Button
@@ -820,7 +820,7 @@ export function ProcurementPaymentsView() {
       <ModalSheet
         visible={uploadModalOpen}
         title="Täze töleg / Hasap-faktura ýükle"
-        subtitle={`>${formatTmt(maxOrderLimitTmt)} üçin Başlyk (Döwran S.) tassyklamasy hökmany`}
+        subtitle="Faktura Buhgalter nobatyna ugradylýar"
         onClose={() => {
           setModalSupplierError("");
           setUploadModalOpen(false);
@@ -906,16 +906,12 @@ export function ProcurementPaymentsView() {
             </View>
           </View>
 
-          <View className="gap-1">
-            <Text className="text-[12.5px] font-medium text-slate-700">
-              Faktura faýly (PDF / JPG)
-            </Text>
-            <TextInput
-              value={modalFile}
-              onChangeText={setModalFile}
-              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
-            />
-          </View>
+          <FileField
+            label="Faktura faýly"
+            accept=".pdf,.jpg,.jpeg,.png"
+            file={modalFile}
+            onChange={setModalFile}
+          />
 
           <View className="flex-row gap-2.5 mt-1">
             <View className="flex-1">

@@ -15,13 +15,15 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useExportSellerBonusesPdfMutation,
   useSellerBonusesQuery,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 type BonusTab = "all" | "today" | "month" | "confirmed" | "pending";
@@ -29,7 +31,7 @@ type BonusFilter = "Satuw bonusy" | "Tabşyryk bonusy" | "Aksiýa bonusy";
 
 export function SellerBonusesView() {
   const showToast = useUiStore((s) => s.showToast);
-  const { data, isLoading } = useSellerBonusesQuery();
+  const { data, isLoading, refetch } = useSellerBonusesQuery();
   const exportPdfMutation = useExportSellerBonusesPdfMutation();
 
   const [activeTab, setActiveTab] = useState<BonusTab>("all");
@@ -79,7 +81,11 @@ export function SellerBonusesView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Bonus maglumatlary ýüklenýär..." />;
   }
 
@@ -108,32 +114,40 @@ export function SellerBonusesView() {
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Şu aýky jemi bonus"
-          value={formatTmt(summary.monthly_bonus_tmt)}
-          subtitle="Gazanylan we tassyklanan"
-          icon={<Award size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Şu günki bonus"
-          value={`+${formatTmt(summary.today_bonus_tmt)}`}
-          subtitle="Bugünki söwdalardan"
-          icon={<Zap size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Garaşylýan bonus"
-          value={formatTmt(summary.pending_bonus_tmt)}
-          subtitle="Hasapda / Kassir barlagynda"
-          icon={<Clock size={18} color="#F59E0B" />}
-        />
-        <KpiCard
-          title="Satuw plan ýerine ýetirilişi"
-          value={`${summary.plan_pct}% ýerine ýetdi`}
-          subtitle={`${formatTmt(summary.plan_current_tmt)} / Plan: ${formatTmt(summary.plan_target_tmt)}`}
-          icon={<Target size={18} color="#64748B" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu aýky jemi bonus"
+            value={formatTmt(summary.monthly_bonus_tmt)}
+            subtitle="Gazanylan we tassyklanan"
+            icon={<Award size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu günki bonus"
+            value={`+${formatTmt(summary.today_bonus_tmt)}`}
+            subtitle="Bugünki söwdalardan"
+            icon={<Zap size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Garaşylýan bonus"
+            value={formatTmt(summary.pending_bonus_tmt)}
+            subtitle="Hasapda / Kassir barlagynda"
+            icon={<Clock size={18} color="#F59E0B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Satuw plan ýerine ýetirilişi"
+            value={`${summary.plan_pct}% ýerine ýetdi`}
+            subtitle={`${formatTmt(summary.plan_current_tmt)} / Plan: ${formatTmt(summary.plan_target_tmt)}`}
+            icon={<Target size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col lg:flex-row gap-5 items-start">
         <Card className="w-full lg:flex-[1.5]">
@@ -384,12 +398,7 @@ export function SellerBonusesView() {
                 label="Kassir bilen hasaplaşyk (WhatsApp)"
                 variant="whatsapp"
                 icon={<MessageCircle size={16} color="#FFFFFF" />}
-                onPress={() =>
-                  showToast(
-                    "Bonus hasaplaşyk ýüzlenmesi Kassir Aýna M.-a WhatsApp-dan ugradyldy",
-                    "success"
-                  )
-                }
+                onPress={() => openWhatsApp(`Salam! Bonus hasaplaşygym barada ýüz tutýaryn. Şu aýky bonus: ${formatTmt(summary.monthly_bonus_tmt)}`)}
                 fullWidth
               />
             </View>

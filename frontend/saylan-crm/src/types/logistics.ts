@@ -79,6 +79,8 @@ export interface UploadInvoiceExcelPayload {
   batchId: string;
   invoiceFileName: string;
   packingListFileName: string;
+  invoiceFile: File;
+  packingListFile: File;
   actualLoadedQty?: number;
   parsedLineItems?: LogisticsParsedPackingItem[];
 }

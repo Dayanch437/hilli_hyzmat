@@ -14,19 +14,18 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { PasswordChangeModal } from "@/components/ui/PasswordChangeModal";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import {
+  useBossProfileQuery,
+  useUpdateBossProfileMutation,
+} from "@/hooks/useBossQueries";
+import { useEditableForm } from "@/hooks/useEditableForm";
+import { apiErrorText, notConnected } from "@/lib/fileActions";
+import { formatTmt } from "@/lib/format";
 import { useUiStore } from "@/store/uiStore";
 
 const LANG_OPTIONS = ["Türkmençe (TM)", "Русский (RU)"];
-
-const ACTIVITY_ITEMS = [
-  { time: "Şu gün 10:45", text: "Merdan K. üçin täze görkezme iberildi." },
-  { time: "Düýn 19:15", text: "Aýlyk hasabat PDF ýüklenildi." },
-  {
-    time: "16.12.2026",
-    text: "Batyr K. täze işgär hökmünde goşuldy we panel düzüldi.",
-  },
-  { time: "15.12.2026", text: "Logo Tiger swerka tassyklanyldy." },
-];
 
 function SwitchRow({
   label,
@@ -59,22 +58,54 @@ function SwitchRow({
 export function BossProfileView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const [fullName, setFullName] = useState("Döwran Saparow");
-  const [roleTitle, setRoleTitle] = useState("Başlyk / Dükanyň eýesi");
-  const [phone, setPhone] = useState("+993 61 23-45-67");
-  const [email, setEmail] = useState("dowran.s@saylanmebel.com");
-  const [language, setLanguage] = useState("Türkmençe (TM)");
   const [langOpen, setLangOpen] = useState(false);
 
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
-  const [notifOrders, setNotifOrders] = useState(true);
-  const [notifLate, setNotifLate] = useState(true);
-  const [notifCashier, setNotifCashier] = useState(true);
-  const [notifDigest, setNotifDigest] = useState(false);
 
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [activityModalOpen, setActivityModalOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
+
+  const { data, isLoading, refetch } = useBossProfileQuery();
+  const updateMutation = useUpdateBossProfileMutation();
+  const { form, setField } = useEditableForm(data?.profile);
+
+  if (isLoading) return <LoadingState label="Profil ýüklenýär..." />;
+  if (!data || !form) return <ErrorState onRetry={() => refetch()} />;
+
+  const {
+    fullName,
+    roleTitle,
+    phone,
+    email,
+    language,
+    twoFactorEnabled,
+    notifOrders,
+    notifLate,
+    notifCashier,
+    notifDigest,
+  } = form;
+  const setFullName = setField("fullName");
+  const setRoleTitle = setField("roleTitle");
+  const setPhone = setField("phone");
+  const setEmail = setField("email");
+  const setLanguage = setField("language");
+  const setTwoFactorEnabled = setField("twoFactorEnabled");
+  const setNotifOrders = setField("notifOrders");
+  const setNotifLate = setField("notifLate");
+  const setNotifCashier = setField("notifCashier");
+  const setNotifDigest = setField("notifDigest");
+
+  const handleSave = async () => {
+    if (!fullName.trim() || !phone.trim()) {
+      showToast("Adyňyzy we telefonyňyzy giriziň", "error");
+      return;
+    }
+    try {
+      await updateMutation.mutateAsync(form);
+      showToast("Profil ýatda saklandy", "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Profili ýatda saklap bolmady"), "error");
+    }
+  };
 
   return (
     <View className="gap-5">
@@ -99,9 +130,8 @@ export function BossProfileView() {
           label="Üýtgeşmeleri ýatda sakla"
           icon={<Save size={15} color="#FFFFFF" />}
           size="sm"
-          onPress={() =>
-            showToast("Şahsy profil maglumatlary ýatda saklandy", "success")
-          }
+          loading={updateMutation.isPending}
+          onPress={handleSave}
         />
       </View>
 
@@ -132,9 +162,7 @@ export function BossProfileView() {
                 </View>
                 <View className="flex-row items-center gap-2 mt-1">
                   <Pressable
-                    onPress={() =>
-                      showToast("Profil suratyny saýlamak penjiresi açyldy", "info")
-                    }
+                    onPress={() => notConnected("Profil suraty")}
                     accessibilityRole="button"
                     className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                   >
@@ -144,9 +172,7 @@ export function BossProfileView() {
                     </Text>
                   </Pressable>
                   <Pressable
-                    onPress={() =>
-                      showToast("Profil suraty aýryldy", "info")
-                    }
+                    onPress={() => notConnected("Profil suraty")}
                     accessibilityRole="button"
                     className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-brand/30 bg-white active:bg-brand-light"
                   >
@@ -254,7 +280,7 @@ export function BossProfileView() {
                   </Text>
                   <View className="h-10 justify-center">
                     <Text className="text-[13px] font-medium text-slate-ink">
-                      12 Sentýabr 2020 (CRM Esaslandyryjy)
+                      {data.createdLabel}
                     </Text>
                   </View>
                 </View>
@@ -294,6 +320,7 @@ export function BossProfileView() {
                 Iki basgançakly barlag (2FA - WhatsApp / SMS)
               </Text>
               <Pressable
+                accessibilityLabel="Iki basgançakly barlag"
                 onPress={() => setTwoFactorEnabled((v) => !v)}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: twoFactorEnabled }}
@@ -316,7 +343,7 @@ export function BossProfileView() {
                   Soňky giren wagty
                 </Text>
                 <Text className="text-[12px] font-semibold text-slate-ink mt-0.5">
-                  Şu gün, 11:45 (Aşgabat, PC / Chrome)
+                  {data.lastLoginLabel}
                 </Text>
               </View>
               <View className="flex-1">
@@ -324,7 +351,7 @@ export function BossProfileView() {
                   Aktiw gurluşlar
                 </Text>
                 <Text className="text-[12px] font-semibold text-slate-ink mt-0.5">
-                  Windows PC (Aktiw) • iPhone 15 Pro
+                  {data.devicesLabel}
                 </Text>
               </View>
             </View>
@@ -378,7 +405,7 @@ export function BossProfileView() {
                   Berlen görkezmeler
                 </Text>
                 <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                  18 sany{" "}
+                  {data.stats.directivesThisMonth} sany{" "}
                   <Text className="text-[11px] font-normal text-slate-muted">
                     (Şu aý)
                   </Text>
@@ -390,28 +417,17 @@ export function BossProfileView() {
                   Tassyklanan bonuslar
                 </Text>
                 <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                  8 400 TMT
+                  {formatTmt(data.stats.approvedBonusesTmt)}
                 </Text>
               </View>
 
-              <View className="flex-1 min-w-[115px] rounded-[10px] border border-slate-border bg-slate-canvas/70 p-3">
-                <Text className="text-[11px] text-slate-muted">
-                  Ulgamda iş wagty
-                </Text>
-                <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                  142 sagat{" "}
-                  <Text className="text-[11px] font-normal text-slate-muted">
-                    (Şu aý)
-                  </Text>
-                </Text>
-              </View>
             </View>
 
             <View className="gap-2.5">
               <Text className="text-[13px] font-semibold text-slate-ink">
                 Soňky amallar
               </Text>
-              {ACTIVITY_ITEMS.map((item) => (
+              {data.activity.map((item) => (
                 <View
                   key={`${item.time}-${item.text}`}
                   className="flex-row items-start gap-2.5"
@@ -441,36 +457,11 @@ export function BossProfileView() {
         </View>
       </View>
 
-      <ModalSheet
+      <PasswordChangeModal
         visible={passwordModalOpen}
-        title="Giriş parolyny üýtgetmek"
-        subtitle="Täze parol azyndan 4 simwoldan ybarat bolmaly"
+        title="Başlyk giriş paroly"
         onClose={() => setPasswordModalOpen(false)}
-      >
-        <View className="gap-3.5">
-          <TextInput
-            value={newPassword}
-            onChangeText={setNewPassword}
-            secureTextEntry
-            placeholder="Täze paroly giriziň"
-            placeholderTextColor="#94A3B8"
-            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
-          />
-          <Button
-            label="Paroly täzele"
-            onPress={() => {
-              if (newPassword.length < 4) {
-                showToast("Parol azyndan 4 simwol bolmaly", "error");
-                return;
-              }
-              setNewPassword("");
-              setPasswordModalOpen(false);
-              showToast("Giriş paroly üstünlikli täzelendi", "success");
-            }}
-            fullWidth
-          />
-        </View>
-      </ModalSheet>
+      />
 
       <ModalSheet
         visible={activityModalOpen}
@@ -479,9 +470,9 @@ export function BossProfileView() {
         onClose={() => setActivityModalOpen(false)}
       >
         <View className="gap-3">
-          {ACTIVITY_ITEMS.map((item) => (
+          {data.activity.map((item) => (
             <View
-              key={item.time}
+              key={`${item.time}-${item.text}`}
               className="p-3 rounded-[10px] border border-slate-border bg-slate-canvas"
             >
               <Text className="text-[11px] font-semibold text-slate-muted">

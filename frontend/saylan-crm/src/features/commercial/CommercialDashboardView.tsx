@@ -20,7 +20,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useApproveCommercialRequestMutation,
@@ -76,7 +76,7 @@ export function CommercialDashboardView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialDashboardQuery();
+  const { data, isLoading, refetch } = useCommercialDashboardQuery();
   const approveMutation = useApproveCommercialRequestMutation();
   const rejectMutation = useRejectCommercialRequestMutation();
   const directiveMutation = useCreateCommercialDirectiveMutation();
@@ -179,6 +179,10 @@ export function CommercialDashboardView() {
       showToast("Logo Tiger bahalaryny täzelemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -690,7 +694,7 @@ export function CommercialDashboardView() {
             <TextInput
               value={directiveTitle}
               onChangeText={setDirectiveTitle}
-              placeholder="Mysal: Dekabr aýy üçin VIP müşderi meýilnamasy"
+              placeholder="Mysal: şu aý üçin VIP müşderi meýilnamasy"
               placeholderTextColor="#94A3B8"
               className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
             />
@@ -725,7 +729,7 @@ export function CommercialDashboardView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2 pt-1">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -830,7 +834,7 @@ export function CommercialDashboardView() {
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýap"
               variant="secondary"

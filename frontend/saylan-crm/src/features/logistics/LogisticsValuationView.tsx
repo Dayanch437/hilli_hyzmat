@@ -26,13 +26,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useLogisticsValuationQuery,
   useRemindBossValuationMutation,
   useSubmitValuationToBossMutation,
 } from "@/hooks/useLogisticsQueries";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { LogisticsValuationItem } from "@/types/logistics";
 
@@ -89,7 +90,7 @@ export function LogisticsValuationView() {
   );
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
-  const { data, isLoading } = useLogisticsValuationQuery(activeBatchId);
+  const { data, isLoading, refetch } = useLogisticsValuationQuery(activeBatchId);
   const submitToBossMutation = useSubmitValuationToBossMutation();
   const remindBossMutation = useRemindBossValuationMutation();
 
@@ -149,6 +150,10 @@ export function LogisticsValuationView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -194,12 +199,7 @@ export function LogisticsValuationView() {
             label="Hasabat ýükle (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                `Oz_Bahasy_${batch.id}.xlsx üstünlikli eksport edildi`,
-                "success"
-              )
-            }
+            onPress={() => exportCsv("oz-bahasy", ["SKU","Haryt","Sany","Invoice birlik (USD)","Gümrük birlik (USD)","Öz bahasy (TMT)","Başlyk bahasy (TMT)","Status"], filteredItems.map((r) => [r.sku, r.name, r.qty, r.invoiceUnitUsd, r.customsUnitUsd, r.landedUnitTmt, r.bossPriceTmt, r.statusLabel]))}
           />
           <Button
             label="Başlyga (Döwran S.) ugrat"
@@ -676,7 +676,7 @@ export function LogisticsValuationView() {
             ugradýar.
           </Text>
 
-          <View className="flex-row justify-end gap-2.5">
+          <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button
               label="Ýap"
               variant="secondary"

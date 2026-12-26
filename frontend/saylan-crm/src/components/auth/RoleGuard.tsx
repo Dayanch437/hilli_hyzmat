@@ -50,12 +50,17 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     }
   }, [meQuery.data, user]);
 
+  // The local role and staff lists are demo seeds. A real session is judged by
+  // the server (401/403 and /auth/me), never by these lists.
+  const isDemoSession = Boolean(token?.startsWith("mock-jwt-"));
+
   const isRolePanelEnabled = user
-    ? user.role === "BOSS" ||
+    ? !isDemoSession ||
+      user.role === "BOSS" ||
       (roles.find((r) => r.roleKey === user.role)?.enabled ?? true)
     : false;
 
-  const isUserRevoked = user
+  const isUserRevoked = user && isDemoSession
     ? useEmployeeQuickStore.getState().isUserRevoked(user.id, user.phone)
     : false;
 

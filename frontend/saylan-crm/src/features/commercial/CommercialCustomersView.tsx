@@ -22,13 +22,14 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCommercialCustomersQuery,
   useCreateCommercialContractMutation,
   useCreateCommercialCustomerMutation,
 } from "@/hooks/useCommercialQueries";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialCustomerStatus,
@@ -91,7 +92,7 @@ export function CommercialCustomersView() {
   const segmentParam =
     activeTab === "vip" ? "vip" : activeTab === "new" ? "new" : undefined;
 
-  const { data, isLoading } = useCommercialCustomersQuery({
+  const { data, isLoading, refetch } = useCommercialCustomersQuery({
     segment: segmentParam,
     status: statusFilter,
   });
@@ -192,6 +193,10 @@ export function CommercialCustomersView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -257,9 +262,7 @@ export function CommercialCustomersView() {
             label="Müşderileri ýükle (Excel)"
             variant="secondary"
             icon={<Download size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast("Müşderiler bazasy (Excel) ýüklendi", "success")
-            }
+            onPress={() => exportCsv("musderiler", ["Kod","Müşderi","Kompaniýa","Telefon","Şäher","Satuw (TMT)","Sargyt","Satyjy","Status"], filteredCustomers.map((r) => [r.code, r.name, r.companyName, r.phone, r.city, r.totalSalesTmt, r.ordersCount, r.assignedSeller, r.status]))}
           />
           <Button
             label="Täze müşderi goş"
@@ -282,7 +285,7 @@ export function CommercialCustomersView() {
             {formatNumberSpaced(kpi.totalCustomersCount)} müşderi
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            +{kpi.newThisMonthCount} täze • Dekabr aýynda
+            +{kpi.newThisMonthCount} täze • şu aý
           </Text>
         </Card>
 
@@ -875,7 +878,7 @@ export function CommercialCustomersView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2 pt-1">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -914,7 +917,7 @@ export function CommercialCustomersView() {
                 Jogapkär satyjy: {selectedCustomer.assignedSeller}
               </Text>
             </View>
-            <View className="flex-row justify-end gap-2">
+            <View className="flex-row flex-wrap justify-end gap-2">
               <Button
                 label="Ýap"
                 variant="secondary"
@@ -953,7 +956,7 @@ export function CommercialCustomersView() {
             placeholderTextColor="#94A3B8"
             className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[82px]"
           />
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"

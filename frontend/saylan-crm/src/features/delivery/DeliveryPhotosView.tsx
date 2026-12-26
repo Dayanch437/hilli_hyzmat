@@ -25,7 +25,7 @@ import {
 import Svg, { Line, Path, Rect } from "react-native-svg";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { API_BASE_URL } from "@/config/env";
 import {
@@ -33,6 +33,7 @@ import {
   useUploadDeliveryPhotoMutation,
 } from "@/hooks/useCrmQueries";
 import { apiClient } from "@/lib/api";
+import { printDocument, openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryPhotoAsset, DeliveryPhotoOrderItem } from "@/types/crm";
 
@@ -104,7 +105,7 @@ function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
               className="text-[17px] text-slate-900"
               style={{ fontStyle: "italic", fontWeight: "600" }}
             >
-              {asset.signerName || "Jeren S."}
+              {asset.signerName || "-"}
             </Text>
             <Svg width="90" height="14" viewBox="0 0 90 14">
               <Path
@@ -188,7 +189,7 @@ export function DeliveryPhotosView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: photosData, isLoading } = useDeliveryPhotosQuery();
+  const { data: photosData, isLoading, refetch } = useDeliveryPhotosQuery();
   const uploadMutation = useUploadDeliveryPhotoMutation();
 
   const [activeTab, setActiveTab] = useState<PhotoFilterTab>("all");
@@ -267,6 +268,10 @@ export function DeliveryPhotosView() {
       "success"
     );
   };
+
+  if (!photosData && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !photosData || !kpi) {
     return (
@@ -617,12 +622,7 @@ export function DeliveryPhotosView() {
 
               <View className="flex-row flex-wrap gap-2.5 pt-2">
                 <Pressable
-                  onPress={() =>
-                    showToast(
-                      `Sargyt ${selectedOrder.code} foto hasabaty PDF görnüşinde ýüklendi`,
-                      "info"
-                    )
-                  }
+                  onPress={() => printDocument(`Foto hasabat ${selectedOrder.code}`, [{ facts: [["Haryt", selectedOrder.productName], ["Müşderi", selectedOrder.customerName], ["Salgy", selectedOrder.address], ["Status", selectedOrder.statusBadge], ["Surat sany", selectedOrder.assets.length]] }])}
                   className="flex-1 min-w-[165px] min-h-[40px] px-3 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
                 >
                   <Download size={14} color="#475569" />
@@ -635,12 +635,7 @@ export function DeliveryPhotosView() {
                 </Pressable>
 
                 <Pressable
-                  onPress={() =>
-                    showToast(
-                      `Sargyt ${selectedOrder.code} foto subutnamasy Başlyga ugradyldy`,
-                      "success"
-                    )
-                  }
+                  onPress={() => openWhatsApp(`Sargyt ${selectedOrder.code}: ${selectedOrder.productName}, ${selectedOrder.address}. Surat sany: ${selectedOrder.assets.length}`)}
                   className="flex-1 min-w-[175px] min-h-[40px] px-3 py-2 rounded-[9px] bg-[#10B981] flex-row items-center justify-center gap-1.5 active:opacity-90"
                 >
                   <Check size={14} color="#FFFFFF" strokeWidth={2.5} />

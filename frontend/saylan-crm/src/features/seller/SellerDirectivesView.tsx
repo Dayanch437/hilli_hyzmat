@@ -18,7 +18,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useSellerDirectivesQuery,
@@ -33,7 +34,7 @@ type QuickFilter = "urgent" | "today" | "pending";
 
 export function SellerDirectivesView() {
   const showToast = useUiStore((s) => s.showToast);
-  const { data, isLoading } = useSellerDirectivesQuery();
+  const { data, isLoading, refetch } = useSellerDirectivesQuery();
   const updateStatusMutation = useUpdateSellerDirectiveMutation();
   const submitReportMutation = useSubmitDirectiveReportMutation();
 
@@ -106,14 +107,7 @@ export function SellerDirectivesView() {
       fileInputRef.current.click();
       return;
     }
-    const simulated = `subutnama_${Date.now().toString().slice(-4)}.jpg`;
-    setPhotoName(simulated);
-    setSubSteps((prev) =>
-      prev.map((s) =>
-        s.label.toLowerCase().includes("foto") ? { ...s, completed: true } : s
-      )
-    );
-    showToast(`Foto subutnama goşuldy: ${simulated}`, "info");
+    showToast("Surat goşmak häzirlikçe diňe web görnüşinde işleýär", "info");
   };
 
   const handleWebFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -152,8 +146,7 @@ export function SellerDirectivesView() {
         id: selectedDirective.id,
         payload: {
           note:
-            reportNote.trim() ||
-            "Sklad barlagy tamam, Logo Tiger swerka geçirildi.",
+            reportNote.trim(),
           sub_steps: subSteps.map((s) => ({ ...s, completed: true })),
           photo_name: photoName,
           send_whatsapp: sendWhatsapp,
@@ -162,8 +155,8 @@ export function SellerDirectivesView() {
       setSubSteps((prev) => prev.map((s) => ({ ...s, completed: true })));
       showToast(
         sendWhatsapp
-          ? "Hasabat WhatsApp arkaly Döwran S. (Başlyk)-a iberildi!"
-          : "Tabşyryk hasabaty üstünlikli ugradyldy!",
+          ? "Hasabat Başlygyň paneline gitdi. WhatsApp ugradyşy entek birikdirilmedi."
+          : "Hasabat Başlyga ugradyldy",
         "success"
       );
     } catch {
@@ -171,7 +164,11 @@ export function SellerDirectivesView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Başlygyň görkezmeleri ýüklenýär..." />;
   }
 
@@ -200,32 +197,40 @@ export function SellerDirectivesView() {
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Jemi görkezmeler"
-          value={`${summary.total} tabşyryk`}
-          subtitle="Şu aý jemi berlen"
-          icon={<ClipboardList size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Gyssagly tabşyryklar"
-          value={`${summary.urgent} gyssagly`}
-          subtitle="Möhleti gysga"
-          icon={<AlertTriangle size={18} color="#EF4444" />}
-        />
-        <KpiCard
-          title="Ýerine ýetirilýär"
-          value={`${summary.in_progress} tabşyryk`}
-          subtitle="Häzirki işler"
-          icon={<Clock size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Tamamlananlar"
-          value={`${summary.completed} tamamlandy`}
-          subtitle="Wagtynda ýerine ýetirildi"
-          icon={<CheckCircle2 size={18} color="#10B981" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Jemi görkezmeler"
+            value={`${summary.total} tabşyryk`}
+            subtitle="Şu aý jemi berlen"
+            icon={<ClipboardList size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Gyssagly tabşyryklar"
+            value={`${summary.urgent} gyssagly`}
+            subtitle="Möhleti gysga"
+            icon={<AlertTriangle size={18} color="#EF4444" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Ýerine ýetirilýär"
+            value={`${summary.in_progress} tabşyryk`}
+            subtitle="Häzirki işler"
+            icon={<Clock size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Tamamlananlar"
+            value={`${summary.completed} tamamlandy`}
+            subtitle="Wagtynda ýerine ýetirildi"
+            icon={<CheckCircle2 size={18} color="#10B981" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col lg:flex-row gap-5 items-start">
         <Card className="w-full lg:flex-[1.45]">

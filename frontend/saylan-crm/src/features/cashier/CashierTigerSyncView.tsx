@@ -14,7 +14,8 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { StatusTabs } from "@/components/ui/StatusTabs";
 import {
@@ -28,7 +29,7 @@ import { useUiStore } from "@/store/uiStore";
 export function CashierTigerSyncView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierTigerSyncQuery();
+  const { data, isLoading, refetch } = useCashierTigerSyncQuery();
   const runSyncMutation = useRunCashierTigerSyncMutation();
   const exportMutation = useExportCashierTigerSyncMutation();
 
@@ -73,79 +74,84 @@ export function CashierTigerSyncView() {
   };
 
   const handleStockAudit = () => {
-    const totalItems = stockComparison.reduce((sum, s) => sum + s.crmCount, 0);
+    if (stockComparison.length === 0) {
+      showToast("Deňeşdirmek üçin sklad maglumaty ýok", "warning");
+      return;
+    }
+    const wrong = stockComparison.filter((s) => s.crmCount !== s.tigerCount);
     showToast(
-      `Sklad barlagy tamamlandy: ähli ${totalItems}/${totalItems} haryt Logo Tiger bilen 100% gabat gelýär`,
-      "success"
+      wrong.length === 0
+        ? "CRM we Logo Tiger galyndylary gabat gelýär"
+        : `Gabat gelmeýär: ${wrong
+            .map((s) => `${s.category} (CRM ${s.crmCount}, Tiger ${s.tigerCount})`)
+            .join(", ")}`,
+      wrong.length === 0 ? "success" : "warning"
     );
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Logo Tiger swerka maglumatlary ýüklenýär..." />;
   }
 
-  const summary = data?.summary ?? {
-    status_label: "Gabat gelýär",
-    status_subtitle: "100% deňeşdirildi • 0 tapawut",
-    crm_receipts_count: 14,
-    crm_total_tmt: 34300,
-    tiger_synced_count: 14,
-    tiger_synced_pct: 100,
-    last_sync_label: "18:30 (Şu gün)",
-    next_sync_label: "Indiki awtomatiki: 20:00-da",
-    counts: { all: 14, matched: 14, mismatch: 0, pending: 0 },
-  };
+  const summary = data.summary;
 
-  const integration = data?.integration ?? {
-    erp_status: "Logo Tiger ERP: Birikdirildi (Online)",
-    api_status: "MSSQL Server / API: Gabat gelýär (100%)",
-    last_sync_full: "Soňky sinhr.: Şu gün, 18:30",
-    online: true,
-  };
+  const integration = data.integration;
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <Card className="flex-1 min-w-[210px]">
-          <View className="flex-row items-start justify-between gap-2">
+      <Grid>
+          <GridItem mobile={2} tablet={4} desktop={3}>
+          <Card className="w-full">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="text-[13px] font-medium text-slate-600 flex-1"
+                numberOfLines={1}
+              >
+                Swerka statusy
+              </Text>
+              <ShieldCheck size={18} color="#64748B" />
+            </View>
+            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+              {summary.status_label}
+            </Text>
             <Text
-              className="text-[13px] font-medium text-slate-600 flex-1"
+              className="text-[12px] font-medium text-[#10B981] mt-2"
               numberOfLines={1}
             >
-              Swerka statusy
+              {summary.status_subtitle}
             </Text>
-            <ShieldCheck size={18} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
-            {summary.status_label}
-          </Text>
-          <Text
-            className="text-[12px] font-medium text-[#10B981] mt-2"
-            numberOfLines={1}
-          >
-            {summary.status_subtitle}
-          </Text>
-        </Card>
+          </Card>
+          </GridItem>
 
-        <KpiCard
-          title="CRM jemi çekler"
-          value={`${summary.crm_receipts_count} çek (${formatTmt(summary.crm_total_tmt)})`}
-          subtitle="Şu günki kassa amallary"
-          icon={<Receipt size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Logo Tiger geçirilen"
-          value={`${summary.tiger_synced_count} çek (${summary.tiger_synced_pct}%)`}
-          subtitle="Ählisi Logo Tiger-da tassyklanan"
-          icon={<Database size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Soňky awtomatiki swerka"
-          value={summary.last_sync_label}
-          subtitle={summary.next_sync_label}
-          icon={<Clock size={18} color="#64748B" />}
-        />
-      </View>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="CRM jemi çekler"
+            value={`${summary.crm_receipts_count} çek (${formatTmt(summary.crm_total_tmt)})`}
+            subtitle="Şu günki kassa amallary"
+            icon={<Receipt size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Logo Tiger geçirilen"
+            value={`${summary.tiger_synced_count} çek (${summary.tiger_synced_pct}%)`}
+            subtitle="Ählisi Logo Tiger-da tassyklanan"
+            icon={<Database size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Soňky awtomatiki swerka"
+            value={summary.last_sync_label}
+            subtitle={summary.next_sync_label}
+            icon={<Clock size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col xl:flex-row gap-5 items-start">
         <Card className="w-full xl:flex-[64]">

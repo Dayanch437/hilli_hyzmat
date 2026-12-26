@@ -22,17 +22,17 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
   useAuditScanMutation,
   useFinalizeAuditMutation,
   useWarehouseAuditQuery,
 } from "@/hooks/useWarehouseQueries";
+import { printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { WarehouseAuditTabKey } from "@/types/warehouse";
 
-const AUDIT_DATES = ["15 Dekabr 2026", "15 Noýabr 2026"];
 
 export function WarehouseAuditView() {
   const { width } = useWindowDimensions();
@@ -41,13 +41,11 @@ export function WarehouseAuditView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseAuditQuery();
+  const { data, isLoading, refetch } = useWarehouseAuditQuery();
   const scanMutation = useAuditScanMutation();
   const finalizeMutation = useFinalizeAuditMutation();
 
   const [activeTab, setActiveTab] = useState<WarehouseAuditTabKey>("all");
-  const [selectedDate, setSelectedDate] = useState("15 Dekabr 2026");
-  const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
 
   const [scanSku, setScanSku] = useState("");
@@ -100,6 +98,10 @@ export function WarehouseAuditView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -143,17 +145,12 @@ export function WarehouseAuditView() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
           <Button
             label="Barlag hasabaty (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#334155" />}
-            onPress={() =>
-              showToast(
-                `${data.actNumber} barlag hasabaty PDF görnüşinde ýüklendi`,
-                "success"
-              )
-            }
+            onPress={() => printDocument(`Barlag hasabaty ${data.actNumber}`, [{ table: { headers: ["SKU","Haryt","Zona","Ulgamda","Hakyky","Tapawut","Status"], rows: filteredRows.map((r) => [r.sku, r.productName, r.zone, r.systemQty, r.physicalQty, r.diff, r.status]) } }])}
           />
           <Button
             label="Täze inwentarizasiýa başla"
@@ -207,7 +204,7 @@ export function WarehouseAuditView() {
             {kpi.statusLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            Dekabr aýynyň umumy barlagy
+            Umumy sklad barlagy
           </Text>
         </Card>
 
@@ -222,7 +219,7 @@ export function WarehouseAuditView() {
             {kpi.lastAuditDate}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            Myrat B. tarapyndan geçirildi
+            {data.auditorName} geçirdi
           </Text>
         </Card>
       </View>
@@ -232,7 +229,7 @@ export function WarehouseAuditView() {
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
-            Inwentarizasiýa we Barlag Hasabaty (Dekabr 2026)
+            Inwentarizasiýa we Barlag Hasabaty ({data.auditDateLabel})
           </Text>
 
           {/* Underline Tabs */}
@@ -275,45 +272,11 @@ export function WarehouseAuditView() {
               />
             </View>
 
-            <View className="relative">
-              <Pressable
-                onPress={() => setDateMenuOpen((p) => !p)}
-                accessibilityRole="button"
-                className="flex-row items-center gap-2 h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
-              >
-                <Calendar size={14} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-700">
-                  {selectedDate}
-                </Text>
-                <ChevronDown size={14} color="#64748B" />
-              </Pressable>
-
-              {dateMenuOpen && (
-                <View className="absolute right-0 top-11 w-44 rounded-[10px] border border-[#E2E8F0] bg-white py-1 z-30 shadow-md">
-                  {AUDIT_DATES.map((d) => (
-                    <Pressable
-                      key={d}
-                      onPress={() => {
-                        setSelectedDate(d);
-                        setDateMenuOpen(false);
-                      }}
-                      className={`px-3 py-2 ${
-                        selectedDate === d ? "bg-[#FEF2F2]" : ""
-                      }`}
-                    >
-                      <Text
-                        className={`text-[12.5px] ${
-                          selectedDate === d
-                            ? "font-semibold text-[#991B1B]"
-                            : "text-slate-700"
-                        }`}
-                      >
-                        {d}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
+            <View className="flex-row items-center gap-2 h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white">
+              <Calendar size={14} color="#64748B" />
+              <Text className="text-[13px] font-medium text-slate-700">
+                {data.auditDateLabel}
+              </Text>
             </View>
           </View>
 
@@ -552,12 +515,7 @@ export function WarehouseAuditView() {
                 label="Inwentarizasiýa aktyny çap et (PDF)"
                 variant="secondary"
                 icon={<Printer size={15} color="#334155" />}
-                onPress={() =>
-                  showToast(
-                    `${data.actNumber} inwentarizasiýa akty PDF görnüşinde çap edildi`,
-                    "success"
-                  )
-                }
+                onPress={() => printDocument(`Inwentarizasiýa akty ${data.actNumber}`, [{ table: { headers: ["SKU","Haryt","Zona","Ulgamda","Hakyky","Tapawut","Status"], rows: data.rows.map((r) => [r.sku, r.productName, r.zone, r.systemQty, r.physicalQty, r.diff, r.status]) } }])}
                 fullWidth
               />
             </View>

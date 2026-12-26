@@ -18,13 +18,14 @@ import {
 } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useDeliveryBonusesQuery,
   useExportDeliveryBonusPdfMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 
 type BonusTabKey = "all" | "installation" | "boss_award";
@@ -36,7 +37,7 @@ export function DeliveryBonusesView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useDeliveryBonusesQuery();
+  const { data, isLoading, refetch } = useDeliveryBonusesQuery();
   const exportPdfMutation = useExportDeliveryBonusPdfMutation();
 
   const [activeTab, setActiveTab] = useState<BonusTabKey>("all");
@@ -88,6 +89,10 @@ export function DeliveryBonusesView() {
     setQuestionText("");
     showToast("Soragyňyz Başlyga üstünlikli iberildi", "success");
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -186,7 +191,7 @@ export function DeliveryBonusesView() {
           style={isWide ? { flex: 62 } : undefined}
         >
           <Text className="text-[17px] font-bold text-slate-ink mb-3.5">
-            Bonuslaryň taryhy (Dekabr 2026)
+            Bonuslaryň taryhy ({monthLabel()})
           </Text>
 
           <ScrollView
@@ -287,6 +292,7 @@ export function DeliveryBonusesView() {
 
             <View className="flex-row items-center gap-1.5">
               <Pressable
+                accessibilityLabel="Öňki sahypa"
                 onPress={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={safePage <= 1}
                 className={`w-8 h-8 rounded-[8px] border border-slate-border items-center justify-center bg-white ${
@@ -296,6 +302,7 @@ export function DeliveryBonusesView() {
                 <ChevronLeft size={15} color="#475569" />
               </Pressable>
               <Pressable
+                accessibilityLabel="Indiki sahypa"
                 onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={safePage >= totalPages}
                 className={`w-8 h-8 rounded-[8px] border border-slate-border items-center justify-center bg-white ${
@@ -391,7 +398,7 @@ export function DeliveryBonusesView() {
       <ModalSheet
         visible={questionModalOpen}
         title="Başlyga bonus boýunça sorag iber"
-        subtitle="Serdar N. (Eltip beriji / Ussa) • Dekabr 2026"
+        subtitle={monthLabel()}
         onClose={() => setQuestionModalOpen(false)}
       >
         <View className="gap-4 py-1">

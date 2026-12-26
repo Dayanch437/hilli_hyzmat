@@ -40,6 +40,7 @@ import {
   CashierZReportResponse,
   ChangePasswordPayload,
   ChecklistItem,
+  CloseCashierZReportPayload,
   CloseCashierZReportResponse,
   CompleteCashierChecklistPayload,
   CompleteChecklistTaskPayload,
@@ -85,7 +86,8 @@ import {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 6000,
+  // Logo Tiger answers can take 5 s, so the client must wait longer than that.
+  timeout: 15000,
   headers: {
     "Content-Type": "application/json",
     "Accept-Language": "tk-TM",
@@ -744,9 +746,12 @@ export async function triggerCashierTigerSync(): Promise<CashierTigerSyncRespons
   return response.data;
 }
 
-export async function closeCashierZReport(): Promise<CloseCashierZReportResponse> {
+export async function closeCashierZReport(
+  payload: CloseCashierZReportPayload
+): Promise<CloseCashierZReportResponse> {
   const response = await apiClient.post<CloseCashierZReportResponse>(
-    "/cashier/z-report/close"
+    "/cashier/z-report/close",
+    payload
   );
   return response.data;
 }

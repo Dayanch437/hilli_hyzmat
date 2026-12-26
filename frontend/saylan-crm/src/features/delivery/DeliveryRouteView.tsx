@@ -25,11 +25,12 @@ import {
 } from "lucide-react-native";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useDeliveryRouteQuery,
   useOptimizeDeliveryRouteMutation,
 } from "@/hooks/useCrmQueries";
+import { callPhone } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryRouteStop } from "@/types/crm";
 
@@ -39,7 +40,7 @@ export function DeliveryRouteView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: routeData, isLoading } = useDeliveryRouteQuery();
+  const { data: routeData, isLoading, refetch } = useDeliveryRouteQuery();
   const optimizeMutation = useOptimizeDeliveryRouteMutation();
 
   const [selectedStopId, setSelectedStopId] = useState<string>("stop-2");
@@ -102,6 +103,10 @@ export function DeliveryRouteView() {
     );
   };
 
+  if (!routeData && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !routeData || !kpi) {
     return (
       <View className="py-12">
@@ -116,7 +121,7 @@ export function DeliveryRouteView() {
       : routeData.etaOverlay.title;
   const activeOverlayEta =
     selectedStop && selectedStop.id !== "stop-2"
-      ? `${selectedStop.distanceLabel || "Başlangyç"} • ${selectedStop.etaLabel || "09:15"}`
+      ? `${selectedStop.distanceLabel || "Başlangyç"} • ${selectedStop.etaLabel || "-"}`
       : routeData.etaOverlay.distanceEta;
 
   return (
@@ -294,12 +299,7 @@ export function DeliveryRouteView() {
                           {isActiveRoute ? (
                             <View className="flex-row flex-wrap items-center gap-2 mt-2">
                               <Pressable
-                                onPress={() =>
-                                  showToast(
-                                    `${stop.customerName} (${stop.customerPhone}) jaň edilýär...`,
-                                    "info"
-                                  )
-                                }
+                                onPress={() => callPhone(stop.customerPhone)}
                                 className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                               >
                                 <Phone size={13} color="#475569" />

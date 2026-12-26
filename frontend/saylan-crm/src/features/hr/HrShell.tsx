@@ -112,7 +112,7 @@ export function HrShell({ activeNav, children }: HrShellProps) {
       profileRoleLabel="Otdel Kadr"
       profileFullName="Gözel Mämmedowa"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:50-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

@@ -23,13 +23,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCreateLogisticsOrderMutation,
   useLogisticsOrdersQuery,
   useUpdateLogisticsOrderStageMutation,
 } from "@/hooks/useLogisticsQueries";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsOrderItem,
@@ -137,7 +138,7 @@ export function LogisticsOrdersView() {
   const [modalTransport, setModalTransport] = useState("TIR (Ýerüsti)");
   const [modalEta, setModalEta] = useState("24 Ýanwar");
 
-  const { data, isLoading } = useLogisticsOrdersQuery({
+  const { data, isLoading, refetch } = useLogisticsOrdersQuery({
     status: activeTab === "all" ? undefined : activeTab,
     country: countryFilter === "all" ? undefined : countryFilter,
   });
@@ -172,7 +173,11 @@ export function LogisticsOrdersView() {
 
   const handleQuickCreateOrder = async () => {
     const supplier = QUICK_SUPPLIERS[quickSupplierIdx];
-    const parsedQty = parseInt(quickQtyText.replace(/[^\d]/g, ""), 10) || 30;
+    const parsedQty = parseInt(quickQtyText.replace(/[^\d]/g, ""), 10);
+    if (!parsedQty) {
+      showToast("Sany dogry giriziň", "error");
+      return;
+    }
     try {
       const res = await createOrderMutation.mutateAsync({
         supplierName: supplier.name,
@@ -189,7 +194,11 @@ export function LogisticsOrdersView() {
 
   const handleModalCreateOrder = async () => {
     const supplier = QUICK_SUPPLIERS[modalSupplierIdx];
-    const parsedQty = parseInt(modalQty, 10) || 36;
+    const parsedQty = parseInt(modalQty, 10);
+    if (!parsedQty) {
+      showToast("Sany dogry giriziň", "error");
+      return;
+    }
     const parsedTotal = parseInt(modalTotalUsd, 10) || parsedQty * 540;
     try {
       const res = await createOrderMutation.mutateAsync({
@@ -198,7 +207,7 @@ export function LogisticsOrdersView() {
         qty: parsedQty,
         transportType: modalTransport,
         totalUsd: parsedTotal,
-        etaShort: modalEta.trim() || "24 Ýanwar",
+        etaShort: modalEta.trim(),
       });
       setSelectedId(res.order.id);
       setNewOrderModalOpen(false);
@@ -220,6 +229,10 @@ export function LogisticsOrdersView() {
       showToast("Tapgyry täzelemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -268,12 +281,7 @@ export function LogisticsOrdersView() {
             label="Sargyt sanawy (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                "Dasary_Yurt_Sargytlary_Dekabr2026.xlsx eksport edildi",
-                "success"
-              )
-            }
+            onPress={() => exportCsv("dasary-yurt-sargytlar", ["Sargyt","Üpjünçi","Ýurt","Ulag","Sany","Jemi (USD)","Tölenen %","Gelmeli","Status"], filteredItems.map((r) => [r.orderCode, r.supplierName, r.country, r.transportLabel, r.qty, r.totalUsd, r.paidPercent, r.etaFull, r.statusLabel]))}
           />
           <Button
             label="Täze daşary ýurt sargydy"
@@ -652,6 +660,7 @@ export function LogisticsOrdersView() {
                       <React.Fragment key={step.stage}>
                         <Pressable
                           onPress={() => handleSelectStage(step.stage)}
+                        accessibilityLabel={`Tapgyr: ${step.stage}`}
                           accessibilityRole="button"
                           className="items-center"
                         >
@@ -955,7 +964,7 @@ export function LogisticsOrdersView() {
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -996,7 +1005,7 @@ export function LogisticsOrdersView() {
               </Text>
             </View>
 
-            <View className="flex-row gap-2.5">
+            <View className="flex-row flex-wrap gap-2.5">
               <Button
                 label="Jaň et"
                 variant="secondary"

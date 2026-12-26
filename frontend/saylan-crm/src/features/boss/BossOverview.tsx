@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import Svg, { Circle, Path, Polyline, Text as SvgText } from "react-native-svg";
 import {
   BadgeCheck,
@@ -23,7 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useAttendanceQuery,
   useBossDashboardQuery,
@@ -31,10 +32,10 @@ import {
   useVehiclesQuery,
   useWeeklySalesQuery,
 } from "@/hooks/useCrmQueries";
+import { fetchBossQuickEmployees } from "@/lib/bossManagementApi";
 import { formatTmt } from "@/lib/format";
 import { useBossDashboardConfig } from "@/store/useBossDashboardConfig";
 import { useUiStore } from "@/store/uiStore";
-import { Directive } from "@/types/crm";
 
 const directiveSchema = z.object({
   assignee: z.string().min(1, "Işgäri saýlaň"),
@@ -44,21 +45,21 @@ const directiveSchema = z.object({
 
 type DirectiveForm = z.infer<typeof directiveSchema>;
 
-const ASSIGNEE_OPTIONS = [
-  { id: "all", label: "Ähli işgärler" },
-  { id: "emp-1", label: "Merdan K. (Satyjy)" },
-  { id: "emp-2", label: "Jemal S. (Satyjy)" },
-  { id: "emp-3", label: "Aýna M. (Kassir)" },
-  { id: "emp-5", label: "Serdar N. (Eltip beriji)" },
-  { id: "emp-4", label: "Maral O. (Buhgalter)" },
-];
+const ALL_STAFF = { id: "all", label: "Ähli işgärler" };
+const SHARE_COLORS = ["#991B1B", "#7C8BA1", "#F59E0B", "#CBD5E1"];
 
-interface BossOverviewProps {
-  onCreateDirective: (directive: Directive) => void;
-}
-
-export function BossOverview({ onCreateDirective }: BossOverviewProps) {
-  const { data: dashboard } = useBossDashboardQuery();
+export function BossOverview() {
+  const { data: dashboard, isLoading, refetch } = useBossDashboardQuery();
+  const employeesQuery = useQuery({
+    queryKey: ["boss-quick-employees"],
+    queryFn: () => fetchBossQuickEmployees(),
+  });
+  const assigneeOptions = [
+    ALL_STAFF,
+    ...(employeesQuery.data ?? [])
+      .filter((e) => e.active)
+      .map((e) => ({ id: e.id, label: `${e.fullName} (${e.roleLabel})` })),
+  ];
   const { data: attendance, isLoading: attLoading } = useAttendanceQuery();
   const { data: weeklySales } = useWeeklySalesQuery();
   const { data: vehicles } = useVehiclesQuery();
@@ -102,34 +103,20 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
 
   const submitDirective = (viaWhatsApp: boolean) =>
     handleSubmit(async (values) => {
-      const selectedOption = ASSIGNEE_OPTIONS.find(
+      const selectedOption = assigneeOptions.find(
         (opt) => opt.label === values.assignee
       );
       try {
-        const res = await createDirectiveMutation.mutateAsync({
+        await createDirectiveMutation.mutateAsync({
           employee_id: selectedOption?.id || "all",
           text: values.text,
           priority: "urgent",
           deadline: values.deadline,
           whatsapp_sync: viaWhatsApp,
         });
-        const newDirective: Directive = {
-          id: res.directive?.id || `dir-${Date.now()}`,
-          assignee: values.assignee,
-          assigneeRole:
-            values.assignee === "Ähli işgärler" ? "Ähli bölümler" : "Işgär",
-          text: values.text,
-          deadline: values.deadline,
-          createdAt: "Häzir",
-          author: "Döwran S. (Başlyk)",
-          urgent: true,
-          status: "Garaşýar",
-          sentViaWhatsApp: viaWhatsApp,
-        };
-        onCreateDirective(newDirective);
         showToast(
           viaWhatsApp
-            ? `Görkezme panele we WhatsApp-a ugradyldy (${values.assignee})`
+            ? `Görkezme panele iberildi (${values.assignee}). WhatsApp ugradyşy entek birikdirilmedi.`
             : `Görkezme panele iberildi (${values.assignee})`,
           "success"
         );
@@ -140,8 +127,14 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
     })();
 
   const maxWeeklyAmount = Math.max(
-    ...(weeklySales?.map((d) => d.amount) || [48500])
+    1,
+    ...(weeklySales ?? []).map((d) => d.amount)
   );
+
+  if (isLoading) return <LoadingState label="Başlyk paneli ýüklenýär..." />;
+  if (!dashboard) return <ErrorState onRetry={() => refetch()} />;
+  const kpi = dashboard.kpi;
+  const shares = dashboard.category_share ?? [];
 
   return (
     <Grid>
@@ -149,9 +142,13 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
       <GridItem mobile={2} tablet={2} desktop={3}>
         <KpiCard
           title="Şu günki satuw"
-          value={formatTmt(dashboard?.kpi.sales_today ?? 48500)}
-          delta="+14.2%"
-          deltaPositive
+          value={formatTmt(kpi.sales_today)}
+          delta={
+            kpi.sales_delta_percent === undefined
+              ? undefined
+              : `${kpi.sales_delta_percent > 0 ? "+" : ""}${kpi.sales_delta_percent}%`
+          }
+          deltaPositive={(kpi.sales_delta_percent ?? 0) >= 0}
           subtitle="Logo Tiger"
           icon={<TrendingUp size={16} color="#64748B" />}
         />
@@ -159,8 +156,12 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
       <GridItem mobile={2} tablet={2} desktop={3}>
         <KpiCard
           title="Gelen müşderiler"
-          value="34"
-          subtitle="28 satyn aldy • 6 sorady"
+          value={kpi.customers ? String(kpi.customers.total) : "-"}
+          subtitle={
+            kpi.customers
+              ? `${kpi.customers.bought} satyn aldy • ${kpi.customers.asked} sorady`
+              : "Maglumat ýok"
+          }
           icon={<Users size={16} color="#64748B" />}
         />
       </GridItem>
@@ -175,8 +176,16 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
       <GridItem mobile={2} tablet={2} desktop={3}>
         <KpiCard
           title="Ýerine ýetirilen"
-          value="92%"
-          subtitle="24/25 tabşyryk"
+          value={
+            kpi.tasks?.total
+              ? `${Math.round((kpi.tasks.done / kpi.tasks.total) * 100)}%`
+              : "-"
+          }
+          subtitle={
+            kpi.tasks
+              ? `${kpi.tasks.done}/${kpi.tasks.total} tabşyryk`
+              : "Maglumat ýok"
+          }
           icon={<ListChecks size={16} color="#64748B" />}
         />
       </GridItem>
@@ -185,8 +194,16 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
         <GridItem mobile={2} tablet={4} desktop={6}>
           <KpiCard
             title="Arassa girdeji"
-            value="92 800 TMT"
-            delta="32.5%"
+            value={
+              kpi.month_net_profit === undefined
+                ? "-"
+                : formatTmt(kpi.month_net_profit)
+            }
+            delta={
+              kpi.month_margin_percent === undefined
+                ? undefined
+                : `${kpi.month_margin_percent}%`
+            }
             deltaPositive
             subtitle="şu aýky marža"
             icon={<Wallet size={16} color="#64748B" />}
@@ -197,8 +214,12 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
         <GridItem mobile={2} tablet={4} desktop={6}>
           <KpiCard
             title="Açyk wezipeler"
-            value="3 açyk"
-            subtitle="2 satyjy • 1 eltip beriji"
+            value={
+              kpi.open_positions === undefined
+                ? "-"
+                : `${kpi.open_positions} açyk`
+            }
+            subtitle="Kadrlar bölüminiň wakansiýalary"
             icon={<Briefcase size={16} color="#64748B" />}
           />
         </GridItem>
@@ -235,7 +256,7 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
 
             {assigneePickerOpen && (
               <View className="border border-slate-border rounded-[10px] bg-white mb-3 overflow-hidden">
-                {ASSIGNEE_OPTIONS.map((opt) => (
+                {assigneeOptions.map((opt) => (
                   <Pressable
                     key={opt.id}
                     onPress={() => {
@@ -535,12 +556,10 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
               <View className="flex-row flex-wrap items-center justify-center gap-6 min-h-[240px] py-2">
                 <Svg width={160} height={160} viewBox="0 0 150 150">
                   {(() => {
-                    const slices = [
-                      { label: "Myhman otagy", pct: 42, color: "#991B1B" },
-                      { label: "Ýatylýan otag", pct: 28, color: "#7C8BA1" },
-                      { label: "Aşhana", pct: 18, color: "#F59E0B" },
-                      { label: "Şkaflar", pct: 12, color: "#CBD5E1" },
-                    ];
+                    const slices = shares.map((s, i) => ({
+                      ...s,
+                      color: SHARE_COLORS[i % SHARE_COLORS.length],
+                    }));
                     const r = 52;
                     const c = 2 * Math.PI * r;
                     let offset = 0;
@@ -624,63 +643,9 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
             </View>
 
             <View className="rounded-[12px] border border-slate-border bg-[#EEF2F6] overflow-hidden min-h-[240px] p-3 justify-between relative">
-              <View pointerEvents="none" className="absolute inset-0">
-                <Svg width="100%" height="100%" viewBox="0 0 360 240">
-                  <Path
-                    d="M 0 65 L 360 55 M 0 135 L 360 155 M 0 200 L 360 190"
-                    stroke="#FFFFFF"
-                    strokeWidth="6"
-                    opacity="0.8"
-                  />
-                  <Path
-                    d="M 90 0 L 110 240 M 225 0 L 210 240 M 305 0 L 320 240"
-                    stroke="#FFFFFF"
-                    strokeWidth="5"
-                    opacity="0.75"
-                  />
-                  <Path
-                    d="M 140 165 Q 195 145 235 80"
-                    stroke="#10B981"
-                    strokeWidth="3"
-                    strokeDasharray="6 4"
-                    fill="none"
-                  />
-                  <Path
-                    d="M 235 80 Q 260 135 280 180"
-                    stroke="#F59E0B"
-                    strokeWidth="3"
-                    fill="none"
-                  />
-                  <Circle
-                    cx="140"
-                    cy="165"
-                    r="7"
-                    fill="#10B981"
-                    stroke="#FFFFFF"
-                    strokeWidth="2.5"
-                  />
-                  <Circle
-                    cx="235"
-                    cy="80"
-                    r="7"
-                    fill="#F59E0B"
-                    stroke="#FFFFFF"
-                    strokeWidth="2.5"
-                  />
-                  <Circle
-                    cx="280"
-                    cy="180"
-                    r="7"
-                    fill="#991B1B"
-                    stroke="#FFFFFF"
-                    strokeWidth="2.5"
-                  />
-                </Svg>
-              </View>
-
               <View className="bg-white/95 border border-slate-border rounded-[10px] p-2.5 max-w-[200px] relative z-10">
                 <Text className="text-[12px] font-bold text-slate-ink">
-                  Aşgabat kartasy
+                  Ulaglar
                 </Text>
                 <Text className="text-[10.5px] text-slate-muted mt-0.5">
                   {vehicleList.length} Aktiw • {vehiclesInTransit} ýolda •{" "}

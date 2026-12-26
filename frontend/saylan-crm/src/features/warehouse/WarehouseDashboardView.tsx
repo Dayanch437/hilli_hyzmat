@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -29,6 +29,7 @@ import {
   usePrepareWarehouseOrderMutation,
   useWarehouseDashboardQuery,
 } from "@/hooks/useWarehouseQueries";
+import { printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   WarehouseOrderItem,
@@ -72,7 +73,7 @@ export function WarehouseDashboardView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseDashboardQuery();
+  const { data, isLoading, refetch } = useWarehouseDashboardQuery();
   const prepareMutation = usePrepareWarehouseOrderMutation();
   const inboundMutation = useCreateWarehouseInboundMutation();
   const supplierOrderMutation = useCreateSupplierOrderMutation();
@@ -211,6 +212,10 @@ export function WarehouseDashboardView() {
     setScanCode("");
     showToast(`"${code}" boýunça gözleg açyldy`, "info");
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -532,12 +537,7 @@ export function WarehouseDashboardView() {
                       </View>
                       <View className="w-[96px] items-end">
                         <Pressable
-                          onPress={() =>
-                            showToast(
-                              `${mov.docCode} resminamasy PDF görnüşinde taýýar`,
-                              "info"
-                            )
-                          }
+                          onPress={() => printDocument(`Resminama ${mov.docCode}`, [{ facts: [["SKU", mov.sku], ["Haryt", mov.productName], ["Zona", mov.zone], ["Sany", mov.quantityText], ["Görnüşi", mov.type], ["Status", mov.status], ["Wagt", mov.time]] }])}
                           accessibilityRole="button"
                           className="px-3 py-1.5 rounded-[8px] border border-[#CBD5E1] bg-white"
                         >
@@ -710,12 +710,7 @@ export function WarehouseDashboardView() {
                 label="Nakladnoý çap et (PDF)"
                 variant="secondary"
                 icon={<Printer size={16} color="#334155" />}
-                onPress={() =>
-                  showToast(
-                    "Şu günki sklad nakladnoýlary PDF görnüşinde taýýarlandy",
-                    "success"
-                  )
-                }
+                onPress={() => printDocument("Sklad nakladnoýlary", [{ table: { headers: ["Nakladnoý","Sargyt","Haryt","Sany","Zona","Sürüji","Müşderi","Status"], rows: data.orders.map((r) => [r.waybillNo, r.orderCode, r.productName, r.quantityText, r.zone, r.driverName, r.customerName, r.status]) } }])}
                 fullWidth
               />
             </View>
@@ -809,7 +804,7 @@ export function WarehouseDashboardView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -860,7 +855,7 @@ export function WarehouseDashboardView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
             <Button
               label="Ýap"
               variant="secondary"
@@ -895,7 +890,7 @@ export function WarehouseDashboardView() {
             placeholderTextColor="#94A3B8"
             className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
           />
-          <View className="flex-row justify-end gap-2.5">
+          <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button
               label="Ýap"
               variant="secondary"
@@ -951,7 +946,7 @@ export function WarehouseDashboardView() {
               </View>
             </View>
 
-            <View className="flex-row justify-end gap-2.5 pt-1">
+            <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
               <Button
                 label="Ýap"
                 variant="secondary"

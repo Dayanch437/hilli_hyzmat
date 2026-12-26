@@ -21,7 +21,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useActionHrLeaveMutation,
@@ -30,6 +30,8 @@ import {
   useHrDashboardQuery,
 } from "@/hooks/useHrQueries";
 import { HrDashboardTab, useHrStore } from "@/store/hrStore";
+import { notConnected } from "@/lib/fileActions";
+import { parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { HrAttendanceStatus, HrDepartmentKey } from "@/types/crm";
 
@@ -81,7 +83,7 @@ export function HrDashboardView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrDashboardQuery();
+  const { data, isLoading, refetch } = useHrDashboardQuery();
   const leaveActionMutation = useActionHrLeaveMutation();
   const createEmployeeMutation = useCreateHrEmployeeMutation();
   const exportTabelMutation = useExportHrTabelMutation();
@@ -150,6 +152,11 @@ export function HrDashboardView() {
       showToast("Işgäriň adyny we familiýasyny giriziň", "error");
       return;
     }
+    const baseSalaryTmt = parseAmount(baseSalary);
+    if (baseSalaryTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createEmployeeMutation.mutateAsync({
         fullName,
@@ -158,7 +165,7 @@ export function HrDashboardView() {
         phone,
         passport,
         contractType,
-        baseSalaryTmt: Number(baseSalary) || 4000,
+        baseSalaryTmt: baseSalaryTmt,
       });
       setHireModalOpen(false);
       setFullName("");
@@ -167,6 +174,10 @@ export function HrDashboardView() {
       showToast("Işgäri kabul etmekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data || !kpi) {
     return (
@@ -473,12 +484,7 @@ export function HrDashboardView() {
                 label="Zähmet şertnamasyny çap et"
                 variant="secondary"
                 icon={<Printer size={16} color="#475569" />}
-                onPress={() =>
-                  showToast(
-                    "Zähmet şertnamasy şablony çap etmäge taýýarlandy",
-                    "info"
-                  )
-                }
+                onPress={() => notConnected("Zähmet şertnamasynyň şablony")}
                 fullWidth
               />
             </View>

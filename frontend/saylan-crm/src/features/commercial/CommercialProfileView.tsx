@@ -17,12 +17,13 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCommercialProfileQuery,
   useUpdateCommercialProfileMutation,
 } from "@/hooks/useCommercialQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 export function CommercialProfileView() {
@@ -30,7 +31,7 @@ export function CommercialProfileView() {
   const isWide = width >= 1080;
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialProfileQuery();
+  const { data, isLoading, refetch } = useCommercialProfileQuery();
   const updateMutation = useUpdateCommercialProfileMutation();
 
   const [editOpen, setEditOpen] = useState(false);
@@ -38,6 +39,10 @@ export function CommercialProfileView() {
   const [email, setEmail] = useState("");
   const [securityOpen, setSecurityOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -189,7 +194,7 @@ export function CommercialProfileView() {
               {documents.map((doc) => (
                 <Pressable
                   key={doc.id}
-                  onPress={() => showToast(`"${doc.title}" açylýar`, "info")}
+                  onPress={() => notConnected(doc.title)}
                   accessibilityRole="button"
                   className="flex-row items-center gap-2 py-0.5"
                 >
@@ -312,7 +317,7 @@ export function CommercialProfileView() {
             Pasport, şertnama we wezipe maglumatlary diňe Kadrlar bölümi (HR)
             tarapyndan üýtgedilýär.
           </Text>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"

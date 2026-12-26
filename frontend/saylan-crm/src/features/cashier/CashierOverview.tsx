@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { router } from "expo-router";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
   CheckCircle2,
@@ -11,29 +12,29 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusTabs } from "@/components/ui/StatusTabs";
 import {
   useAcceptCashierPaymentMutation,
   useCashierDashboardQuery,
-  useCloseCashierZReportMutation,
   useCreateManualCashierPaymentMutation,
   useTriggerCashierTigerSyncMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { SaleOrder } from "@/types/crm";
 
 export function CashierOverview() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierDashboardQuery();
+  const { data, isLoading, refetch } = useCashierDashboardQuery();
   const acceptMutation = useAcceptCashierPaymentMutation();
   const manualMutation = useCreateManualCashierPaymentMutation();
   const syncMutation = useTriggerCashierTigerSyncMutation();
-  const closeZMutation = useCloseCashierZReportMutation();
 
   const [sourceTab, setSourceTab] = useState("all");
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
@@ -108,69 +109,59 @@ export function CashierOverview() {
     }
   };
 
-  const handleCloseZReport = async () => {
-    try {
-      const res = await closeZMutation.mutateAsync();
-      setZReportModalOpen(false);
-      showToast(
-        `Z-Atçot (${res.report_id}) üstünlikli ýapyldy we arhiwe geçirildi`,
-        "success"
-      );
-    } catch {
-      showToast("Z-Atçot ýapmakda näsazlyk ýüze çykdy", "error");
-    }
+  const handleCloseZReport = () => {
+    setZReportModalOpen(false);
+    router.push("/cashier/z-report" as never);
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Kassir paneli ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    total_register_tmt: 34300,
-    cash_tmt: 22500,
-    card_tmt: 11800,
-    pending_count: 4,
-    pending_total_tmt: 18500,
-    confirmed_receipts_count: 14,
-    tiger_sync_percent: 100,
-    reconciled_status: "Gabat gelýär",
-    reconciled_subtitle: "Logo Tiger bilen 100% deň",
-  };
+  const kpi = data.kpi;
 
-  const tigerSync = data?.tiger_sync ?? {
-    synced: true,
-    status_title: "Logo Tiger bilen deňeşdirme (Swerka) tamam",
-    last_sync_time: "10:45",
-  };
+  const tigerSync = data.tiger_sync;
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Şu günki kassa jemi"
-          value={formatTmt(kpi.total_register_tmt)}
-          subtitle={`Nagt: ${formatTmt(kpi.cash_tmt)} • Karta: ${formatTmt(kpi.card_tmt)}`}
-          icon={<CreditCard size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Garaşylýan tölegler"
-          value={`${kpi.pending_count} sany (${formatTmt(kpi.pending_total_tmt)})`}
-          subtitle="Web-den we satyjylardan gelen"
-          icon={<Clock size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Tassyklanan çekler"
-          value={`${kpi.confirmed_receipts_count} çek uruldy`}
-          subtitle={`Logo Tiger-a geçirildi (${kpi.tiger_sync_percent}%)`}
-          icon={<CheckCircle2 size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Kassa & Swerka statusy"
-          value={kpi.reconciled_status}
-          subtitle={kpi.reconciled_subtitle}
-          icon={<RefreshCw size={18} color="#10B981" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu günki kassa jemi"
+            value={formatTmt(kpi.total_register_tmt)}
+            subtitle={`Nagt: ${formatTmt(kpi.cash_tmt)} • Karta: ${formatTmt(kpi.card_tmt)}`}
+            icon={<CreditCard size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Garaşylýan tölegler"
+            value={`${kpi.pending_count} sany (${formatTmt(kpi.pending_total_tmt)})`}
+            subtitle="Web-den we satyjylardan gelen"
+            icon={<Clock size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Tassyklanan çekler"
+            value={`${kpi.confirmed_receipts_count} çek uruldy`}
+            subtitle={`Logo Tiger-a geçirildi (${kpi.tiger_sync_percent}%)`}
+            icon={<CheckCircle2 size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Kassa & Swerka statusy"
+            value={kpi.reconciled_status}
+            subtitle={kpi.reconciled_subtitle}
+            icon={<RefreshCw size={18} color="#10B981" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col xl:flex-row gap-5">
         <Card className="xl:flex-[1.85]">
@@ -311,9 +302,7 @@ export function CashierOverview() {
               </Pressable>
 
               <Pressable
-                onPress={() =>
-                  showToast("Soňky çek kassa printerine ugradyldy", "info")
-                }
+                onPress={() => recentTransactions[0] ? printDocument(`Çek ${recentTransactions[0].code}`, [{ facts: [["Haryt", recentTransactions[0].productName], ["Müşderi", recentTransactions[0].customerName], ["Töleg", recentTransactions[0].paymentMethod], ["Möçber (TMT)", recentTransactions[0].amountTmt], ["Wagt", recentTransactions[0].createdAt]] }]) : showToast("Çap etmek üçin çek ýok", "info")}
                 accessibilityRole="button"
                 className="flex-1 min-w-[96px] flex-row items-center justify-center gap-1.5 border border-slate-border bg-white rounded-[8px] px-2.5 py-2.5 active:bg-slate-50"
               >
@@ -482,12 +471,11 @@ export function CashierOverview() {
       >
         <View className="gap-4">
           <Text className="text-[14px] text-slate-600 leading-5">
-            Jemi {formatTmt(kpi.total_register_tmt)} ({kpi.confirmed_receipts_count} çek)
-            Logo Tiger arhiwine ýazylýar. Dowam etmek isleýärsiňizmi?
+            Jemi {formatTmt(kpi.total_register_tmt)} ({kpi.confirmed_receipts_count} çek).
+            Ýapmak üçin kassadaky nagt puly sanap girizmeli.
           </Text>
           <Button
-            label="Hawa, Z-Atçot ýap"
-            loading={closeZMutation.isPending}
+            label="Z-Atçot sahypasyna geç"
             onPress={handleCloseZReport}
             fullWidth
           />

@@ -39,6 +39,7 @@ import {
   useProcurementRequestsQuery,
   useSendProcurementChatMutation,
 } from "@/hooks/useProcurementQueries";
+import { parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementRequestUrgency,
@@ -267,6 +268,11 @@ export function ProcurementRequestsView() {
       return;
     }
     setProductError("");
+    const estimatedCostTmt = parseAmount(newEstCost);
+    if (estimatedCostTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createReqMutation.mutateAsync({
         productName: newProduct,
@@ -274,7 +280,7 @@ export function ProcurementRequestsView() {
         category: newCategory,
         requestedQtyText: newQty,
         urgency: newUrgency,
-        estimatedCostTmt: Number(newEstCost.replace(/\s/g, "")) || 18000,
+        estimatedCostTmt: estimatedCostTmt,
         warehouseNote: newNote,
       });
       setSelectedReqId(res.request.id);

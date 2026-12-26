@@ -23,12 +23,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { FileField } from "@/components/ui/FileField";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useLogisticsInvoicesQuery,
   useUploadInvoiceExcelMutation,
 } from "@/hooks/useLogisticsQueries";
+import { exportCsv, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsInvoiceDocItem,
@@ -96,15 +98,11 @@ export function LogisticsInvoicesView() {
 
   // Upload form
   const [uploadTargetId, setUploadTargetId] = useState("INV-TR-209");
-  const [invoiceFileName, setInvoiceFileName] = useState(
-    "INV-TR-209_Bellona.pdf"
-  );
-  const [packingFileName, setPackingFileName] = useState(
-    "PackingList_TR-209.xlsx"
-  );
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const [packingFile, setPackingFile] = useState<File | null>(null);
   const [actualLoadedInput, setActualLoadedInput] = useState("35");
 
-  const { data, isLoading } = useLogisticsInvoicesQuery({
+  const { data, isLoading, refetch } = useLogisticsInvoicesQuery({
     status: activeTab === "all" ? undefined : activeTab,
     supplier: supplierFilter === "all" ? undefined : supplierFilter,
   });
@@ -142,10 +140,8 @@ export function LogisticsInvoicesView() {
     const target = doc ?? selectedDoc;
     if (target) {
       setUploadTargetId(target.id);
-      setInvoiceFileName(target.invoicePdfName);
-      setPackingFileName(
-        target.packingListFileName ?? `PackingList_${target.id}.xlsx`
-      );
+      setInvoiceFile(null);
+      setPackingFile(null);
       setActualLoadedInput(
         String(target.packingListQty ?? target.invoiceQty)
       );
@@ -154,8 +150,8 @@ export function LogisticsInvoicesView() {
   };
 
   const handleUploadSubmit = async () => {
-    if (!invoiceFileName.trim() || !packingFileName.trim()) {
-      showToast("Invoice PDF we Packing List Excel faýllaryny giriziň", "error");
+    if (!invoiceFile || !packingFile) {
+      showToast("Invoice we Packing List faýllaryny saýlaň", "error");
       return;
     }
     try {
@@ -164,8 +160,10 @@ export function LogisticsInvoicesView() {
         : undefined;
       const res = await uploadMutation.mutateAsync({
         batchId: uploadTargetId,
-        invoiceFileName: invoiceFileName.trim(),
-        packingListFileName: packingFileName.trim(),
+        invoiceFileName: invoiceFile.name,
+        packingListFileName: packingFile.name,
+        invoiceFile,
+        packingListFile: packingFile,
         actualLoadedQty: parsedQty,
       });
       setSelectedId(res.batch.id);
@@ -175,6 +173,10 @@ export function LogisticsInvoicesView() {
       showToast("Resminamalary ýüklemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -223,12 +225,7 @@ export function LogisticsInvoicesView() {
             label="Excel şablony ýükle"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                "Saylan_PackingList_Shablon.xlsx üstünlikli ýüklenip alyndy",
-                "success"
-              )
-            }
+            onPress={() => exportCsv("packing-list-sablon", ["SKU", "Haryt", "Sany", "Agramy (kg)", "Göwrümi (m3)"], [["", "", "", "", ""]])}
           />
           <Button
             label="Täze Invoice / Packing List ýükle"
@@ -603,12 +600,7 @@ export function LogisticsInvoicesView() {
               {/* Downloadable Attachments */}
               <View className="gap-2">
                 <Pressable
-                  onPress={() =>
-                    showToast(
-                      `${selectedDoc.invoicePdfName} ýüklenip alynýar...`,
-                      "info"
-                    )
-                  }
+                  onPress={() => notConnected(selectedDoc.invoicePdfName)}
                   accessibilityRole="button"
                   className="flex-row items-center justify-between px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
                 >
@@ -629,12 +621,7 @@ export function LogisticsInvoicesView() {
 
                 {selectedDoc.packingListFileName ? (
                   <Pressable
-                    onPress={() =>
-                      showToast(
-                        `${selectedDoc.packingListFileName} ýüklenip alynýar...`,
-                        "info"
-                      )
-                    }
+                    onPress={() => notConnected(selectedDoc.packingListFileName ?? "Packing List")}
                     accessibilityRole="button"
                     className="flex-row items-center justify-between px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
                   >
@@ -741,10 +728,8 @@ export function LogisticsInvoicesView() {
                     key={doc.id}
                     onPress={() => {
                       setUploadTargetId(doc.id);
-                      setInvoiceFileName(doc.invoicePdfName);
-                      setPackingFileName(
-                        doc.packingListFileName ?? `PackingList_${doc.id}.xlsx`
-                      );
+                      setInvoiceFile(null);
+                      setPackingFile(null);
                       setActualLoadedInput(
                         String(doc.packingListQty ?? doc.invoiceQty)
                       );
@@ -768,29 +753,19 @@ export function LogisticsInvoicesView() {
             </View>
           </View>
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Invoice PDF faýly
-            </Text>
-            <TextInput
-              value={invoiceFileName}
-              onChangeText={setInvoiceFileName}
-              placeholder="INV-TR-209_Bellona.pdf"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Invoice PDF faýly"
+            accept=".pdf"
+            file={invoiceFile}
+            onChange={setInvoiceFile}
+          />
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Packing List (Excel / CSV)
-            </Text>
-            <TextInput
-              value={packingFileName}
-              onChangeText={setPackingFileName}
-              placeholder="PackingList_TR-209.xlsx"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Packing List (Excel / CSV)"
+            accept=".xlsx,.xls,.csv"
+            file={packingFile}
+            onChange={setPackingFile}
+          />
 
           <View className="gap-1.5">
             <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -805,7 +780,7 @@ export function LogisticsInvoicesView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -894,7 +869,7 @@ export function LogisticsInvoicesView() {
               })}
             </View>
 
-            <View className="flex-row justify-end gap-2.5 pt-1">
+            <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
               <Button
                 label="Ýap"
                 variant="secondary"

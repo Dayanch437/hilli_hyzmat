@@ -13,7 +13,8 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusTabs } from "@/components/ui/StatusTabs";
@@ -27,7 +28,7 @@ import { CashierChecklistSubStep, CashierChecklistTask } from "@/types/crm";
 export function CashierChecklistView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierChecklistQuery();
+  const { data, isLoading, refetch } = useCashierChecklistQuery();
   const completeMutation = useCompleteCashierChecklistMutation();
 
   const [phaseTab, setPhaseTab] = useState("all");
@@ -100,23 +101,15 @@ export function CashierChecklistView() {
     );
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Kassa check-list ýüklenýär..." />;
   }
 
-  const summary = data?.summary ?? {
-    completed: 4,
-    total: 6,
-    completion_pct: 67,
-    pending: 2,
-    opening_status: "Tamamlandy",
-    opening_subtitle: "Sagat 08:55-de tassyklanyldy",
-    sync_status: "100% tassyklanan",
-    sync_subtitle: "Ähli tölegler we Logo Tiger deň",
-    closing_status: "Garaşylýar",
-    closing_subtitle: "Z-Atçotdan öň ýerine ýetirilmeli",
-    counts: { all: 6, morning: 2, midday: 2, closing: 2 },
-  };
+  const summary = data.summary;
 
   const renderStatusPill = (status: CashierChecklistTask["status"]) => {
     if (status === "Tamamlandy") {
@@ -148,46 +141,54 @@ export function CashierChecklistView() {
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Şu günki check-list"
-          value={`${summary.completed} / ${summary.total} tamam`}
-          subtitle={`${summary.completion_pct}% ýerine ýetirildi • ${summary.pending} garaşýar`}
-          icon={<ClipboardCheck size={18} color="#64748B" />}
-        />
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Şu günki check-list"
+            value={`${summary.completed} / ${summary.total} tamam`}
+            subtitle={`${summary.completion_pct}% ýerine ýetirildi • ${summary.pending} garaşýar`}
+            icon={<ClipboardCheck size={18} color="#64748B" />}
+          />
+        </GridItem>
 
-        <Card className="flex-1 min-w-[210px]">
-          <View className="flex-row items-start justify-between gap-2">
-            <Text
-              className="text-[13px] font-medium text-slate-600 flex-1"
-              numberOfLines={1}
-            >
-              Kassa açylyş barlagy
+          <GridItem mobile={2} tablet={4} desktop={3}>
+          <Card className="w-full">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="text-[13px] font-medium text-slate-600 flex-1"
+                numberOfLines={1}
+              >
+                Kassa açylyş barlagy
+              </Text>
+              <History size={18} color="#64748B" />
+            </View>
+            <Text className="text-[24px] font-bold text-[#10B981] mt-2 tracking-tight">
+              {summary.opening_status}
             </Text>
-            <History size={18} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-[#10B981] mt-2 tracking-tight">
-            {summary.opening_status}
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
-            {summary.opening_subtitle}
-          </Text>
-        </Card>
+            <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+              {summary.opening_subtitle}
+            </Text>
+          </Card>
+          </GridItem>
 
-        <KpiCard
-          title="Swerka we amallar"
-          value={summary.sync_status}
-          subtitle={summary.sync_subtitle}
-          icon={<ShieldCheck size={18} color="#64748B" />}
-        />
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Swerka we amallar"
+            value={summary.sync_status}
+            subtitle={summary.sync_subtitle}
+            icon={<ShieldCheck size={18} color="#64748B" />}
+          />
+        </GridItem>
 
-        <KpiCard
-          title="Kassa ýapylyş barlagy"
-          value={summary.closing_status}
-          subtitle={summary.closing_subtitle}
-          icon={<Lock size={18} color="#64748B" />}
-        />
-      </View>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Kassa ýapylyş barlagy"
+            value={summary.closing_status}
+            subtitle={summary.closing_subtitle}
+            icon={<Lock size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col xl:flex-row gap-5 items-start">
         <Card className="w-full xl:flex-[60]">

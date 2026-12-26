@@ -50,6 +50,8 @@ import {
   RbacPermissions,
   useRbacStore,
 } from "@/store/useRbacStore";
+import { apiErrorText } from "@/lib/fileActions";
+import { ErrorState } from "@/components/ui/DataState";
 import { useUiStore } from "@/store/uiStore";
 import { ROLE_LABELS, UserRole } from "@/types/auth";
 
@@ -116,8 +118,6 @@ export function BossManagementView() {
     selectRole,
     selectEmployeeOverride,
     updateRolePermissions,
-    createCustomRole,
-    cloneRole,
     deleteRole,
   } = useRbacStore();
 
@@ -322,86 +322,129 @@ export function BossManagementView() {
       ? roles.find((r) => r.id === selectedTarget.roleId) || null
       : null;
 
+  const createRole = async (
+    name: string,
+    permissions: RbacPermissions,
+    clonedFromId?: string
+  ) => {
+    try {
+      const { role } = await createRoleMutation.mutateAsync({
+        name,
+        permissions,
+        clonedFromId,
+      });
+      const current = useRbacStore.getState().roles;
+      if (!current.some((r) => r.id === role.id)) setRoles([role, ...current]);
+      showToast(`"${role.name}" döredildi`, "success");
+      return true;
+    } catch (err) {
+      showToast(apiErrorText(err, "Täze rol döredip bolmady"), "error");
+      return false;
+    }
+  };
+
   const handleToggleRole = (roleId: string, name: string, currentEnabled: boolean) => {
     const nextEnabled = !currentEnabled;
     toggleRoleEnabled(roleId);
-    toggleRoleMutation.mutate({ id: roleId, enabled: nextEnabled });
-    showToast(
-      nextEnabled
-        ? `${name} paneli açyldy`
-        : `${name} paneli öçürildi ("Bu panel wagtlaýynça ýapyk")`,
-      nextEnabled ? "success" : "warning"
+    toggleRoleMutation.mutate(
+      { id: roleId, enabled: nextEnabled },
+      {
+        onSuccess: () =>
+          showToast(
+            nextEnabled ? `${name} paneli açyldy` : `${name} paneli öçürildi`,
+            nextEnabled ? "success" : "warning"
+          ),
+        onError: (err) => {
+          toggleRoleEnabled(roleId);
+          showToast(apiErrorText(err, "Paneli üýtgedip bolmady"), "error");
+        },
+      }
     );
   };
 
   const handleToggleEmployee = (emp: QuickEmployeeItem) => {
     const nextActive = !emp.active;
     toggleEmployeeStatus(emp.id);
-    toggleEmpMutation.mutate({ id: emp.id, active: nextActive });
-    showToast(
+    toggleEmpMutation.mutate(
+      { id: emp.id, active: nextActive },
+      {
+        onSuccess: () => showToast(
       nextActive
         ? `${emp.fullName} ulgam girişi açyldy`
         : `${emp.fullName} sessiýasy we girişi ýapyldy`,
       nextActive ? "success" : "warning"
+        ),
+        onError: (err) => {
+          toggleEmployeeStatus(emp.id);
+          showToast(apiErrorText(err, "Işgäriň girişini üýtgedip bolmady"), "error");
+        },
+      }
     );
   };
 
   const handleSelectChartType = (nextType: BossChartType) => {
+    const previous = chartType;
     setChartType(nextType);
-    patchDashboardMutation.mutate({ chartType: nextType, widgets });
-    showToast(`Esasy panel diagrammasy: ${CHART_TYPE_LABELS[nextType]}`, "info");
+    patchDashboardMutation.mutate(
+      { chartType: nextType, widgets },
+      {
+        onSuccess: () => showToast(`Esasy panel diagrammasy: ${CHART_TYPE_LABELS[nextType]}`, "info"),
+        onError: (err) => {
+          setChartType(previous);
+          showToast(apiErrorText(err, "Diagrammany üýtgedip bolmady"), "error");
+        },
+      }
+    );
   };
 
   const handleToggleWidget = (key: keyof BossDashboardWidgets, label: string) => {
     const nextWidgets = { ...widgets, [key]: !widgets[key] };
     toggleWidget(key);
-    patchDashboardMutation.mutate({ chartType, widgets: nextWidgets });
-    showToast(
+    patchDashboardMutation.mutate(
+      { chartType, widgets: nextWidgets },
+      {
+        onSuccess: () => showToast(
       nextWidgets[key]
         ? `"${label}" Esasy panelde görkezilýär`
         : `"${label}" Esasy panelden gizlendi`,
       "info"
+        ),
+        onError: (err) => {
+          toggleWidget(key);
+          showToast(apiErrorText(err, "Widjeti üýtgedip bolmady"), "error");
+        },
+      }
     );
   };
 
-  const handleSaveMatrix = () => {
-    if (selectedTarget.type === "role") {
-      updateRolePermissions(selectedTarget.roleId, draftPerms);
-      saveRolePermsMutation.mutate({
-        id: selectedTarget.roleId,
-        perms: draftPerms,
-      });
-      showToast(
-        `${activeTargetBadgeLabel} hukuklary üstünlikli ýatda saklandy`,
-        "success"
-      );
-    } else {
-      setEmployeePermissions(selectedTarget.employeeId, draftPerms);
-      saveEmpPermsMutation.mutate({
-        id: selectedTarget.employeeId,
-        perms: draftPerms,
-      });
-      showToast(
-        `${selectedTarget.employeeName} üçin şahsy hukuklar ýatda saklandy`,
-        "success"
-      );
+  const handleSaveMatrix = async () => {
+    const target = selectedTarget;
+    const perms = draftPerms;
+    try {
+      if (target.type === "role") {
+        await saveRolePermsMutation.mutateAsync({ id: target.roleId, perms });
+        updateRolePermissions(target.roleId, perms);
+      } else {
+        await saveEmpPermsMutation.mutateAsync({ id: target.employeeId, perms });
+        setEmployeePermissions(target.employeeId, perms);
+      }
+      showToast(`${activeTargetBadgeLabel} hukuklary ýatda saklandy`, "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Hukuklary ýatda saklap bolmady"), "error");
     }
   };
 
-  const handleCloneSelectedRole = () => {
+  const handleCloneSelectedRole = async () => {
     if (selectedTarget.type !== "role") {
       showToast("Kopiýalamak üçin çep tablisadan bir rol saýlaň", "info");
       return;
     }
-    const cloned = cloneRole(selectedTarget.roleId);
-    if (cloned) {
-      createRoleMutation.mutate({
-        name: cloned.name,
-        permissions: cloned.permissions,
-        clonedFromId: selectedTarget.roleId,
-      });
-      showToast(`"${cloned.name}" täze panel hökmünde döredildi`, "success");
-    }
+    if (!activeRoleRecord) return;
+    await createRole(
+      `${activeRoleRecord.name} (Kopiýa)`,
+      activeRoleRecord.permissions,
+      activeRoleRecord.id
+    );
   };
 
   const handleRequestDeleteRole = () => {
@@ -416,15 +459,16 @@ export function BossManagementView() {
     setDeleteConfirmOpen(true);
   };
 
-  const handleConfirmDeleteRole = () => {
+  const handleConfirmDeleteRole = async () => {
     if (!activeRoleRecord) return;
-    const deletedName = activeRoleRecord.name;
-    const id = activeRoleRecord.id;
-    const ok = deleteRole(id);
+    const { id, name } = activeRoleRecord;
     setDeleteConfirmOpen(false);
-    if (ok) {
-      deleteRoleMutation.mutate(id);
-      showToast(`"${deletedName}" paneli pozuldy`, "warning");
+    try {
+      await deleteRoleMutation.mutateAsync(id);
+      deleteRole(id);
+      showToast(`"${name}" paneli pozuldy`, "warning");
+    } catch (err) {
+      showToast(apiErrorText(err, "Paneli pozup bolmady"), "error");
     }
   };
 
@@ -518,20 +562,16 @@ export function BossManagementView() {
     }
   };
 
-  const handleCreateCustomRoleSubmit = () => {
+  const handleCreateCustomRoleSubmit = async () => {
     if (!newRoleName.trim()) {
       showToast("Täze rol ýa-da panel adyny giriziň", "error");
       return;
     }
-    const created = createCustomRole(newRoleName.trim(), newRolePerms);
-    createRoleMutation.mutate({
-      name: created.name,
-      permissions: created.permissions,
-    });
+    const ok = await createRole(newRoleName.trim(), newRolePerms);
+    if (!ok) return;
     setNewRoleName("");
     setNewRolePerms({ ...EMPTY_PERMS });
     setCreateRoleOpen(false);
-    showToast(`"${created.name}" üstünlikli döredildi`, "success");
   };
 
   const leftWidgets: { key: keyof BossDashboardWidgets; label: string }[] = [
@@ -549,6 +589,18 @@ export function BossManagementView() {
   const toggleDraftPerm = (key: RbacPermissionKey) => {
     setDraftPerms((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  // Without this the page would keep showing the built-in role and staff list.
+  if (rolesQuery.isError || employeesQuery.isError) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          rolesQuery.refetch();
+          employeesQuery.refetch();
+        }}
+      />
+    );
+  }
 
   return (
     <View className="gap-5">
@@ -1260,7 +1312,7 @@ export function BossManagementView() {
                   accessibilityLabel={`${emp.fullName} aktiw`}
                   onToggle={() => handleToggleEmployee(emp)}
                 />
-                <Pressable
+                <Pressable accessibilityLabel="Şahsy hukuklary aç"
                   onPress={() => {
                     setAllEmpOpen(false);
                     selectEmployeeOverride(emp.id, emp.fullName, emp.roleLabel);

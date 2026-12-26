@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { dayLabel, labelToIso, monthLabel } from "@/lib/dates";
 import {
   AddHrAttendancePayload,
   CreateHrEmployeePayload,
@@ -91,13 +92,13 @@ export function useUpdateHrEmployeeMutation() {
   });
 }
 
-export function useHrAttendanceQuery(date = "17 Dekabr 2026") {
+export function useHrAttendanceQuery(date = dayLabel()) {
   return useQuery({
     queryKey: ["hr-attendance", date],
     queryFn: async () =>
       (
         await apiClient.get<HrAttendanceResponse>(
-          `/hr/attendance?date=${encodeURIComponent(date)}`
+          `/hr/attendance?date=${labelToIso(date)}`
         )
       ).data,
   });
@@ -337,13 +338,13 @@ export function useActionHrCandidateMutation() {
   });
 }
 
-export function useHrPayrollKpiQuery(month = "Dekabr 2026") {
+export function useHrPayrollKpiQuery(month = monthLabel()) {
   return useQuery({
     queryKey: ["hr-payroll-kpi", month],
     queryFn: async () =>
       (
         await apiClient.get<HrPayrollKpiResponse>(
-          `/hr/payroll-kpi?month=${encodeURIComponent(month)}`
+          `/hr/payroll-kpi?month=${labelToIso(month)}`
         )
       ).data,
   });

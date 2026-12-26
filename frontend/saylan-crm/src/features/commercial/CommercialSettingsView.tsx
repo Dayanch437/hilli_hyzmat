@@ -19,12 +19,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useCommercialSettingsQuery,
   useTestLogoTigerConnectionMutation,
   useUpdateCommercialSettingsMutation,
 } from "@/hooks/useCommercialQueries";
+import { useChangePasswordMutation } from "@/hooks/useCrmQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { CommercialSettingsData } from "@/types/commercial";
 
@@ -59,9 +61,11 @@ const BONUS_RULE_OPTIONS = [
 ];
 
 function GreenToggle({
+  label,
   value,
   onToggle,
 }: {
+  label: string;
   value: boolean;
   onToggle: () => void;
 }) {
@@ -69,6 +73,7 @@ function GreenToggle({
     <Pressable
       onPress={onToggle}
       accessibilityRole="switch"
+      accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       className={`w-11 h-6 rounded-full p-0.5 justify-center ${
         value ? "bg-[#10B981] items-end" : "bg-[#CBD5E1] items-start"
@@ -155,7 +160,7 @@ export function CommercialSettingsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialSettingsQuery();
+  const { data, isLoading, refetch } = useCommercialSettingsQuery();
   const updateMutation = useUpdateCommercialSettingsMutation();
   const testConnMutation = useTestLogoTigerConnectionMutation();
 
@@ -163,8 +168,9 @@ export function CommercialSettingsView() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   // Password form
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const changePasswordMutation = useChangePasswordMutation();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
 
@@ -184,12 +190,23 @@ export function CommercialSettingsView() {
     }
   };
 
-  const handleUpdatePassword = () => {
-    if (!currentPassword.trim() || !newPassword.trim()) {
-      showToast("Häzirki we täze paroly giriziň", "error");
+  const handleUpdatePassword = async () => {
+    if (!currentPassword) {
+      showToast("Häzirki paroly giriziň", "error");
       return;
     }
-    showToast("Şahsy hasap paroly üstünlikli täzelendi", "success");
+    if (newPassword.length < 6) {
+      showToast("Täze parol azyndan 6 simwol bolmaly", "error");
+      return;
+    }
+    try {
+      await changePasswordMutation.mutateAsync({ currentPassword, newPassword });
+      setCurrentPassword("");
+      setNewPassword("");
+      showToast("Parol täzelendi", "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Paroly täzeläp bolmady"), "error");
+    }
   };
 
   const handleTestConnection = async () => {
@@ -200,6 +217,10 @@ export function CommercialSettingsView() {
       showToast("Logo Tiger API baglanyşygyny barlamakda näsazlyk", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data || !form) {
     return (
@@ -406,6 +427,7 @@ export function CommercialSettingsView() {
                 Arzanladyş limiti aşylanda awtomatiki tassyklama soragyny ugrat
               </Text>
               <GreenToggle
+                label="Arzanladyş limiti aşylanda awtomatiki tassyklama soragyny ugrat"
                 value={form.autoApprovalOnLimitExceed}
                 onToggle={() =>
                   setForm({
@@ -421,6 +443,7 @@ export function CommercialSettingsView() {
                 Satyjylaryň meýilnamasy 85%-den peselende duýduryş ugrat
               </Text>
               <GreenToggle
+                label="Satyjylaryň meýilnamasy 85%-den peselende duýduryş ugrat"
                 value={form.alertBelow85Plan}
                 onToggle={() =>
                   setForm({
@@ -436,6 +459,7 @@ export function CommercialSettingsView() {
                 Täze bahalar listini Logo Tiger ERP-a awtomatiki sinkronizirle
               </Text>
               <GreenToggle
+                label="Täze bahalar listini Logo Tiger ERP-a awtomatiki sinkronizirle"
                 value={form.autoSyncPriceListToErp}
                 onToggle={() =>
                   setForm({
@@ -472,6 +496,8 @@ export function CommercialSettingsView() {
                     className="flex-1 text-[12.5px] text-slate-ink"
                   />
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Paroly görkez ýa-da gizle"
                     onPress={() => setShowCurrentPw((p) => !p)}
                     className="p-1"
                   >
@@ -496,6 +522,8 @@ export function CommercialSettingsView() {
                     className="flex-1 text-[12.5px] text-slate-ink"
                   />
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Paroly görkez ýa-da gizle"
                     onPress={() => setShowNewPw((p) => !p)}
                     className="p-1"
                   >
@@ -512,6 +540,7 @@ export function CommercialSettingsView() {
             <View className="mt-3.5">
               <Button
                 label="Paroly täzele"
+                loading={changePasswordMutation.isPending}
                 onPress={handleUpdatePassword}
                 fullWidth
               />
@@ -522,6 +551,7 @@ export function CommercialSettingsView() {
                 Iki basgançakly barlag (2FA) — WhatsApp
               </Text>
               <GreenToggle
+                label="Iki basgançakly barlag (2FA) — WhatsApp"
                 value={form.twoFactorWhatsApp}
                 onToggle={() =>
                   setForm({
@@ -568,6 +598,7 @@ export function CommercialSettingsView() {
                   Täze fakturalary we sargytlary 15 min-dan sinkronizirle
                 </Text>
                 <GreenToggle
+                  label="Täze fakturalary we sargytlary 15 min-dan sinkronizirle"
                   value={form.erpSyncEvery15Min}
                   onToggle={() =>
                     setForm({
@@ -583,6 +614,7 @@ export function CommercialSettingsView() {
                   Bahalar listini awtomatiki täzele
                 </Text>
                 <GreenToggle
+                  label="Bahalar listini awtomatiki täzele"
                   value={form.erpAutoUpdatePriceList}
                   onToggle={() =>
                     setForm({

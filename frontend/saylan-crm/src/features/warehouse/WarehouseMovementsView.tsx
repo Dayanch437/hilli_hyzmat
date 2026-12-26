@@ -23,12 +23,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useCreateWarehouseMovementMutation,
   useDownloadMovementWaybillMutation,
   useWarehouseMovementsQuery,
 } from "@/hooks/useWarehouseQueries";
+import { recentDayLabels } from "@/lib/dates";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { WarehouseMovementsTabKey } from "@/types/warehouse";
 
@@ -77,7 +79,7 @@ const OUTBOUND_SOURCES = [
   "Sargyt #1027 (Batyr A.)",
 ];
 
-const DATE_OPTIONS = ["17 Dekabr 2026", "Ähli seneler"];
+const DATE_OPTIONS = [...recentDayLabels(3), "Ähli seneler"];
 
 export function WarehouseMovementsView() {
   const { width } = useWindowDimensions();
@@ -87,7 +89,7 @@ export function WarehouseMovementsView() {
   const showToast = useUiStore((s) => s.showToast);
 
   const [activeTab, setActiveTab] = useState<WarehouseMovementsTabKey>("all");
-  const [selectedDate, setSelectedDate] = useState("17 Dekabr 2026");
+  const [selectedDate, setSelectedDate] = useState(DATE_OPTIONS[0]);
   const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -104,7 +106,7 @@ export function WarehouseMovementsView() {
 
   const effectiveSearch = (localSearch || globalSearch).trim();
 
-  const { data, isLoading } = useWarehouseMovementsQuery({
+  const { data, isLoading, refetch } = useWarehouseMovementsQuery({
     type: activeTab,
     date: selectedDate,
     search: effectiveSearch,
@@ -160,6 +162,10 @@ export function WarehouseMovementsView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -198,15 +204,26 @@ export function WarehouseMovementsView() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
           <Button
             label="Hasabat ýükle (Excel/PDF)"
             variant="secondary"
             icon={<Download size={15} color="#334155" />}
             onPress={() =>
-              showToast(
-                "Giriş-çykyş hasabaty (Excel/PDF) üstünlikli ýüklendi",
-                "success"
+              exportCsv(
+                "giris-cykys",
+                ["Wagt", "Kod", "Görnüşi", "Haryt", "SKU", "Sany", "Zona", "Nakladnoý", "Status"],
+                data.items.map((r) => [
+                  r.dateTime,
+                  r.code,
+                  r.type === "in" ? "Giriş" : "Çykyş",
+                  r.productName,
+                  r.sku,
+                  r.quantityNum,
+                  r.zone,
+                  r.waybillNo,
+                  r.status,
+                ])
               )
             }
           />

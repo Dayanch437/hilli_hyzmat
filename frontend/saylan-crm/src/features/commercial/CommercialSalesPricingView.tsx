@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -28,6 +28,7 @@ import {
   useDecideCommercialDiscountMutation,
   useUpdateCommercialPriceMutation,
 } from "@/hooks/useCommercialQueries";
+import { exportCsv } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialPricingProduct,
@@ -80,7 +81,7 @@ export function CommercialSalesPricingView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialPricingQuery();
+  const { data, isLoading, refetch } = useCommercialPricingQuery();
   const discountMutation = useDecideCommercialDiscountMutation();
   const updatePriceMutation = useUpdateCommercialPriceMutation();
 
@@ -180,6 +181,10 @@ export function CommercialSalesPricingView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -231,9 +236,7 @@ export function CommercialSalesPricingView() {
             label="Baha listi ýükle (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast("Katalog baha listi (Excel) ýüklendi", "success")
-            }
+            onPress={() => exportCsv("baha-listi", ["SKU","Haryt","Kategoriýa","Öz bahasy (TMT)","Satuw bahasy (TMT)","Marža %","Iň köp arzanladyş %"], filteredProducts.map((r) => [r.sku, r.name, r.category, r.costTmt, r.salePriceTmt, r.marginPercent, r.maxDiscountPercent]))}
           />
           <Button
             label="Täze aksiýa / Baha täzele"
@@ -580,7 +583,7 @@ export function CommercialSalesPricingView() {
                         </Text>
                       </Text>
                     </View>
-                    <View className="flex-row items-center gap-2">
+                    <View className="flex-row flex-wrap items-center gap-2">
                       <Button
                         label="Tassykla"
                         size="sm"
@@ -869,7 +872,7 @@ export function CommercialSalesPricingView() {
               className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
             />
           </View>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"

@@ -21,13 +21,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAccountantSalesRevenueQuery,
   useCreateAccountantRevenueMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   AccountantRevenuePaymentType,
@@ -55,7 +56,7 @@ export function AccountantSalesRevenueView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantSalesRevenueQuery();
+  const { data, isLoading, refetch } = useAccountantSalesRevenueQuery();
   const createRevenueMutation = useCreateAccountantRevenueMutation();
 
   const [activeTab, setActiveTab] = useState<SalesTabKey>("all");
@@ -95,17 +96,11 @@ export function AccountantSalesRevenueView() {
   }, [items, activeTab, paymentFilter, effectiveQuery]);
 
   const handleExportTable = () => {
-    showToast(
-      `Satuw we gelir sanawy (${filteredItems.length} ýazgy) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("satuw-gelir", ["Sargyt","Wagt","Haryt","Satyjy","Müşderi","Töleg","Möçber (TMT)","Status"], filteredItems.map((r) => [r.orderCode, r.dateTime, r.productName, r.sellerName, r.customerName, r.paymentLabel, r.amountTmt, r.status]));
   };
 
   const handleExportSellerPdf = () => {
-    showToast(
-      "Satyjylaryň Dekabr aýynyň satuw hasabaty (PDF) üstünlikli taýýarlandy",
-      "success"
-    );
+    printDocument("Satyjylaryň satuw hasabaty", [{ table: { headers: ["Satyjy","Satuw (TMT)","Sargyt","Bonus (TMT)"], rows: (data?.sellers ?? []).map((r) => [r.name, r.totalTmt, r.ordersCount, r.bonusTmt]) } }]);
   };
 
   const handleCreateRevenue = async () => {
@@ -121,7 +116,7 @@ export function AccountantSalesRevenueView() {
         productName: productName.trim(),
         sellerName,
         customerName: customerName.trim() || "Dükandaky müşderi",
-        customerPhone: customerPhone.trim() || "+993 65 00-00-00",
+        customerPhone: customerPhone.trim(),
         paymentType: payObj.type,
         paymentLabel: payObj.defaultLabel,
         amountTmt: amountNum,
@@ -140,31 +135,21 @@ export function AccountantSalesRevenueView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Satuwlar we gelir hasabaty ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    monthly_total_tmt: 285400,
-    monthly_orders_count: 112,
-    monthly_growth_pct: "+14.2%",
-    cash_payments_tmt: 134600,
-    bank_card_payments_tmt: 150800,
-    completed_orders_count: 98,
-    in_progress_orders_count: 14,
-  };
+  const kpi = data.kpi;
 
-  const tabCounts = data?.tab_counts ?? {
-    all: 112,
-    today: 8,
-    month: 112,
-    pending: 14,
-    confirmed: 98,
-  };
+  const tabCounts = data.tab_counts;
 
   const sellers = data?.sellers ?? [];
-  const sellersTotalTmt = data?.sellers_total_tmt ?? 285400;
-  const sellersTotalOrders = data?.sellers_total_orders ?? 38;
+  const sellersTotalTmt = data.sellers_total_tmt;
+  const sellersTotalOrders = data.sellers_total_orders;
   const categories = data?.categories ?? [];
 
   const tabs: { key: SalesTabKey; label: string }[] = [

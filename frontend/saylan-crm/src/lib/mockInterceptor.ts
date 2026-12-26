@@ -7,6 +7,10 @@ import { resolveLogisticsMockResponse } from "@/lib/logisticsMockHandlers";
 import { resolveProcurementMockResponse } from "@/lib/procurementMockHandlers";
 import { resolveChatMockResponse } from "@/lib/chatApi";
 import { resolveBossManagementMock } from "@/lib/bossManagementApi";
+import { resolveBossMock } from "@/lib/bossMockHandlers";
+import { resolveBossValuationMock } from "@/lib/logisticsMockHandlers";
+import { resolvePurchaseApprovalMock } from "@/lib/procurementMockHandlers";
+import { dayLabel } from "@/lib/dates";
 import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
 import { useRbacStore } from "@/store/useRbacStore";
 import {
@@ -2922,6 +2926,25 @@ export async function resolveMockResponse(
   const bossMgmtRes = resolveBossManagementMock(method, path, config);
   if (bossMgmtRes) return bossMgmtRes;
 
+  const purchaseRes = resolvePurchaseApprovalMock(method, path, config);
+  if (purchaseRes) return purchaseRes;
+  const valuationRes = resolveBossValuationMock(method, path, config);
+  if (valuationRes) return valuationRes;
+  const bossRes = resolveBossMock(method, path, config);
+  if (bossRes) return bossRes;
+
+  const directiveStatus = path.match(/^\/boss\/directives\/([^/]+)\/status$/);
+  if (method === "PATCH" && directiveStatus) {
+    const id = decodeURIComponent(directiveStatus[1]);
+    mockDirectives = mockDirectives.map((d) =>
+      d.id === id ? { ...d, status: "Tamamlandy" } : d
+    );
+    return buildOkResponse(config, {
+      success: true,
+      message: "Görkezme tamamlandy bellendi",
+    });
+  }
+
   // 1. Auth endpoints
   if (method === "POST" && path === "/auth/login") {
     const body = parseBody<{ username?: string; password?: string }>(config.data);
@@ -2974,7 +2997,19 @@ export async function resolveMockResponse(
         },
         net_profit: 16250,
         pending_directives: pendingDirectives,
+        sales_delta_percent: 14.2,
+        customers: { total: 34, bought: 28, asked: 6 },
+        tasks: { done: 24, total: 25 },
+        month_net_profit: 92800,
+        month_margin_percent: 32.5,
+        open_positions: 3,
       },
+      category_share: [
+        { label: "Myhman otagy", pct: 42 },
+        { label: "Ýatylýan otag", pct: 28 },
+        { label: "Aşhana", pct: 18 },
+        { label: "Şkaflar", pct: 12 },
+      ],
       live_staff: MOCK_ATTENDANCE,
       recent_sales: MOCK_CONFIRMED_TRANSACTIONS,
     };
@@ -3942,7 +3977,7 @@ export async function resolveMockResponse(
   }
 
   // 5. Auxiliary endpoints used across panels
-  if (method === "GET" && path === "/attendance/today") {
+  if (method === "GET" && path === "/attendance") {
     return buildOkResponse(config, MOCK_ATTENDANCE);
   }
   if (method === "GET" && path === "/employees") {
@@ -4464,7 +4499,7 @@ export async function resolveMockResponse(
 
   if (method === "POST" && path === "/cashier/z-report/close") {
     mockCashierZReportClosed = true;
-    const reportId = `Z-20261217`;
+    const reportId = `Z-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
@@ -4472,7 +4507,7 @@ export async function resolveMockResponse(
       mockCashierZReportArchive = [
         {
           id: reportId,
-          dateLabel: "17 Dekabr 2026 (Şu gün)",
+          dateLabel: `${dayLabel()} (Şu gün)`,
           closedAt: `${hh}:${mm}`,
           cashierName: "Aýna M.",
           receiptsCount: mockCashierReceiptsCount,

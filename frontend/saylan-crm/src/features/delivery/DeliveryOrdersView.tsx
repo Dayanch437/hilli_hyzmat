@@ -26,7 +26,7 @@ import {
 } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCaptureDeliverySignatureMutation,
@@ -34,6 +34,7 @@ import {
   useDeliveryOrdersQuery,
   useUpdateDeliveryOrderStepMutation,
 } from "@/hooks/useCrmQueries";
+import { callPhone, sendSms } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryOrder } from "@/types/crm";
 
@@ -45,7 +46,7 @@ export function DeliveryOrdersView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: ordersData, isLoading } = useDeliveryOrdersQuery();
+  const { data: ordersData, isLoading, refetch } = useDeliveryOrdersQuery();
   const stepMutation = useUpdateDeliveryOrderStepMutation();
   const completeMutation = useCompleteDeliveryOrderMutation();
   const signatureMutation = useCaptureDeliverySignatureMutation();
@@ -162,6 +163,10 @@ export function DeliveryOrdersView() {
       "info"
     );
   };
+
+  if (!ordersData && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading) {
     return (
@@ -420,12 +425,7 @@ export function DeliveryOrdersView() {
                   </Text>
                   <View className="flex-row items-center gap-2">
                     <Pressable
-                      onPress={() =>
-                        showToast(
-                          `${selectedOrder.customerName} (${selectedOrder.customerPhone}) jaň edilýär...`,
-                          "info"
-                        )
-                      }
+                      onPress={() => callPhone(selectedOrder.customerPhone)}
                       className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                     >
                       <Phone size={13} color="#475569" />
@@ -434,12 +434,7 @@ export function DeliveryOrdersView() {
                       </Text>
                     </Pressable>
                     <Pressable
-                      onPress={() =>
-                        showToast(
-                          `${selectedOrder.customerName} üçin SMS penjiresi açyldy`,
-                          "info"
-                        )
-                      }
+                      onPress={() => sendSms(selectedOrder.customerPhone)}
                       className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                     >
                       <MessageSquare size={13} color="#475569" />

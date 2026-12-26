@@ -30,6 +30,8 @@ import {
   useProcurementDashboardQuery,
   useSubmitProcurementApprovalMutation,
 } from "@/hooks/useProcurementQueries";
+import { APPROVAL_STAGES } from "@/features/approvals/PurchaseApprovalsPanel";
+import { apiErrorText, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementDashboardTab,
@@ -171,9 +173,8 @@ export function ProcurementDashboardView() {
     try {
       const res = await submitApprovalMutation.mutateAsync(selectedOrder.id);
       showToast(res.message, "success");
-      router.push("/procurement/payments" as never);
-    } catch {
-      showToast("Tölege ugratmakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "Tassyklama ugradyp bolmady"), "error");
     }
   };
 
@@ -195,13 +196,18 @@ export function ProcurementDashboardView() {
       return;
     }
     setMaterialError("");
+    const totalPriceTmt = parseAmount(newTotalTmt);
+    if (totalPriceTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createOrderMutation.mutateAsync({
         requestCode: newReqCode,
         materialName: newMaterial,
         supplierName: newSupplier,
         quantityText: newQuantity,
-        totalPriceTmt: Number(newTotalTmt.replace(/\s/g, "")) || 10000,
+        totalPriceTmt: totalPriceTmt,
         paymentMethodLabel: newPaymentMethod,
       });
       setSelectedOrderId(res.order.id);
@@ -562,13 +568,27 @@ export function ProcurementDashboardView() {
               </View>
 
               <View className="gap-2 mt-3.5">
-                <Button
-                  label="Tölege we Başlyga ugrat"
-                  icon={<Check size={15} color="#FFFFFF" />}
-                  loading={submitApprovalMutation.isPending}
-                  onPress={handleSubmitApproval}
-                  fullWidth
-                />
+                {selectedOrder.approvalStage ? (
+                  <Text className="text-[12.5px] text-slate-600">
+                    {APPROVAL_STAGES[selectedOrder.approvalStage].label}
+                    {selectedOrder.approvalNote
+                      ? `. Sebäbi: ${selectedOrder.approvalNote}`
+                      : ""}
+                  </Text>
+                ) : null}
+                {!selectedOrder.approvalSubmitted ? (
+                  <Button
+                    label={
+                      selectedOrder.approvalStage
+                        ? "Başlyga täzeden ugrat"
+                        : "Başlyga tassyklama ugrat"
+                    }
+                    icon={<Check size={15} color="#FFFFFF" />}
+                    loading={submitApprovalMutation.isPending}
+                    onPress={handleSubmitApproval}
+                    fullWidth
+                  />
+                ) : null}
                 <Button
                   label="3 üpjünçiniň bahasyny deňeşdir"
                   variant="secondary"

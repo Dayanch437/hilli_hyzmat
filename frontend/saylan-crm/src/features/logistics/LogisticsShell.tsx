@@ -118,7 +118,7 @@ export function LogisticsShell({
       profileRoleLabel="Logistikaçy"
       profileFullName="Begenç Amanow"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:45-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

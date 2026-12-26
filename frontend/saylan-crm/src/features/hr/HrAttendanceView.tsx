@@ -24,7 +24,7 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAddHrAttendanceMutation,
@@ -34,16 +34,13 @@ import {
   useNotifyLateHrEmployeesMutation,
   useUpdateHrScheduleMutation,
 } from "@/hooks/useHrQueries";
+import { recentDayLabels } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 import { HrTabelStatus } from "@/types/crm";
 
 type AttendanceTab = "today" | "monthly" | "late" | "leave";
 
-const ATTENDANCE_DATES = [
-  "17 Dekabr 2026",
-  "16 Dekabr 2026",
-  "15 Dekabr 2026",
-];
+const ATTENDANCE_DATES = recentDayLabels(3);
 
 function renderTabelBadge(status: HrTabelStatus) {
   if (status === "Wagtynda") {
@@ -90,7 +87,7 @@ export function HrAttendanceView() {
   const showToast = useUiStore((s) => s.showToast);
 
   const [selectedDate, setSelectedDate] = useState(ATTENDANCE_DATES[0]);
-  const { data, isLoading } = useHrAttendanceQuery(selectedDate);
+  const { data, isLoading, refetch } = useHrAttendanceQuery(selectedDate);
   const addMarkMutation = useAddHrAttendanceMutation();
   const approveMutation = useApproveHrAttendanceMutation();
   const notifyLateMutation = useNotifyLateHrEmployeesMutation();
@@ -170,6 +167,10 @@ export function HrAttendanceView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi || !summary || !schedule) {
     return (
       <View className="py-12">
@@ -217,7 +218,7 @@ export function HrAttendanceView() {
             aýlyk tabel dolandyryşy.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row flex-wrap items-center gap-2.5">
           <Button
             label="Tabeli ýükle (Excel/PDF)"
             variant="secondary"

@@ -132,7 +132,7 @@ export function AccountantShell({
       profileRoleLabel="Buhgalter"
       profileFullName="Aýjemal Gurbanowa"
       activeNavStyle={activeNavStyle}
-      statusPillText={user?.statusText || "Işde (09:00-dan bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

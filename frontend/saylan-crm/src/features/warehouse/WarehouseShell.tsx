@@ -112,7 +112,7 @@ export function WarehouseShell({ activeNav, children }: WarehouseShellProps) {
       profileRoleLabel="Skladçy"
       profileFullName="Myrat Berdiýew"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:30-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 import {
   AlertTriangle,
@@ -15,7 +15,8 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusTabs } from "@/components/ui/StatusTabs";
@@ -25,81 +26,72 @@ import {
   useFetchCashierXReportMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { printDocument, apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { CashierXReportResponse } from "@/types/crm";
 
 export function CashierZReportView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierZReportQuery();
+  const { data, isLoading, refetch } = useCashierZReportQuery();
   const closeZMutation = useCloseCashierZReportMutation();
   const xReportMutation = useFetchCashierXReportMutation();
 
   const [activeTab, setActiveTab] = useState("summary");
-  const [actualCashInput, setActualCashInput] = useState("22 500");
+  const [actualCashInput, setActualCashInput] = useState("");
+  const [diffReason, setDiffReason] = useState("");
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [xReportData, setXReportData] = useState<CashierXReportResponse | null>(
     null
   );
 
-  useEffect(() => {
-    if (data?.breakdown.cash_sales_tmt !== undefined) {
-      setActualCashInput(
-        data.breakdown.cash_sales_tmt
-          .toString()
-          .replace(/\B(?=(\d{3})+(?!\d))/g, " ")
-      );
-    }
-  }, [data?.breakdown.cash_sales_tmt]);
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
-  if (isLoading && !data) {
+  if (isLoading || !data) {
     return <LoadingState label="Kassa & Z-Atçot maglumatlary ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    total_today_tmt: 34300,
-    cash_tmt: 22500,
-    card_tmt: 11800,
-    receipts_count: 14,
-    register_status: "Açyk (08:55-den)",
-    register_subtitle: "Gündelik amallar dowam edýär",
-    z_report_status: "Garaşylýar",
-    z_report_subtitle: "Gün ahyrynda ýapylmaly",
-    is_closed: false,
-  };
+  const kpi = data.kpi;
 
-  const breakdown = data?.breakdown ?? {
-    opening_balance_tmt: 2000,
-    opening_time_label: "Sagat 08:55",
-    cash_sales_tmt: 22500,
-    cash_orders_count: 9,
-    pos_sales_tmt: 10200,
-    pos_orders_count: 4,
-    online_sales_tmt: 1600,
-    online_orders_count: 1,
-    total_sales_tmt: 34300,
-    total_orders_count: 14,
-    expected_cash_drawer_tmt: 24500,
-  };
+  const breakdown = data.breakdown;
 
   const recentOps = data?.recent_operations ?? [];
   const preCloseChecks = data?.pre_close_checks ?? [];
   const archive = data?.archive ?? [];
 
-  const parsedActualCash = Number(actualCashInput.replace(/\s+/g, "")) || 0;
-  const cashDiff = parsedActualCash - breakdown.cash_sales_tmt;
+  const cashText = actualCashInput.replace(/\s+/g, "").replace(",", ".");
+  const cashEntered = cashText !== "" && Number(cashText) >= 0;
+  const parsedActualCash = cashEntered ? Number(cashText) : 0;
+  const cashDiff = cashEntered
+    ? Math.round(
+        (parsedActualCash - breakdown.expected_cash_drawer_tmt) * 100
+      ) / 100
+    : 0;
   const cashMatches = cashDiff === 0;
 
   const handleCloseZReport = async () => {
+    if (!cashMatches && diffReason.trim().length < 3) {
+      showToast("Nagt tapawudynyň sebäbini ýazyň", "error");
+      return;
+    }
     try {
-      const res = await closeZMutation.mutateAsync();
+      const res = await closeZMutation.mutateAsync({
+        actual_cash_tmt: parsedActualCash,
+        difference_tmt: cashDiff,
+        ...(cashMatches ? {} : { difference_reason: diffReason.trim() }),
+      });
       setCloseModalOpen(false);
       showToast(
         `Z-Atçot (${res.report_id}) üstünlikli ýapyldy we arhiwe geçirildi`,
         "success"
       );
-    } catch {
-      showToast("Z-Atçot ýapmakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(
+        apiErrorText(err, "Z-Atçot ýapmakda näsazlyk ýüze çykdy"),
+        "error"
+      );
     }
   };
 
@@ -136,38 +128,46 @@ export function CashierZReportView() {
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Jemi kassa (Şu gün)"
-          value={formatTmt(kpi.total_today_tmt)}
-          subtitle={`Nagt: ${formatTmt(kpi.cash_tmt)} • Karta: ${formatTmt(kpi.card_tmt)}`}
-          icon={<Wallet size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Çap edilen çekler"
-          value={`${kpi.receipts_count} çek uruldy`}
-          subtitle="Ählisi Logo Tiger-a geçirildi"
-          icon={<Receipt size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Kassa ýagdaýy"
-          value={kpi.register_status}
-          subtitle={kpi.register_subtitle}
-          icon={
-            kpi.is_closed ? (
-              <Lock size={18} color="#991B1B" />
-            ) : (
-              <LockOpen size={18} color="#64748B" />
-            )
-          }
-        />
-        <KpiCard
-          title="Z-Atçot statusy"
-          value={kpi.z_report_status}
-          subtitle={kpi.z_report_subtitle}
-          icon={<FileSpreadsheet size={18} color="#64748B" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Jemi kassa (Şu gün)"
+            value={formatTmt(kpi.total_today_tmt)}
+            subtitle={`Nagt: ${formatTmt(kpi.cash_tmt)} • Karta: ${formatTmt(kpi.card_tmt)}`}
+            icon={<Wallet size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Çap edilen çekler"
+            value={`${kpi.receipts_count} çek uruldy`}
+            subtitle="Ählisi Logo Tiger-a geçirildi"
+            icon={<Receipt size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Kassa ýagdaýy"
+            value={kpi.register_status}
+            subtitle={kpi.register_subtitle}
+            icon={
+              kpi.is_closed ? (
+                <Lock size={18} color="#991B1B" />
+              ) : (
+                <LockOpen size={18} color="#64748B" />
+              )
+            }
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Z-Atçot statusy"
+            value={kpi.z_report_status}
+            subtitle={kpi.z_report_subtitle}
+            icon={<FileSpreadsheet size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col xl:flex-row gap-5 items-start">
         <Card className="w-full xl:flex-[62]">
@@ -311,12 +311,7 @@ export function CashierZReportView() {
                   label="Şu günki kassa hasabatyny çap et"
                   variant="secondary"
                   icon={<Printer size={15} color="#1E293B" />}
-                  onPress={() =>
-                    showToast(
-                      "Şu günki kassa hasabaty printera ugradyldy",
-                      "info"
-                    )
-                  }
+                  onPress={() => printDocument("Kassa hasabaty", [{ facts: [["Başlangyç galyndy (TMT)", breakdown.opening_balance_tmt], ["Nagt (TMT)", breakdown.cash_sales_tmt], ["Karta terminal (TMT)", breakdown.pos_sales_tmt], ["Onlaýn (TMT)", breakdown.online_sales_tmt], ["Jemi (TMT)", breakdown.total_sales_tmt], ["Kassada bolmaly (TMT)", breakdown.expected_cash_drawer_tmt], ["Sanalan nagt (TMT)", parsedActualCash]], table: { headers: ["Sargyt", "Haryt", "Töleg", "Möçber (TMT)", "Wagt"], rows: recentOps.map((r) => [r.orderCode, r.productName, r.paymentMethod, r.amountTmt, r.timeLabel]) } }])}
                   fullWidth
                 />
               </View>
@@ -424,6 +419,9 @@ export function CashierZReportView() {
               </Text>
               <TextInput
                 value={actualCashInput}
+                placeholder="Sanalan möçber"
+                placeholderTextColor="#64748B"
+                accessibilityLabel="Kassadaky hakyky nagt pul"
                 onChangeText={setActualCashInput}
                 keyboardType="numeric"
                 editable={!kpi.is_closed}
@@ -436,12 +434,12 @@ export function CashierZReportView() {
 
             <View className="flex-row items-center gap-1.5 mt-2.5 flex-wrap">
               <Text className="text-[12px] text-slate-600">
-                Tapawut:{" "}
+                Kassada bolmaly:{" "}
                 <Text className="font-semibold text-slate-ink">
-                  {formatTmt(Math.abs(cashDiff))}
+                  {formatTmt(breakdown.expected_cash_drawer_tmt)}
                 </Text>
               </Text>
-              {cashMatches ? (
+              {!cashEntered ? null : cashMatches ? (
                 <Text className="text-[12px] font-semibold text-[#10B981]">
                   (✓ Gabat gelýär)
                 </Text>
@@ -463,7 +461,13 @@ export function CashierZReportView() {
               }
               icon={<Lock size={15} color="#FFFFFF" />}
               disabled={kpi.is_closed}
-              onPress={() => setCloseModalOpen(true)}
+              onPress={() => {
+                if (!cashEntered) {
+                  showToast("Ilki kassadaky nagt puly sanap giriziň", "error");
+                  return;
+                }
+                setCloseModalOpen(true);
+              }}
               fullWidth
             />
             <Button
@@ -522,6 +526,17 @@ export function CashierZReportView() {
               </Text>
             </View>
           </View>
+
+          {!cashMatches ? (
+            <TextInput
+              value={diffReason}
+              onChangeText={setDiffReason}
+              placeholder="Tapawudyň sebäbi"
+              placeholderTextColor="#64748B"
+              accessibilityLabel="Tapawudyň sebäbi"
+              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
+            />
+          ) : null}
 
           <View className="flex-row gap-2.5">
             <View className="flex-1">

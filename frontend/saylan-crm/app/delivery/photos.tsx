@@ -1,4 +1,5 @@
 import React from "react";
+import { dayLabel } from "@/lib/dates";
 import { DeliveryPhotosView } from "@/features/delivery/DeliveryPhotosView";
 import { DeliveryShell } from "@/features/delivery/DeliveryShell";
 
@@ -8,7 +9,7 @@ export default function DeliveryPhotosScreen() {
       activeNav="photos"
       activeNavStyle="solid"
       panelTitle="Foto subutnamalar"
-      panelSubtitle="17 Dekabr 2026 • Gurnalan mebelleriň we kabul ediş gollarynyň suratlary"
+      panelSubtitle={`${dayLabel()} • Gurnalan mebelleriň we kabul ediş gollarynyň suratlary`}
     >
       <DeliveryPhotosView />
     </DeliveryShell>

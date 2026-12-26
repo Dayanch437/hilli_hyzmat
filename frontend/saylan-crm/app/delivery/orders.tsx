@@ -1,4 +1,5 @@
 import React from "react";
+import { dayLabel } from "@/lib/dates";
 import { DeliveryOrdersView } from "@/features/delivery/DeliveryOrdersView";
 import { DeliveryShell } from "@/features/delivery/DeliveryShell";
 import { useDeliveryOrdersQuery } from "@/hooks/useCrmQueries";
@@ -23,7 +24,7 @@ export default function DeliveryOrdersRoute() {
       activeNav="orders"
       activeNavStyle="solid"
       panelTitle="Şu günki sargytlar"
-      panelSubtitle={`17 Dekabr 2026 • Jemi: ${total} sargyt (${completed} tamamlandy, ${inTransit} ýolda, ${pending} garaşýar)`}
+      panelSubtitle={`${dayLabel()} • Jemi: ${total} sargyt (${completed} tamamlandy, ${inTransit} ýolda, ${pending} garaşýar)`}
     >
       <DeliveryOrdersView />
     </DeliveryShell>

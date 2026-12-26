@@ -1,4 +1,7 @@
+import type { ApprovalStage } from "@/types/boss";
+
 export type ProcurementOrderStatus =
+  | "Tassyklandy"
   | "Başlyk tassyk."
   | "Ýolda (Şu gün)"
   | "✓ Sklada geldi"
@@ -44,6 +47,11 @@ export interface ProcurementOrderItem {
   paymentMethodLabel: string;
   approvalStatusLabel: string;
   approvalSubmitted?: boolean;
+  /** Where the order is on its way Boss -> Commercial director. Unset before it is submitted. */
+  approvalStage?: ApprovalStage;
+  /** Reason of the last reject or return. */
+  approvalNote?: string;
+  approvalChangedLabel?: string;
   whatsappSent?: boolean;
   tabCategories: ProcurementDashboardTab[];
   orderListTab: "approval" | "in_transit" | "arrived";
@@ -465,6 +473,7 @@ export interface UploadPaymentInvoicePayload {
   amountTmt: number;
   paymentMethod: PaymentMethodType;
   fileName: string;
+  file: File;
 }
 
 export interface UploadPaymentInvoiceResponse {

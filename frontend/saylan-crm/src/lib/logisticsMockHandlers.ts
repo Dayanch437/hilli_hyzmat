@@ -43,6 +43,16 @@ function buildOkResponse<T>(
 }
 
 function parseBody<T>(raw: unknown): T {
+  if (typeof FormData !== "undefined" && raw instanceof FormData) {
+    const out: Record<string, unknown> = {};
+    raw.forEach((value, key) => {
+      out[key] =
+        typeof value === "string" && /^\d+(\.\d+)?$/.test(value)
+          ? Number(value)
+          : value;
+    });
+    return out as T;
+  }
   if (typeof raw === "string") {
     try {
       return JSON.parse(raw) as T;
@@ -2125,4 +2135,42 @@ export function resolveLogisticsMockResponse(
   }
 
   return null;
+}
+
+// Boss approval of import prices
+export function resolveBossValuationMock(
+  method: string,
+  path: string,
+  config: InternalAxiosRequestConfig
+): AxiosResponse | null {
+  if (method === "GET" && path === "/boss/valuations") {
+    const batches = Object.values(mockValuationByBatch).filter(
+      (r) => r.batch.submittedToBoss
+    );
+    return buildOkResponse(config, {
+      pendingCount: batches.filter((r) =>
+        r.items.some((i) => i.statusKey !== "approved")
+      ).length,
+      // Copies: the screen must not share objects with this store.
+      batches: JSON.parse(JSON.stringify(batches)),
+    });
+  }
+  const match = path.match(/^\/boss\/valuations\/([^/]+)\/approve$/);
+  if (method !== "POST" || !match) return null;
+  const record = mockValuationByBatch[decodeURIComponent(match[1])];
+  const body = parseBody<{ items?: { sku: string; bossPriceTmt: number }[] }>(
+    config.data
+  );
+  for (const item of record?.items ?? []) {
+    const price = body.items?.find((i) => i.sku === item.sku)?.bossPriceTmt;
+    if (!price) continue;
+    item.bossPriceTmt = price;
+    item.statusKey = "approved";
+    item.statusLabel = "✓ Tassyklanan";
+  }
+  if (record) record.batch.statusLabel = "Tassyklanan";
+  return buildOkResponse(config, {
+    success: true,
+    message: `${record?.batch.invoiceNo ?? ""} satuw bahalary tassyklandy`,
+  });
 }

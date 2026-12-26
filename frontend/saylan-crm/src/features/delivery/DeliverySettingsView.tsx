@@ -23,7 +23,7 @@ import {
   View,
 } from "react-native";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useChangePasswordMutation,
   useDeliverySettingsQuery,
@@ -83,7 +83,7 @@ export function DeliverySettingsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useDeliverySettingsQuery();
+  const { data, isLoading, refetch } = useDeliverySettingsQuery();
   const updateSettingsMutation = useUpdateDeliverySettingsMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
@@ -218,6 +218,10 @@ export function DeliverySettingsView() {
       showToast("Açar sözi täzelemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -651,7 +655,7 @@ export function DeliverySettingsView() {
         <Text className="text-[13px] text-slate-muted">
           Üýtgeşmeler diňe Serdar N. (Eltip beriji / Ussa) hasaby üçin saklanýar.
         </Text>
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row flex-wrap items-center gap-2.5">
           <Pressable
             onPress={handleResetDefaults}
             className="flex-row items-center gap-1.5 px-4 py-2.5 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"

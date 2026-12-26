@@ -23,7 +23,7 @@ import {
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useConfirmDeliveryToolsMutation,
@@ -62,7 +62,7 @@ export function DeliveryVehicleToolsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useDeliveryVehicleToolsQuery();
+  const { data, isLoading, refetch } = useDeliveryVehicleToolsQuery();
   const reportIssueMutation = useReportVehicleIssueMutation();
   const confirmToolsMutation = useConfirmDeliveryToolsMutation();
 
@@ -102,6 +102,10 @@ export function DeliveryVehicleToolsView() {
       showToast("Hasabaty ugratmakda näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (

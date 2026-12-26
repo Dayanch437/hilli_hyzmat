@@ -20,12 +20,13 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useChangeHrPasswordMutation,
   useHrSettingsQuery,
   useUpdateHrSettingsMutation,
 } from "@/hooks/useHrQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 const DAILY_HOURS_OPTIONS = [
@@ -64,7 +65,7 @@ export function HrSettingsView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrSettingsQuery();
+  const { data, isLoading, refetch } = useHrSettingsQuery();
   const updateMutation = useUpdateHrSettingsMutation();
   const changePasswordMutation = useChangeHrPasswordMutation();
 
@@ -119,7 +120,7 @@ export function HrSettingsView() {
         },
         security: {
           twoFactorEnabled,
-          lastLogin: data?.security.lastLogin || "Şu gün 08:50 • Ofis Wi-Fi",
+          lastLogin: data?.security.lastLogin || "-",
         },
         notifications: {
           smsOnNewLeave,
@@ -132,6 +133,10 @@ export function HrSettingsView() {
       showToast("Sazlamalary ýatda saklamakda näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -390,7 +395,7 @@ export function HrSettingsView() {
                     secureTextEntry={!showCurrentPw}
                     className="flex-1 text-[13px] text-slate-ink"
                   />
-                  <Pressable onPress={() => setShowCurrentPw((v) => !v)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrentPw((v) => !v)}>
                     {showCurrentPw ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -411,7 +416,7 @@ export function HrSettingsView() {
                     secureTextEntry={!showNewPw}
                     className="flex-1 text-[13px] text-slate-ink"
                   />
-                  <Pressable onPress={() => setShowNewPw((v) => !v)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNewPw((v) => !v)}>
                     {showNewPw ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -507,12 +512,7 @@ export function HrSettingsView() {
               label="Ulgam integrasiýasyny barla"
               variant="secondary"
               icon={<Settings size={15} color="#475569" />}
-              onPress={() =>
-                showToast(
-                  "HR ulgamy, WhatsApp we Buhgalteriýa integrasiýasy aktiw ✓",
-                  "success"
-                )
-              }
+              onPress={() => notConnected("Integrasiýa barlagy")}
               fullWidth
             />
           </Card>

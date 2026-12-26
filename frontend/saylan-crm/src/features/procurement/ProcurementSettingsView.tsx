@@ -36,10 +36,10 @@ interface SelectOption<T extends string | number> {
 }
 
 const MAX_LIMIT_OPTIONS: SelectOption<number>[] = [
-  { value: 25000, label: "25 000 TMT (Şu möçberden ýokary Başlyk tassyk.)" },
-  { value: 50000, label: "50 000 TMT (Şu möçberden ýokary Başlyk tassyk.)" },
-  { value: 75000, label: "75 000 TMT (Şu möçberden ýokary Başlyk tassyk.)" },
-  { value: 100000, label: "100 000 TMT (Şu möçberden ýokary Başlyk tassyk.)" },
+  { value: 25000, label: "25 000 TMT" },
+  { value: 50000, label: "50 000 TMT" },
+  { value: 75000, label: "75 000 TMT" },
+  { value: 100000, label: "100 000 TMT" },
 ];
 
 const MIN_QUOTES_OPTIONS: SelectOption<number>[] = [
@@ -353,7 +353,7 @@ export function ProcurementSettingsView() {
             {formatTmtNumber(form.maxOrderLimitTmt)} TMT / sargyt
           </Text>
           <Text className="text-[11.5px] text-slate-600 mt-0.5">
-            Ýokary möçber Başlyk tassyklamaly
+            Her sargydy Başlyk tassyklaýar
           </Text>
         </Card>
 
@@ -602,7 +602,7 @@ export function ProcurementSettingsView() {
                     placeholder="Häzirki parol"
                     placeholderTextColor="#64748B"
                     secureTextEntry={!showCurrentPw}
-                    className="flex-1 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[13px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowCurrentPw((p) => !p)}
@@ -637,7 +637,7 @@ export function ProcurementSettingsView() {
                     placeholder="Min. 6 simwol"
                     placeholderTextColor="#64748B"
                     secureTextEntry={!showNewPw}
-                    className="flex-1 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[13px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowNewPw((p) => !p)}

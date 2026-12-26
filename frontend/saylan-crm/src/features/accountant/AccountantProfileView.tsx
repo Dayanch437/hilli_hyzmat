@@ -28,7 +28,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAccountantProfileQuery,
@@ -90,7 +90,7 @@ export function AccountantProfileView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useAccountantProfileQuery();
+  const { data, isLoading, refetch } = useAccountantProfileQuery();
   const updateMutation = useUpdateAccountantProfileMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
@@ -200,7 +200,11 @@ export function AccountantProfileView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Şahsy profil ýüklenýär..." />;
   }
 
@@ -268,12 +272,12 @@ export function AccountantProfileView() {
                 </Text>
               </View>
               <Text className="text-[12px] font-semibold text-slate-500">
-                {data?.employeeCode || "SK-2020-003"}
+                {data?.employeeCode || "-"}
               </Text>
             </View>
 
             <Text className="text-[12.5px] text-slate-muted mt-1 text-center">
-              {data?.position || "Baş buhgalter (Maliýe & Audit)"}
+              {data?.position || "-"}
             </Text>
           </View>
 
@@ -281,7 +285,7 @@ export function AccountantProfileView() {
             <View className="flex-1 bg-slate-50 border border-slate-200 rounded-[10px] p-3 items-center">
               <ShieldCheck size={16} color="#059669" />
               <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                {data?.monthlyAccuracyPct ?? 100}%
+                {data?.monthlyAccuracyPct ?? "-"}%
               </Text>
               <Text className="text-[11px] text-slate-500 mt-0.5">
                 Swerka takyklygy
@@ -291,7 +295,7 @@ export function AccountantProfileView() {
             <View className="flex-1 bg-slate-50 border border-slate-200 rounded-[10px] p-3 items-center">
               <Award size={16} color="#991B1B" />
               <Text className="text-[16px] font-bold text-slate-ink mt-1">
-                {formatTmt(data?.monthlySalaryTmt ?? 6500)}
+                {data?.monthlySalaryTmt ? formatTmt(data.monthlySalaryTmt) : "-"}
               </Text>
               <Text className="text-[11px] text-slate-500 mt-0.5">
                 Aýlyk zähmet haky
@@ -317,13 +321,13 @@ export function AccountantProfileView() {
             <View className="flex-row items-center gap-2.5">
               <Clock size={15} color="#64748B" />
               <Text className="text-[13px] text-slate-700">
-                {data?.schedule || "Duşenbe–Şenbe, 09:00–18:00"}
+                {data?.schedule || "-"}
               </Text>
             </View>
             <View className="flex-row items-center gap-2.5">
               <Calendar size={15} color="#64748B" />
               <Text className="text-[13px] text-slate-700">
-                Işe başlan senesi: {data?.startDate || "15 Mart 2020"}
+                Işe başlan senesi: {data?.startDate || "-"}
               </Text>
             </View>
           </View>
@@ -331,7 +335,7 @@ export function AccountantProfileView() {
           <View className="border-t border-slate-200 mt-4 pt-3 flex-row items-center gap-2">
             <CheckCircle2 size={14} color="#10B981" />
             <Text className="text-[11.5px] text-slate-500 flex-1">
-              Soňky giriş: {data?.lastLogin || "Şu gün, 09:00 (Windows PC)"}
+              Soňky giriş: {data?.lastLogin || "-"}
             </Text>
           </View>
         </Card>
@@ -611,7 +615,7 @@ export function AccountantProfileView() {
                 placeholderTextColor="#94A3B8"
                 className="flex-1 text-[13.5px] text-slate-ink outline-none"
               />
-              <Pressable onPress={() => setShowCurrent((v) => !v)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
                 {showCurrent ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -634,7 +638,7 @@ export function AccountantProfileView() {
                 placeholderTextColor="#94A3B8"
                 className="flex-1 text-[13.5px] text-slate-ink outline-none"
               />
-              <Pressable onPress={() => setShowNew((v) => !v)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
                 {showNew ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (

@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useCommercialReportsQuery,
   useExportCommercialReportMutation,
@@ -50,7 +50,7 @@ export function CommercialReportsView() {
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ReportTabKey>("overview");
 
-  const { data, isLoading } = useCommercialReportsQuery(period);
+  const { data, isLoading, refetch } = useCommercialReportsQuery(period);
   const sendToBossMutation = useSendCommercialReportToBossMutation();
   const exportMutation = useExportCommercialReportMutation();
 
@@ -71,6 +71,10 @@ export function CommercialReportsView() {
       showToast("Hasabaty ýüklemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -350,11 +354,11 @@ export function CommercialReportsView() {
                           >
                             <View
                               style={{ height: salesH }}
-                              className="w-9 sm:w-12 rounded-t-[6px] bg-[#991B1B]"
+                              className="w-5 sm:w-12 rounded-t-[6px] bg-[#991B1B]"
                             />
                             <View
                               style={{ height: profitH }}
-                              className="w-9 sm:w-12 rounded-t-[6px] bg-[#52B788]"
+                              className="w-5 sm:w-12 rounded-t-[6px] bg-[#52B788]"
                             />
                           </View>
                         );

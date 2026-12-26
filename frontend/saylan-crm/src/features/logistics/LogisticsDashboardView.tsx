@@ -22,7 +22,8 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { FileField } from "@/components/ui/FileField";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCreateImportBatchMutation,
@@ -31,6 +32,7 @@ import {
   useSubmitLogisticsValuationMutation,
   useUploadInvoiceExcelMutation,
 } from "@/hooks/useLogisticsQueries";
+import { parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsBatchItem,
@@ -135,7 +137,7 @@ export function LogisticsDashboardView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useLogisticsDashboardQuery();
+  const { data, isLoading, refetch } = useLogisticsDashboardQuery();
   const submitValuationMutation = useSubmitLogisticsValuationMutation();
   const notifyWarehouseMutation = useNotifyWarehouseMutation();
   const createBatchMutation = useCreateImportBatchMutation();
@@ -149,18 +151,18 @@ export function LogisticsDashboardView() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [shortageActModalOpen, setShortageActModalOpen] = useState(false);
 
-  const [newInvoiceNo, setNewInvoiceNo] = useState("INV-TR-212");
-  const [newContainerNo, setNewContainerNo] = useState("TIR 34-TR-905");
+  const [newInvoiceNo, setNewInvoiceNo] = useState("");
+  const [newContainerNo, setNewContainerNo] = useState("");
   const [newCountry, setNewCountry] = useState("Türkiýe");
   const [newFactory, setNewFactory] = useState("Istikbal Mebel");
   const [newTransport, setNewTransport] = useState<"TIR" | "Deňiz">("TIR");
-  const [newQty, setNewQty] = useState("40");
-  const [newInvoiceUsd, setNewInvoiceUsd] = useState("22400");
-  const [newCustomsUsd, setNewCustomsUsd] = useState("3100");
+  const [newQty, setNewQty] = useState("");
+  const [newInvoiceUsd, setNewInvoiceUsd] = useState("");
+  const [newCustomsUsd, setNewCustomsUsd] = useState("");
 
   const [uploadTargetId, setUploadTargetId] = useState("INV-TR-209");
-  const [invoiceFileName, setInvoiceFileName] = useState("INV-TR-209_factory.pdf");
-  const [packingFileName, setPackingFileName] = useState("PackingList_TR209.xlsx");
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const [packingFile, setPackingFile] = useState<File | null>(null);
   const [actualLoadedInput, setActualLoadedInput] = useState("35");
 
   const effectiveSearch = (localSearch || globalSearch).trim().toLowerCase();
@@ -237,16 +239,29 @@ export function LogisticsDashboardView() {
       showToast("Invoice belgisini we zawod adyny giriziň", "error");
       return;
     }
+    const invoiceQty = parseAmount(newQty);
+    const invoiceTotalUsd = parseAmount(newInvoiceUsd);
+    const customsLogisticsUsd = parseAmount(newCustomsUsd);
+    if (
+      !newContainerNo.trim() ||
+      !newCountry.trim() ||
+      invoiceQty === null ||
+      invoiceTotalUsd === null ||
+      customsLogisticsUsd === null
+    ) {
+      showToast("Konteýner, ýurt, san we möçberleri dogry giriziň", "error");
+      return;
+    }
     try {
       const res = await createBatchMutation.mutateAsync({
         invoiceNo: newInvoiceNo.trim(),
-        containerNo: newContainerNo.trim() || "TIR 34-TR-905",
-        country: newCountry.trim() || "Türkiýe",
+        containerNo: newContainerNo.trim(),
+        country: newCountry.trim(),
         factoryName: newFactory.trim(),
         transportMode: newTransport,
-        invoiceQty: Number(newQty) || 32,
-        invoiceTotalUsd: Number(newInvoiceUsd) || 18500,
-        customsLogisticsUsd: Number(newCustomsUsd) || 2650,
+        invoiceQty,
+        invoiceTotalUsd,
+        customsLogisticsUsd,
       });
       setSelectedBatchId(res.batch.id);
       setCreateModalOpen(false);
@@ -257,8 +272,8 @@ export function LogisticsDashboardView() {
   };
 
   const handleUploadInvoiceExcel = async () => {
-    if (!invoiceFileName.trim() || !packingFileName.trim()) {
-      showToast("Invoice PDF we Packing List faýl atlaryny giriziň", "error");
+    if (!invoiceFile || !packingFile) {
+      showToast("Invoice we Packing List faýllaryny saýlaň", "error");
       return;
     }
     try {
@@ -267,8 +282,10 @@ export function LogisticsDashboardView() {
         : undefined;
       const res = await uploadInvoiceMutation.mutateAsync({
         batchId: uploadTargetId,
-        invoiceFileName: invoiceFileName.trim(),
-        packingListFileName: packingFileName.trim(),
+        invoiceFileName: invoiceFile.name,
+        packingListFileName: packingFile.name,
+        invoiceFile,
+        packingListFile: packingFile,
         actualLoadedQty: parsedQty,
       });
       setSelectedBatchId(res.batch.id);
@@ -278,6 +295,10 @@ export function LogisticsDashboardView() {
       showToast("Faýllary ýüklemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -767,29 +788,19 @@ export function LogisticsDashboardView() {
             </View>
           </View>
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Zawod Invoice faýly (PDF)
-            </Text>
-            <TextInput
-              value={invoiceFileName}
-              onChangeText={setInvoiceFileName}
-              placeholder="INV-TR-209_factory.pdf"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Zawod Invoice faýly (PDF)"
+            accept=".pdf"
+            file={invoiceFile}
+            onChange={setInvoiceFile}
+          />
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Packing List sanawy (Excel / CSV)
-            </Text>
-            <TextInput
-              value={packingFileName}
-              onChangeText={setPackingFileName}
-              placeholder="PackingList_TR209.xlsx"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Packing List (Excel / CSV)"
+            accept=".xlsx,.xls,.csv"
+            file={packingFile}
+            onChange={setPackingFile}
+          />
 
           <View className="gap-1.5">
             <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -804,7 +815,7 @@ export function LogisticsDashboardView() {
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -939,7 +950,7 @@ export function LogisticsDashboardView() {
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -984,7 +995,7 @@ export function LogisticsDashboardView() {
               üpjünçä ibermäge taýýarlanýar.
             </Text>
 
-            <View className="flex-row justify-end gap-2.5 pt-1">
+            <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
               <Button
                 label="Ýap"
                 variant="secondary"

@@ -22,13 +22,14 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCommercialSellersQuery,
   useSendSellerDirectiveMutation,
   useUpdateSellerTargetMutation,
 } from "@/hooks/useCommercialQueries";
+import { openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialSellerPlanItem,
@@ -89,7 +90,7 @@ export function CommercialSellersView() {
   const [selectedMonth, setSelectedMonth] = useState("2026-12");
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
 
-  const { data, isLoading } = useCommercialSellersQuery(selectedMonth);
+  const { data, isLoading, refetch } = useCommercialSellersQuery(selectedMonth);
   const updateTargetMutation = useUpdateSellerTargetMutation();
   const sendDirectiveMutation = useSendSellerDirectiveMutation();
 
@@ -225,6 +226,10 @@ export function CommercialSellersView() {
       showToast("Meýilnama we görkezme ugratmakda näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -825,12 +830,7 @@ export function CommercialSellersView() {
                 fullWidth
               />
               <Pressable
-                onPress={() =>
-                  showToast(
-                    `${quickSeller?.name ?? "Satyjy"} üçin WhatsApp duýduryşy ugradyldy`,
-                    "success"
-                  )
-                }
+                onPress={() => openWhatsApp(`${quickSeller?.name ?? "Satyjy"}: meýilnama ${quickSeller?.progressPercent ?? 0}% ýerine ýetirildi. Görkezijini ýokarlandyrmagyňyzy haýyş edýäris.`)}
                 accessibilityRole="button"
                 className="flex-row items-center justify-center gap-2 h-10 rounded-[8px] border border-[#86EFAC] bg-[#F0FDF4]"
               >
@@ -869,7 +869,7 @@ export function CommercialSellersView() {
               className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
             />
           </View>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -922,7 +922,7 @@ export function CommercialSellersView() {
               className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[76px]"
             />
           </View>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"

@@ -115,7 +115,7 @@ export function ProcurementShell({
       profileRoleLabel="Üpjünçilik"
       profileFullName="Guwanç Mämmedow"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:30-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

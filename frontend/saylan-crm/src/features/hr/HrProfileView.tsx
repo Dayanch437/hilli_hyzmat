@@ -18,12 +18,13 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useHrProfileQuery,
   useUpdateHrProfileMutation,
 } from "@/hooks/useHrQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 export function HrProfileView() {
@@ -32,7 +33,7 @@ export function HrProfileView() {
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrProfileQuery();
+  const { data, isLoading, refetch } = useHrProfileQuery();
   const updateMutation = useUpdateHrProfileMutation();
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -67,6 +68,10 @@ export function HrProfileView() {
       showToast("Profili täzelemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -234,7 +239,7 @@ export function HrProfileView() {
               {data.documents.map((doc) => (
                 <Pressable
                   key={doc}
-                  onPress={() => showToast(`“${doc}” açyldy`, "info")}
+                  onPress={() => notConnected(doc)}
                   className="w-1/2 min-w-[220px] flex-row items-center gap-2 py-1 pr-3 active:opacity-75"
                 >
                   <FileText size={15} color="#64748B" />

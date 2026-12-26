@@ -118,7 +118,7 @@ export function CashierShell({
       useProfileDropdown
       profileFullName="Aýna Meredowa"
       activeNavStyle={activeNavStyle}
-      statusPillText={user?.statusText || "Işde (08:50-den bäri)"}
+      statusPillText={user?.statusText || "Işde"}
     >
       {children}
     </AppShell>

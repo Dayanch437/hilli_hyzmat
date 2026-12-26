@@ -49,7 +49,6 @@ const QUICK_DEPT_CHIPS = ["Satyjylar", "Kassir", "Eltip beriji"];
 
 interface BossDirectivesViewProps {
   directives: Directive[];
-  onCreateDirective: (directive: Directive) => void;
   onMarkComplete: (id: string) => void;
 }
 
@@ -64,7 +63,6 @@ function statusToBadgeVariant(status: Directive["status"]): StatusVariant {
 
 export function BossDirectivesView({
   directives,
-  onCreateDirective,
   onMarkComplete,
 }: BossDirectivesViewProps) {
   const createDirectiveMutation = useCreateBossDirectiveMutation();
@@ -100,8 +98,8 @@ export function BossDirectivesView({
     resolver: zodResolver(directiveFormSchema),
     defaultValues: {
       assignee: "Ähli işgärler",
-      text: "Täze gelen MDF ýatylýan otag toplumynyň bahalaryny saýta giriziň we suratlaryny goýuň.",
-      priority: "urgent",
+      text: "",
+      priority: "normal",
       deadline: "16:00",
     },
   });
@@ -139,26 +137,13 @@ export function BossDirectivesView({
     handleSubmit(async (values) => {
       const matched = recipientOptions.find((o) => o.label === values.assignee);
       try {
-        const res = await createDirectiveMutation.mutateAsync({
+        await createDirectiveMutation.mutateAsync({
           employee_id: matched?.id || "all",
           text: values.text,
           priority: values.priority,
           deadline: values.deadline,
           whatsapp_sync: viaWhatsApp,
         });
-        const created: Directive = {
-          id: res.directive?.id || `dir-${Date.now()}`,
-          assignee: values.assignee,
-          assigneeRole: matched?.role || "Bölüm",
-          text: values.text,
-          deadline: values.deadline,
-          createdAt: "Häzir",
-          author: "Döwran S. (Başlyk)",
-          urgent: values.priority === "urgent",
-          status: "Garaşýar",
-          sentViaWhatsApp: false,
-        };
-        onCreateDirective(created);
         showToast(
           viaWhatsApp
             ? `Görkezme panele iberildi (${values.assignee}). WhatsApp ugradyşy entek işjeň däl.`
@@ -438,7 +423,7 @@ export function BossDirectivesView({
                       onChangeText={onChange}
                       placeholder="16:00"
                       placeholderTextColor="#94A3B8"
-                      className="flex-1 ml-2 text-[13px] font-semibold text-slate-ink outline-none"
+                      className="flex-1 min-w-0 ml-2 text-[13px] font-semibold text-slate-ink outline-none"
                     />
                   )}
                 />

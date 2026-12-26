@@ -21,7 +21,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -45,7 +45,7 @@ export function WarehouseLogoTigerView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseTigerStatusQuery();
+  const { data, isLoading, refetch } = useWarehouseTigerStatusQuery();
   const syncMutation = useSyncWarehouseTigerMutation();
   const exportMutation = useExportWarehouseTigerMutation();
 
@@ -106,6 +106,10 @@ export function WarehouseLogoTigerView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -160,7 +164,7 @@ export function WarehouseLogoTigerView() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
           <Button
             label={
               autoSyncEnabled

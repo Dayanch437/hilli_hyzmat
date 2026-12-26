@@ -14,25 +14,38 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { exportCsv, openWhatsApp, apiErrorText } from "@/lib/fileActions";
+import { dayLabel } from "@/lib/dates";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import { useAttendanceQuery } from "@/hooks/useCrmQueries";
+import {
+  useBossSettingsQuery,
+  useUpdateBossSettingsMutation,
+} from "@/hooks/useBossQueries";
+import { useEditableForm } from "@/hooks/useEditableForm";
 import { useUiStore } from "@/store/uiStore";
 import { AttendanceRecord } from "@/types/crm";
 
 type PeriodTab = "today" | "yesterday" | "week" | "month" | "late";
 type DeptFilter = "all" | "Satyjy" | "Kassir" | "Eltip beriji";
 
-interface BossAttendanceViewProps {
-  records: AttendanceRecord[];
-}
-
-export function BossAttendanceView({ records }: BossAttendanceViewProps) {
+export function BossAttendanceView() {
   const showToast = useUiStore((s) => s.showToast);
 
   const [periodTab, setPeriodTab] = useState<PeriodTab>("today");
   const [deptFilter, setDeptFilter] = useState<DeptFilter>("all");
   const [searchText, setSearchText] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [workHoursRange, setWorkHoursRange] = useState("08:30 - 19:00");
-  const [graceMinutes, setGraceMinutes] = useState("15 minut");
+  const query = useAttendanceQuery(periodTab === "late" ? "today" : periodTab);
+  const settingsQuery = useBossSettingsQuery();
+  const saveSettings = useUpdateBossSettingsMutation();
+  const { form, setField } = useEditableForm(settingsQuery.data?.settings);
+
+  if (query.isLoading) return <LoadingState label="Gatnaşyk ýüklenýär..." />;
+  if (!query.data) return <ErrorState onRetry={() => query.refetch()} />;
+  const records = query.data;
+  const workHoursRange = form?.workHours ?? "-";
+  const graceMinutes = form?.graceLimit ?? "-";
 
   const lateRecords = records.filter((r) => r.status === "Gijikdi");
   const onTimeCount = records.filter((r) => r.status === "Wagtynda").length;
@@ -54,13 +67,15 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
     return true;
   });
 
-  const attendancePct = 94.2;
+  const attendancePct = records.length
+    ? Math.round((presentCount / records.length) * 100)
+    : 0;
   const radius = 32;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - attendancePct / 100);
 
   const periodTabs: { key: PeriodTab; label: string }[] = [
-    { key: "today", label: "Şu gün (17 Dekabr)" },
+    { key: "today", label: `Şu gün (${dayLabel()})` },
     { key: "yesterday", label: "Düýn" },
     { key: "week", label: "Geçen hepde" },
     { key: "month", label: "Aýlyk hasabat" },
@@ -113,7 +128,7 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             {onTimeCount}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            08:30-a çenli geldi
+            Iş wagty: {workHoursRange}
           </Text>
         </Card>
 
@@ -150,7 +165,7 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
       <View className="flex-col lg:flex-row gap-5 items-start">
         <Card className="w-full lg:flex-[68]">
           <Text className="text-[17px] font-semibold text-slate-ink mb-3">
-            Gündelik gatnaşyk hasabaty (Şu gün, 17 Dekabr)
+            Gündelik gatnaşyk hasabaty ({periodTabs.find((t) => t.key === periodTab)?.label})
           </Text>
 
           <ScrollView
@@ -317,7 +332,7 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
 
           <View>
             <Text className="text-[13px] font-medium text-slate-600 mb-3">
-              Aýlyk gatnaşyk derejesi
+              Gatnaşyk derejesi
             </Text>
             <View className="flex-row items-center gap-4">
               <View className="w-[78px] h-[78px] items-center justify-center relative">
@@ -353,15 +368,7 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
                 <View className="flex-row items-center justify-between">
                   <Text className="text-[12px] text-slate-muted">Jemi gijikme:</Text>
                   <Text className="text-[13px] font-semibold text-slate-ink">
-                    4 gezek
-                  </Text>
-                </View>
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-[12px] text-slate-muted">
-                    Doly gatnaşyk:
-                  </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
-                    {attendancePct}%
+                    {lateCount}
                   </Text>
                 </View>
               </View>
@@ -379,12 +386,7 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
               </Text>
             </View>
             <Pressable
-              onPress={() =>
-                showToast(
-                  `Gijiken işgärlere (${lateNames}) WhatsApp duýduryşy ugradyldy`,
-                  "success"
-                )
-              }
+              onPress={() => openWhatsApp(`Gijikme barada duýduryş: ${lateNames}`)}
               accessibilityRole="button"
               className="flex-row items-center justify-center gap-2 border border-brand/35 bg-brand-light/40 active:bg-brand-light rounded-[10px] min-h-[42px] px-3"
             >
@@ -427,18 +429,13 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
                 fullWidth
               />
               <Pressable
-                onPress={() =>
-                  showToast(
-                    "Dekabr 2026 gatnaşyk hasabaty Excel (.xlsx) ýüklendi",
-                    "success"
-                  )
-                }
+                onPress={() => exportCsv("gatnasyk", ["Işgär","Wezipe","Geldi","Gitdi","Iş sagady","Status"], filteredRecords.map((r) => [r.employeeName, r.role, r.checkIn, r.checkOut, r.workHours, r.status]))}
                 accessibilityRole="button"
                 className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[40px] px-3"
               >
                 <Download size={14} color="#991B1B" />
                 <Text className="text-[12px] font-semibold text-brand">
-                  Aýlyk hasabaty Excel ýükle
+                  Hasabaty Excel ýükle
                 </Text>
               </Pressable>
             </View>
@@ -459,7 +456,7 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             </Text>
             <TextInput
               value={workHoursRange}
-              onChangeText={setWorkHoursRange}
+              onChangeText={setField("workHours")}
               className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
@@ -469,15 +466,23 @@ export function BossAttendanceView({ records }: BossAttendanceViewProps) {
             </Text>
             <TextInput
               value={graceMinutes}
-              onChangeText={setGraceMinutes}
+              onChangeText={setField("graceLimit")}
               className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
           <Button
             label="Üýtgeşmeleri ýatda sakla"
-            onPress={() => {
-              setSettingsOpen(false);
-              showToast("Iş wagty sazlamalary täzelendi", "success");
+            loading={saveSettings.isPending}
+            disabled={!form}
+            onPress={async () => {
+              if (!form) return;
+              try {
+                await saveSettings.mutateAsync(form);
+                setSettingsOpen(false);
+                showToast("Iş wagty ýatda saklandy", "success");
+              } catch (err) {
+                showToast(apiErrorText(err, "Ýatda saklap bolmady"), "error");
+              }
             }}
             fullWidth
           />

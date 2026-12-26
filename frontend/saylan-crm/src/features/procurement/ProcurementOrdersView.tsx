@@ -20,7 +20,9 @@ import {
   Star,
   Truck,
 } from "lucide-react-native";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { APPROVAL_STAGES } from "@/features/approvals/PurchaseApprovalsPanel";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
@@ -36,6 +38,7 @@ import {
   useSubmitProcurementApprovalMutation,
   useUpdateOrderQuotesMutation,
 } from "@/hooks/useProcurementQueries";
+import { apiErrorText, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementOrderItem,
@@ -244,9 +247,8 @@ export function ProcurementOrdersView() {
     try {
       const res = await submitApprovalMutation.mutateAsync(selectedOrder.id);
       showToast(res.message, "success");
-      router.push("/procurement/payments" as never);
-    } catch {
-      showToast("Tassyklama ugratmakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "Tassyklama ugradyp bolmady"), "error");
     }
   };
 
@@ -279,13 +281,18 @@ export function ProcurementOrdersView() {
       return;
     }
     setMaterialError("");
+    const totalPriceTmt = parseAmount(newTotalTmt);
+    if (totalPriceTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createOrderMutation.mutateAsync({
         requestCode: newReqCode,
         materialName: newMaterial,
         supplierName: newSupplier,
         quantityText: newQuantity,
-        totalPriceTmt: Number(newTotalTmt.replace(/\s/g, "")) || 12000,
+        totalPriceTmt: totalPriceTmt,
         paymentMethodLabel: newPaymentMethod,
       });
       setSelectedOrderId(res.order.id);
@@ -316,7 +323,7 @@ export function ProcurementOrdersView() {
     );
   }
 
-  const { kpi, tabCounts, suppliers, minQuotesRequired, maxOrderLimitTmt } = data;
+  const { kpi, tabCounts, suppliers, minQuotesRequired } = data;
   const kpiCardWidth = isWide
     ? "flex-1 min-w-[200px]"
     : isTablet
@@ -661,8 +668,26 @@ export function ProcurementOrdersView() {
               <OrderPipelineStepper currentStep={selectedOrder.pipelineStep} />
 
               <View className="gap-2 mt-3.5">
+                {selectedOrder.approvalStage ? (
+                  <View className="gap-1.5">
+                    <Badge
+                      label={APPROVAL_STAGES[selectedOrder.approvalStage].label}
+                      variant={APPROVAL_STAGES[selectedOrder.approvalStage].variant}
+                    />
+                    {selectedOrder.approvalNote ? (
+                      <Text className="text-[12px] text-[#B91C1C]">
+                        Sebäbi: {selectedOrder.approvalNote}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
                 <Button
-                  label="Töleg & Başlyk tassyklamasyna ugrat"
+                  label={
+                    selectedOrder.approvalNote
+                      ? "Başlyga täzeden ugrat"
+                      : "Başlygyň tassyklamasyna ugrat"
+                  }
+                  disabled={Boolean(selectedOrder.approvalSubmitted)}
                   icon={<Check size={15} color="#FFFFFF" />}
                   loading={submitApprovalMutation.isPending}
                   onPress={handleSubmitApproval}
@@ -854,7 +879,7 @@ export function ProcurementOrdersView() {
       <ModalSheet
         visible={createModalOpen}
         title="Täze satyn alyş sargydy (#PO)"
-        subtitle={`Düzgün: iň az ${minQuotesRequired} teklip • >${formatTmt(maxOrderLimitTmt)} Başlyk tassyklamaly`}
+        subtitle={`Düzgün: iň az ${minQuotesRequired} teklip, soň Başlyk tassyklaýar`}
         onClose={() => {
           setMaterialError("");
           setCreateModalOpen(false);

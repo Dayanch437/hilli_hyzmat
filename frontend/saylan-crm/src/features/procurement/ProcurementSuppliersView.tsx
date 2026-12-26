@@ -40,6 +40,7 @@ import {
   useSendRfqMutation,
   useSupplierPriceCompareQuery,
 } from "@/hooks/useProcurementQueries";
+import { parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementSupplierItem,
@@ -154,13 +155,18 @@ export function ProcurementSuppliersView() {
 
   const handleCreateQuickPo = async () => {
     if (!selectedSupplier) return;
+    const totalPriceTmt = parseAmount(poTotal);
+    if (totalPriceTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createPoMutation.mutateAsync({
         requestCode: "Sklad #TL-44",
         materialName: poMaterial.trim() || selectedSupplier.primaryProductName,
         supplierName: selectedSupplier.name,
         quantityText: poQty.trim() || `50 ${selectedSupplier.unitLabel}`,
-        totalPriceTmt: Number(poTotal.replace(/\s/g, "")) || 25000,
+        totalPriceTmt: totalPriceTmt,
         paymentMethodLabel: selectedSupplier.paymentTerms,
       });
       setQuickPoOpen(false);
@@ -177,6 +183,11 @@ export function ProcurementSuppliersView() {
       return;
     }
     setSupNameError("");
+    const unitPriceTmt = parseAmount(supPrice);
+    if (unitPriceTmt === null) {
+      showToast("Dogry baha giriziň", "error");
+      return;
+    }
     try {
       const res = await createSupplierMutation.mutateAsync({
         name: supName,
@@ -185,7 +196,7 @@ export function ProcurementSuppliersView() {
         contactPerson: supContact,
         contactPhone: supPhone,
         primaryProductName: supProduct,
-        unitPriceTmt: Number(supPrice) || 250,
+        unitPriceTmt,
         unitLabel: supUnit,
         deliverySla: supSla,
         paymentTerms: supTerms,

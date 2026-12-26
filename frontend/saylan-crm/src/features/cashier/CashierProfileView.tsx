@@ -19,7 +19,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCashierProfileQuery,
@@ -85,7 +85,7 @@ function BurgundyToggle({
 export function CashierProfileView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierProfileQuery();
+  const { data, isLoading, refetch } = useCashierProfileQuery();
   const updateMutation = useUpdateCashierProfileMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
@@ -186,7 +186,11 @@ export function CashierProfileView() {
     showToast("Profil suraty täzelendi", "success");
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Şahsy profil ýüklenýär..." />;
   }
 
@@ -646,7 +650,7 @@ export function CashierProfileView() {
                 placeholderTextColor="#94A3B8"
                 className="flex-1 text-[13.5px] text-slate-ink outline-none"
               />
-              <Pressable onPress={() => setShowCurrent((v) => !v)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
                 {showCurrent ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -669,7 +673,7 @@ export function CashierProfileView() {
                 placeholderTextColor="#94A3B8"
                 className="flex-1 text-[13.5px] text-slate-ink outline-none"
               />
-              <Pressable onPress={() => setShowNew((v) => !v)}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
                 {showNew ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (

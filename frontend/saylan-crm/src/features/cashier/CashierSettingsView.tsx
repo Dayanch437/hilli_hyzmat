@@ -15,7 +15,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useCashierSettingsQuery,
   useChangePasswordMutation,
@@ -167,7 +167,7 @@ export function CashierSettingsView() {
   const queryClient = useQueryClient();
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierSettingsQuery();
+  const { data, isLoading, refetch } = useCashierSettingsQuery();
   const updateMutation = useUpdateCashierSettingsMutation();
   const testPrinterMutation = useTestCashierPrinterMutation();
   const changePasswordMutation = useChangePasswordMutation();
@@ -254,14 +254,15 @@ export function CashierSettingsView() {
     showToast("Keş arassalandy we ähli maglumatlar täzelendi", "info");
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Kassir sazlamalary ýüklenýär..." />;
   }
 
-  const activeSessions = data?.activeSessions ?? [
-    "Kassa PC #1 (Häzir aktiw)",
-    "iPhone 14 (Aşgabat)",
-  ];
+  const activeSessions = data.activeSessions;
 
   return (
     <View className="gap-5">

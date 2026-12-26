@@ -29,6 +29,7 @@ import {
 } from "@/lib/chatApi";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText } from "@/lib/fileActions";
 
 type ChatTab = "groups" | "dm" | "staff";
 
@@ -205,7 +206,10 @@ export function TeamChatOverlay({
     }
     setDraft("");
     setShowTagBar(false);
-    sendMutation.mutate({ channelId: targetChannel, text: trimmed });
+    sendMutation.mutate(
+      { channelId: targetChannel, text: trimmed },
+      { onError: () => setDraft(trimmed) }
+    );
   };
 
   const cardWidth = Math.min(380, width - 24);

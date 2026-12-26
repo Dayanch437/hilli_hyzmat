@@ -14,119 +14,35 @@ import {
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/DataState";
 import { formatTmt } from "@/lib/format";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import {
+  useBossSalesArchiveQuery,
+  useBossTigerSyncMutation,
+} from "@/hooks/useBossQueries";
+import { recentMonths } from "@/lib/dates";
+import { apiErrorText, exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 type PaymentFilter = "all" | "cash" | "card" | "credit";
 
-interface ArchiveSaleRow {
-  code: string;
-  productName: string;
-  seller: string;
-  paymentMethod: string;
-  paymentGroup: "cash" | "card" | "credit";
-  amountTmt: number;
-  dateTime: string;
-  logoTigerStatus: string;
-}
-
-const ARCHIVE_ROWS: ArchiveSaleRow[] = [
-  {
-    code: "#1024",
-    productName: "Ugolok Diwan Loft",
-    seller: "Merdan K. (Satyjy)",
-    paymentMethod: "Nagt",
-    paymentGroup: "cash",
-    amountTmt: 8500,
-    dateTime: "17.12 • 10:20",
-    logoTigerStatus: "Tassyklanan • Logo Tiger-a geçdi",
-  },
-  {
-    code: "#1025",
-    productName: "Ýatylýan otag MDF Premium",
-    seller: "Web-saýt",
-    paymentMethod: "Karta (Onlaýn)",
-    paymentGroup: "card",
-    amountTmt: 15200,
-    dateTime: "17.12 • 09:45",
-    logoTigerStatus: "Tassyklanan • Logo Tiger-a geçdi",
-  },
-  {
-    code: "#1026",
-    productName: "Aşhana stoly (6 oturgyç)",
-    seller: "Jemal S. (Satyjy)",
-    paymentMethod: "Karta terminal",
-    paymentGroup: "card",
-    amountTmt: 4200,
-    dateTime: "17.12 • 09:12",
-    logoTigerStatus: "Tassyklanan • Logo Tiger-a geçdi",
-  },
-  {
-    code: "#1027",
-    productName: "Tumboçka MDF (2 sany)",
-    seller: "Merdan K. (Satyjy)",
-    paymentMethod: "Nagt",
-    paymentGroup: "cash",
-    amountTmt: 1600,
-    dateTime: "16.12 • 18:15",
-    logoTigerStatus: "Tassyklanan • Logo Tiger-a geçdi",
-  },
-  {
-    code: "#1028",
-    productName: "Şkaf-kupe 3 gapy Ak",
-    seller: "Aýna M. (Kassir)",
-    paymentMethod: "Karta terminal",
-    paymentGroup: "card",
-    amountTmt: 9800,
-    dateTime: "16.12 • 16:30",
-    logoTigerStatus: "Tassyklanan • Logo Tiger-a geçdi",
-  },
-  {
-    code: "#1029",
-    productName: "Ýumşak diwan Çal",
-    seller: "Jemal S. (Satyjy)",
-    paymentMethod: "Nagt",
-    paymentGroup: "cash",
-    amountTmt: 7200,
-    dateTime: "16.12 • 14:10",
-    logoTigerStatus: "Tassyklanan • Logo Tiger-a geçdi",
-  },
-];
-
-const CATEGORY_BREAKDOWN = [
-  {
-    label: "Myhman otagy (Diwanlar)",
-    pct: 42,
-    amountTmt: 119800,
-    barColor: "bg-brand",
-  },
-  {
-    label: "Ýatylýan otaglar",
-    pct: 28,
-    amountTmt: 79900,
-    barColor: "bg-[#7C8BA1]",
-  },
-  {
-    label: "Aşhana mebelleri",
-    pct: 18,
-    amountTmt: 51400,
-    barColor: "bg-[#F59E0B]",
-  },
-  {
-    label: "Şkaflar we beýlekiler",
-    pct: 12,
-    amountTmt: 34300,
-    barColor: "bg-[#94A3B8]",
-  },
-];
+const PERIODS = recentMonths(3);
+const BAR_COLORS = ["bg-brand", "bg-[#7C8BA1]", "bg-[#F59E0B]", "bg-[#94A3B8]"];
 
 export function BossSalesArchiveView() {
   const showToast = useUiStore((s) => s.showToast);
 
   const [paymentTab, setPaymentTab] = useState<PaymentFilter>("all");
   const [searchText, setSearchText] = useState("");
-  const [lastSyncLabel, setLastSyncLabel] = useState("17.12.2026 • 11:30");
+  const [periodIdx, setPeriodIdx] = useState(0);
+  const period = PERIODS[periodIdx];
+  const { data, isLoading, refetch } = useBossSalesArchiveQuery(period.key);
+  const syncMutation = useBossTigerSyncMutation();
 
-  const filteredRows = ARCHIVE_ROWS.filter((row) => {
+  if (isLoading) return <LoadingState label="Satuw arhiwi ýüklenýär..." />;
+  if (!data) return <ErrorState onRetry={() => refetch()} />;
+  const { kpi, tabCounts, tiger } = data;
+
+  const filteredRows = data.rows.filter((row) => {
     if (paymentTab !== "all" && row.paymentGroup !== paymentTab) return false;
     const q = searchText.trim().toLowerCase();
     if (!q) return true;
@@ -138,16 +54,26 @@ export function BossSalesArchiveView() {
   });
 
   const paymentTabs: { key: PaymentFilter; label: string }[] = [
-    { key: "all", label: "Ählisi (74)" },
-    { key: "cash", label: "Nagt (32)" },
-    { key: "card", label: "Karta (36)" },
-    { key: "credit", label: "Garaşaryna / Kredit (6)" },
+    { key: "all", label: `Ählisi (${tabCounts.all})` },
+    { key: "cash", label: `Nagt (${tabCounts.cash})` },
+    { key: "card", label: `Karta (${tabCounts.card})` },
+    { key: "credit", label: `Garaşaryna / Kredit (${tabCounts.credit})` },
   ];
 
-  const handleTigerSync = () => {
-    setLastSyncLabel("17.12.2026 • Häzir");
-    showToast("Logo Tiger swerka 100% üstünlikli tamamlandy", "success");
+  const handleTigerSync = async () => {
+    try {
+      const res = await syncMutation.mutateAsync();
+      showToast(res.message, "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Logo Tiger swerkasy başartmady"), "error");
+    }
   };
+
+  const headers = ["Sargyt", "Haryt", "Satyjy", "Töleg", "Möçber (TMT)", "Wagt", "Logo Tiger"];
+  const exportRows = () =>
+    filteredRows.map((r) => [
+      r.code, r.productName, r.seller, r.paymentMethod, r.amountTmt, r.dateTime, r.logoTigerStatus,
+    ]);
 
   return (
     <View className="gap-5">
@@ -176,11 +102,12 @@ export function BossSalesArchiveView() {
             <TrendingUp size={17} color="#10B981" />
           </View>
           <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            285 400 TMT
+            {formatTmt(kpi.monthSalesTmt)}
           </Text>
           <View className="flex-row items-center gap-1 mt-1">
             <Text className="text-[12px] font-semibold text-[#10B981]">
-              +18.4%
+              {kpi.monthDeltaPercent > 0 ? "+" : ""}
+              {kpi.monthDeltaPercent}%
             </Text>
             <Text className="text-[12px] text-slate-muted">
               geçen aýdan • Logo Tiger
@@ -196,7 +123,7 @@ export function BossSalesArchiveView() {
             <Armchair size={17} color="#64748B" />
           </View>
           <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            74 sany
+            {kpi.itemsSold} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
             Şu aýky jemi söwda
@@ -211,10 +138,10 @@ export function BossSalesArchiveView() {
             <CheckCircle2 size={17} color="#64748B" />
           </View>
           <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            48 500 TMT
+            {formatTmt(kpi.todaySalesTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            34 sargyt • Logo Tiger
+            {kpi.todayOrders} sargyt • Logo Tiger
           </Text>
         </Card>
 
@@ -226,7 +153,7 @@ export function BossSalesArchiveView() {
             <Wallet size={17} color="#64748B" />
           </View>
           <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            92 800 TMT
+            {formatTmt(kpi.netProfitTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
             Şu aýky takmynan peýda
@@ -241,12 +168,17 @@ export function BossSalesArchiveView() {
           </Text>
 
           <View className="flex-row flex-wrap items-center gap-2.5 mb-3.5">
-            <View className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-10 bg-white">
+            <Pressable
+              onPress={() => setPeriodIdx((i) => (i + 1) % PERIODS.length)}
+              accessibilityRole="button"
+              accessibilityLabel="Aýy çalyş"
+              className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-10 bg-white"
+            >
               <Calendar size={15} color="#64748B" />
               <Text className="text-[12px] font-medium text-slate-ink">
-                1 Dekabr – 17 Dekabr 2026
+                {period.label}
               </Text>
-            </View>
+            </Pressable>
 
             <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-10 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
@@ -261,7 +193,7 @@ export function BossSalesArchiveView() {
 
             <Pressable
               onPress={() =>
-                showToast("Satuw arhiwi Excel (.xlsx) görnüşinde ýüklendi", "success")
+                exportCsv(`satuw-arhiwi-${period.key}`, headers, exportRows())
               }
               accessibilityRole="button"
               className="flex-row items-center gap-1.5 border border-slate-border bg-white active:bg-slate-50 rounded-[10px] px-3.5 h-10"
@@ -390,7 +322,7 @@ export function BossSalesArchiveView() {
             <Text className="text-[13px] font-semibold text-slate-ink">
               Kategoriýalar boýunça satuw
             </Text>
-            {CATEGORY_BREAKDOWN.map((cat) => (
+            {data.categories.map((cat, idx) => (
               <View key={cat.label} className="gap-1.5">
                 <View className="flex-row items-center justify-between gap-2">
                   <Text
@@ -410,7 +342,7 @@ export function BossSalesArchiveView() {
                 </View>
                 <View className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <View
-                    className={`h-full rounded-full ${cat.barColor}`}
+                    className={`h-full rounded-full ${BAR_COLORS[idx % BAR_COLORS.length]}`}
                     style={{ width: `${cat.pct}%` }}
                   />
                 </View>
@@ -424,35 +356,40 @@ export function BossSalesArchiveView() {
             </Text>
             <View className="rounded-[10px] border border-slate-border bg-slate-canvas/80 p-3.5 gap-1.5">
               <View className="flex-row items-center gap-2 mb-0.5">
-                <CheckCircle2 size={16} color="#10B981" />
+                <CheckCircle2
+                  size={16}
+                  color={tiger.inSync ? "#10B981" : "#F59E0B"}
+                />
                 <Text className="text-[13px] font-bold text-slate-ink">
-                  Logo Tiger 100% sinhron
+                  {tiger.inSync
+                    ? "Logo Tiger sinhron"
+                    : "Logo Tiger-de tapawut bar"}
                 </Text>
               </View>
               <Text className="text-[12px] text-slate-600">
-                Soňky swerka: {lastSyncLabel}
+                Soňky swerka: {tiger.lastSyncLabel}
               </Text>
               <Text className="text-[12px] text-slate-600">
-                Urulan çekler: 74 sany (Ählisi geçdi)
-              </Text>
-              <Text className="text-[12px] text-slate-600">
-                Sklad hasaby: Swerka gabat gelýär
+                Urulan çekler: {tiger.receiptsCount} sany
               </Text>
             </View>
 
             <View className="flex-row flex-wrap gap-2">
               <Pressable
                 onPress={handleTigerSync}
+                disabled={syncMutation.isPending}
                 accessibilityRole="button"
                 className="flex-1 min-w-[125px] items-center justify-center border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[40px] px-3"
               >
                 <Text className="text-[12px] font-semibold text-slate-ink">
-                  Logo Tiger swerka et
+                  {syncMutation.isPending ? "Barlanýar..." : "Logo Tiger swerka et"}
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() =>
-                  showToast("Arhiw hasabaty PDF görnüşinde ýüklendi", "success")
+                  printDocument(`Satuw arhiwi, ${period.label}`, [
+                    { table: { headers, rows: exportRows() } },
+                  ])
                 }
                 accessibilityRole="button"
                 className="flex-[1.3] min-w-[165px] flex-row items-center justify-center gap-1.5 bg-brand active:bg-brand-hover rounded-[8px] min-h-[40px] px-3"

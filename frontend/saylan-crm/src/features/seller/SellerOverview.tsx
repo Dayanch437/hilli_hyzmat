@@ -17,7 +17,8 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useCreateSellerQuickLeadMutation,
@@ -31,6 +32,7 @@ import {
 import { formatTmt } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText } from "@/lib/fileActions";
 import { ChecklistItem } from "@/types/crm";
 
 type SaleMode = "visit" | "sale" | "inquiry";
@@ -45,7 +47,7 @@ export function SellerOverview() {
   const user = useAuthStore((s) => s.user);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: dashboard, isLoading: dashboardLoading } = useSellerDashboardQuery();
+  const { data: dashboard, isLoading: dashboardLoading, refetch } = useSellerDashboardQuery();
   const { data: sellerDirectives } = useSellerDirectivesQuery();
   const { data: tasksData } = useSellerTasksQuery();
   const { data: inventory } = useInventoryQuery();
@@ -81,6 +83,7 @@ export function SellerOverview() {
   const toggleChecklist = (id: string) => {
     const current = checklist.find((item) => item.id === id);
     const nextCompleted = !current?.completed;
+    const previous = checklist;
     setChecklist((prev) =>
       prev.map((item) =>
         item.id === id
@@ -92,7 +95,15 @@ export function SellerOverview() {
           : item
       )
     );
-    updateTaskMutation.mutate({ id, payload: { completed: nextCompleted } });
+    updateTaskMutation.mutate(
+      { id, payload: { completed: nextCompleted } },
+      {
+        onError: (err) => {
+          setChecklist(previous);
+          showToast(apiErrorText(err, "Bellik ýatda saklanmady"), "error");
+        },
+      }
+    );
   };
 
   const handleDirectiveStatus = async (
@@ -166,47 +177,59 @@ export function SellerOverview() {
     }
   };
 
-  if (dashboardLoading && !dashboard) {
+  if (!dashboard && !dashboardLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (dashboardLoading || !dashboard) {
     return <LoadingState label="Satyjy paneli ýüklenýär..." />;
   }
 
-  const salesToday = dashboard?.sales_today ?? 14200;
-  const soldCount = dashboard?.sold_count ?? 2;
-  const planTmt = dashboard?.plan_tmt ?? 25000;
-  const customersServed = dashboard?.customers_served ?? 12;
-  const boughtCount = dashboard?.bought_count ?? 4;
-  const inquiryCount = dashboard?.inquiry_count ?? 8;
-  const bonusEarned = dashboard?.bonus_earned ?? 1200;
-  const bonusToday = dashboard?.bonus_today_tmt ?? 350;
+  const salesToday = dashboard.sales_today;
+  const soldCount = dashboard.sold_count;
+  const planTmt = dashboard.plan_tmt ?? 0;
+  const customersServed = dashboard.customers_served;
+  const boughtCount = dashboard.bought_count ?? 0;
+  const inquiryCount = dashboard.inquiry_count ?? 0;
+  const bonusEarned = dashboard.bonus_earned;
+  const bonusToday = dashboard.bonus_today_tmt ?? 0;
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Meniň şu günki satuwym"
-          value={formatTmt(salesToday)}
-          subtitle={`${soldCount} mebel satyldy • Plan: ${formatTmt(planTmt)}`}
-          icon={<TrendingUp size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Müşderi hasabaty"
-          value={`${customersServed} müşderi`}
-          subtitle={`${boughtCount} satyn aldy • ${inquiryCount} baha sorady`}
-          icon={<Users size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Gündelik tabşyryklar"
-          value={`${completedTasks} / ${totalTasks} tamam`}
-          subtitle={`${completionPct}% ýerine ýetirildi`}
-          icon={<CheckCircle2 size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Gazanylan bonus (Şu aý)"
-          value={formatTmt(bonusEarned)}
-          subtitle={`+${formatTmt(bonusToday)} şu günki söwdadan`}
-          icon={<Award size={18} color="#64748B" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Meniň şu günki satuwym"
+            value={formatTmt(salesToday)}
+            subtitle={`${soldCount} mebel satyldy • Plan: ${formatTmt(planTmt)}`}
+            icon={<TrendingUp size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Müşderi hasabaty"
+            value={`${customersServed} müşderi`}
+            subtitle={`${boughtCount} satyn aldy • ${inquiryCount} baha sorady`}
+            icon={<Users size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Gündelik tabşyryklar"
+            value={`${completedTasks} / ${totalTasks} tamam`}
+            subtitle={`${completionPct}% ýerine ýetirildi`}
+            icon={<CheckCircle2 size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Gazanylan bonus (Şu aý)"
+            value={formatTmt(bonusEarned)}
+            subtitle={`+${formatTmt(bonusToday)} şu günki söwdadan`}
+            icon={<Award size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col lg:flex-row gap-5">
         <Card
@@ -220,7 +243,7 @@ export function SellerOverview() {
             <View className="flex-row items-center gap-1.5 bg-white border border-brand-soft px-2.5 py-1 rounded-[8px]">
               <AlertTriangle size={13} color="#EF4444" />
               <Text className="text-[12px] font-semibold text-brand">
-                Gyssagly • Möhleti: {primaryDirective?.deadline || "14:00"}
+                Gyssagly • Möhleti: {primaryDirective?.deadline || "-"}
               </Text>
             </View>
           </View>
@@ -231,10 +254,10 @@ export function SellerOverview() {
                 <Avatar name="Döwran S." accent />
                 <View>
                   <Text className="text-[14px] font-bold text-slate-ink">
-                    {primaryDirective?.author || "Döwran S. (Başlyk)"}
+                    {primaryDirective?.author || "Başlyk"}
                   </Text>
                   <Text className="text-[12px] text-slate-muted">
-                    {primaryDirective?.createdAt || "Sagat 08:12 ugratdy"}
+                    {primaryDirective?.createdAt || "Görkezme ýok"}
                   </Text>
                 </View>
               </View>

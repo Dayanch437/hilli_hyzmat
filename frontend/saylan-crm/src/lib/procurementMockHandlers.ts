@@ -50,6 +50,8 @@ import {
   UrgentWarehouseRequest,
   WarehouseRequisitionItem,
 } from "@/types/procurement";
+import { dayLabel } from "@/lib/dates";
+import { ApprovalStage, PurchaseApprovalItem } from "@/types/boss";
 
 function buildOkResponse<T>(
   config: InternalAxiosRequestConfig,
@@ -66,6 +68,16 @@ function buildOkResponse<T>(
 }
 
 function parseBody<T>(raw: unknown): T {
+  if (typeof FormData !== "undefined" && raw instanceof FormData) {
+    const out: Record<string, unknown> = {};
+    raw.forEach((value, key) => {
+      out[key] =
+        typeof value === "string" && /^\d+(\.\d+)?$/.test(value)
+          ? Number(value)
+          : value;
+    });
+    return out as T;
+  }
   if (typeof raw === "string") {
     try {
       return JSON.parse(raw) as T;
@@ -75,6 +87,9 @@ function parseBody<T>(raw: unknown): T {
   }
   return (raw || {}) as T;
 }
+
+const stamp = () =>
+  `${dayLabel()}, ${new Date().toTimeString().slice(0, 5)}`;
 
 let mockProcurementOrders: ProcurementOrderItem[] = [
   {
@@ -97,8 +112,9 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     selectedSupplierNote: "MDF-Turkmen HJ (Iň amatly)",
     priceComparisonText: "3 teklipden -6.5% tygşytlandy",
     paymentMethodLabel: "Pul geçirim",
-    approvalStatusLabel: "Başlyk / Buhgalter garaşýar",
-    approvalSubmitted: false,
+    approvalStatusLabel: "Başlygyň jogabyna garaşýar",
+    approvalSubmitted: true,
+    approvalStage: "boss_pending",
     whatsappSent: false,
     tabCategories: ["all", "requests", "payments"],
     orderListTab: "approval",
@@ -1137,12 +1153,11 @@ export function resolveProcurementMockResponse(
     const material = body.materialName?.trim() || "Täze material sargydy";
     const supplier = body.supplierName?.trim() || "MDF-Turkmen HJ";
     const qty = body.quantityText?.trim() || "50 sany";
-    const needsBoss = totalTmt > mockProcurementSettings.maxOrderLimitTmt;
 
     const newOrder: ProcurementOrderItem = {
       id: `PO-2026-${nextNum}`,
       poCode: `#PO-2026-${nextNum}`,
-      orderDate: "25.12.2026",
+      orderDate: new Date().toLocaleDateString("ru-RU"),
       requestCode: reqCode,
       shortRequestCode: shortReq,
       materialName: material,
@@ -1152,16 +1167,14 @@ export function resolveProcurementMockResponse(
       quantityText: qty,
       totalPriceTmt: totalTmt,
       expectedDeliveryText: "29 Dekabr 2026 (Baş Sklad)",
-      pipelineStep: needsBoss ? 3 : 2,
-      status: needsBoss ? "Başlyk tassyk." : "Baha barlagda",
+      pipelineStep: 2,
+      status: "Baha barlagda",
       statusTone: "yellow",
       requestedBy: "Myrat B. (Skladçy • Täze)",
       selectedSupplierNote: `${supplier} (Teklip alyndy)`,
       priceComparisonText: `${mockProcurementSettings.minQuotesRequired} teklipden -5.0% tygşytlandy`,
       paymentMethodLabel: body.paymentMethodLabel || "Pul geçirim",
-      approvalStatusLabel: needsBoss
-        ? `>${mockProcurementSettings.maxOrderLimitTmt.toLocaleString("ru-RU")} TMT • Başlyk (Döwran S.) tassyklamaly`
-        : "Başlyk / Buhgalter garaşýar",
+      approvalStatusLabel: "Başlyga ugradylmady",
       approvalSubmitted: false,
       whatsappSent: false,
       tabCategories: ["all", "requests", "quotes"],
@@ -1273,13 +1286,13 @@ export function resolveProcurementMockResponse(
       (o) => o.id === orderId || o.poCode === orderId
     );
     if (target) {
+      target.approvalStage = "boss_pending";
+      target.approvalNote = undefined;
+      target.approvalChangedLabel = stamp();
       target.approvalSubmitted = true;
       target.status = "Başlyk tassyk.";
       target.statusTone = "yellow";
-      target.approvalStatusLabel =
-        target.totalPriceTmt > mockProcurementSettings.maxOrderLimitTmt
-          ? "Başlyk (Döwran S.) hökmany tassyklama ugradyldy"
-          : "Başlyk & Buhgalter töleg nobatyna ugradyldy";
+      target.approvalStatusLabel = "Başlygyň jogabyna garaşýar";
       if (!target.tabCategories.includes("payments")) {
         target.tabCategories.push("payments");
       }
@@ -1287,7 +1300,7 @@ export function resolveProcurementMockResponse(
 
     return buildOkResponse<SubmitProcurementApprovalResponse>(config, {
       success: true,
-      message: `${target?.poCode || orderId} töleg we Başlyk tassyklamasyna ugradyldy`,
+      message: `${target?.poCode || orderId} Başlygyň tassyklamasyna ugradyldy`,
       orderId: target?.id || orderId,
       status: target?.status || "Başlyk tassyk.",
       approvalStatusLabel:
@@ -1512,12 +1525,11 @@ export function resolveProcurementMockResponse(
     const poCode = `#PO-2026-${nextPoNum}`;
     const poId = `PO-2026-${nextPoNum}`;
     const totalTmt = req?.estimatedCostTmt ?? 25000;
-    const needsBoss = totalTmt > mockProcurementSettings.maxOrderLimitTmt;
 
     const newOrder: ProcurementOrderItem = {
       id: poId,
       poCode,
-      orderDate: "25.12.2026",
+      orderDate: new Date().toLocaleDateString("ru-RU"),
       requestCode: `Sklad ${req?.requestCode.replace("#TL-2026-", "#TL-") || "#TL-44"}`,
       shortRequestCode: `Talap ${req?.requestCode.replace("#TL-2026-", "#TL-") || "#TL-44"}`,
       materialName: req?.productName || "Sklad talaby boýunça sargyt",
@@ -1527,16 +1539,14 @@ export function resolveProcurementMockResponse(
       quantityText: req?.requestedQtyText || "8 toplum",
       totalPriceTmt: totalTmt,
       expectedDeliveryText: "28 Dekabr 2026 (Baş Sklad)",
-      pipelineStep: needsBoss ? 3 : 2,
-      status: needsBoss ? "Başlyk tassyk." : "Baha barlagda",
+      pipelineStep: 2,
+      status: "Baha barlagda",
       statusTone: "yellow",
       requestedBy: req?.requestedBy || "Myrat B. (Skladçy • Gyssagly)",
       selectedSupplierNote: "MDF-Turkmen HJ (Iň amatly)",
       priceComparisonText: `${mockProcurementSettings.minQuotesRequired} teklipden -5.5% tygşytlandy`,
       paymentMethodLabel: "Pul geçirim",
-      approvalStatusLabel: needsBoss
-        ? "Başlyk (Döwran S.) hökmany tassyklama"
-        : "Baha deňeşdirmesi barlanýar",
+      approvalStatusLabel: "Başlyga ugradylmady",
       approvalSubmitted: false,
       whatsappSent: false,
       tabCategories: ["all", "requests", "quotes"],
@@ -1614,7 +1624,7 @@ export function resolveProcurementMockResponse(
       const mergedOrder: ProcurementOrderItem = {
         id: poId,
         poCode,
-        orderDate: "25.12.2026",
+        orderDate: new Date().toLocaleDateString("ru-RU"),
         requestCode: `Birleşdirilen (${mergedCount} gyssagly)`,
         shortRequestCode: urgentTargets.map((t) => t.requestCode.replace("#TL-2026-", "#TL-")).join(" + "),
         materialName: urgentTargets.map((t) => t.productName).join(" & "),
@@ -1892,9 +1902,7 @@ export function resolveProcurementMockResponse(
     const body = parseBody<UploadPaymentInvoicePayload>(config.data);
     const nextNum = 313 + Math.max(0, mockProcurementPayments.length - 5);
     const amount = Number(body.amountTmt) || 26500;
-    const needsBoss =
-      amount > mockProcurementSettings.maxOrderLimitTmt ||
-      mockProcurementSettings.autoRouteInvoiceToFinanceBoss;
+    const needsBoss = mockProcurementSettings.autoRouteInvoiceToFinanceBoss;
     const poFull = body.poCode?.trim() || "#PO-2026-105";
     const poShort = `Sargyt ${poFull.replace("#PO-2026-", "#PO-")}`;
 
@@ -2170,5 +2178,89 @@ export function resolveProcurementMockResponse(
     );
   }
 
+  return null;
+}
+
+// Boss -> Commercial director approval of purchase orders
+export function resolvePurchaseApprovalMock(
+  method: string,
+  path: string,
+  config: InternalAxiosRequestConfig
+): AxiosResponse | null {
+  const match = path.match(
+    /^\/(boss|commercial)\/purchase-orders(?:\/([^/]+)\/decision)?$/
+  );
+  if (!match) return null;
+  const owner = match[1] as "boss" | "commercial";
+  const waiting: ApprovalStage =
+    owner === "boss" ? "boss_pending" : "commercial_pending";
+
+  if (method === "GET" && !match[2]) {
+    const seen = mockProcurementOrders.filter(
+      (o) =>
+        o.approvalStage &&
+        (owner === "boss" ||
+          !["boss_pending", "boss_rejected"].includes(o.approvalStage))
+    );
+    const items = seen.map(
+      (o): PurchaseApprovalItem => ({
+        id: o.id,
+        poCode: o.poCode,
+        orderDate: o.orderDate,
+        requestCode: o.requestCode,
+        materialName: o.materialName,
+        quantityText: o.quantityText,
+        supplierName: o.supplierName,
+        supplierPhone: o.supplierPhone,
+        totalPriceTmt: o.totalPriceTmt,
+        paymentMethodLabel: o.paymentMethodLabel,
+        requestedBy: o.requestedBy,
+        expectedDeliveryText: o.expectedDeliveryText,
+        quotes: o.quotes,
+        stage: o.approvalStage as ApprovalStage,
+        note: o.approvalNote,
+        changedLabel: o.approvalChangedLabel,
+      })
+    );
+    return buildOkResponse(config, {
+      pendingCount: items.filter((i) => i.stage === waiting).length,
+      items,
+    });
+  }
+
+  if (method === "POST" && match[2]) {
+    const id = decodeURIComponent(match[2]);
+    const body = parseBody<{ decision: string; reason?: string }>(config.data);
+    const order = mockProcurementOrders.find((o) => o.id === id);
+    if (!order || order.approvalStage !== waiting) {
+      return buildOkResponse(config, {
+        success: false,
+        message: "Bu sargyt boýunça karar eýýäm berlen",
+      });
+    }
+    const results: Record<string, [ApprovalStage, string, string]> = {
+      approve: ["commercial_pending", "Kommersiýa direktorynda", "tassyklandy we Kommersiýa direktoryna geçdi"],
+      reject: ["boss_rejected", "Başlyk ret etdi", "ret edildi"],
+      accept: ["accepted", "Ýerine ýetirmäge kabul edildi", "ýerine ýetirmäge kabul edildi"],
+      return: ["commercial_returned", "Direktor yzyna gaýtardy", "yzyna gaýtaryldy"],
+    };
+    const [stage, label, text] = results[body.decision] ?? results.return;
+    order.approvalStage = stage;
+    order.approvalStatusLabel = label;
+    order.approvalNote = body.reason;
+    order.approvalChangedLabel = stamp();
+    if (body.decision === "reject" || body.decision === "return") {
+      order.approvalSubmitted = false;
+      order.status = "Baha barlagda";
+      order.statusTone = "yellow";
+    } else {
+      order.status = "Tassyklandy";
+      order.statusTone = "blue";
+    }
+    return buildOkResponse(config, {
+      success: true,
+      message: `${order.poCode} ${text}`,
+    });
+  }
   return null;
 }

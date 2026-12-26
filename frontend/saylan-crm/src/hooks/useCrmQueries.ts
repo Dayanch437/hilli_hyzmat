@@ -852,12 +852,14 @@ export function useExportCashierTigerSyncMutation() {
 // 5. Shared / Auxiliary Panel Queries
 // ============================================================================
 
-export function useAttendanceQuery() {
+export type AttendancePeriod = "today" | "yesterday" | "week" | "month";
+
+export function useAttendanceQuery(period: AttendancePeriod = "today") {
   return useQuery({
-    queryKey: ["attendance"],
+    queryKey: ["attendance", period],
     queryFn: () =>
       fetchWithMockFallback<AttendanceRecord[]>(
-        async () => (await apiClient.get("/attendance/today")).data,
+        async () => (await apiClient.get("/attendance", { params: { period } })).data,
         MOCK_ATTENDANCE
       ),
   });

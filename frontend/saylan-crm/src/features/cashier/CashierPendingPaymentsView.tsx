@@ -15,7 +15,8 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { StatusTabs } from "@/components/ui/StatusTabs";
@@ -43,7 +44,7 @@ function inferPaymentMethodChoice(
 export function CashierPendingPaymentsView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierPendingPaymentsQuery();
+  const { data, isLoading, refetch } = useCashierPendingPaymentsQuery();
   const confirmMutation = useConfirmCashierPaymentMutation();
   const rejectMutation = useRejectCashierPaymentMutation();
 
@@ -132,20 +133,15 @@ export function CashierPendingPaymentsView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Garaşylýan tölegler ýüklenýär..." />;
   }
 
-  const summary = data?.summary ?? {
-    pending_count: 4,
-    pending_total_tmt: 18500,
-    seller_count: 3,
-    seller_total_tmt: 12800,
-    seller_names_label: "Merdan, Jemal",
-    web_count: 1,
-    web_total_tmt: 5700,
-    avg_wait_minutes: 6,
-  };
+  const summary = data.summary;
 
   const paymentChoices: {
     key: CashierPaymentMethodChoice;
@@ -180,32 +176,40 @@ export function CashierPendingPaymentsView() {
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Garaşylýan tölegler"
-          value={`${summary.pending_count} sany`}
-          subtitle={`Jemi ${formatTmt(summary.pending_total_tmt)}`}
-          icon={<Clock size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Satyjylardan gelen"
-          value={`${summary.seller_count} sargyt`}
-          subtitle={`${formatTmt(summary.seller_total_tmt)} • ${summary.seller_names_label}`}
-          icon={<Users size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Web-saýtdan (AI)"
-          value={`${summary.web_count} sargyt`}
-          subtitle={`${formatTmt(summary.web_total_tmt)} • Onlaýn bron`}
-          icon={<Globe size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Ortaça garaşma wagty"
-          value={`${summary.avg_wait_minutes} min`}
-          subtitle="Çalt tassyklama tertibi"
-          icon={<Timer size={18} color="#64748B" />}
-        />
-      </View>
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Garaşylýan tölegler"
+            value={`${summary.pending_count} sany`}
+            subtitle={`Jemi ${formatTmt(summary.pending_total_tmt)}`}
+            icon={<Clock size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Satyjylardan gelen"
+            value={`${summary.seller_count} sargyt`}
+            subtitle={`${formatTmt(summary.seller_total_tmt)} • ${summary.seller_names_label}`}
+            icon={<Users size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Web-saýtdan (AI)"
+            value={`${summary.web_count} sargyt`}
+            subtitle={`${formatTmt(summary.web_total_tmt)} • Onlaýn bron`}
+            icon={<Globe size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Ortaça garaşma wagty"
+            value={`${summary.avg_wait_minutes} min`}
+            subtitle="Çalt tassyklama tertibi"
+            icon={<Timer size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
       <View className="flex-col lg:flex-row gap-5 items-start">
         <Card className="w-full lg:flex-[52]">
