@@ -6,6 +6,7 @@ import {
   Globe,
   Package,
   ReceiptText,
+  Truck,
   UserCheck,
 } from "lucide-react-native";
 import { AppShell, NavItem } from "@/components/layout/AppShell";
@@ -14,6 +15,7 @@ import { useAuthStore } from "@/store/authStore";
 
 export type LogisticsNavKey =
   | "dashboard"
+  | "dispatch"
   | "orders"
   | "invoices"
   | "reconciliation"
@@ -24,6 +26,7 @@ export type LogisticsNavKey =
 
 const LOGISTICS_ROUTES: Record<LogisticsNavKey, string> = {
   dashboard: "/logistics/dashboard",
+  dispatch: "/logistics/dispatch",
   orders: "/logistics/orders",
   invoices: "/logistics/invoices",
   reconciliation: "/logistics/reconciliation",
@@ -35,6 +38,7 @@ const LOGISTICS_ROUTES: Record<LogisticsNavKey, string> = {
 
 const LOGISTICS_TITLES: Record<LogisticsNavKey, string> = {
   dashboard: "Logistika Paneli",
+  dispatch: "Şäheriçi Dostawka",
   orders: "Daşary ýurt sargytlary",
   invoices: "Invoice & Packing List",
   reconciliation: "Ýük Swerkasy",
@@ -66,6 +70,11 @@ export function LogisticsShell({
       key: "dashboard",
       label: "Esasy",
       icon: (color) => <Globe size={18} color={color} />,
+    },
+    {
+      key: "dispatch",
+      label: "Dostawka",
+      icon: (color) => <Truck size={18} color={color} />,
     },
     {
       key: "orders",

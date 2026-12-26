@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Fuel,
   Hourglass,
   Map as MapIcon,
   MessageSquare,
@@ -14,7 +15,9 @@ import {
   Plus,
   Route,
   Search,
+  ShieldCheck,
   Truck,
+  Wrench,
 } from "lucide-react-native";
 import {
   Pressable,
@@ -35,9 +38,15 @@ import {
   useDeliveryOrdersQuery,
   useUpdateDeliveryOrderStepMutation,
 } from "@/hooks/useCrmQueries";
-import { callPhone, sendSms } from "@/lib/fileActions";
+import {
+  useCompleteAssemblyMutation,
+  useConfirmTripLoadMutation,
+  useLogTripFuelMutation,
+} from "@/hooks/useDispatchQueries";
+import { apiErrorText, callPhone, sendSms } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryOrder } from "@/types/crm";
+import type { DeliveryCrewRole } from "@/types/dispatch";
 
 type OrdersFilterTab = "all" | "pending" | "in_transit" | "completed";
 
@@ -51,6 +60,14 @@ export function DeliveryOrdersView() {
   const stepMutation = useUpdateDeliveryOrderStepMutation();
   const completeMutation = useCompleteDeliveryOrderMutation();
   const signatureMutation = useCaptureDeliverySignatureMutation();
+  const confirmLoadMutation = useConfirmTripLoadMutation();
+  const fuelLogMutation = useLogTripFuelMutation();
+  const completeAssemblyMutation = useCompleteAssemblyMutation();
+
+  const [crewRole, setCrewRole] = useState<DeliveryCrewRole>("driver");
+  const [fuelModalOpen, setFuelModalOpen] = useState(false);
+  const [fuelLiters, setFuelLiters] = useState("");
+  const [odometerEnd, setOdometerEnd] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<OrdersFilterTab>("all");
@@ -194,6 +211,164 @@ export function DeliveryOrdersView() {
 
   return (
     <View className="gap-3 lg:gap-4">
+      <Card className="rounded-[12px]">
+        <View className="flex-row flex-wrap items-center justify-between gap-2.5">
+          <View className="flex-row flex-wrap items-center gap-2">
+            {(
+              [
+                { key: "driver" as const, label: "Woditel (Sürüji)" },
+                { key: "loader" as const, label: "Ýükçi" },
+                { key: "assembler" as const, label: "Mebel gurnaýjy" },
+              ]
+            ).map((r) => {
+              const active = crewRole === r.key;
+              return (
+                <Pressable
+                  key={r.key}
+                  onPress={() => setCrewRole(r.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  className={`px-3 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
+                    active
+                      ? "bg-slate-ink border-slate-ink"
+                      : "bg-white border-slate-border active:bg-slate-50"
+                  }`}
+                >
+                  <Text
+                    className={`text-[12px] font-semibold ${
+                      active ? "text-white" : "text-slate-ink"
+                    }`}
+                  >
+                    {r.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View className="flex-row flex-wrap items-center gap-2">
+            {crewRole === "driver" ? (
+              <Button
+                label="Benzin / Km ýaz"
+                variant="secondary"
+                icon={<Fuel size={14} color="#334155" />}
+                onPress={() => setFuelModalOpen(true)}
+              />
+            ) : null}
+            {crewRole === "loader" && selectedOrder ? (
+              <Button
+                label="Ýüklenendigini tassykla"
+                variant="primary"
+                icon={<Check size={14} color="#FFFFFF" />}
+                loading={confirmLoadMutation.isPending}
+                onPress={async () => {
+                  try {
+                    const res = await confirmLoadMutation.mutateAsync(
+                      selectedOrder.id
+                    );
+                    showToast(
+                      res.message || `${selectedOrder.code} ýüklendi diýip tassyklandy`,
+                      "success"
+                    );
+                  } catch (err) {
+                    showToast(
+                      apiErrorText(err, "Ýükleme tassyklamasy başartmady"),
+                      "error"
+                    );
+                  }
+                }}
+              />
+            ) : null}
+            {crewRole === "assembler" && selectedOrder ? (
+              <Button
+                label="Gurnama tamamlandy"
+                variant="primary"
+                icon={<Wrench size={14} color="#FFFFFF" />}
+                loading={completeAssemblyMutation.isPending}
+                onPress={async () => {
+                  try {
+                    const res = await completeAssemblyMutation.mutateAsync({
+                      orderId: selectedOrder.id,
+                    });
+                    showToast(
+                      res.message || `${selectedOrder.code} gurnamasy tamamlandy`,
+                      "success"
+                    );
+                  } catch (err) {
+                    showToast(
+                      apiErrorText(err, "Gurnama tassyklamasy başartmady"),
+                      "error"
+                    );
+                  }
+                }}
+              />
+            ) : null}
+            <View className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-slate-canvas border border-slate-border">
+              <ShieldCheck size={13} color="#475569" />
+              <Text className="text-[11.5px] font-medium text-slate-600">
+                Müşderiden pul alynmaýar
+              </Text>
+            </View>
+          </View>
+        </View>
+      </Card>
+
+      <ModalSheet
+        visible={fuelModalOpen}
+        onClose={() => setFuelModalOpen(false)}
+        title="Benzin we Kilometr hasabaty"
+      >
+        <View className="gap-3">
+          <TextInput
+            value={fuelLiters}
+            onChangeText={setFuelLiters}
+            placeholder="Benzin (litr) *"
+            keyboardType="numeric"
+            placeholderTextColor="#94A3B8"
+            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
+          />
+          <TextInput
+            value={odometerEnd}
+            onChangeText={setOdometerEnd}
+            placeholder="Kilometr (odometr görkezijisi)"
+            keyboardType="numeric"
+            placeholderTextColor="#94A3B8"
+            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
+          />
+          <Button
+            label="Ýatda sakla"
+            variant="primary"
+            loading={fuelLogMutation.isPending}
+            onPress={async () => {
+              const liters = Number(fuelLiters);
+              if (!liters || liters <= 0) {
+                showToast("Benzin möçberini dogry giriziň", "error");
+                return;
+              }
+              try {
+                const res = await fuelLogMutation.mutateAsync({
+                  tripId: selectedOrder?.id || "current",
+                  payload: {
+                    fuel_liters: liters,
+                    odometer_end: odometerEnd ? Number(odometerEnd) : undefined,
+                  },
+                });
+                setFuelModalOpen(false);
+                setFuelLiters("");
+                setOdometerEnd("");
+                showToast(res.message || "Benzin hasabaty ýazyldy", "success");
+              } catch (err) {
+                showToast(
+                  apiErrorText(err, "Benzin hasabatyny ýazmak başartmady"),
+                  "error"
+                );
+              }
+            }}
+            fullWidth
+          />
+        </View>
+      </ModalSheet>
+
       <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">

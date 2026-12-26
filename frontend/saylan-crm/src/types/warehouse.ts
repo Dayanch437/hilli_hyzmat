@@ -214,6 +214,27 @@ export interface WarehouseLoadingChecklistItem {
   checked: boolean;
 }
 
+export interface WarehousePackageBox {
+  boxIndex: number;
+  boxTotal: number;
+  barcode?: string;
+  status: "missing" | "packed" | "loaded" | "damaged";
+}
+
+export interface ScanPackagePayload {
+  box_index: number;
+  barcode?: string;
+  status?: "packed" | "missing";
+}
+
+export interface WarehouseOrderMultiStatus {
+  payment?: string;
+  production?: string;
+  warehouse?: string;
+  delivery?: string;
+  tiger?: string;
+}
+
 export interface WarehouseLoadingOrder {
   id: string;
   orderCode: string;
@@ -231,6 +252,8 @@ export interface WarehouseLoadingOrder {
   paymentStatusText: string;
   status: WarehouseLoadingStatus;
   checklist: WarehouseLoadingChecklistItem[];
+  packages?: WarehousePackageBox[];
+  statuses?: WarehouseOrderMultiStatus;
   driverConfirmText: string;
 }
 

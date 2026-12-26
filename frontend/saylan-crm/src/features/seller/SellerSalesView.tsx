@@ -35,6 +35,14 @@ import {
 import { apiErrorText } from "@/lib/fileActions";
 import { formatTmt } from "@/lib/format";
 import { useUiStore } from "@/store/uiStore";
+import {
+  BRANCH_OPTIONS,
+  BranchCode,
+  ORDER_KIND_OPTIONS,
+  OrderKind,
+  branchLabel,
+  orderKindLabel,
+} from "@/types/crm";
 
 type SalesTab = "all" | "today" | "ongoing" | "confirmed";
 type PaymentFilter = "Nagt" | "Karta" | "Garaşaryna";
@@ -53,6 +61,8 @@ const saleSchema = z.object({
   itemId: z.string().min(1, "Mebel saýlaň"),
   quantity: z.number().int().min(1).max(20),
   paymentMethod: z.enum(["cash", "card_terminal", "installment"]),
+  branchCode: z.enum(["MAG-1", "MAG-2"]),
+  orderKind: z.enum(["stock", "production", "custom"]),
   deliveryAddress: z.string().optional(),
   deliveryNote: z.string().optional(),
 });
@@ -78,6 +88,7 @@ export function SellerSalesView() {
   const [activeTab, setActiveTab] = useState<SalesTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter | null>(null);
+  const [branchFilter, setBranchFilter] = useState<BranchCode | null>(null);
   const [saleMode, setSaleMode] = useState<SaleMode>("sale");
   const [openDropdown, setOpenDropdown] = useState<
     "product" | "quantity" | "payment" | null
@@ -98,6 +109,8 @@ export function SellerSalesView() {
       itemId: "inv-1",
       quantity: 1,
       paymentMethod: "cash",
+      branchCode: "MAG-1",
+      orderKind: "stock",
       deliveryAddress: "",
       deliveryNote: "",
     },
@@ -106,6 +119,8 @@ export function SellerSalesView() {
   const watchedItemId = watch("itemId");
   const watchedQuantity = watch("quantity");
   const watchedPayment = watch("paymentMethod");
+  const watchedBranch = watch("branchCode");
+  const watchedOrderKind = watch("orderKind");
 
   useEffect(() => {
     if (preselectedItemId && typeof preselectedItemId === "string") {
@@ -132,6 +147,7 @@ export function SellerSalesView() {
       if (activeTab === "ongoing" && row.bucket !== "ongoing") return false;
       if (activeTab === "confirmed" && row.bucket !== "confirmed") return false;
       if (paymentFilter && row.paymentMethod !== paymentFilter) return false;
+      if (branchFilter && row.branchCode !== branchFilter) return false;
 
       const q = searchQuery.trim().toLowerCase();
       if (q) {
@@ -144,7 +160,7 @@ export function SellerSalesView() {
       }
       return true;
     });
-  }, [items, activeTab, paymentFilter, searchQuery]);
+  }, [items, activeTab, paymentFilter, branchFilter, searchQuery]);
 
   const selectedProduct =
     (inventory || []).find((i) => i.id === watchedItemId) || inventory?.[0];
@@ -162,6 +178,8 @@ export function SellerSalesView() {
           item_id: values.itemId,
           quantity: values.quantity,
           payment_method: values.paymentMethod,
+          branch_code: values.branchCode,
+          order_kind: values.orderKind,
           address: addr || undefined,
           note: extraNote || undefined,
           discount_request_id: selectedDiscountId || undefined,
@@ -193,6 +211,8 @@ export function SellerSalesView() {
         itemId: values.itemId,
         quantity: 1,
         paymentMethod: "cash",
+        branchCode: values.branchCode,
+        orderKind: "stock",
         deliveryAddress: "",
         deliveryNote: "",
       });
@@ -353,6 +373,32 @@ export function SellerSalesView() {
                 </Pressable>
               );
             })}
+            {BRANCH_OPTIONS.map((br) => {
+              const active = branchFilter === br.value;
+              return (
+                <Pressable
+                  key={br.value}
+                  onPress={() =>
+                    setBranchFilter((prev) =>
+                      prev === br.value ? null : br.value
+                    )
+                  }
+                  className={`px-3 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
+                    active
+                      ? "bg-slate-ink border-slate-ink"
+                      : "bg-white border-slate-border active:bg-slate-50"
+                  }`}
+                >
+                  <Text
+                    className={`text-[12px] font-semibold ${
+                      active ? "text-white" : "text-slate-ink"
+                    }`}
+                  >
+                    {br.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -395,12 +441,27 @@ export function SellerSalesView() {
                     <Text className="w-[62px] text-[14px] font-bold text-slate-ink">
                       {row.code}
                     </Text>
-                    <Text
-                      className="w-[138px] text-[14px] font-medium text-slate-ink pr-2"
-                      numberOfLines={2}
-                    >
-                      {row.productName}
-                    </Text>
+                    <View className="w-[138px] pr-2">
+                      <Text
+                        className="text-[14px] font-medium text-slate-ink"
+                        numberOfLines={2}
+                      >
+                        {row.productName}
+                      </Text>
+                      {row.branchCode || row.orderKind ? (
+                        <Text
+                          className="text-[11px] text-slate-muted mt-0.5"
+                          numberOfLines={1}
+                        >
+                          {[
+                            row.branchCode ? branchLabel(row.branchCode) : null,
+                            row.orderKind ? orderKindLabel(row.orderKind) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </Text>
+                      ) : null}
+                    </View>
                     <View className="w-[122px] pr-2">
                       <Text
                         className="text-[14px] font-semibold text-slate-ink"
@@ -510,6 +571,79 @@ export function SellerSalesView() {
           </View>
 
           <View className="gap-3.5">
+            {saleMode === "sale" ? (
+              <View className="gap-2.5">
+                <View>
+                  <Text className="text-[12px] font-medium text-slate-600 mb-1">
+                    Magazin
+                  </Text>
+                  <View className="flex-row gap-2">
+                    {BRANCH_OPTIONS.map((opt) => {
+                      const active = watchedBranch === opt.value;
+                      return (
+                        <Pressable
+                          key={opt.value}
+                          onPress={() => setValue("branchCode", opt.value)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: active }}
+                          className={`flex-1 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
+                            active
+                              ? "bg-slate-ink border-slate-ink"
+                              : "bg-white border-slate-border active:bg-slate-50"
+                          }`}
+                        >
+                          <Text
+                            className={`text-[12px] font-semibold ${
+                              active ? "text-white" : "text-slate-ink"
+                            }`}
+                          >
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                <View>
+                  <Text className="text-[12px] font-medium text-slate-600 mb-1">
+                    Zakaz görnüşi
+                  </Text>
+                  <View className="flex-row gap-2">
+                    {ORDER_KIND_OPTIONS.map((opt) => {
+                      const active = watchedOrderKind === opt.value;
+                      return (
+                        <Pressable
+                          key={opt.value}
+                          onPress={() => setValue("orderKind", opt.value)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: active }}
+                          className={`flex-1 h-11 lg:h-9 rounded-[8px] border items-center justify-center px-2 ${
+                            active
+                              ? "bg-brand-light border-brand"
+                              : "bg-white border-slate-border active:bg-slate-50"
+                          }`}
+                        >
+                          <Text
+                            className={`text-[12px] font-semibold ${
+                              active ? "text-brand" : "text-slate-ink"
+                            }`}
+                          >
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {watchedOrderKind === "custom" ? (
+                    <Text className="text-[11px] text-slate-muted mt-1">
+                      Individual zakaz: ölçeg we çyzgy üçin Zamerşige ugradylar.
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 Müşderiniň ady, familiýasy

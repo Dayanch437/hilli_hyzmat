@@ -4,17 +4,23 @@ import { StatusTabs } from "@/components/ui/StatusTabs";
 import { BossPurchasePaymentsPanel } from "@/features/approvals/BossPurchasePaymentsPanel";
 import { PurchaseApprovalsPanel } from "@/features/approvals/PurchaseApprovalsPanel";
 import { ValuationApprovalsPanel } from "@/features/approvals/ValuationApprovalsPanel";
+import { ReclamationsPanel } from "@/features/reclamations/ReclamationsPanel";
 import {
   useBossPurchasePaymentsQuery,
   useBossValuationsQuery,
   usePurchaseApprovalsQuery,
 } from "@/hooks/useBossQueries";
+import { useReclamationsQuery } from "@/hooks/useReclamationQueries";
 
 export function BossApprovalsView() {
   const [section, setSection] = useState("orders");
   const { data: orders } = usePurchaseApprovalsQuery("boss");
   const { data: valuations } = useBossValuationsQuery();
   const { data: payments } = useBossPurchasePaymentsQuery();
+  const { data: reclamations } = useReclamationsQuery();
+  const openReclamationsCount = (reclamations?.items ?? []).filter(
+    (r) => r.status !== "resolved"
+  ).length;
 
   return (
     <View className="gap-4">
@@ -45,14 +51,21 @@ export function BossApprovalsView() {
             label: "Import bahalary",
             count: valuations?.pendingCount,
           },
+          {
+            key: "reclamations",
+            label: "Reklamasiýalar",
+            count: openReclamationsCount,
+          },
         ]}
       />
       {section === "orders" ? (
         <PurchaseApprovalsPanel owner="boss" />
       ) : section === "payments" ? (
         <BossPurchasePaymentsPanel />
-      ) : (
+      ) : section === "valuations" ? (
         <ValuationApprovalsPanel />
+      ) : (
+        <ReclamationsPanel />
       )}
     </View>
   );

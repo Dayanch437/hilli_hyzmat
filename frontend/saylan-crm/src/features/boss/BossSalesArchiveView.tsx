@@ -22,8 +22,15 @@ import {
 import { recentMonths } from "@/lib/dates";
 import { apiErrorText, exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
+import {
+  BRANCH_OPTIONS,
+  BranchCode,
+  branchLabel,
+  orderKindLabel,
+} from "@/types/crm";
 
 type PaymentFilter = "all" | "cash" | "card" | "credit";
+type BranchFilter = "all" | BranchCode;
 
 const PERIODS = recentMonths(3);
 const BAR_COLORS = ["bg-brand", "bg-[#7C8BA1]", "bg-[#F59E0B]", "bg-[#94A3B8]"];
@@ -32,6 +39,7 @@ export function BossSalesArchiveView() {
   const showToast = useUiStore((s) => s.showToast);
 
   const [paymentTab, setPaymentTab] = useState<PaymentFilter>("all");
+  const [branchFilter, setBranchFilter] = useState<BranchFilter>("all");
   const [searchText, setSearchText] = useState("");
   const [periodIdx, setPeriodIdx] = useState(0);
   const period = PERIODS[periodIdx];
@@ -44,6 +52,7 @@ export function BossSalesArchiveView() {
 
   const filteredRows = data.rows.filter((row) => {
     if (paymentTab !== "all" && row.paymentGroup !== paymentTab) return false;
+    if (branchFilter !== "all" && row.branchCode !== branchFilter) return false;
     const q = searchText.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -69,10 +78,18 @@ export function BossSalesArchiveView() {
     }
   };
 
-  const headers = ["Sargyt", "Haryt", "Satyjy", "Töleg", "Möçber (TMT)", "Wagt", "Logo Tiger"];
+  const headers = ["Sargyt", "Haryt", "Magazin", "Görnüşi", "Satyjy", "Töleg", "Möçber (TMT)", "Wagt", "Logo Tiger"];
   const exportRows = () =>
     filteredRows.map((r) => [
-      r.code, r.productName, r.seller, r.paymentMethod, r.amountTmt, r.dateTime, r.logoTigerStatus,
+      r.code,
+      r.productName,
+      branchLabel(r.branchCode),
+      orderKindLabel(r.orderKind),
+      r.seller,
+      r.paymentMethod,
+      r.amountTmt,
+      r.dateTime,
+      r.logoTigerStatus,
     ]);
 
   return (
@@ -205,31 +222,64 @@ export function BossSalesArchiveView() {
             </Pressable>
           </View>
 
-          <View className="flex-row flex-wrap gap-2 mb-4">
-            {paymentTabs.map((t) => {
-              const active = t.key === paymentTab;
-              return (
-                <Pressable
-                  key={t.key}
-                  onPress={() => setPaymentTab(t.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  className={`px-3 py-1.5 rounded-[8px] border ${
-                    active
-                      ? "bg-brand-light border-brand/40"
-                      : "bg-white border-slate-border"
-                  }`}
-                >
-                  <Text
-                    className={`text-[12px] font-medium ${
-                      active ? "text-brand font-semibold" : "text-slate-600"
+          <View className="flex-row flex-wrap items-center justify-between gap-2 mb-4">
+            <View className="flex-row flex-wrap gap-2">
+              {paymentTabs.map((t) => {
+                const active = t.key === paymentTab;
+                return (
+                  <Pressable
+                    key={t.key}
+                    onPress={() => setPaymentTab(t.key)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    className={`px-3 py-1.5 rounded-[8px] border ${
+                      active
+                        ? "bg-brand-light border-brand/40"
+                        : "bg-white border-slate-border"
                     }`}
                   >
-                    {t.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      className={`text-[12px] font-medium ${
+                        active ? "text-brand font-semibold" : "text-slate-600"
+                      }`}
+                    >
+                      {t.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View className="flex-row flex-wrap gap-1.5">
+              {(
+                [
+                  { value: "all" as const, label: "Ähli magazin" },
+                  ...BRANCH_OPTIONS,
+                ]
+              ).map((br) => {
+                const active = branchFilter === br.value;
+                return (
+                  <Pressable
+                    key={br.value}
+                    onPress={() => setBranchFilter(br.value)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    className={`px-2.5 py-1.5 rounded-[8px] border ${
+                      active
+                        ? "bg-slate-ink border-slate-ink"
+                        : "bg-white border-slate-border"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-semibold ${
+                        active ? "text-white" : "text-slate-600"
+                      }`}
+                    >
+                      {br.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -272,12 +322,27 @@ export function BossSalesArchiveView() {
                     <Text className="w-[68px] text-[12px] font-semibold text-slate-ink">
                       {row.code}
                     </Text>
-                    <Text
-                      className="w-[165px] text-[12px] font-medium text-slate-ink pr-2"
-                      numberOfLines={1}
-                    >
-                      {row.productName}
-                    </Text>
+                    <View className="w-[165px] pr-2">
+                      <Text
+                        className="text-[12px] font-medium text-slate-ink"
+                        numberOfLines={1}
+                      >
+                        {row.productName}
+                      </Text>
+                      {row.branchCode || row.orderKind ? (
+                        <Text
+                          className="text-[11px] text-slate-muted"
+                          numberOfLines={1}
+                        >
+                          {[
+                            row.branchCode ? branchLabel(row.branchCode) : null,
+                            row.orderKind ? orderKindLabel(row.orderKind) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </Text>
+                      ) : null}
+                    </View>
                     <Text
                       className="w-[125px] text-[12px] text-slate-600 pr-2"
                       numberOfLines={1}

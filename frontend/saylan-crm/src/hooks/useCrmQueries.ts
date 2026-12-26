@@ -47,6 +47,8 @@ import {
   fetchCurrentUser,
   fetchInventoryByCode,
   fetchInventoryList,
+  releaseInventoryReservation,
+  reserveInventoryItem,
   fetchSellerBonuses,
   fetchSellerChecklist,
   fetchSellerDashboard,
@@ -130,6 +132,7 @@ import {
   RejectCashierPaymentPayload,
   ReportVehicleIssuePayload,
   ReportVehicleIssueResponse,
+  ReserveInventoryPayload,
   SaleOrder,
   SellerChecklistSubTask,
   SellerDirectiveItem,
@@ -334,6 +337,30 @@ export function useLogSellerCustomerMutation() {
       logSellerCustomerVisit(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["seller-dashboard"] });
+    },
+  });
+}
+
+export function useReserveInventoryMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ReserveInventoryPayload) =>
+      reserveInventoryItem(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-detail"] });
+    },
+  });
+}
+
+export function useReleaseReservationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reservationId: string) =>
+      releaseInventoryReservation(reservationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-detail"] });
     },
   });
 }

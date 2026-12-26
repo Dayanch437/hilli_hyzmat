@@ -3176,6 +3176,8 @@ export async function resolveMockResponse(
               body.payment_method === "card_online"
             ? "Karta"
             : "Nagt",
+        branchCode: body.branch_code,
+        orderKind: body.order_kind,
         dateLabel: "Şu gün • Häzir",
         statusLabel: "Kassire iberildi",
         statusVariant: "warning",
@@ -4013,6 +4015,46 @@ export async function resolveMockResponse(
     return buildOkResponse(config, filtered);
   }
 
+  if (method === "POST" && path === "/inventory/reserve") {
+    const body = parseBody<{ item_code: string; quantity?: number }>(config.data);
+    const found = mockInventory.find(
+      (i) => i.code === body.item_code || i.sku === body.item_code || i.id === body.item_code
+    );
+    const qty = Math.max(1, Number(body.quantity) || 1);
+    if (found) {
+      const reserved = (found.reservedStock ?? 0) + qty;
+      found.reservedStock = Math.min(found.stock, reserved);
+      found.activeReservationId = `res-${found.id}-${Date.now()}`;
+      return buildOkResponse(config, {
+        success: true,
+        reservation_id: found.activeReservationId,
+        item_code: body.item_code,
+        quantity: qty,
+        free_stock: Math.max(0, found.stock - found.reservedStock),
+        message: `${found.name} (${qty} sany) rezerv edildi`,
+      });
+    }
+    return buildOkResponse(config, {
+      success: false,
+      reservation_id: "",
+      item_code: body.item_code,
+      quantity: qty,
+      free_stock: 0,
+      message: "Haryt tapylmady",
+    });
+  }
+
+  const releaseReserveMatch = path.match(/^\/inventory\/reserve\/([^/]+)$/);
+  if (method === "DELETE" && releaseReserveMatch) {
+    const resId = decodeURIComponent(releaseReserveMatch[1]);
+    const found = mockInventory.find((i) => i.activeReservationId === resId);
+    if (found) {
+      found.reservedStock = Math.max(0, (found.reservedStock ?? 1) - 1);
+      found.activeReservationId = undefined;
+    }
+    return buildOkResponse(config, { success: true, message: "Rezerv boşadyldy" });
+  }
+
   const inventoryCodeMatch = path.match(/^\/inventory\/([^/]+)$/);
   if (method === "GET" && inventoryCodeMatch) {
     const code = decodeURIComponent(inventoryCodeMatch[1]);
@@ -4022,6 +4064,279 @@ export async function resolveMockResponse(
       ) || mockInventory[0];
     return buildOkResponse(config, found);
   }
+  if (method === "GET" && path === "/reclamations") {
+    const store = globalThis as unknown as { __mockReclamations?: unknown[] };
+    const items = store.__mockReclamations ?? [
+      {
+        id: "rek-1",
+        code: "REK-2026-001",
+        orderCode: "#1024",
+        branchCode: "MAG-1",
+        customerName: "Amanmyrat G.",
+        productName: "4 gapyly Şkaf-Kupe",
+        kind: "missing_part",
+        faultStage: "warehouse",
+        status: "open",
+        description: "5/5 korobkadaky çep gapy petlýasy ýetmeýär.",
+        createdAt: "Şu gün",
+      },
+    ];
+    store.__mockReclamations = items;
+    return buildOkResponse(config, { items });
+  }
+
+  if (method === "POST" && path === "/reclamations") {
+    const body = parseBody<Record<string, string>>(config.data);
+    const store = globalThis as unknown as { __mockReclamations?: Record<string, unknown>[] };
+    const list = store.__mockReclamations ?? [];
+    const created = {
+      id: `rek-${Date.now()}`,
+      code: `REK-2026-00${list.length + 1}`,
+      orderCode: body.order_code || "#1030",
+      branchCode: body.branch_code || "MAG-1",
+      customerName: body.customer_name || "Müşderi",
+      productName: body.product_name || "Mebel",
+      kind: body.kind || "damage",
+      faultStage: body.fault_stage || "transit",
+      status: "open",
+      description: body.description || "",
+      createdAt: "Häzir",
+    };
+    store.__mockReclamations = [created, ...list];
+    return buildOkResponse(config, { success: true, reclamation: created });
+  }
+
+  const resolveRekMatch = path.match(/^\/reclamations\/([^/]+)\/resolve$/);
+  if (method === "PATCH" && resolveRekMatch) {
+    const id = decodeURIComponent(resolveRekMatch[1]);
+    const body = parseBody<{ resolution_note?: string }>(config.data);
+    const store = globalThis as unknown as { __mockReclamations?: Record<string, unknown>[] };
+    const found = (store.__mockReclamations ?? []).find((r) => r.id === id);
+    if (found) {
+      found.status = "resolved";
+      found.resolutionNote = body.resolution_note || "Çözüldi";
+    }
+    return buildOkResponse(config, { success: true, message: "Reklamasiýa ýapyldy" });
+  }
+
+  if (method === "GET" && path === "/accountant/reconciliation") {
+    return buildOkResponse(config, {
+      crmVsCashierDiffTmt: 0,
+      crmVsTigerDiffTmt: 4500,
+      warehouseVsTigerDiffItems: 1,
+      overdueTigerQueueCount: 2,
+      summaryNote: "1 Kassa doly gabat gelýär; Logo Tiger nobatynda 2 sany 24 sagatdan geçen dokument bar.",
+      items: [
+        {
+          id: "rec-1",
+          source: "CRM ↔ Kassa",
+          reference: "1 Umumy Kassa",
+          detail: "Şu günki ähli nagt we terminal tölegleri gabat gelýär",
+          diffLabel: "0 TMT (Gabat)",
+          severity: "ok",
+        },
+        {
+          id: "rec-2",
+          source: "CRM ↔ Logo Tiger",
+          reference: "Sargyt #1028",
+          detail: "Kassada tölendi, ýöne heniz Tiger operatory geçirmändir",
+          diffLabel: "+4 500 TMT",
+          severity: "warning",
+        },
+        {
+          id: "rec-3",
+          source: "Sklad ↔ Logo Tiger",
+          reference: "SKU-402 (Şkaf-Kupe)",
+          detail: "1 Merkezi Skladda 1 sany tapawut bar (inwentarizasiýa barlagy)",
+          diffLabel: "-1 sany",
+          severity: "danger",
+        },
+      ],
+    });
+  }
+
+  if (method === "GET" && path === "/dispatch/orders") {
+    return buildOkResponse(config, {
+      items: [
+        {
+          id: "del-1024",
+          orderCode: "#1024",
+          branchCode: "MAG-1",
+          customerName: "Amanmyrat G.",
+          customerPhone: "+993 65 44-11-22",
+          address: "30-njy mkr, 12-nji jaý",
+          floorInfo: "4-nji gat",
+          hasElevator: true,
+          productName: "4 gapyly Şkaf-Kupe",
+          boxesCount: 5,
+          needsAssembly: true,
+          bucket: "unscheduled",
+          statusLabel: "Brigada garaşýar",
+          statusVariant: "warning",
+        },
+        {
+          id: "del-1025",
+          orderCode: "#1025",
+          branchCode: "MAG-2",
+          customerName: "Läle N.",
+          customerPhone: "+993 62 77-33-10",
+          address: "Mir-4, 18-nji jaý",
+          floorInfo: "2-nji gat",
+          hasElevator: false,
+          productName: "Ýumşak Diwan (Loft)",
+          boxesCount: 2,
+          needsAssembly: false,
+          bucket: "today",
+          scheduledDate: "2026-12-26",
+          timeSlot: "14:00–17:00",
+          driverName: "Serdar N.",
+          vehiclePlate: "10-AG-345",
+          loaderNames: ["Maksat B.", "Eziz O."],
+          statusLabel: "Reýsde",
+          statusVariant: "info",
+        },
+      ],
+      crew: {
+        drivers: [
+          { id: "drv-1", name: "Serdar N.", vehiclePlate: "10-AG-345" },
+          { id: "drv-2", name: "Döwlet G.", vehiclePlate: "12-AG-118" },
+        ],
+        loaders: [
+          { id: "ldr-1", name: "Maksat B." },
+          { id: "ldr-2", name: "Eziz O." },
+          { id: "ldr-3", name: "Kemal R." },
+        ],
+        assemblers: [
+          { id: "asm-1", name: "Myrat U." },
+          { id: "asm-2", name: "Söhbet A." },
+        ],
+      },
+    });
+  }
+
+  if (method === "POST" && path === "/dispatch/trips") {
+    return buildOkResponse(config, {
+      success: true,
+      tripId: `trp-${Date.now()}`,
+      message: "Reýs we brigada (Woditel / Ýükçi / Gurnaýjy) tassyklandy",
+    });
+  }
+
+  if (method === "PATCH" && /^\/dispatch\/orders\/[^/]+\/reschedule$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Dostawka täze senä geçirildi",
+    });
+  }
+
+  if (method === "POST" && /^\/delivery\/trips\/[^/]+\/load-confirm$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Ýükçi tarapyndan ýükleme tassyklandy",
+    });
+  }
+
+  if (method === "POST" && /^\/delivery\/trips\/[^/]+\/fuel-log$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Benzin we kilometr hasabaty ýatda saklandy",
+    });
+  }
+
+  if (method === "POST" && /^\/delivery\/orders\/[^/]+\/assembly-complete$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Gurnaýjy tarapyndan gurnama tamamlandy",
+    });
+  }
+
+  if (method === "GET" && path === "/production/orders") {
+    const items = (globalThis as unknown as { __mockProductionOrders?: unknown[] }).__mockProductionOrders ?? [
+      {
+        id: "prd-101",
+        code: "PRD-101",
+        orderCode: "#1031",
+        branchCode: "MAG-1",
+        orderKind: "custom",
+        customerName: "Amanmyrat G.",
+        customerPhone: "+993 65 44-11-22",
+        productName: "Aşhana garnitury (Burçly 3.4m)",
+        stage: "measuring",
+        dimensionsSpec: "Ini 340 sm × Boýy 245 sm × Çuňlugy 60 sm",
+        materialNotes: "MDF 18mm ak mat, Blum petlýa",
+        dueDate: "2027-01-08",
+        createdAt: "Şu gün",
+      },
+      {
+        id: "prd-102",
+        code: "PRD-102",
+        orderCode: "#1029",
+        branchCode: "MAG-2",
+        orderKind: "production",
+        customerName: "Läle N.",
+        customerPhone: "+993 62 77-33-10",
+        productName: "4 gapyly Şkaf-Kupe (Aýnaly)",
+        stage: "cutting",
+        dimensionsSpec: "260 × 240 × 62 sm",
+        materialNotes: "LDSP dub sonoma, alýumin profil",
+        drawingName: "skaf-kupe-102.pdf",
+        dueDate: "2027-01-04",
+        createdAt: "Düýn",
+      },
+    ];
+    (globalThis as unknown as { __mockProductionOrders?: unknown[] }).__mockProductionOrders = items;
+    return buildOkResponse(config, { items });
+  }
+
+  if (method === "POST" && path === "/production/orders") {
+    const body = parseBody<Record<string, string>>(config.data);
+    const store = globalThis as unknown as { __mockProductionOrders?: Record<string, unknown>[] };
+    const list = store.__mockProductionOrders ?? [];
+    const nextNum = 103 + list.length;
+    const created = {
+      id: `prd-${nextNum}`,
+      code: `PRD-${nextNum}`,
+      orderCode: body.order_code || `#${1030 + list.length}`,
+      branchCode: body.branch_code || "MAG-1",
+      orderKind: body.order_kind || "custom",
+      customerName: body.customer_name || "Müşderi",
+      customerPhone: body.customer_phone || "",
+      productName: body.product_name || "Individual mebel",
+      stage: body.order_kind === "production" ? "cutting" : "measuring",
+      dimensionsSpec: body.dimensions_spec || "",
+      materialNotes: body.material_notes || "",
+      dueDate: body.due_date || "—",
+      createdAt: "Häzir",
+    };
+    store.__mockProductionOrders = [created, ...list];
+    return buildOkResponse(config, { success: true, order: created });
+  }
+
+  const prodStageMatch = path.match(/^\/production\/orders\/([^/]+)\/stage$/);
+  if (method === "PATCH" && prodStageMatch) {
+    const id = decodeURIComponent(prodStageMatch[1]);
+    const body = parseBody<Record<string, string>>(config.data);
+    const store = globalThis as unknown as { __mockProductionOrders?: Record<string, unknown>[] };
+    const list = store.__mockProductionOrders ?? [];
+    const found = list.find((i) => i.id === id);
+    if (found) {
+      if (body.stage) found.stage = body.stage;
+      if (body.dimensions_spec !== undefined) found.dimensionsSpec = body.dimensions_spec;
+      if (body.material_notes !== undefined) found.materialNotes = body.material_notes;
+    }
+    return buildOkResponse(config, { success: true, order: found });
+  }
+
+  const prodDrawingMatch = path.match(/^\/production\/orders\/([^/]+)\/drawing$/);
+  if (method === "POST" && prodDrawingMatch) {
+    const id = decodeURIComponent(prodDrawingMatch[1]);
+    const store = globalThis as unknown as { __mockProductionOrders?: Record<string, unknown>[] };
+    const found = (store.__mockProductionOrders ?? []).find((i) => i.id === id);
+    const name = "cyzgy.pdf";
+    if (found) found.drawingName = name;
+    return buildOkResponse(config, { success: true, drawingName: name });
+  }
+
   if (method === "GET" && path === "/checklists/kassir") {
     return buildOkResponse(config, MOCK_CASHIER_CHECKLIST);
   }

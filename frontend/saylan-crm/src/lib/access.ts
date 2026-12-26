@@ -95,6 +95,7 @@ const PANELS: [UserRole, string, [string, string, AccessAction[]][]][] = [
   ]],
   ["LOGISTIKACY", "logistics", [
     ["dashboard", "Esasy", VE],
+    ["dispatch", "Şäheriçi Dostawka", VEAX],
     ["orders", "Sargytlar", VEX],
     ["invoices", "Inwoýslar", VEX],
     ["reconciliation", "Swerka", VEA],
@@ -111,6 +112,9 @@ const PANELS: [UserRole, string, [string, string, AccessAction[]][]][] = [
   ]],
   ["TIGER_OPERATOR", "tiger-operator", [
     ["dashboard", "Tiger Nobaty", VE],
+  ]],
+  ["ONUMCILIK", "production", [
+    ["dashboard", "Önümçilik & Ölçeg", VEAX],
   ]],
 ];
 
@@ -422,4 +426,5 @@ export const DEFAULT_MANAGER_ROLE: Record<UserRole, UserRole | null> = {
   SKLADCY: "LOGISTIKACY",
   ELTIP_BERIJI: "SKLADCY",
   TIGER_OPERATOR: "KOMMERSIYA_DIR",
+  ONUMCILIK: "BOSS",
 };
