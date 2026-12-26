@@ -28,6 +28,7 @@ import {
   useForceAccountantTigerSyncMutation,
   useSendAccountantReportMutation,
 } from "@/hooks/useCrmQueries";
+import { useAccountantReconciliationQuery } from "@/hooks/useReclamationQueries";
 import { formatTmt } from "@/lib/format";
 import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
@@ -49,6 +50,7 @@ export function AccountantTigerSyncView() {
   const globalSearch = useUiStore((s) => s.searchQuery);
 
   const { data, isLoading, refetch } = useAccountantTigerSyncQuery();
+  const { data: reconciliation } = useAccountantReconciliationQuery();
   const forceSyncMutation = useForceAccountantTigerSyncMutation();
   const sendReportMutation = useSendAccountantReportMutation();
 
@@ -153,6 +155,69 @@ export function AccountantTigerSyncView() {
           galyndylarynyň Logo Tiger ERP programmasy bilen deňeşdiriliş hasabaty.
         </Text>
       </View>
+
+      {reconciliation ? (
+        <Card>
+          <View className="flex-row flex-wrap items-center justify-between gap-2 mb-3">
+            <View>
+              <Text className="text-[15px] font-bold text-slate-ink">
+                4-taraplaýyn Swerka: CRM ↔ 1 Kassa ↔ 1 Sklad ↔ Logo Tiger
+              </Text>
+              <Text className="text-[12px] text-slate-muted mt-0.5">
+                {reconciliation.summaryNote}
+              </Text>
+            </View>
+            <View className="flex-row flex-wrap gap-2">
+              <View className="px-2.5 py-1 rounded-[8px] bg-slate-canvas border border-slate-border">
+                <Text className="text-[11.5px] font-semibold text-slate-ink">
+                  CRM↔Kassa: {formatTmt(reconciliation.crmVsCashierDiffTmt)}
+                </Text>
+              </View>
+              <View className="px-2.5 py-1 rounded-[8px] bg-slate-canvas border border-slate-border">
+                <Text className="text-[11.5px] font-semibold text-slate-ink">
+                  Sklad↔Tiger: {reconciliation.warehouseVsTigerDiffItems} tapawut
+                </Text>
+              </View>
+              <View className="px-2.5 py-1 rounded-[8px] bg-[#FEF3C7] border border-[#FDE68A]">
+                <Text className="text-[11.5px] font-semibold text-[#B45309]">
+                  24s+ Tiger nobaty: {reconciliation.overdueTigerQueueCount}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {reconciliation.items.length > 0 ? (
+            <View className="gap-2">
+              {reconciliation.items.map((it) => (
+                <View
+                  key={it.id}
+                  className="flex-row flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[8px] bg-slate-canvas border border-slate-border"
+                >
+                  <View className="flex-1 min-w-[200px]">
+                    <Text className="text-[12.5px] font-semibold text-slate-ink">
+                      {it.source} • {it.reference}
+                    </Text>
+                    <Text className="text-[12px] text-slate-muted">
+                      {it.detail}
+                    </Text>
+                  </View>
+                  <Text
+                    className={`text-[12px] font-bold ${
+                      it.severity === "danger"
+                        ? "text-[#DC2626]"
+                        : it.severity === "warning"
+                        ? "text-[#B45309]"
+                        : "text-[#15803D]"
+                    }`}
+                  >
+                    {it.diffLabel}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
 
       <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">

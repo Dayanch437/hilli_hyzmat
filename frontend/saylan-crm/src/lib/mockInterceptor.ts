@@ -4064,6 +4064,97 @@ export async function resolveMockResponse(
       ) || mockInventory[0];
     return buildOkResponse(config, found);
   }
+  if (method === "GET" && path === "/reclamations") {
+    const store = globalThis as unknown as { __mockReclamations?: unknown[] };
+    const items = store.__mockReclamations ?? [
+      {
+        id: "rek-1",
+        code: "REK-2026-001",
+        orderCode: "#1024",
+        branchCode: "MAG-1",
+        customerName: "Amanmyrat G.",
+        productName: "4 gapyly Şkaf-Kupe",
+        kind: "missing_part",
+        faultStage: "warehouse",
+        status: "open",
+        description: "5/5 korobkadaky çep gapy petlýasy ýetmeýär.",
+        createdAt: "Şu gün",
+      },
+    ];
+    store.__mockReclamations = items;
+    return buildOkResponse(config, { items });
+  }
+
+  if (method === "POST" && path === "/reclamations") {
+    const body = parseBody<Record<string, string>>(config.data);
+    const store = globalThis as unknown as { __mockReclamations?: Record<string, unknown>[] };
+    const list = store.__mockReclamations ?? [];
+    const created = {
+      id: `rek-${Date.now()}`,
+      code: `REK-2026-00${list.length + 1}`,
+      orderCode: body.order_code || "#1030",
+      branchCode: body.branch_code || "MAG-1",
+      customerName: body.customer_name || "Müşderi",
+      productName: body.product_name || "Mebel",
+      kind: body.kind || "damage",
+      faultStage: body.fault_stage || "transit",
+      status: "open",
+      description: body.description || "",
+      createdAt: "Häzir",
+    };
+    store.__mockReclamations = [created, ...list];
+    return buildOkResponse(config, { success: true, reclamation: created });
+  }
+
+  const resolveRekMatch = path.match(/^\/reclamations\/([^/]+)\/resolve$/);
+  if (method === "PATCH" && resolveRekMatch) {
+    const id = decodeURIComponent(resolveRekMatch[1]);
+    const body = parseBody<{ resolution_note?: string }>(config.data);
+    const store = globalThis as unknown as { __mockReclamations?: Record<string, unknown>[] };
+    const found = (store.__mockReclamations ?? []).find((r) => r.id === id);
+    if (found) {
+      found.status = "resolved";
+      found.resolutionNote = body.resolution_note || "Çözüldi";
+    }
+    return buildOkResponse(config, { success: true, message: "Reklamasiýa ýapyldy" });
+  }
+
+  if (method === "GET" && path === "/accountant/reconciliation") {
+    return buildOkResponse(config, {
+      crmVsCashierDiffTmt: 0,
+      crmVsTigerDiffTmt: 4500,
+      warehouseVsTigerDiffItems: 1,
+      overdueTigerQueueCount: 2,
+      summaryNote: "1 Kassa doly gabat gelýär; Logo Tiger nobatynda 2 sany 24 sagatdan geçen dokument bar.",
+      items: [
+        {
+          id: "rec-1",
+          source: "CRM ↔ Kassa",
+          reference: "1 Umumy Kassa",
+          detail: "Şu günki ähli nagt we terminal tölegleri gabat gelýär",
+          diffLabel: "0 TMT (Gabat)",
+          severity: "ok",
+        },
+        {
+          id: "rec-2",
+          source: "CRM ↔ Logo Tiger",
+          reference: "Sargyt #1028",
+          detail: "Kassada tölendi, ýöne heniz Tiger operatory geçirmändir",
+          diffLabel: "+4 500 TMT",
+          severity: "warning",
+        },
+        {
+          id: "rec-3",
+          source: "Sklad ↔ Logo Tiger",
+          reference: "SKU-402 (Şkaf-Kupe)",
+          detail: "1 Merkezi Skladda 1 sany tapawut bar (inwentarizasiýa barlagy)",
+          diffLabel: "-1 sany",
+          severity: "danger",
+        },
+      ],
+    });
+  }
+
   if (method === "GET" && path === "/dispatch/orders") {
     return buildOkResponse(config, {
       items: [
