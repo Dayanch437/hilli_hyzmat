@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Saýlan CRM: how the project works</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 15mm; }
+body { font: 10pt/1.45 Arial, sans-serif; color: #1f2937; margin: 0; }
+header { border-bottom: 2px solid #8a1520; padding-bottom: 9px; margin-bottom: 12px; }
+h1 { font-size: 21pt; margin: 0 0 3px; color: #8a1520; }
+h2 { font-size: 14pt; margin: 20px 0 6px; color: #8a1520; break-after: avoid; }
+h3 { font-size: 11pt; margin: 13px 0 3px; break-after: avoid; }
+p { margin: 5px 0; } .muted { color: #6b7280; }
+table { width: 100%; border-collapse: collapse; margin: 7px 0; font-size: 9pt; }
+thead { display: table-header-group; } th { text-align: left; background: #f3f4f6; }
+th, td { padding: 5px 7px; border: 1px solid #d9dce1; vertical-align: top; } tr { break-inside: avoid; }
+code { font: 8.6pt Menlo, monospace; overflow-wrap: anywhere; }
+pre { font: 8.3pt/1.5 Menlo, monospace; background: #f6f7f8; border: 1px solid #d9dce1; padding: 8px 10px; white-space: pre-wrap; break-inside: avoid; margin: 6px 0; }
+ul, ol { margin: 5px 0; padding-left: 20px; } li { margin: 3px 0; }
+.c { text-align: center; } .new { break-before: page; margin-top: 0; }
+.keep { break-inside: avoid; }
+.flow { display: flex; align-items: stretch; margin: 9px 0; break-inside: avoid; }
+.flow div { flex: 1; border: 1px solid #cfd4da; border-radius: 5px; padding: 7px 8px; font-size: 8.8pt; background: #fff; }
+.flow b { display: block; color: #8a1520; font-size: 9.4pt; }
+.flow i { flex: 0 0 18px; align-self: center; text-align: center; font-style: normal; color: #6b7280; }
+.note { border-left: 3px solid #8a1520; background: #faf5f5; padding: 7px 11px; margin: 9px 0; break-inside: avoid; }
+svg { display: block; width: 100%; margin: 8px 0; }
+</style></head><body>
+<header><h1>Saýlan CRM: how the project works</h1>
+<div class="muted">Structure and logic of the whole project &middot; 26 December 2026</div></header>
+
+<p><b>Saýlan CRM is one app for the whole furniture company.</b> A sale goes from the seller to the cashier, the warehouse and the driver without anyone writing it down twice. Başlyk can follow the work of every department. The company's accounting program, <b>Logo Tiger</b>, stays the source of truth for products, prices, stock and money.</p>
+
+<h2>1. The parts</h2>
+<svg viewBox="0 0 680 178" font-family="Arial" font-size="11">
+ <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8z" fill="#6b7280"/></marker></defs>
+ <g fill="#fff" stroke="#cfd4da"><rect x="1" y="45" width="150" height="78" rx="6"/><rect x="225" y="45" width="180" height="78" rx="6" stroke="#8a1520" stroke-width="1.6"/><rect x="500" y="4" width="179" height="66" rx="6"/><rect x="500" y="106" width="179" height="66" rx="6"/></g>
+ <g fill="#8a1520" font-weight="bold" font-size="12"><text x="14" y="67">App (Expo)</text><text x="238" y="67">Backend (Django API)</text><text x="513" y="25">Own database</text><text x="513" y="127">Logo Tiger</text></g>
+ <g fill="#374151"><text x="14" y="85">Phone and web</text><text x="14" y="101">One panel per job</text><text x="238" y="85">Checks who may do what,</text><text x="238" y="101">does the calculations</text><text x="513" y="43">PostgreSQL: people, orders,</text><text x="513" y="58">tasks, chat, imports, HR</text><text x="513" y="145">SQL Server: products, prices,</text><text x="513" y="160">stock, invoices, money</text></g>
+ <g stroke="#6b7280" fill="none" marker-end="url(#a)"><path d="M152 78H221"/><path d="M224 95H155"/><path d="M406 68 496 42"/><path d="M499 139 409 101"/></g>
+ <g fill="#6b7280" font-size="10"><text x="163" y="70">request</text><text x="166" y="110">answer</text><text x="412" y="38">read and write</text><text x="418" y="140">only read</text></g>
+</svg>
+<table><thead><tr><th style="width:23%">Part</th><th>What it does</th><th style="width:22%">Who works on it</th></tr></thead><tbody>
+<tr><td><b>App</b><br><code>frontend/saylan-crm</code></td><td>The screens people use. It keeps no business data; it asks the backend for everything.</td><td>Your teammate, branch <code>bahadev</code></td></tr>
+<tr><td><b>Backend</b><br><code>backend</code></td><td>The API: login, permissions, rules, calculations.</td><td>Us, branch <code>dayanch_dev</code></td></tr>
+<tr><td><b>Own database</b></td><td>Everything born in the app.</td><td>Backend only</td></tr>
+<tr><td><b>Logo Tiger</b></td><td>The accounting program. The dev server has a copy of it that ends on 21 December 2026.</td><td>The accountant and the Tiger operator</td></tr>
+</tbody></table>
+<p>The agreement between the app and the backend is <code>BACKEND_API_CONTRACT.md</code>: exact paths and field names. The app makes <b>243</b> different calls, and the backend knows <b>239</b> of them.</p>
+
+<div class="note"><b>The most important rule: the backend never writes to Logo Tiger.</b> A sale, new price, customer or expense made in the app goes on a waiting list. The <b>Tiger operator</b> types it into Tiger and saves the receipt number in the app. Until then the app shows it as waiting, and Tiger's stock, prices and balances do not change.</div>
+
+<h2>2. The panels</h2>
+<p>Each person has a role, and the role opens one panel. Başlyk can open all nine.</p>
+<table><thead><tr><th style="width:21%">Panel</th><th>What the person does there</th></tr></thead><tbody>
+<tr><td><b>Başlyk</b></td><td>Sees today's sales and profit, gives tasks, manages employees and permissions, approves big discounts, sets sale prices for imports.</td></tr>
+<tr><td><b>Commercial director</b></td><td>Sets sellers' monthly plans, approves discounts, changes prices, manages customers and contracts, sends reports to Başlyk.</td></tr>
+<tr><td><b>Logistics</b></td><td>Orders furniture from factories, compares what arrived with the invoice, adds customs and transport costs, calculates the real cost.</td></tr>
+<tr><td><b>Warehouse</b></td><td>Prepares and loads orders, records goods in and out, counts the stock.</td></tr>
+<tr><td><b>Seller</b></td><td>Finds products with live prices and stock, makes sales, records visitors, asks for discounts.</td></tr>
+<tr><td><b>Cashier</b></td><td>Takes payment or rejects the sale, closes the shift with a Z-report.</td></tr>
+<tr><td><b>Accountant</b></td><td>Sees cash, banks, income, expenses and taxes; records expenses and transfers; checks payroll if allowed.</td></tr>
+<tr><td><b>Driver / installer</b></td><td>Takes loaded orders, delivers, installs, uploads photos and the customer's confirmation.</td></tr>
+<tr><td><b>HR</b></td><td>Keeps employee files and documents, runs hiring, sends the monthly KPI sheet to the accountant.</td></tr>
+<tr><td><b>Purchasing</b></td><td>Collects requests for materials, compares suppliers, orders, sends invoices, takes in the goods.</td></tr>
+<tr><td><b>Tiger operator</b></td><td>Types the waiting sales, prices, customers, goods and expenses into Tiger. The backend is ready; the app has no screen yet.</td></tr>
+</tbody></table>
+<p><b>Tasks</b> and <b>team chat</b> work for every role. Direct messages are private, even from Başlyk.</p>
+
+<h2>3. Who may do what</h2>
+<p>Opening the panel is the first check. Then ten switches decide what is allowed inside it. Başlyk sets them for a role or for one person; a personal setting replaces the role's.</p>
+<table><thead><tr><th style="width:25%">Switch</th><th>What it controls</th><th style="width:31%">On at the start for</th></tr></thead><tbody>
+<tr><td><code>salesOrders</code></td><td>Sales, customers, the seller and commercial pages</td><td>Seller, commercial, Tiger operator</td></tr>
+<tr><td><code>pricesDiscounts</code></td><td>Approving discounts, changing prices, contracts</td><td>Commercial, seller *</td></tr>
+<tr><td><code>warehouseStock</code></td><td>Products and stock</td><td>Warehouse, seller, commercial, logistics, purchasing</td></tr>
+<tr><td><code>cashRegister</code></td><td>Cashier and accountant pages</td><td>Cashier, accountant</td></tr>
+<tr><td><code>accountingPayroll</code></td><td>Salaries, cost prices and profit</td><td><b>Nobody</b>, only Başlyk</td></tr>
+<tr><td><code>logoTigerErp</code></td><td>The Tiger waiting lists, like the operator</td><td>Nobody; the operator role has them anyway</td></tr>
+<tr><td><code>createEdit</code></td><td>Saving anything; without it a person can only look</td><td>Every role with a panel</td></tr>
+<tr><td><code>deleteData</code></td><td>Deleting customers (leads), deliveries and tasks</td><td>Nobody</td></tr>
+<tr><td><code>exportExcelPdf</code>, <code>createPanel</code></td><td>Saved, but nothing uses them yet</td><td>Export: most office roles</td></tr>
+</tbody></table>
+<p class="muted">* A seller still cannot approve discounts, because that page belongs to the commercial panel.</p>
+<ul>
+<li>When Başlyk switches a role or person off, they are signed out at once.</li>
+<li>Only Başlyk can give finance roles. HR can give a login only to sellers, warehouse workers and drivers.</li>
+</ul>
+
+<h2 class="new">4. The life of a sale</h2>
+<p>All four panels work on the same order. The steps must happen in this sequence; a wrong step is refused.</p>
+<div class="flow"><div><b>1. Seller</b>Chooses the product and customer. The price comes from Tiger, not from the phone.</div><i>&rarr;</i><div><b>2. Cashier</b>Takes the money, or rejects the sale.</div><i>&rarr;</i><div><b>3. Warehouse</b>Prepares, checks the list, loads.</div><i>&rarr;</i><div><b>4. Driver</b>Drives, installs, gets the confirmation.</div></div>
+<pre>pending_payment &rarr; paid &rarr; prepared &rarr; loaded &rarr; on_way &rarr; installed &rarr; completed
+        &darr;
+     rejected</pre>
+<ul>
+<li><b>After payment</b> the order also appears on the Tiger operator's list. The operator enters the invoice and saves its number.</li>
+<li><b>Stock in the app</b> = Tiger's stock minus app sales that the operator has not entered yet. Sellers see what is really left, but the server does not yet stop a sale when nothing is left.</li>
+<li><b>Double taps are safe.</b> Two taps on "pay" take the payment once.</li>
+<li><b>Accountant's check:</b> each app sale is compared with the invoice in Tiger. A wrong total or number is shown.</li>
+</ul>
+
+<h2>5. Discounts and prices</h2>
+<div class="flow"><div><b>1. Seller asks</b>"5% for this customer"</div><i>&rarr;</i><div><b>2. Decision</b>Up to 10%: commercial director. Above 10%: only Başlyk.</div><i>&rarr;</i><div><b>3. Seller sells</b>The server lowers the price, for one sale only.</div></div>
+<ul>
+<li>The director can set a lower limit for one product, for example 3%.</li>
+<li>Nobody can approve their own request.</li>
+<li><b>A new price</b> goes to the Tiger operator. Sales use the old price until it is in Tiger. The 10% rule is for discounts; it does not limit price changes.</li>
+</ul>
+
+<h2>6. The life of an import</h2>
+<div class="flow"><div><b>1. Order</b>Factory, quantity, price in USD.</div><i>&rarr;</i><div><b>2. Compare</b>Invoice against what was loaded. Missing goods need an act.</div><i>&rarr;</i><div><b>3. Costs</b>Customs and transport are shared between products.</div><i>&rarr;</i><div><b>4. Başlyk</b>Sets the sale prices, or sends it back.</div><i>&rarr;</i><div><b>5. Result</b>Prices go to the operator, a task goes to the warehouse.</div></div>
+<div class="keep"><h3>Example of the real cost</h3>
+<pre>10 sofas x $100                      = $1 000
+customs and transport                =   $200   &rarr; $20 for each sofa
+real cost of one sofa  $100 + $20    =   $120
+in manat               $120 x 20 TMT = 2 400 TMT</pre></div>
+<p>If only 8 sofas arrive, the $200 is shared between 8. Costs can be shared by value, weight or volume. The rate is 20 TMT, the one used in Tiger, and logistics can change it. After Başlyk approves, the cost no longer changes.</p>
+
+<h2 class="new">7. The life of a purchase</h2>
+<p>This is for materials bought inside the country, such as MDF, fabric and fittings.</p>
+<div class="flow"><div><b>1. Request</b>The warehouse asks for materials.</div><i>&rarr;</i><div><b>2. Order</b>Purchasing compares the suppliers' prices.</div><i>&rarr;</i><div><b>3. Approval</b>Above 50 000 TMT only Başlyk. Below it, at once.</div><i>&rarr;</i><div><b>4. Payment</b>The accountant pays the invoice.</div><i>&rarr;</i><div><b>5. Goods</b>The warehouse takes them; the operator enters them.</div></div>
+<ul>
+<li>Only Başlyk can change the 50 000 TMT limit.</li>
+<li>If the invoices together are higher than the approved order, Başlyk must approve the extra one.</li>
+<li>Purchasing cannot approve above the limit and cannot pay. The warehouse or purchasing confirms that the goods arrived.</li>
+</ul>
+
+<h2>8. Money, plans and people</h2>
+<h3>Where the numbers come from</h3>
+<table><thead><tr><th style="width:27%">Number</th><th>How it is made</th></tr></thead><tbody>
+<tr><td>Sales</td><td>Tiger invoices minus returns.</td></tr>
+<tr><td>Profit on goods</td><td>Sales minus the cost of the goods in Tiger. The accountant's net profit also subtracts expenses.</td></tr>
+<tr><td>Cash and bank</td><td>Tiger balances. Dollar accounts are shown separately and not added to manat.</td></tr>
+<tr><td>Seller's result</td><td>Tiger sales of that seller this month, compared with the plan from the commercial director.</td></tr>
+<tr><td>Bonuses</td><td>0 for now. The rules are not decided yet.</td></tr>
+</tbody></table>
+<div class="note"><b>Why profit can be missing.</b> Tiger fills in cost prices later. When less than 90% of the sales have a cost, the backend sends 0 with a "no cost yet" mark, because otherwise all sales would look like profit. November 2026 has 70% and December 0%, so the accountant must run the cost calculation in Tiger.</div>
+
+<h3>The waiting lists for the Tiger operator</h3>
+<table><thead><tr><th style="width:27%">List</th><th>Comes from</th></tr></thead><tbody>
+<tr><td>Sales</td><td>Cashier, after payment</td></tr>
+<tr><td>Goods in and out</td><td>Warehouse, and purchases that arrived</td></tr>
+<tr><td>Income, expenses, transfers, advances</td><td>Accountant, customs payments from logistics, and supplier invoices</td></tr>
+<tr><td>New prices</td><td>Commercial director, and Başlyk for imports</td></tr>
+<tr><td>New customers and contracts</td><td>Commercial director</td></tr>
+</tbody></table>
+
+<h3>HR</h3>
+<ul>
+<li>An open job gets candidates. "Hire" creates the employee file, and a login when the job is seller, warehouse worker or driver.</li>
+<li>Passport and contract scans can be opened only by HR and Başlyk.</li>
+<li>At the end of the month HR sends the KPI results to the accountant. Salaries are not in that sheet.</li>
+</ul>
+
+<h2 class="new">9. Where things are in the code</h2>
+<pre>hilli_hyzmat/
+  backend/
+    api/v1/app/      the API for the app, about one file per panel:
+                     seller, cashier, warehouse, delivery, accountant,
+                     commercial, logistics, purchasing, hr, boss ...
+    api/v1/crm/      the Tiger operator's waiting lists, leads, deliveries
+    api/v1/ (others) older API for users, tasks, Tiger: still used
+    apps/            data and rules:
+      users/         people, roles, switches, login
+      crm/           orders, prices, discounts, customers, expenses
+      hr/            tasks, daily duties, employee files, hiring
+      logistics/     imports and their costs
+      purchasing/    materials, suppliers, invoices
+      chat/          rooms and messages
+      tiger/         reads Logo Tiger; no code here writes to it
+      attendance/    NFC cards and leave, not connected to the app yet
+    core/settings/   settings for development and the server
+  frontend/          the app (saylan-crm); only your teammate changes it
+  docs/              guides</pre>
+<div class="keep"><h3>What happens when a seller opens the product list</h3>
+<ol>
+<li>The app sends <code>GET /api/v1/inventory</code> with the login token.</li>
+<li>The backend checks the token, the panel and the <code>warehouseStock</code> switch.</li>
+<li>It reads products from Tiger. An answer is kept for 30 seconds so that Tiger is not overloaded.</li>
+<li>It subtracts app sales that are not in Tiger yet, and sends the list.</li>
+</ol>
+<p>If Tiger does not answer, the app gets an error, never false zeros.</p></div>
+
+<h2>10. Branches, server and safety</h2>
+<div class="flow"><div><b>dayanch_dev</b>Backend work</div><i>&rarr;</i><div><b>main</b>Finished work from both branches, joined with a pull request</div><i>&rarr;</i><div><b>Dev server</b>Gets the code from <code>main</code></div></div>
+<ul>
+<li><b>On the server:</b> Nginx receives requests, Gunicorn runs the backend, PostgreSQL keeps our data, and the Tiger copy runs in Docker.</li>
+<li><b>Backup:</b> every night at 03:00 server time, kept for 14 days. The copies are on the same server.</li>
+<li><b>Tests:</b> 220 automatic tests check the rules in this document.</li>
+</ul>
+
+<h2 class="new">11. What is ready and what is left</h2>
+<table><thead><tr><th style="width:40%">Panel</th><th class="c">Calls that work</th><th>Not included</th></tr></thead><tbody>
+<tr><td>Login and chat</td><td class="c">7 / 7</td><td></td></tr>
+<tr><td>Başlyk</td><td class="c">15 / 18</td><td>Attendance and two calls the app does not use</td></tr>
+<tr><td>Commercial director</td><td class="c">26 / 26</td><td></td></tr>
+<tr><td>Logistics</td><td class="c">24 / 24</td><td>PDF of the shortage act</td></tr>
+<tr><td>Warehouse</td><td class="c">23 / 24</td><td>A path the app does not use</td></tr>
+<tr><td>Seller</td><td class="c">19 / 19</td><td></td></tr>
+<tr><td>Cashier</td><td class="c">23 / 23</td><td></td></tr>
+<tr><td>Accountant</td><td class="c">26 / 26</td><td></td></tr>
+<tr><td>Driver</td><td class="c">19 / 20</td><td>A path the app does not use</td></tr>
+<tr><td>HR</td><td class="c">17 / 25</td><td>Attendance and leave</td></tr>
+<tr><td>Purchasing</td><td class="c">29 / 29</td><td>Messages to suppliers by WhatsApp</td></tr>
+</tbody></table>
+<p>Excel and PDF exports, printing, route planning and WhatsApp are counted as working calls, but they only answer "not available" for now.</p>
+
+<h3>The app still needs</h3>
+<ol>
+<li>A screen for the Tiger operator. Without it nothing made in the app reaches Tiger.</li>
+<li>A page where Başlyk sets import prices and approves purchases, and a list of supplier invoices for the accountant.</li>
+<li>A button for sellers to ask for a discount.</li>
+<li>A "new candidate" form for HR.</li>
+<li>A form for a supplier's price offer, so purchasing can compare them.</li>
+<li>Uploading real files for imports, invoices and HR documents.</li>
+</ol>
+<p>The full list is in <code>docs/FRONTEND_GUIDE.md</code>.</p>
+
+<h3>Waiting for a decision</h3>
+<ul>
+<li><b>Bonus rules:</b> how much a person earns, and for what result.</li>
+<li><b>Attendance and leave:</b> when to build them.</li>
+<li><b>Stock at 0:</b> should the server stop the sale, or do we also sell to order?</li>
+</ul>
+
+<h2>Small dictionary</h2>
+<table><tbody>
+<tr><td style="width:27%"><b>API</b></td><td>The addresses the app calls to get or save data.</td></tr>
+<tr><td><b>Role, panel, switch</b></td><td>The job, the screens it opens, and what is allowed inside.</td></tr>
+<tr><td><b>Branch, <code>main</code></b></td><td>Separate lines of work in Git; <code>main</code> is the finished one.</td></tr>
+<tr><td><b>Migration</b></td><td>A step that changes the database tables after new code.</td></tr>
+<tr><td><b>Deploy</b></td><td>Putting the new code on the server.</td></tr>
+</tbody></table>
+</body></html>

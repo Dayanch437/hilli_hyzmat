@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from crm.models import CountLine, InventoryCount, ItemPlace, Order, StockMovement
 from hr.models import Task, TaskProgress
+from purchasing.models import PurchaseRequest
 from tiger.services import get_product, get_products
 from users.enums import Roles
 from users.models import Staff
@@ -225,20 +226,37 @@ class InboundView(WarehouseView):
 
 @extend_schema(tags=["App: Warehouse"], responses={201: OpenApiTypes.OBJECT})
 class SupplierOrderView(WarehouseView):
-    """Sends a purchase request as a task to purchasing and logistics, or to Baslyk."""
+    """
+    Every product becomes a request on the purchasing page. Purchasing and logistics, or
+    Baslyk if there are none, also get one task.
+    """
 
     @extend_schema(request=SupplierOrderInput)
     @transaction.atomic
     def post(self, request):
         data = self.read(SupplierOrderInput)
         codes = data.get("itemIds", [])
-        lines = []
+        lines, asked = [], []
         for code in codes[:50]:
             product = get_product(code)
+            asked.append(
+                PurchaseRequest(
+                    created_by=request.user,
+                    product=product["name"] if product else code,
+                    sku=code,
+                    category=(product or {}).get("category") or "",
+                    note=data.get("note", ""),
+                    stock_then=product["stock"] if product else None,
+                    stock_unit=(product or {}).get("unit") or "",
+                )
+            )
             lines.append(f"• {product['name']} ({code})" if product else f"• {code}")
         note = data.get("note", "").strip()
         if not lines and not note:
             raise serializers.ValidationError({"detail": "Haryt saýlaň ýa-da bellik ýazyň."})
+        if not asked:
+            asked = [PurchaseRequest(created_by=request.user, product=note[:255], note=note)]
+        PurchaseRequest.objects.bulk_create(asked)
 
         active = Staff.objects.filter(is_active=True)
         buyers = list(

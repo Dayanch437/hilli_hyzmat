@@ -128,8 +128,16 @@ class SaleInput(serializers.Serializer):
     payment_method = serializers.ChoiceField(
         choices=("cash", "card_terminal", "card_online", "installment")
     )
+    address = serializers.CharField(max_length=500, required=False, allow_blank=True)
     note = serializers.CharField(max_length=2000, required=False, allow_blank=True)
     discount_request_id = serializers.IntegerField(required=False, allow_null=True)
+
+    def validate(self, data):
+        # The app also puts the address in front of the note: "address • note"
+        address, note = data.get("address", "").strip(), data.get("note", "").strip()
+        if address and (note == address or note.startswith(f"{address} •")):
+            note = note[len(address):].lstrip(" •")
+        return {**data, "address": address, "note": note}
 
 
 class QuickLeadInput(serializers.Serializer):
@@ -335,7 +343,8 @@ class SalesView(SellerView):
             data.get("discount_request_id"),
             customer_name=data["customer_name"],
             customer_phone=normalize_phone(data["phone"]),
-            note=data.get("note", ""),
+            address=data["address"],
+            note=data["note"],
         )
         sale = {
             "id": str(order.pk),
@@ -347,6 +356,7 @@ class SalesView(SellerView):
             "amount_tmt": money(order.amount),
             "payment_method": order.payment_method,
             "status": STAGE_LABELS[order.status],
+            "address": order.address,
             "note": order.note,
             "created_at": order.created_at.isoformat(),
         }

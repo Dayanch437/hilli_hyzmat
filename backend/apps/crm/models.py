@@ -167,7 +167,8 @@ class Order(BaseModel):
     )
     customer_name = models.CharField(max_length=255, blank=True)
     customer_phone = models.CharField(max_length=50, blank=True)
-    note = models.TextField(blank=True)  # the sale form asks for the delivery address here
+    address = models.CharField(max_length=500, blank=True)
+    note = models.TextField(blank=True)  # older sales have the delivery address here
 
     # Product facts are copied from Tiger at the moment of sale, so later changes do not alter it
     item_code = models.CharField(max_length=64, blank=True, db_index=True)
@@ -232,6 +233,14 @@ class Order(BaseModel):
     @property
     def code(self) -> str:
         return f"#{1000 + self.pk}"
+
+    @property
+    def delivery_address(self) -> str:
+        return self.address or self.note
+
+    @property
+    def extra_note(self) -> str:
+        return self.note if self.address else ""
 
     def _need(self, *allowed: str) -> None:
         if self.status not in allowed:

@@ -1,8 +1,8 @@
 # Saýlan CRM: backend guide for the frontend
 
-Status on 25 December 2026, branch `dayanch_dev`.
+Status on 26 December 2026, branch `dayanch_dev`.
 
-**199 of the 212 calls in [`BACKEND_API_CONTRACT.md`](../frontend/saylan-crm/BACKEND_API_CONTRACT.md) work.** They use your paths and field names, so most screens should work once you set the address.
+**The backend knows 239 of the 243 calls in the app on `main`.** Your newest commits on `bahadev` add 19 more; see "Your newest changes" below. All calls use your paths and field names, so most screens should work once you set the address.
 
 Every endpoint is described in [`backend/API_DOCS.md`](../backend/API_DOCS.md) and in Swagger at `/api/docs/`.
 
@@ -65,14 +65,32 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 
 ### Your contract needs an update
 
-`BACKEND_API_CONTRACT.md` still says 79 calls are pending. Merge `main` into `bahadev` and check these:
+`BACKEND_API_CONTRACT.md` still says that procurement, commercial, HR and logistics are pending. Merge `main` into `bahadev` and check these:
 
-- **Commercial, logistics and HR are built.** Only attendance and leave answer `409`.
+- **Commercial, logistics, HR and purchasing are built.** Only attendance and leave answer `409`.
 - **Decided:** the panel code is `TIGER_OPERATOR`, and import prices use `items` and `bossPriceTmt`.
 - **Not in the contract yet:** `GET`, `POST /seller/discount-requests`; `POST /hr/candidates`; `PATCH /hr/vacancies/{id}`; `POST /boss/valuations/{id}/return`; `/crm/tiger-queue/prices/`, `/customers/` and `/contracts/`.
-- **`UPJUNCILIK` (purchasing) is not in the contract, and the backend does not have it yet.** Its pages show sample data. Please add its 7 calls and the planned pages to the contract.
+- **Purchasing calls that are not in the contract:** see "Purchasing" in section 4.
 - **Not needed:** `GET /employees` and `GET /bonuses` have no screen. For `/checklists/:role` use each panel's own checklist.
 - **For real testing** set `EXPO_PUBLIC_ENABLE_MOCK_FALLBACK=false`. Otherwise a missing call shows sample data.
+
+### Your newest changes (`bahadev`, commit `29e68c7`)
+
+Keep your paths and field names: the backend will follow Sections 5.1 and 5.12 of your contract. **None of this is on the server yet:**
+
+| Your change | Backend today |
+|---|---|
+| `/boss/purchase-orders`, `/commercial/purchase-orders` and their `decision` | Not built. Until then `/boss/purchases` does the same job for Başlyk (see "Purchasing" in section 4) |
+| Every order goes to Başlyk, then to the commercial director | Not decided. Today only orders above 50 000 TMT go to Başlyk, and the director takes no part. Dayanch will answer |
+| `GET /boss/valuations` as `{ pendingCount, batches }` | Returns a list. `approve` already accepts your `items` and `bossPriceTmt` |
+| `logistics/invoices/upload` with `invoiceFile`, `packingListFile` | Expects `invoice` and `packingList`; `.xls` files cannot be read, only `.xlsx` and `.csv` |
+| `procurement/payments/upload` with `file` | ✅ Works |
+| `cashier/z-report/close` with the counted cash | The new fields are ignored |
+| Başlyk bonuses, sales archive, monthly report, settings, profile, backup, Tiger check | Not built |
+| `PATCH /boss/directives/{id}/status` and the new fields of `/boss/dashboard` | Not built |
+| `GET /attendance?period=` | Waits, with all attendance |
+
+Answers to your open questions: the backend role `Satyn Alma` **is** the panel `UPJUNCILIK`. The amount limit and the director's right to return an order wait for Dayanch, and so do the bonus rules.
 
 | Panel | Calls | Notes |
 |---|---|---|
@@ -86,6 +104,7 @@ You can test login, roles, tasks and chat this way. Stock, sales and accounting 
 | Accountant (`BUHGALTER`) | 26 / 26 | |
 | Commercial director (`KOMMERSIYA_DIR`) | 26 / 26 | |
 | Logistics (`LOGISTIKACY`) | 24 / 24 | |
+| Purchasing (`UPJUNCILIK`) | 29 / 29 | WhatsApp and price inquiries answer `409 not_available` |
 | HR (`HR`) | 17 / 25 | Attendance and leave come later; those calls answer `409 not_available` |
 
 ### How a sale moves
@@ -117,9 +136,9 @@ The "sync" buttons only check that Tiger answers.
 
 ### Needed before people can use it
 
-1. **Management page ignores the server.** It requests roles and employees but shows its built-in list. Save the replies with `setRoles`, `setEmployees` and `setConfig`.
+1. ✅ **Management page uses the server.** Done.
 
-2. **New employee: show the temporary password.** The server returns it only once, and the new employee cannot log in without it.
+2. ✅ **New employee: show the temporary password.** The server returns it only once, and the new employee cannot log in without it.
 
    ```json
    POST /api/v1/boss/employees
@@ -131,23 +150,11 @@ The "sync" buttons only check that Tiger answers.
 
    ✅ The "change password" screen is done. The server asks for at least 8 characters, not 6.
 
-3. **Editing an employee is not sent.** The form changes only the screen. Send `PATCH /api/v1/users/staff/{id}/` (this path does end with a slash) with `first_name`, `last_name`, `phone_number` or `role_ids`.
+3. ✅ **Editing an employee is sent.** Done.
 
-4. **Tasks need real employee ids.** The app sends `emp-1`, which answers `400`. Take the ids from `GET /api/v1/boss/employees`. These group ids also work: `all`, `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr`.
+4. ✅ **Tasks use real employee ids.** Done.
 
-5. **Photos: send the file.** The app sends only a label.
-
-   ```js
-   const form = new FormData();
-   form.append("file", file);       // JPG, PNG or WEBP, up to 10 MB
-   form.append("label", "Diwan");
-   form.append("kind", "photo");    // or "signature"
-   await apiClient.post(`/delivery/orders/${id}/photos`, form, {
-     headers: { "Content-Type": "multipart/form-data" },
-   });
-   ```
-
-   Each photo has a `url`. Request it with the login header; a plain image tag will not load it.
+5. ✅ **Driver photos are uploaded.** Done.
 
 6. ✅ **Başlyk can open every panel.** Done.
 
@@ -170,14 +177,16 @@ The "sync" buttons only check that Tiger answers.
 
 8. **Başlyk home page has fixed numbers:** 34 customers, 92% finished work, 92 800 TMT profit, +14.2%. Today's sales also shows 48 500 when the server gives an error.
 9. **Bank names:** the accountant's page shows Halkbank and Senagat. The company uses other banks. Take their names from `GET /api/v1/accountant/accounts`.
-10. **`hidden` list:** `accountant/dashboard` and `accountant/expenses` name the figures this person may not see. Hide them instead of showing `0`.
+10. ✅ **The accountant pages use `hidden`.** Done.
+
 11. **WhatsApp:** the app says a task was sent by WhatsApp. Nothing is sent.
 12. **Completing a task** on the Başlyk page changes only the screen. There is no call for it yet.
 
 ### Improvements
 
-13. **Sale form:** add a separate address field. Today the driver sees the delivery note (`note`).
-14. **Chat:** reload messages every few seconds while the chat is open. There is no WebSocket yet.
+13. ✅ **Sale address.** Your `address` field is saved. The driver and the warehouse get `address`, and the rest of the note as `customerNote`; please show it. You can stop putting the address into `note`.
+14. ✅ **Chat reloads by itself.** Done.
+
 15. **Exports:** the app expects only a file name. Exports answer `409` until the app can download a file.
 16. **Import prices:** Başlyk needs a page for them. See "Logistics" below.
 
@@ -238,6 +247,26 @@ The "sync" buttons only check that Tiger answers.
 35. **Hide what is in `hidden`.** `attendance` and `leave` are empty for everyone, and the app would show an empty `dailyStatus` as "Rugsatda" (on leave). `salary` is empty without permission; leave out `baseSalaryTmt` then, because the form always sends `4000`.
 36. **Months:** use `availableMonths` from `payroll-kpi`, and send the chosen `month` to `send-to-accountant`.
 
+### Purchasing
+
+The role `Satyn Alma` opens `UPJUNCILIK`. Orders above 50 000 TMT wait for Başlyk; smaller ones are approved when they are sent. Only Başlyk can change that limit: for others the settings page answers `403` when the limit differs, and `canChangeLimit` is `false`.
+
+37. **Approving purchases.** Your `/boss/approvals` screen needs `/boss/purchase-orders`, which is not built yet. What works today:
+
+    | Call | Use |
+    |---|---|
+    | `GET /api/v1/boss/purchases` | `orders` and `payments` that wait for Başlyk |
+    | `POST /api/v1/boss/purchases/{id}/approve` or `/return` | `{ "note": "" }`; `return` needs a note |
+    | `POST /api/v1/boss/purchase-payments/{id}/approve` or `/reject` | The same; only invoices above their order come here |
+
+38. **The accountant needs a list of supplier invoices.** `GET /api/v1/accountant/purchase-payments`, then `POST /api/v1/accountant/purchase-payments/{id}/pay` with `{ "accountLabel": "" }`.
+39. **Suppliers' offers have to be typed in.** The app has no form for it, and the server does not invent offers: a new order has one. Send `POST /api/v1/procurement/orders/{id}/quotes` with `supplierName`, `totalPriceTmt`, `deliveryDays`, `note`.
+40. **Changing a supplier's price or phone:** `PATCH /api/v1/procurement/suppliers/{id}` with the same fields as adding one.
+41. ✅ **The real invoice is uploaded.** To open it use `attachmentUrl` with the login header.
+42. **Order of steps.** An invoice or a receiving act needs an approved order; otherwise the answer is `409` with `code: "purchase_state"` and the reason in `detail`.
+43. **Names in the code:** "Myrat B.", "Maral O.", "MDF-Turkmen HJ", `#PO-2026-105`. `chat/send` finds a person by exact name, so use names from the server. A supplier cannot be written to.
+44. **Always empty:** ratings, budget and due dates. Hide them.
+
 ---
 
 ## 5. What is left in the backend
@@ -247,7 +276,7 @@ The "sync" buttons only check that Tiger answers.
 | Later | Attendance and leave: `/attendance/today`, `/hr/attendance/*`, `/hr/leave-documents/*`, `/hr/tabel/export` |
 | Waiting for rules from Dayanch | Bonuses. The pages answer, but every value is `0` |
 
-**These answer `409 not_available`:** all `export` and `export-pdf` calls, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `accountant/backup`, `POST /accountant/accounts` and `POST /warehouse/inventory`.
+**These answer `409 not_available`:** all `export` and `export-pdf` calls, `waybill-pdf`, `cashier/printer/test`, `delivery/route/optimize`, `accountant/backup`, `POST /accountant/accounts`, `POST /warehouse/inventory`, and in purchasing `rfq`, `rfq/broadcast` and `send-whatsapp`.
 
 **These answer an empty list:** `delivery/vehicles` and the stops of `delivery/route`, because no GPS or map positions are recorded.
 

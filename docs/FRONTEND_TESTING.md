@@ -36,6 +36,7 @@ This repository is public, so the passwords are not here. Ask Dayanch for `TEST_
 | `test_operator` | Tiger operatory | `TIGER_OPERATOR` | Login and lists ready, no screen yet |
 | `test_kommersiya` | Kommersiýa Dir. | `KOMMERSIYA_DIR` | All pages |
 | `test_logistika` | Logistikaçy | `LOGISTIKACY` | All pages |
+| `test_upjuncilik` | Üpjünçilik | `UPJUNCILIK` | All pages |
 | `test_hr` | Otdel Kadr | `HR` | All pages except attendance and leave |
 
 `test_operator` logs in through `/auth/login` like everyone else.
@@ -102,7 +103,16 @@ Do not switch off whole roles while others are testing: it logs out everyone wit
 - [ ] Mark the sale as entered with any number: `POST /crm/tiger-queue/{id}/entered/` with `{ "fiche_no": "TEST-1" }`.
 - [ ] In the cashier's list, `logoTigerSynced` is now `true`.
 
-## Part 9. Chat, two accounts
+## Part 9. Purchasing, `test_upjuncilik`
+
+- [ ] As `test_skladcy`, ask for a material: `POST /procurement/requests`. It appears on the purchasing page.
+- [ ] Turn it into an order and send it. Below 50 000 TMT it is approved at once.
+- [ ] An order above 50 000 TMT waits. As `test_baslyk`: `POST /boss/purchases/{id}/approve`.
+- [ ] Changing the limit in settings answers `403`. This is correct: only Başlyk may do it.
+- [ ] Add an invoice. As `test_buhgalter`: `POST /accountant/purchase-payments/{id}/pay`.
+- [ ] Create a receiving act and confirm it. As `test_operator`, the goods are in `GET /crm/tiger-queue/movements/`.
+
+## Part 10. Chat, two accounts
 
 - [ ] Send a message in `# Umumy`. The other person sees it, with an unread count.
 - [ ] Send a direct message. A third account cannot see it.

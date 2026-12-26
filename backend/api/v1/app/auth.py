@@ -25,6 +25,7 @@ PANEL_TITLES = {
     Panel.ELTIP_BERIJI: "Eltip beriji / Ussa",
     Panel.HR: "Otdel Kadr",
     Panel.TIGER_OPERATOR: "Logo Tiger operatory",
+    Panel.UPJUNCILIK: "Satyn alyş we Üpjünçilik Müdiri",
 }
 
 
