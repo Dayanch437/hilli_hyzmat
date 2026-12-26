@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/DataState";
 import { useCreateBossDirectiveMutation } from "@/hooks/useCrmQueries";
+import { fetchBossQuickEmployees } from "@/lib/bossManagementApi";
 import { useUiStore } from "@/store/uiStore";
 import { Directive, StatusVariant } from "@/types/crm";
 
@@ -31,15 +33,16 @@ const directiveFormSchema = z.object({
 
 type DirectiveFormValues = z.infer<typeof directiveFormSchema>;
 
-const RECIPIENT_OPTIONS = [
+const DEPARTMENT_RECIPIENTS = [
   { id: "all", label: "Ähli işgärler", role: "Ähli bölümler" },
   { id: "dept-satyjy", label: "Satyjylar", role: "Satyjy bölümi" },
   { id: "dept-kassir", label: "Kassir", role: "Kassa bölümi" },
-  { id: "dept-delivery", label: "Eltip beriji", role: "Logistika" },
-  { id: "emp-1", label: "Merdan K.", role: "Satyjy" },
-  { id: "emp-3", label: "Aýna M.", role: "Kassir" },
-  { id: "emp-5", label: "Serdar N.", role: "Eltip beriji" },
-  { id: "emp-2", label: "Jemal S.", role: "Satyjy" },
+  { id: "dept-delivery", label: "Eltip beriji", role: "Eltip bermek" },
+  { id: "dept-warehouse", label: "Sklad", role: "Ammar bölümi" },
+  { id: "dept-accountant", label: "Buhgalter", role: "Buhgalteriýa" },
+  { id: "dept-commercial", label: "Kommersiýa bölümi", role: "Kommersiýa" },
+  { id: "dept-logistics", label: "Logistika", role: "Logistika" },
+  { id: "dept-hr", label: "Otdel Kadr", role: "HR bölümi" },
 ];
 
 const QUICK_DEPT_CHIPS = ["Satyjylar", "Kassir", "Eltip beriji"];
@@ -66,6 +69,22 @@ export function BossDirectivesView({
 }: BossDirectivesViewProps) {
   const createDirectiveMutation = useCreateBossDirectiveMutation();
   const showToast = useUiStore((s) => s.showToast);
+
+  const employeesQuery = useQuery({
+    queryKey: ["boss-quick-employees"],
+    queryFn: () => fetchBossQuickEmployees(),
+  });
+
+  const recipientOptions = useMemo(() => {
+    const staffOptions = (employeesQuery.data ?? [])
+      .filter((e) => e.active)
+      .map((e) => ({
+        id: e.id,
+        label: e.fullName,
+        role: e.roleLabel || e.roleKey,
+      }));
+    return [...DEPARTMENT_RECIPIENTS, ...staffOptions];
+  }, [employeesQuery.data]);
 
   const [activeTab, setActiveTab] = useState<FilterKey>("all");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -118,7 +137,7 @@ export function BossDirectivesView({
 
   const submitDirective = (viaWhatsApp: boolean) =>
     handleSubmit(async (values) => {
-      const matched = RECIPIENT_OPTIONS.find((o) => o.label === values.assignee);
+      const matched = recipientOptions.find((o) => o.label === values.assignee);
       try {
         const res = await createDirectiveMutation.mutateAsync({
           employee_id: matched?.id || "all",
@@ -136,13 +155,13 @@ export function BossDirectivesView({
           createdAt: "Häzir",
           author: "Döwran S. (Başlyk)",
           urgent: values.priority === "urgent",
-          status: "Ýerine ýetirilýär",
-          sentViaWhatsApp: viaWhatsApp,
+          status: "Garaşýar",
+          sentViaWhatsApp: false,
         };
         onCreateDirective(created);
         showToast(
           viaWhatsApp
-            ? `Görkezme panele we WhatsApp arkaly ugradyldy (${values.assignee})`
+            ? `Görkezme panele iberildi (${values.assignee}). WhatsApp ugradyşy entek işjeň däl.`
             : `Görkezme panele üstünlikli iberildi (${values.assignee})`,
           "success"
         );
@@ -152,8 +171,12 @@ export function BossDirectivesView({
           priority: values.priority,
           deadline: "16:00",
         });
-      } catch {
-        showToast("Görkezme ibermekde näsazlyk ýüze çykdy", "error");
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.employee_id?.[0] ||
+          err?.response?.data?.detail ||
+          "Görkezme ibermekde näsazlyk ýüze çykdy";
+        showToast(msg, "error");
       }
     })();
 
@@ -276,7 +299,7 @@ export function BossDirectivesView({
 
           {pickerOpen && (
             <View className="border border-slate-border rounded-[10px] bg-white mt-1.5 overflow-hidden">
-              {RECIPIENT_OPTIONS.map((opt) => (
+              {recipientOptions.map((opt) => (
                 <Pressable
                   key={opt.id}
                   onPress={() => {

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,6 +31,7 @@ import {
   useVehiclesQuery,
   useWeeklySalesQuery,
 } from "@/hooks/useCrmQueries";
+import { fetchBossQuickEmployees } from "@/lib/bossManagementApi";
 import { formatTmt } from "@/lib/format";
 import { useBossDashboardConfig } from "@/store/useBossDashboardConfig";
 import { useUiStore } from "@/store/uiStore";
@@ -43,13 +45,13 @@ const directiveSchema = z.object({
 
 type DirectiveForm = z.infer<typeof directiveSchema>;
 
-const ASSIGNEE_OPTIONS = [
+const DEPARTMENT_ASSIGNEE_OPTIONS = [
   { id: "all", label: "Ähli işgärler" },
-  { id: "emp-1", label: "Merdan K. (Satyjy)" },
-  { id: "emp-2", label: "Jemal S. (Satyjy)" },
-  { id: "emp-3", label: "Aýna M. (Kassir)" },
-  { id: "emp-5", label: "Serdar N. (Eltip beriji)" },
-  { id: "emp-4", label: "Maral O. (Buhgalter)" },
+  { id: "dept-satyjy", label: "Satyjylar" },
+  { id: "dept-kassir", label: "Kassir" },
+  { id: "dept-delivery", label: "Eltip beriji" },
+  { id: "dept-warehouse", label: "Sklad" },
+  { id: "dept-accountant", label: "Buhgalter" },
 ];
 
 interface BossOverviewProps {
@@ -61,9 +63,23 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
   const { data: attendance, isLoading: attLoading } = useAttendanceQuery();
   const { data: weeklySales } = useWeeklySalesQuery();
   const { data: vehicles } = useVehiclesQuery();
+  const employeesQuery = useQuery({
+    queryKey: ["boss-quick-employees"],
+    queryFn: () => fetchBossQuickEmployees(),
+  });
   const createDirectiveMutation = useCreateBossDirectiveMutation();
   const showToast = useUiStore((s) => s.showToast);
   const { chartType, widgets } = useBossDashboardConfig();
+
+  const assigneeOptions = useMemo(() => {
+    const staffOptions = (employeesQuery.data ?? [])
+      .filter((e) => e.active)
+      .map((e) => ({
+        id: e.id,
+        label: `${e.fullName} (${e.roleLabel || e.roleKey})`,
+      }));
+    return [...DEPARTMENT_ASSIGNEE_OPTIONS, ...staffOptions];
+  }, [employeesQuery.data]);
 
   const liveStaff = dashboard?.live_staff || attendance || [];
   const staffOnline =
@@ -101,7 +117,7 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
 
   const submitDirective = (viaWhatsApp: boolean) =>
     handleSubmit(async (values) => {
-      const selectedOption = ASSIGNEE_OPTIONS.find(
+      const selectedOption = assigneeOptions.find(
         (opt) => opt.label === values.assignee
       );
       try {
@@ -123,23 +139,28 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
           author: "Döwran S. (Başlyk)",
           urgent: true,
           status: "Garaşýar",
-          sentViaWhatsApp: viaWhatsApp,
+          sentViaWhatsApp: false,
         };
         onCreateDirective(newDirective);
         showToast(
           viaWhatsApp
-            ? `Görkezme panele we WhatsApp-a ugradyldy (${values.assignee})`
+            ? `Görkezme panele iberildi (${values.assignee}). WhatsApp ugradyşy entek işjeň däl.`
             : `Görkezme panele iberildi (${values.assignee})`,
           "success"
         );
         reset({ assignee: values.assignee, text: "", deadline: "16:00" });
-      } catch {
-        showToast("Görkezme ibermekde näsazlyk ýüze çykdy", "error");
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.employee_id?.[0] ||
+          err?.response?.data?.detail ||
+          "Görkezme ibermekde näsazlyk ýüze çykdy";
+        showToast(msg, "error");
       }
     })();
 
   const maxWeeklyAmount = Math.max(
-    ...(weeklySales?.map((d) => d.amount) || [48500])
+    1,
+    ...(weeklySales?.map((d) => d.amount) || [0])
   );
 
   return (
@@ -147,16 +168,16 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
       <View className="flex-row flex-wrap gap-4">
         <KpiCard
           title="Şu günki satuw (Logo Tiger)"
-          value={formatTmt(dashboard?.kpi.sales_today ?? 48500)}
-          delta="+14.2%"
-          deltaPositive
-          subtitle="düýnki bilen deňeşdirilende"
+          value={
+            dashboard ? formatTmt(dashboard.kpi.sales_today) : "—"
+          }
+          subtitle="Logo Tiger boýunça şu günki jemi"
           icon={<TrendingUp size={18} color="#64748B" />}
         />
         <KpiCard
-          title="Gelen müşderiler"
-          value="34"
-          subtitle="28 satyn aldy • 6 baha sorady"
+          title="Soňky satuw fakturalary"
+          value={dashboard ? String(dashboard.recent_sales.length) : "—"}
+          subtitle="Logo Tiger soňky 10 sargyt"
           icon={<Users size={18} color="#64748B" />}
         />
         <KpiCard
@@ -166,26 +187,24 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
           icon={<BadgeCheck size={18} color="#64748B" />}
         />
         <KpiCard
-          title="Ýerine ýetirilen işler"
-          value="92%"
-          subtitle="24/25 tabşyryk tamam"
+          title="Açyk görkezmeler"
+          value={dashboard ? String(dashboard.kpi.pending_directives) : "—"}
+          subtitle="tamamlanmadyk tabşyryklar"
           icon={<ListChecks size={18} color="#64748B" />}
         />
         {widgets.profitKpi && (
           <KpiCard
-            title="Arassa girdeji"
-            value="92 800 TMT"
-            delta="32.5%"
-            deltaPositive
-            subtitle="şu aýky marža"
+            title="Arassa girdeji (şu gün)"
+            value={dashboard ? formatTmt(dashboard.kpi.net_profit) : "—"}
+            subtitle="satuw minus haryt bahasy"
             icon={<Wallet size={18} color="#64748B" />}
           />
         )}
         {widgets.hrVacancies && (
           <KpiCard
             title="Açyk wezipeler"
-            value="3 açyk"
-            subtitle="2 satyjy • 1 eltip beriji"
+            value="—"
+            subtitle="HR moduly birikdirilende görkeziler"
             icon={<Briefcase size={18} color="#64748B" />}
           />
         )}
@@ -222,7 +241,7 @@ export function BossOverview({ onCreateDirective }: BossOverviewProps) {
 
               {assigneePickerOpen && (
                 <View className="border border-slate-border rounded-[10px] bg-white mb-3 overflow-hidden">
-                  {ASSIGNEE_OPTIONS.map((opt) => (
+                  {assigneeOptions.map((opt) => (
                     <Pressable
                       key={opt.id}
                       onPress={() => {
