@@ -22,7 +22,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useAccountantSettingsQuery,
   useChangePasswordMutation,
@@ -30,6 +30,7 @@ import {
   useTriggerAccountantBackupMutation,
   useUpdateAccountantSettingsMutation,
 } from "@/hooks/useCrmQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 const CURRENCY_OPTIONS = [
@@ -81,7 +82,7 @@ function GreenCheckbox({
       >
         {checked ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
       </View>
-      <Text className="text-[13px] text-slate-700 flex-1 leading-snug">
+      <Text className="text-[14px] text-slate-700 flex-1 leading-snug">
         {label}
       </Text>
     </Pressable>
@@ -90,11 +91,11 @@ function GreenCheckbox({
 
 export function AccountantSettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useAccountantSettingsQuery();
+  const { data, isLoading, refetch } = useAccountantSettingsQuery();
   const updateSettingsMutation = useUpdateAccountantSettingsMutation();
   const testTigerMutation = useTestAccountantTigerMutation();
   const backupMutation = useTriggerAccountantBackupMutation();
@@ -117,8 +118,8 @@ export function AccountantSettingsView() {
   const [syncInterval, setSyncInterval] = useState(SYNC_INTERVAL_OPTIONS[1]);
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [notifNewSale, setNotifNewSale] = useState(true);
   const [notifNewExpense, setNotifNewExpense] = useState(true);
   const [notifPayroll, setNotifPayroll] = useState(true);
@@ -194,8 +195,12 @@ export function AccountantSettingsView() {
   };
 
   const handleUpdatePassword = async () => {
-    const cleanNew = newPassword.replace(/•/g, "").trim();
-    if (!cleanNew || cleanNew.length < 6) {
+    const cleanNew = newPassword;
+    if (!currentPassword) {
+      showToast("Häzirki paroly giriziň", "error");
+      return;
+    }
+    if (cleanNew.length < 6) {
       showToast("Täze parol azyndan 6 nyşan bolmaly", "error");
       return;
     }
@@ -204,11 +209,11 @@ export function AccountantSettingsView() {
         currentPassword,
         newPassword: cleanNew,
       });
-      setCurrentPassword("••••••••••••");
-      setNewPassword("••••••••••••");
+      setCurrentPassword("");
+      setNewPassword("");
       showToast("Hasap paroly üstünlikli täzelendi", "success");
-    } catch {
-      showToast("Paroly täzelemekde näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "Paroly täzeläp bolmady"), "error");
     }
   };
 
@@ -221,28 +226,20 @@ export function AccountantSettingsView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Buhgalter sazlamalary ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    fiscal_period: "2026 / Dekabr",
-    tiger_api_status: "Baglanan (Online)",
-    tiger_api_host: "http://192.168.1.50:8080",
-    security_label: "Iki basgançakly (2FA)",
-    security_sub: "WhatsApp tassyklama aktiw",
-    lang_currency: "Türkmen (TM) / TMT",
-  };
+  const kpi = data.kpi;
 
-  const configuredAccounts = data?.configuredAccounts ?? [
-    "Esasy Nagt Kassa (Salon - KS-01)",
-    "Halkbank (Hasaplaşyk - № ...450001)",
-    "Senagat Bank (Karta/POS - № ...560002)",
-    "Ätiýaçlyk we Ulag Kassa (KS-02)",
-  ];
+  const configuredAccounts = data.configuredAccounts;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -251,21 +248,21 @@ export function AccountantSettingsView() {
             Sazlamalar
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Buhgalter Sazlamalary we Ulgam Sazlamalary
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Maliýe hasaplarynyň konfigurasiýasy, Logo Tiger ERP baglanyşyk
           sazlamalary, salgyt şertleri, töleg görnüşleri we hasap howpsuzlygy.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Maliýe ýyly / Döwür
             </Text>
@@ -274,7 +271,7 @@ export function AccountantSettingsView() {
           <Text className="text-[23px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.fiscal_period}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Sazlanan maliýe döwri
           </Text>
         </Card>
@@ -282,17 +279,17 @@ export function AccountantSettingsView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Logo Tiger API
             </Text>
             <RefreshCw size={18} color="#64748B" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.tiger_api_status}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {kpi.tiger_api_host}
           </Text>
         </Card>
@@ -300,20 +297,20 @@ export function AccountantSettingsView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Hasap howpsuzlygy
             </Text>
             <ShieldCheck size={18} color="#64748B" />
           </View>
           <Text
-            className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
-            numberOfLines={1}
+            className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
+            numberOfLines={2}
           >
             {twoFactorEnabled ? "Iki basgançakly (2FA)" : "Standart (1FA)"}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {twoFactorEnabled ? "WhatsApp tassyklama aktiw" : "2FA öçürilen"}
           </Text>
         </Card>
@@ -321,24 +318,24 @@ export function AccountantSettingsView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Ulgam dili &amp; Walýuta
             </Text>
             <Globe size={18} color="#64748B" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.lang_currency}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Manat — Esasy walýuta
           </Text>
         </Card>
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -353,7 +350,7 @@ export function AccountantSettingsView() {
           </Text>
 
           <View className="mt-4">
-            <Text className="text-[13.5px] font-bold text-slate-800 mb-3">
+            <Text className="text-[14px] font-bold text-slate-800 mb-3">
               1. Maliýe we Hasaplaşyk Sazlamalary
             </Text>
 
@@ -366,10 +363,10 @@ export function AccountantSettingsView() {
                   onPress={() =>
                     setOpenSelect((s) => (s === "currency" ? null : "currency"))
                   }
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 bg-white"
                 >
                   <Text
-                    className="text-[13px] text-slate-ink flex-1 pr-2"
+                    className="text-[14px] text-slate-ink flex-1 pr-2"
                     numberOfLines={1}
                   >
                     {baseCurrency}
@@ -408,13 +405,13 @@ export function AccountantSettingsView() {
                 <Text className="text-[12px] font-semibold text-slate-600 mb-1.5">
                   Maliýe ýylynyň başy
                 </Text>
-                <View className="flex-row items-center border border-slate-200 rounded-[10px] px-3 h-10 bg-white">
+                <View className="flex-row items-center border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 bg-white">
                   <TextInput
                     value={fiscalYearStart}
                     onChangeText={setFiscalYearStart}
                     placeholder="01.01.2026"
                     placeholderTextColor="#94A3B8"
-                    className="flex-1 text-[13px] text-slate-ink outline-none"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                   />
                   <Calendar size={15} color="#64748B" />
                 </View>
@@ -430,10 +427,10 @@ export function AccountantSettingsView() {
                   onPress={() =>
                     setOpenSelect((s) => (s === "tax" ? null : "tax"))
                   }
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 bg-white"
                 >
                   <Text
-                    className="text-[13px] text-slate-ink flex-1 pr-2"
+                    className="text-[14px] text-slate-ink flex-1 pr-2"
                     numberOfLines={1}
                   >
                     {taxMethod}
@@ -478,10 +475,10 @@ export function AccountantSettingsView() {
                       s === "payrollDay" ? null : "payrollDay"
                     )
                   }
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 bg-white"
                 >
                   <Text
-                    className="text-[13px] text-slate-ink flex-1 pr-2"
+                    className="text-[14px] text-slate-ink flex-1 pr-2"
                     numberOfLines={1}
                   >
                     {payrollDay}
@@ -537,7 +534,7 @@ export function AccountantSettingsView() {
           </View>
 
           <View className="border-t border-slate-200 mt-5 pt-4">
-            <Text className="text-[13.5px] font-bold text-slate-800 mb-3">
+            <Text className="text-[14px] font-bold text-slate-800 mb-3">
               2. Logo Tiger ERP Integrasiýa Sazlamalary
             </Text>
 
@@ -551,7 +548,7 @@ export function AccountantSettingsView() {
                   onChangeText={setApiBaseUrl}
                   placeholder="http://192.168.1.50:8080/TigerREST"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-200 rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+                  className="border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
 
@@ -564,7 +561,7 @@ export function AccountantSettingsView() {
                   onChangeText={setApiUser}
                   placeholder="SAÝLAN_CRM_API"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-200 rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+                  className="border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
             </View>
@@ -579,7 +576,7 @@ export function AccountantSettingsView() {
                   onChangeText={setCompanyNo}
                   placeholder="026 (Saýlan Mebel 2020)"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-200 rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+                  className="border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
 
@@ -592,7 +589,7 @@ export function AccountantSettingsView() {
                   onChangeText={setPeriodNo}
                   placeholder="01 (2026)"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-200 rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+                  className="border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
 
@@ -606,7 +603,7 @@ export function AccountantSettingsView() {
                       s === "syncInterval" ? null : "syncInterval"
                     )
                   }
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 bg-white"
                 >
                   <Text
                     className="text-[12.5px] text-slate-ink flex-1 pr-1"
@@ -674,14 +671,14 @@ export function AccountantSettingsView() {
           </View>
 
           <View className="border-t border-slate-200 mt-5 pt-4">
-            <Text className="text-[13.5px] font-bold text-slate-800 mb-3">
+            <Text className="text-[14px] font-bold text-slate-800 mb-3">
               3. Kassa we Bank Hasaplary Konfigurasiýasy
             </Text>
 
             <View className="flex-row flex-wrap items-end justify-between gap-3">
               <View className="gap-1.5 flex-1 min-w-[240px]">
                 {configuredAccounts.map((accLabel, i) => (
-                  <Text key={i} className="text-[13px] text-slate-700">
+                  <Text key={i} className="text-[14px] text-slate-700">
                     • {accLabel}
                   </Text>
                 ))}
@@ -705,14 +702,14 @@ export function AccountantSettingsView() {
           <Text className="text-[16px] font-bold text-slate-ink">
             Howpsuzlyk &amp; Giriş Sazlamalary
           </Text>
-          <Text className="text-[13.5px] font-semibold text-slate-800 mt-2">
+          <Text className="text-[14px] font-semibold text-slate-800 mt-2">
             {data?.security.fullName || "Aýjemal Gurbanowa"} (
             {data?.security.position || "Baş buhgalter"})
           </Text>
 
           <View className="flex-row items-center justify-between gap-3 mt-4 pb-4 border-b border-slate-100">
             <View className="flex-1">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 Iki basgançakly barlag (2FA)
               </Text>
               <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -738,7 +735,7 @@ export function AccountantSettingsView() {
                 secureTextEntry
                 placeholder="••••••••"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
               />
             </View>
             <View className="flex-1">
@@ -751,7 +748,7 @@ export function AccountantSettingsView() {
                 secureTextEntry
                 placeholder="••••••••"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
               />
             </View>
           </View>
@@ -770,8 +767,7 @@ export function AccountantSettingsView() {
 
           <Text className="text-[11.5px] text-slate-muted mt-2.5">
             Aktiw girişler:{" "}
-            {data?.security.activeSessions ||
-              "Windows PC (Aşgabat), iPhone 14 Pro"}
+            {data?.security.activeSessions || "-"}
           </Text>
 
           <View className="border-t border-slate-200 mt-4 pt-4">
@@ -807,7 +803,7 @@ export function AccountantSettingsView() {
               Ätiýaçlyk nusga (Backup)
             </Text>
             <Text className="text-[12px] text-slate-muted mt-1">
-              Soňky ätiýaçlyk göçürme: {data?.backup.lastBackupAt || "Düýn, 23:45"}
+              Soňky ätiýaçlyk göçürme: {data?.backup.lastBackupAt || "-"}
             </Text>
 
             <View className="mt-3">

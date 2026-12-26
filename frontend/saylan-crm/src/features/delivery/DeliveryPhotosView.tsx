@@ -23,9 +23,10 @@ import {
   View,
 } from "react-native";
 import Svg, { Line, Path, Rect } from "react-native-svg";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { API_BASE_URL } from "@/config/env";
 import {
@@ -33,6 +34,7 @@ import {
   useUploadDeliveryPhotoMutation,
 } from "@/hooks/useCrmQueries";
 import { apiClient } from "@/lib/api";
+import { notConnected, printDocument, openWhatsApp } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryPhotoAsset, DeliveryPhotoOrderItem } from "@/types/crm";
 
@@ -104,7 +106,7 @@ function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
               className="text-[17px] text-slate-900"
               style={{ fontStyle: "italic", fontWeight: "600" }}
             >
-              {asset.signerName || "Jeren S."}
+              {asset.signerName || "-"}
             </Text>
             <Svg width="90" height="14" viewBox="0 0 90 14">
               <Path
@@ -184,11 +186,11 @@ function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
 
 export function DeliveryPhotosView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: photosData, isLoading } = useDeliveryPhotosQuery();
+  const { data: photosData, isLoading, refetch } = useDeliveryPhotosQuery();
   const uploadMutation = useUploadDeliveryPhotoMutation();
 
   const [activeTab, setActiveTab] = useState<PhotoFilterTab>("all");
@@ -260,13 +262,12 @@ export function DeliveryPhotosView() {
       showToast("Sargyt barada belligi ýazyň", "error");
       return;
     }
-    setNoteModalOpen(false);
-    setNoteText("");
-    showToast(
-      `Sargyt ${selectedOrder?.code ?? ""} üçin bellik arhiwe goşuldy`,
-      "success"
-    );
+    notConnected("Sargyt belligi");
   };
+
+  if (!photosData && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !photosData || !kpi) {
     return (
@@ -283,16 +284,16 @@ export function DeliveryPhotosView() {
   ];
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
+    <View className="gap-3 lg:gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Şu günki foto subutnamalar
             </Text>
             <Camera size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.todayRatioLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -302,12 +303,12 @@ export function DeliveryPhotosView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Tassyklanan
             </Text>
             <CheckCircle2 size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.approvedCountLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -317,12 +318,12 @@ export function DeliveryPhotosView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Garaşylýan foto
             </Text>
             <ImageIcon size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingCountLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -332,12 +333,12 @@ export function DeliveryPhotosView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Kabul ediş gollary
             </Text>
             <PenTool size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.signaturesCountLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -347,14 +348,14 @@ export function DeliveryPhotosView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-half gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 48 } : undefined}
         >
-          <Text className="text-[17px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Sargytlaryň foto ýagdaýy
           </Text>
 
@@ -363,7 +364,7 @@ export function DeliveryPhotosView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3.5"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -375,7 +376,7 @@ export function DeliveryPhotosView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -455,7 +456,7 @@ export function DeliveryPhotosView() {
                               Foto garaşylýar
                             </Text>
                           </View>
-                          <Pressable
+                          <ActionPressable requires="delivery.photos:edit"
                             onPress={() => {
                               setSelectedOrderId(order.id);
                               setUploadKind("photo");
@@ -466,7 +467,7 @@ export function DeliveryPhotosView() {
                             <Text className="text-[12px] font-medium text-slate-ink">
                               Foto ýükle
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         </>
                       ) : (
                         <View className="px-2.5 py-1 rounded-[6px] bg-[#F1F5F9]">
@@ -492,7 +493,7 @@ export function DeliveryPhotosView() {
               <View className="gap-4">
                 <View className="gap-1">
                   <View className="flex-row items-center justify-between flex-wrap gap-2">
-                    <Text className="text-[17px] font-bold text-slate-ink flex-1">
+                    <Text className="text-[16px] font-bold text-slate-ink flex-1">
                       Sargyt {selectedOrder.code} — {selectedOrder.productName}
                     </Text>
                     {selectedOrder.status === "approved" ? (
@@ -574,7 +575,7 @@ export function DeliveryPhotosView() {
                                   Görkez
                                 </Text>
                               </Pressable>
-                              <Pressable
+                              <ActionPressable requires="delivery.photos:edit"
                                 onPress={() => {
                                   setUploadKind("photo");
                                   setUploadLabel(asset.label);
@@ -586,7 +587,7 @@ export function DeliveryPhotosView() {
                                 <Text className="text-[11.5px] font-medium text-slate-ink">
                                   Täzele
                                 </Text>
-                              </Pressable>
+                              </ActionPressable>
                             </>
                           )}
                         </View>
@@ -595,7 +596,7 @@ export function DeliveryPhotosView() {
                   </View>
                 )}
 
-                <Pressable
+                <ActionPressable requires="delivery.photos:edit"
                   onPress={() => {
                     setUploadKind("photo");
                     setUploadLabel("");
@@ -605,25 +606,20 @@ export function DeliveryPhotosView() {
                 >
                   <View className="flex-row items-center gap-1.5">
                     <Plus size={15} color="#1E293B" />
-                    <Text className="text-[13.5px] font-semibold text-slate-ink">
+                    <Text className="text-[14px] font-semibold text-slate-ink">
                       Täze foto goş (Kamera ýa-da faýl)
                     </Text>
                   </View>
                   <Text className="text-[12px] text-slate-muted">
                     Maksimum 5 MB, JPEG / PNG
                   </Text>
-                </Pressable>
+                </ActionPressable>
               </View>
 
               <View className="flex-row flex-wrap gap-2.5 pt-2">
-                <Pressable
-                  onPress={() =>
-                    showToast(
-                      `Sargyt ${selectedOrder.code} foto hasabaty PDF görnüşinde ýüklendi`,
-                      "info"
-                    )
-                  }
-                  className="flex-1 min-w-[165px] min-h-[40px] px-3 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
+                <ActionPressable requires="delivery.photos:export"
+                  onPress={() => printDocument(`Foto hasabat ${selectedOrder.code}`, [{ facts: [["Haryt", selectedOrder.productName], ["Müşderi", selectedOrder.customerName], ["Salgy", selectedOrder.address], ["Status", selectedOrder.statusBadge], ["Surat sany", selectedOrder.assets.length]] }])}
+                  className="flex-1 min-w-[165px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
                 >
                   <Download size={14} color="#475569" />
                   <Text
@@ -632,16 +628,11 @@ export function DeliveryPhotosView() {
                   >
                     Arhiwden hasabaty ýükle
                   </Text>
-                </Pressable>
+                </ActionPressable>
 
                 <Pressable
-                  onPress={() =>
-                    showToast(
-                      `Sargyt ${selectedOrder.code} foto subutnamasy Başlyga ugradyldy`,
-                      "success"
-                    )
-                  }
-                  className="flex-1 min-w-[175px] min-h-[40px] px-3 py-2 rounded-[9px] bg-[#10B981] flex-row items-center justify-center gap-1.5 active:opacity-90"
+                  onPress={() => openWhatsApp(`Sargyt ${selectedOrder.code}: ${selectedOrder.productName}, ${selectedOrder.address}. Surat sany: ${selectedOrder.assets.length}`)}
+                  className="flex-1 min-w-[175px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] bg-[#10B981] flex-row items-center justify-center gap-1.5 active:opacity-90"
                 >
                   <Check size={14} color="#FFFFFF" strokeWidth={2.5} />
                   <Text
@@ -654,7 +645,7 @@ export function DeliveryPhotosView() {
 
                 <Pressable
                   onPress={() => setNoteModalOpen(true)}
-                  className="flex-1 min-w-[155px] min-h-[40px] px-3 py-2 rounded-[9px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
+                  className="flex-1 min-w-[155px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
                 >
                   <Text
                     className="text-[12px] font-medium text-slate-ink"
@@ -721,14 +712,14 @@ export function DeliveryPhotosView() {
                 <Pressable
                   key={opt.key}
                   onPress={() => setUploadKind(opt.key)}
-                  className={`flex-1 py-2.5 px-3 rounded-[10px] border items-center ${
+                  className={`flex-1 py-1.5 min-h-[44px] lg:min-h-[36px] px-3 rounded-[10px] border items-center ${
                     active
                       ? "bg-[#FEF2F2] border-brand"
                       : "bg-white border-slate-border"
                   }`}
                 >
                   <Text
-                    className={`text-[13px] font-semibold ${
+                    className={`text-[14px] font-semibold ${
                       active ? "text-brand" : "text-slate-600"
                     }`}
                   >
@@ -748,7 +739,7 @@ export function DeliveryPhotosView() {
               onChangeText={setUploadLabel}
               placeholder="Mysal: Gurnalan mebel • Umumy görnüş"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-slate-border rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -772,12 +763,12 @@ export function DeliveryPhotosView() {
               />
               <Pressable
                 onPress={() => fileInputRef.current?.click()}
-                className="flex-row items-center justify-between border border-dashed border-slate-300 rounded-[10px] px-3.5 py-3 bg-[#F8FAFC]"
+                className="flex-row items-center justify-between border border-dashed border-slate-300 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] bg-[#F8FAFC]"
               >
                 <View className="flex-row items-center gap-2 flex-1">
                   <ImageIcon size={16} color="#475569" />
                   <Text
-                    className="text-[13px] text-slate-700 flex-1"
+                    className="text-[14px] text-slate-700 flex-1"
                     numberOfLines={1}
                   >
                     {selectedFile
@@ -795,7 +786,7 @@ export function DeliveryPhotosView() {
             </View>
           )}
 
-          <Button
+          <Button requires="delivery.photos:edit"
             label="Suraty ýükle we tassykla"
             icon={<Camera size={16} color="#FFFFFF" />}
             loading={uploadMutation.isPending}
@@ -824,7 +815,7 @@ export function DeliveryPhotosView() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="border border-slate-border rounded-[10px] p-3 text-[13.5px] text-slate-ink bg-[#F8FAFC] min-h-[100px]"
+            className="border border-slate-border rounded-[10px] p-3 text-[14px] text-slate-ink bg-[#F8FAFC] min-h-[100px]"
           />
           <Button label="Belligi sakla" onPress={handleSaveNote} fullWidth />
         </View>

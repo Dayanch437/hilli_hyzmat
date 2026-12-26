@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { FileField } from "@/components/ui/FileField";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   CompactFilterDropdown,
@@ -38,6 +39,7 @@ import {
   useSendProcurementChatMutation,
   useUploadPaymentInvoiceMutation,
 } from "@/hooks/useProcurementQueries";
+import { parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   PaymentMethodType,
@@ -103,8 +105,8 @@ function ApprovalChainInline({
 
 export function ProcurementPaymentsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
-  const isTablet = width >= 768 && width < 1080;
+  const isWide = width >= 1024;
+  const isTablet = width >= 600 && width < 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -120,7 +122,7 @@ export function ProcurementPaymentsView() {
 
   const [selectedQuickPo, setSelectedQuickPo] = useState<string>("#PO-2026-105");
   const [quickPoDropdownOpen, setQuickPoDropdownOpen] = useState(false);
-  const [quickFileName, setQuickFileName] = useState<string>("");
+  const [quickFile, setQuickFile] = useState<File | null>(null);
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [modalPoCode, setModalPoCode] = useState("#PO-2026-105");
@@ -129,7 +131,7 @@ export function ProcurementPaymentsView() {
   const [modalAmount, setModalAmount] = useState("26500");
   const [modalMethod, setModalMethod] =
     useState<PaymentMethodType>("Pul geçirim");
-  const [modalFile, setModalFile] = useState("HF-2026-313_Faktura.pdf");
+  const [modalFile, setModalFile] = useState<File | null>(null);
 
   const [previewDoc, setPreviewDoc] = useState<DocumentPreviewData | null>(null);
   const [chatTarget, setChatTarget] = useState<QuickChatTarget | null>(null);
@@ -236,19 +238,21 @@ export function ProcurementPaymentsView() {
 
   const handleQuickUpload = async () => {
     if (!currentQuickPoOption) return;
-    const file =
-      quickFileName ||
-      `HF_${currentQuickPoOption.poCode.replace("#", "")}_${currentQuickPoOption.supplierName.replace(/\s+/g, "-")}.pdf`;
+    if (!quickFile) {
+      showToast("Ilki faýly saýlaň", "error");
+      return;
+    }
     try {
       const res = await uploadMutation.mutateAsync({
         poCode: currentQuickPoOption.poCode,
         supplierName: currentQuickPoOption.supplierName,
         amountTmt: currentQuickPoOption.amountTmt,
         paymentMethod: "Pul geçirim",
-        fileName: file,
+        fileName: quickFile.name,
+        file: quickFile,
       });
       setSelectedPaymentId(res.payment.id);
-      setQuickFileName("");
+      setQuickFile(null);
       showToast(res.message, "success");
     } catch {
       showToast("Hasap-fakturany ýüklemek başartmady", "error");
@@ -261,13 +265,23 @@ export function ProcurementPaymentsView() {
       return;
     }
     setModalSupplierError("");
+    const amountTmt = parseAmount(modalAmount);
+    if (amountTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
+    if (!modalFile) {
+      showToast("Ilki faýly saýlaň", "error");
+      return;
+    }
     try {
       const res = await uploadMutation.mutateAsync({
         poCode: modalPoCode,
         supplierName: modalSupplier,
-        amountTmt: Number(modalAmount.replace(/\s/g, "")) || 15000,
+        amountTmt,
         paymentMethod: modalMethod,
-        fileName: modalFile,
+        fileName: modalFile.name,
+        file: modalFile,
       });
       setSelectedPaymentId(res.payment.id);
       setUploadModalOpen(false);
@@ -296,7 +310,7 @@ export function ProcurementPaymentsView() {
     );
   }
 
-  const { kpi, tabCounts, quickUploadPoOptions, maxOrderLimitTmt } = data;
+  const { kpi, tabCounts, quickUploadPoOptions } = data;
   const kpiCardWidth = isWide
     ? "flex-1 min-w-[200px]"
     : isTablet
@@ -311,7 +325,7 @@ export function ProcurementPaymentsView() {
   ];
 
   return (
-    <View className="gap-3.5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
@@ -323,7 +337,7 @@ export function ProcurementPaymentsView() {
           </View>
           <Text
             className={`${
-              isWide ? "text-[21px]" : "text-[18px]"
+              isWide ? "text-[21px]" : "text-[16px]"
             } font-bold text-slate-ink tracking-tight`}
           >
             Tölegler we Hasap-Faktura Dolandyryşy
@@ -335,14 +349,14 @@ export function ProcurementPaymentsView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.payments:export"
             label="Töleg sanawy (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.payments:edit"
             label="Täze töleg / Faktura ýükle"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -351,8 +365,8 @@ export function ProcurementPaymentsView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <CreditCard size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -367,7 +381,7 @@ export function ProcurementPaymentsView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <UserCheck size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -382,7 +396,7 @@ export function ProcurementPaymentsView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Clock size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -397,7 +411,7 @@ export function ProcurementPaymentsView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Calendar size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -413,9 +427,9 @@ export function ProcurementPaymentsView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-4" : "gap-3.5"}`}>
         <Card className={isWide ? "flex-[64] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
-          <Text className="text-[15px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Üpjünçi Hasap-Fakturalary we Töleg Sanawy
           </Text>
 
@@ -428,7 +442,7 @@ export function ProcurementPaymentsView() {
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isActive }}
-                  className={`min-h-[40px] justify-center border-b-2 ${
+                  className={`min-h-[44px] lg:min-h-[36px] justify-center border-b-2 ${
                     isActive ? "border-[#991B1B]" : "border-transparent"
                   }`}
                 >
@@ -447,14 +461,14 @@ export function ProcurementPaymentsView() {
           </View>
 
           <View className="flex-row flex-wrap items-start gap-2.5 mt-3">
-            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]">
+            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px]">
               <Search size={15} color="#64748B" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Faktura #, sargyt #PO, üpjünçi ýa-da töleg görnüşi boýunça gözleg..."
                 placeholderTextColor="#64748B"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -525,7 +539,7 @@ export function ProcurementPaymentsView() {
                       accessibilityRole="button"
                       accessibilityLabel={`${pay.invoiceCode} ${pay.supplierName}`}
                       accessibilityState={{ selected: isSelected }}
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[48px] relative ${
+                      className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[44px] lg:min-h-[36px] relative ${
                         isSelected ? "bg-[#FEF2F2]" : "bg-white"
                       }`}
                     >
@@ -591,11 +605,11 @@ export function ProcurementPaymentsView() {
           </ScrollView>
         </Card>
 
-        <View className={isWide ? "flex-[36] gap-3.5" : "gap-3.5"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-3.5" : "gap-3.5"}`}>
           {selectedPayment && (
             <Card className="rounded-[12px] p-4">
               <View className="flex-row items-start justify-between gap-2">
-                <Text className="text-[15px] font-bold text-slate-ink flex-1">
+                <Text className="text-[16px] font-bold text-slate-ink flex-1">
                   Faktura Jikme-jikligi: {selectedPayment.invoiceCode}
                 </Text>
                 <View
@@ -668,7 +682,7 @@ export function ProcurementPaymentsView() {
                 onPress={() => openInvoicePreview(selectedPayment)}
                 accessibilityRole="button"
                 accessibilityLabel={`${selectedPayment.attachmentFileName} açmak`}
-                className="flex-row items-center justify-between bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] mt-3"
+                className="flex-row items-center justify-between bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] mt-3"
               >
                 <View className="flex-row items-center gap-2 flex-1 pr-2">
                   <Paperclip size={14} color="#475569" />
@@ -684,7 +698,7 @@ export function ProcurementPaymentsView() {
               </Pressable>
 
               <View className="gap-2 mt-3">
-                <Button
+                <Button requires="procurement.payments:edit"
                   label="Buhgaltere we Başlyga ýatlatma ugrat"
                   icon={<Check size={15} color="#FFFFFF" />}
                   loading={remindMutation.isPending}
@@ -723,7 +737,7 @@ export function ProcurementPaymentsView() {
           )}
 
           <Card className="rounded-[12px] p-4">
-            <Text className="text-[15px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Çalt Hasap-Faktura Ýüklemek
             </Text>
 
@@ -733,7 +747,7 @@ export function ProcurementPaymentsView() {
               </Text>
               <CompactFilterDropdown
                 valueLabel={
-                  (currentQuickPoOption?.label || "#PO-2026-105").replace(
+                  (currentQuickPoOption?.label || "Sargyt saýlaň").replace(
                     " — ",
                     ": "
                   )
@@ -753,31 +767,17 @@ export function ProcurementPaymentsView() {
               />
             </View>
 
-            <Pressable
-              onPress={() => {
-                const picked = `HF_${(currentQuickPoOption?.poCode || "#PO-105").replace("#", "")}_Scan.pdf`;
-                setQuickFileName(picked);
-                showToast(`Faýl saýlandy: ${picked}`, "info");
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Hasap-faktura faýlyny saýla"
-              className="mt-3 border border-dashed border-[#94A3B8] bg-[#F8FAFC] rounded-[10px] px-3 py-3 flex-row items-center gap-3 min-h-[56px]"
-            >
-              <UploadCloud size={20} color="#475569" />
-              <View className="flex-1">
-                <Text className="text-[12px] font-semibold text-slate-700">
-                  {quickFileName
-                    ? `Saýlandy: ${quickFileName}`
-                    : "Hasap-faktura (PDF / Surat) ýa-da Töleg çeki taşlaň"}
-                </Text>
-                <Text className="text-[11px] text-slate-600 mt-0.5">
-                  .PDF, .JPG, .PNG • Maks. 5MB
-                </Text>
-              </View>
-            </Pressable>
+            <View className="mt-3">
+              <FileField
+                label="Hasap-faktura ýa-da töleg çeki"
+                accept=".pdf,.jpg,.jpeg,.png"
+                file={quickFile}
+                onChange={setQuickFile}
+              />
+            </View>
 
             <View className="mt-3">
-              <Button
+              <Button requires="procurement.payments:edit"
                 label="Fakturany ýükle we Tölege iber"
                 icon={<Plus size={15} color="#FFFFFF" />}
                 loading={uploadMutation.isPending}
@@ -820,7 +820,7 @@ export function ProcurementPaymentsView() {
       <ModalSheet
         visible={uploadModalOpen}
         title="Täze töleg / Hasap-faktura ýükle"
-        subtitle={`>${formatTmt(maxOrderLimitTmt)} üçin Başlyk (Döwran S.) tassyklamasy hökmany`}
+        subtitle="Faktura Buhgalter nobatyna ugradylýar"
         onClose={() => {
           setModalSupplierError("");
           setUploadModalOpen(false);
@@ -835,7 +835,7 @@ export function ProcurementPaymentsView() {
               <TextInput
                 value={modalPoCode}
                 onChangeText={setModalPoCode}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -846,7 +846,7 @@ export function ProcurementPaymentsView() {
                 value={modalAmount}
                 onChangeText={setModalAmount}
                 keyboardType="numeric"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -861,7 +861,7 @@ export function ProcurementPaymentsView() {
                 setModalSupplier(v);
                 if (modalSupplierError) setModalSupplierError("");
               }}
-              className={`border rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+              className={`border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC] ${
                 modalSupplierError ? "border-[#DC2626]" : "border-[#CBD5E1]"
               }`}
             />
@@ -886,7 +886,7 @@ export function ProcurementPaymentsView() {
                       onPress={() => setModalMethod(m)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
-                      className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
+                      className={`flex-1 min-h-[44px] lg:min-h-[36px] rounded-[10px] border items-center justify-center ${
                         active
                           ? "bg-[#FEF2F2] border-[#991B1B]"
                           : "bg-[#F8FAFC] border-[#CBD5E1]"
@@ -906,16 +906,12 @@ export function ProcurementPaymentsView() {
             </View>
           </View>
 
-          <View className="gap-1">
-            <Text className="text-[12.5px] font-medium text-slate-700">
-              Faktura faýly (PDF / JPG)
-            </Text>
-            <TextInput
-              value={modalFile}
-              onChangeText={setModalFile}
-              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
-            />
-          </View>
+          <FileField
+            label="Faktura faýly"
+            accept=".pdf,.jpg,.jpeg,.png"
+            file={modalFile}
+            onChange={setModalFile}
+          />
 
           <View className="flex-row gap-2.5 mt-1">
             <View className="flex-1">
@@ -930,7 +926,7 @@ export function ProcurementPaymentsView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.payments:edit"
                 label="Ýükle we Tölege iber"
                 loading={uploadMutation.isPending}
                 onPress={handleModalUpload}

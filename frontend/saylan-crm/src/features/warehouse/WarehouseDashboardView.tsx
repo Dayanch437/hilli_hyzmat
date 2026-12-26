@@ -18,9 +18,10 @@ import {
   Search,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -29,6 +30,7 @@ import {
   usePrepareWarehouseOrderMutation,
   useWarehouseDashboardQuery,
 } from "@/hooks/useWarehouseQueries";
+import { printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   WarehouseOrderItem,
@@ -67,12 +69,12 @@ function renderOrderStatusBadge(status: WarehouseOrderStatus) {
 
 export function WarehouseDashboardView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseDashboardQuery();
+  const { data, isLoading, refetch } = useWarehouseDashboardQuery();
   const prepareMutation = usePrepareWarehouseOrderMutation();
   const inboundMutation = useCreateWarehouseInboundMutation();
   const supplierOrderMutation = useCreateSupplierOrderMutation();
@@ -212,6 +214,10 @@ export function WarehouseDashboardView() {
     showToast(`"${code}" boýunça gözleg açyldy`, "info");
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -230,7 +236,7 @@ export function WarehouseDashboardView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -240,17 +246,17 @@ export function WarehouseDashboardView() {
               Sklad & Ammar (Skladçy)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Sklad Dolandyryşy — Esasy Panel
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Mebel galyndylary, giriş-çykyş amallary, eltip berişe taýýarlyk we
             Logo Tiger ERP sklad gözegçiligi.
           </Text>
         </View>
 
         <View className="pt-1">
-          <Button
+          <Button requires="warehouse.movements:edit"
             label="Täze giriş / Kabul et"
             icon={<Plus size={16} color="#FFFFFF" />}
             onPress={() => setInboundModalOpen(true)}
@@ -258,15 +264,15 @@ export function WarehouseDashboardView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Package size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi haryt galyndysy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.totalStockCount} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -277,11 +283,11 @@ export function WarehouseDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Truck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ýüklenmeli sargytlar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingLoadingCount} sargyt
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -292,11 +298,11 @@ export function WarehouseDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertTriangle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Az galan harytlar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.lowStockTypesCount} görnüş
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -307,11 +313,11 @@ export function WarehouseDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ArrowLeftRight size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu günki hereket
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             +{kpi.todayInCount} / -{kpi.todayOutCount}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -321,7 +327,7 @@ export function WarehouseDashboardView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Ýüklenmeli Sargytlar we Sklad Hereketi
@@ -340,7 +346,7 @@ export function WarehouseDashboardView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -353,14 +359,14 @@ export function WarehouseDashboardView() {
             })}
           </View>
 
-          <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10 mt-4">
+          <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 mt-4">
             <Search size={15} color="#94A3B8" />
             <TextInput
               value={localSearch}
               onChangeText={setLocalSearch}
               placeholder="Sargyt #, mebel ady ýa-da SKU boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 ml-2 text-[13px] text-slate-ink"
+              className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
             />
           </View>
 
@@ -399,10 +405,10 @@ export function WarehouseDashboardView() {
                   filteredOrders.map((order) => (
                     <View
                       key={order.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="w-[100px]">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {order.orderCode}
                         </Text>
                         <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -414,7 +420,7 @@ export function WarehouseDashboardView() {
                         <FurnitureThumb type={order.iconType} />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {order.productName}
@@ -442,7 +448,7 @@ export function WarehouseDashboardView() {
 
                       <View className="w-[96px] items-end">
                         {order.status === "Taýýarlanýar" ? (
-                          <Pressable
+                          <ActionPressable requires="warehouse.dashboard:edit"
                             onPress={() => handleOrderAction(order)}
                             disabled={prepareMutation.isPending}
                             accessibilityRole="button"
@@ -451,9 +457,9 @@ export function WarehouseDashboardView() {
                             <Text className="text-[12px] font-semibold text-white">
                               Ýükle
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         ) : (
-                          <Pressable
+                          <ActionPressable requires="warehouse.dashboard:edit"
                             onPress={() => handleOrderAction(order)}
                             disabled={prepareMutation.isPending}
                             accessibilityRole="button"
@@ -464,7 +470,7 @@ export function WarehouseDashboardView() {
                                 ? "Nakladnoý"
                                 : "Taýýarla"}
                             </Text>
-                          </Pressable>
+                          </ActionPressable>
                         )}
                       </View>
                     </View>
@@ -490,10 +496,10 @@ export function WarehouseDashboardView() {
                   return rows.map((mov) => (
                     <View
                       key={mov.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="w-[100px]">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {mov.docCode}
                         </Text>
                         <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -503,7 +509,7 @@ export function WarehouseDashboardView() {
                       <View className="flex-1 min-w-[190px] flex-row items-center gap-3 pr-2">
                         <FurnitureThumb type={mov.iconType} />
                         <View className="flex-1">
-                          <Text className="text-[13px] font-semibold text-slate-ink">
+                          <Text className="text-[14px] font-semibold text-slate-ink">
                             {mov.productName}
                           </Text>
                           <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -531,20 +537,15 @@ export function WarehouseDashboardView() {
                         </View>
                       </View>
                       <View className="w-[96px] items-end">
-                        <Pressable
-                          onPress={() =>
-                            showToast(
-                              `${mov.docCode} resminamasy PDF görnüşinde taýýar`,
-                              "info"
-                            )
-                          }
+                        <ActionPressable requires="warehouse.dashboard:export"
+                          onPress={() => printDocument(`Resminama ${mov.docCode}`, [{ facts: [["SKU", mov.sku], ["Haryt", mov.productName], ["Zona", mov.zone], ["Sany", mov.quantityText], ["Görnüşi", mov.type], ["Status", mov.status], ["Wagt", mov.time]] }])}
                           accessibilityRole="button"
                           className="px-3 py-1.5 rounded-[8px] border border-[#CBD5E1] bg-white"
                         >
                           <Text className="text-[12px] font-medium text-slate-700">
                             Nakladnoý
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       </View>
                     </View>
                   ));
@@ -562,10 +563,10 @@ export function WarehouseDashboardView() {
                   filteredLowStock.map((item) => (
                     <View
                       key={item.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="w-[100px]">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {item.sku}
                         </Text>
                         <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -573,7 +574,7 @@ export function WarehouseDashboardView() {
                         </Text>
                       </View>
                       <View className="flex-1 min-w-[190px] pr-2">
-                        <Text className="text-[13px] font-semibold text-slate-ink">
+                        <Text className="text-[14px] font-semibold text-slate-ink">
                           {item.productName}
                         </Text>
                       </View>
@@ -603,7 +604,7 @@ export function WarehouseDashboardView() {
                         </View>
                       </View>
                       <View className="w-[96px] items-end">
-                        <Pressable
+                        <ActionPressable requires="warehouse.dashboard:edit"
                           onPress={() => setSupplierModalOpen(true)}
                           accessibilityRole="button"
                           className="px-3 py-1.5 rounded-[8px] border border-[#CBD5E1] bg-white"
@@ -611,7 +612,7 @@ export function WarehouseDashboardView() {
                           <Text className="text-[12px] font-medium text-slate-700">
                             {item.ordered ? "Iberildi ✓" : "Sargyt et"}
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       </View>
                     </View>
                   ))
@@ -620,9 +621,9 @@ export function WarehouseDashboardView() {
           </ScrollView>
         </Card>
 
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Az Galan Harytlar (Duýduryş)
             </Text>
 
@@ -632,7 +633,7 @@ export function WarehouseDashboardView() {
                 return (
                   <View
                     key={item.id}
-                    className={`flex-row items-center justify-between py-3 ${
+                    className={`crm-row flex-row items-center justify-between py-3 ${
                       idx < lowStockItems.length - 1
                         ? "border-b border-[#E2E8F0]"
                         : ""
@@ -645,7 +646,7 @@ export function WarehouseDashboardView() {
                         }`}
                       />
                       <Text
-                        className="text-[13px] font-medium text-slate-ink flex-1"
+                        className="text-[14px] font-medium text-slate-ink flex-1"
                         numberOfLines={1}
                       >
                         {item.productName}
@@ -671,7 +672,7 @@ export function WarehouseDashboardView() {
             </View>
 
             <View className="mt-3">
-              <Button
+              <Button requires="warehouse.dashboard:edit"
                 label="Üpjünçä sargyt iber"
                 variant="secondary"
                 onPress={() => setSupplierModalOpen(true)}
@@ -681,7 +682,7 @@ export function WarehouseDashboardView() {
           </Card>
 
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Sklad Amallary & Logo Tiger
             </Text>
 
@@ -693,7 +694,7 @@ export function WarehouseDashboardView() {
             </View>
 
             <View className="gap-2.5 mt-3.5">
-              <Button
+              <Button requires="warehouse.movements:edit"
                 label="Haryt girişini resmileşdir"
                 icon={<Plus size={16} color="#FFFFFF" />}
                 onPress={() => setInboundModalOpen(true)}
@@ -706,16 +707,11 @@ export function WarehouseDashboardView() {
                 onPress={() => setScannerModalOpen(true)}
                 fullWidth
               />
-              <Button
+              <Button requires="warehouse.dashboard:export"
                 label="Nakladnoý çap et (PDF)"
                 variant="secondary"
                 icon={<Printer size={16} color="#334155" />}
-                onPress={() =>
-                  showToast(
-                    "Şu günki sklad nakladnoýlary PDF görnüşinde taýýarlandy",
-                    "success"
-                  )
-                }
+                onPress={() => printDocument("Sklad nakladnoýlary", [{ table: { headers: ["Nakladnoý","Sargyt","Haryt","Sany","Zona","Sürüji","Müşderi","Status"], rows: data.orders.map((r) => [r.waybillNo, r.orderCode, r.productName, r.quantityText, r.zone, r.driverName, r.customerName, r.status]) } }])}
                 fullWidth
               />
             </View>
@@ -739,7 +735,7 @@ export function WarehouseDashboardView() {
               onChangeText={setInProductName}
               placeholder="Mysal: Ugolok Diwan Loft"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -753,7 +749,7 @@ export function WarehouseDashboardView() {
                 onChangeText={setInSku}
                 placeholder="SKU-402"
                 placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="w-[100px] gap-1">
@@ -764,7 +760,7 @@ export function WarehouseDashboardView() {
                 value={inQty}
                 onChangeText={setInQty}
                 keyboardType="numeric"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -779,7 +775,7 @@ export function WarehouseDashboardView() {
                 onChangeText={setInVariant}
                 placeholder="Çal / MDF"
                 placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -791,7 +787,7 @@ export function WarehouseDashboardView() {
                 onChangeText={setInZone}
                 placeholder="A-Zolagy • P-04"
                 placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -805,17 +801,17 @@ export function WarehouseDashboardView() {
               onChangeText={setInSupplier}
               placeholder="Saýlan Önümçilik"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setInboundModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.movements:edit"
               label="Kabul et we ýazdyr"
               loading={inboundMutation.isPending}
               onPress={handleSubmitInbound}
@@ -837,7 +833,7 @@ export function WarehouseDashboardView() {
                 key={item.id}
                 className="flex-row items-center justify-between"
               >
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {item.productName} ({item.sku})
                 </Text>
                 <Text className="text-[12px] font-semibold text-[#B91C1C]">
@@ -856,17 +852,17 @@ export function WarehouseDashboardView() {
               onChangeText={setSupplierNote}
               multiline
               numberOfLines={2}
-              className="border border-[#E2E8F0] rounded-[10px] p-3 text-[13px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] p-3 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
             <Button
               label="Ýap"
               variant="secondary"
               onPress={() => setSupplierModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.dashboard:edit"
               label="Sargydy iber"
               loading={supplierOrderMutation.isPending}
               onPress={handleSendSupplierOrder}
@@ -884,7 +880,7 @@ export function WarehouseDashboardView() {
         <View className="gap-4">
           <View className="items-center py-4 rounded-[12px] bg-[#F8FAFC] border border-dashed border-[#CBD5E1] gap-2">
             <ScanBarcode size={42} color="#991B1B" />
-            <Text className="text-[13px] text-slate-600">
+            <Text className="text-[14px] text-slate-600">
               Skaner taýýar • SKU-402, #1024 ýaly kodlary barlaň
             </Text>
           </View>
@@ -893,9 +889,9 @@ export function WarehouseDashboardView() {
             onChangeText={setScanCode}
             placeholder="Mysal: SKU-402 ýa-da #1024"
             placeholderTextColor="#94A3B8"
-            className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+            className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
           />
-          <View className="flex-row justify-end gap-2.5">
+          <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button
               label="Ýap"
               variant="secondary"
@@ -917,7 +913,7 @@ export function WarehouseDashboardView() {
             <View className="rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 gap-2">
               <View className="flex-row justify-between">
                 <Text className="text-[12.5px] text-slate-muted">Mebel:</Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {waybillOrder.productName} ({waybillOrder.variant})
                 </Text>
               </View>
@@ -925,13 +921,13 @@ export function WarehouseDashboardView() {
                 <Text className="text-[12.5px] text-slate-muted">
                   Bölüm / Polka:
                 </Text>
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {waybillOrder.zone}
                 </Text>
               </View>
               <View className="flex-row justify-between">
                 <Text className="text-[12.5px] text-slate-muted">Mukdar:</Text>
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {waybillOrder.quantityText}
                 </Text>
               </View>
@@ -939,31 +935,35 @@ export function WarehouseDashboardView() {
                 <Text className="text-[12.5px] text-slate-muted">
                   Eltip beriji:
                 </Text>
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {waybillOrder.driverName}
                 </Text>
               </View>
               <View className="flex-row justify-between">
                 <Text className="text-[12.5px] text-slate-muted">Müşderi:</Text>
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {waybillOrder.customerName}
                 </Text>
               </View>
             </View>
 
-            <View className="flex-row justify-end gap-2.5 pt-1">
+            <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
               <Button
                 label="Ýap"
                 variant="secondary"
                 onPress={() => setWaybillOrder(null)}
               />
               <Button
+                requires="warehouse.dashboard:export"
                 label="PDF çap et"
                 icon={<Printer size={15} color="#FFFFFF" />}
                 onPress={() => {
-                  const no = waybillOrder.waybillNo;
-                  setWaybillOrder(null);
-                  showToast(`${no} nakladnoýy PDF görnüşinde çap edildi`, "success");
+                  printDocument(`Nakladnoý ${waybillOrder.waybillNo}`, [{ facts: [
+                    ["Müşderi", waybillOrder.customerName],
+                    ["Mukdar", waybillOrder.quantityText],
+                    ["Zolak", waybillOrder.zone],
+                    ["Eltip beriji", waybillOrder.driverName],
+                  ] }]);
                 }}
               />
             </View>

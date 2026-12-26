@@ -25,9 +25,10 @@ import {
   Send,
   Wallet,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAccountantAccountsQuery,
@@ -36,6 +37,7 @@ import {
   useSendAccountantReportMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, printDocument, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { AccountantAccountItem } from "@/types/crm";
 
@@ -69,12 +71,12 @@ function formatSignedTmt(amount: number): string {
 
 export function AccountantAccountsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantAccountsQuery();
+  const { data, isLoading, refetch } = useAccountantAccountsQuery();
   const transferMutation = useCreateAccountantTransferMutation();
   const createAccountMutation = useCreateAccountantAccountMutation();
   const sendReportMutation = useSendAccountantReportMutation();
@@ -184,18 +186,32 @@ export function AccountantAccountsView() {
   };
 
   const handlePrintReceipt = () => {
-    showToast("Inkassasiýa çeki çap etmek üçin taýýarlandy", "info");
+    const v = watch();
+    const from = (data?.accounts ?? []).find((a) => a.id === v.fromAccountId);
+    const to = (data?.accounts ?? []).find((a) => a.id === v.toAccountId);
+    if (!parseAmount(v.amountInput.replace(/TMT/i, ""))) {
+      showToast("Ilki geçiriljek möçberi giriziň", "error");
+      return;
+    }
+    printDocument("Inkassasiýa çeki", [
+      {
+        facts: [
+          ["Haýsy hasapdan", from?.name],
+          ["Haýsy hasaba", to?.name],
+          ["Möçber", v.amountInput],
+          ["Wagty", v.dateTime],
+          ["Bellik", v.note],
+        ],
+      },
+    ]);
   };
 
   const handleExportTable = () => {
-    showToast(
-      `Bank we kassa hasaplary (${filteredAccounts.length} hasap) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("hasaplar", ["Hasap","Kod","Görnüşi","Şahamça","Galyndy (TMT)","Soňky amal","Status"], filteredAccounts.map((r) => [r.name, r.code, r.accountTypeLabel, r.branchName, r.balanceTmt, r.lastActivityDate, r.status]));
   };
 
   const handleExportExtract = () => {
-    showToast("Hasaplaşyk göçürmesi (Ekstrakt PDF) üstünlikli ýüklendi", "success");
+    printDocument("Hasaplaşyk göçürmesi", [{ table: { headers: ["Hasap","Kod","Görnüşi","Şahamça","Galyndy (TMT)","Soňky amal","Status"], rows: filteredAccounts.map((r) => [r.name, r.code, r.accountTypeLabel, r.branchName, r.balanceTmt, r.lastActivityDate, r.status]) } }]);
   };
 
   const handleSendBankReport = async () => {
@@ -236,25 +252,17 @@ export function AccountantAccountsView() {
     }
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Maliýe we bank hasaplary ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    total_balance_tmt: 253500,
-    cash_register_tmt: 42350,
-    halkbank_tmt: 128450,
-    halkbank_number: "№ 232019931102450001",
-    senagat_tmt: 64200,
-    senagat_number: "№ 232049932204560002",
-  };
+  const kpi = data.kpi;
 
-  const distribution = data?.distribution ?? {
-    bank_total_tmt: 192650,
-    bank_percent: 76,
-    cash_total_tmt: 60850,
-    cash_percent: 24,
-  };
+  const distribution = data.distribution;
 
   const tabs: { key: AccountsTabKey; label: string }[] = [
     { key: "all", label: `Ähli hasaplar (${counts.all})` },
@@ -264,7 +272,7 @@ export function AccountantAccountsView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -273,30 +281,30 @@ export function AccountantAccountsView() {
             Maliýe &amp; Hasaplar
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Maliýe we Bank Hasaplary
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Kassa galyndylary, bank hasaplary, puluň hereketi, hasapara transferler
           we pul balansynyň gözegçiligi.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Jemi pul serişdesi
             </Text>
             <Wallet size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.total_balance_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Ähli hasaplarda jemi balans
           </Text>
         </Card>
@@ -304,17 +312,17 @@ export function AccountantAccountsView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Nagt kassa galyndysy
             </Text>
             <Banknote size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.cash_register_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Esasy kassa (Salon)
           </Text>
         </Card>
@@ -322,17 +330,17 @@ export function AccountantAccountsView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Bank hasaby (Halkbank)
             </Text>
             <Landmark size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.halkbank_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {kpi.halkbank_number}
           </Text>
         </Card>
@@ -340,24 +348,24 @@ export function AccountantAccountsView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Karta hasaby (Senagat)
             </Text>
             <CreditCard size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.senagat_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {kpi.senagat_number}
           </Text>
         </Card>
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -390,7 +398,7 @@ export function AccountantAccountsView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -404,27 +412,27 @@ export function AccountantAccountsView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center justify-between gap-2.5 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[200px] max-w-[320px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[200px] max-w-[320px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Amal #, sargyt ýa-da kontragent..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
-            <Pressable
+            <ActionPressable requires="accountant.accounts:export"
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3.5 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3.5 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12.5px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -468,7 +476,7 @@ export function AccountantAccountsView() {
                   return (
                     <View
                       key={acc.id}
-                      className={`flex-row items-center px-3.5 py-3.5 bg-white ${
+                      className={`crm-row flex-row items-center px-3.5 py-3.5 bg-white ${
                         idx < filteredAccounts.length - 1
                           ? "border-b border-slate-100"
                           : ""
@@ -478,7 +486,7 @@ export function AccountantAccountsView() {
                         <View className="flex-row items-start gap-2">
                           <View className="w-2 h-2 rounded-full bg-[#991B1B] mt-1.5" />
                           <View className="flex-1">
-                            <Text className="text-[13px] font-semibold text-slate-ink leading-snug">
+                            <Text className="text-[14px] font-semibold text-slate-ink leading-snug">
                               {acc.name}
                             </Text>
                             <Text className="text-[12px] text-slate-500 mt-0.5">
@@ -506,7 +514,7 @@ export function AccountantAccountsView() {
                       </View>
 
                       <View className="w-[115px] pr-2">
-                        <Text className="text-[13.5px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {formatTmt(acc.balanceTmt)}
                         </Text>
                       </View>
@@ -548,7 +556,7 @@ export function AccountantAccountsView() {
 
           <View className="flex-row flex-wrap gap-3 mt-4">
             <View className="flex-1 min-w-[220px]">
-              <Button
+              <Button requires="accountant.accounts:edit"
                 label="Täze hasap ýa-da kassa goşmak"
                 variant="secondary"
                 size="md"
@@ -558,7 +566,7 @@ export function AccountantAccountsView() {
               />
             </View>
             <View className="flex-1 min-w-[220px]">
-              <Button
+              <Button requires="accountant.accounts:export"
                 label="Hasaplaşyk göçürmesi (Ekstrakt PDF)"
                 variant="secondary"
                 size="md"
@@ -571,14 +579,14 @@ export function AccountantAccountsView() {
         </Card>
 
         <View
-          className="w-full gap-4"
+          className="crm-stack w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 320 } : undefined}
         >
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Hasapara Pul Transferi (Içki Transfer)
             </Text>
-            <Text className="text-[13px] font-semibold text-slate-700 mt-1.5">
+            <Text className="text-[14px] font-semibold text-slate-700 mt-1.5">
               Hasapara pul geçirmek
             </Text>
             <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -596,10 +604,10 @@ export function AccountantAccountsView() {
                     setToDropdownOpen(false);
                   }}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 py-2.5 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] bg-white"
                 >
                   <Text
-                    className="text-[13px] text-slate-ink flex-1 pr-2"
+                    className="text-[14px] text-slate-ink flex-1 pr-2"
                     numberOfLines={1}
                   >
                     {selectedFromAcc
@@ -655,10 +663,10 @@ export function AccountantAccountsView() {
                     setFromDropdownOpen(false);
                   }}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 py-2.5 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] bg-white"
                 >
                   <Text
-                    className="text-[13px] text-slate-ink flex-1 pr-2"
+                    className="text-[14px] text-slate-ink flex-1 pr-2"
                     numberOfLines={1}
                   >
                     {selectedToAcc
@@ -718,7 +726,7 @@ export function AccountantAccountsView() {
                         onChangeText={onChange}
                         placeholder="15 000 TMT"
                         placeholderTextColor="#94A3B8"
-                        className="border border-slate-200 rounded-[10px] px-3 py-2 text-[13px] font-semibold text-slate-ink bg-white"
+                        className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] font-semibold text-slate-ink bg-white"
                       />
                     )}
                   />
@@ -742,7 +750,7 @@ export function AccountantAccountsView() {
                         onChangeText={onChange}
                         placeholder="19.12.2026 • 13:00"
                         placeholderTextColor="#94A3B8"
-                        className="border border-slate-200 rounded-[10px] px-3 py-2 text-[13px] text-slate-ink bg-white"
+                        className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
                       />
                     )}
                   />
@@ -762,7 +770,7 @@ export function AccountantAccountsView() {
                       onChangeText={onChange}
                       placeholder="Inkassasiýa (Nagt pul bank hasabyna geçirildi)"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-200 rounded-[10px] px-3 py-2.5 text-[12.5px] text-slate-ink bg-white"
+                      className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
                     />
                   )}
                 />
@@ -774,7 +782,7 @@ export function AccountantAccountsView() {
               </View>
 
               <View className="gap-2.5 pt-1">
-                <Button
+                <Button requires="accountant.accounts:edit"
                   label="Pul transferini tassyklamaga iber"
                   variant="primary"
                   size="md"
@@ -783,7 +791,7 @@ export function AccountantAccountsView() {
                   onPress={handleSubmit(onSubmitTransfer)}
                   icon={<ArrowLeftRight size={15} color="#FFFFFF" />}
                 />
-                <Button
+                <Button requires="accountant.accounts:export"
                   label="Inkassasiýa çeki çap et"
                   variant="secondary"
                   size="md"
@@ -796,7 +804,7 @@ export function AccountantAccountsView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Maliýe Serişdeleriniň Bölünişi
             </Text>
 
@@ -841,7 +849,7 @@ export function AccountantAccountsView() {
             </View>
 
             <View className="mt-4">
-              <Button
+              <Button requires="accountant.dashboard:edit"
                 label="Bank hasabatyny ugrat (Başlyga)"
                 variant="secondary"
                 size="md"
@@ -885,7 +893,7 @@ export function AccountantAccountsView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] font-semibold ${
+                      className={`text-[14px] font-semibold ${
                         selected ? "text-[#991B1B]" : "text-slate-600"
                       }`}
                     >
@@ -906,7 +914,7 @@ export function AccountantAccountsView() {
               onChangeText={setNewAccName}
               placeholder="Mysal: Rysgal Bank Hasaplaşyk Hasaby"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -920,7 +928,7 @@ export function AccountantAccountsView() {
                 onChangeText={setNewAccCode}
                 placeholder="KS-03 ýa-da № ...780003"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
               />
             </View>
 
@@ -934,7 +942,7 @@ export function AccountantAccountsView() {
                 keyboardType="numeric"
                 placeholder="0"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
               />
             </View>
           </View>
@@ -948,7 +956,7 @@ export function AccountantAccountsView() {
               onChangeText={setNewAccBranch}
               placeholder="Saýlan Baş Salon"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -962,7 +970,7 @@ export function AccountantAccountsView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="accountant.accounts:edit"
                 label="Goşmak"
                 variant="primary"
                 fullWidth

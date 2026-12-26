@@ -37,29 +37,8 @@ export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: false,
   sidebarCollapsed: false,
   searchQuery: "",
-  notifications: [
-    {
-      id: "n-1",
-      title: "Täze görkezme ugradyldy",
-      body: "Logo Tiger swerka 14:00-a çenli tamamlanmaly.",
-      time: "10 min öň",
-      unread: true,
-    },
-    {
-      id: "n-2",
-      title: "Töleg tassyklandy (#1024)",
-      body: "Ugolok Diwan Loft — 8 500 TMT kassa geçirildi.",
-      time: "28 min öň",
-      unread: true,
-    },
-    {
-      id: "n-3",
-      title: "Eltip berme tamamlandy (#1026)",
-      body: "Aşhana stoly gurnaldy, foto subutnama ýüklendi.",
-      time: "1 sag öň",
-      unread: false,
-    },
-  ],
+  // Filled from GET /notifications once the server has it.
+  notifications: [],
   showToast: (message, type = "info") => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((state) => ({

@@ -487,7 +487,15 @@ export interface BossDashboardResponse {
     };
     net_profit: number;
     pending_directives: number;
+    /** The fields below are optional: the screen shows "-" until the server sends them. */
+    sales_delta_percent?: number;
+    customers?: { total: number; bought: number; asked: number };
+    tasks?: { done: number; total: number };
+    month_net_profit?: number;
+    month_margin_percent?: number;
+    open_positions?: number;
   };
+  category_share?: { label: string; pct: number }[];
   live_staff: AttendanceRecord[];
   recent_sales: SaleOrder[];
 }
@@ -889,6 +897,15 @@ export interface CashierTigerSyncResponse {
   last_sync_time: string;
   synced_percent: number;
   message: string;
+}
+
+export interface CloseCashierZReportPayload {
+  /** Cash counted by the cashier in the drawer. */
+  actual_cash_tmt: number;
+  /** Counted cash minus expected cash. */
+  difference_tmt: number;
+  /** Required when difference_tmt is not 0. */
+  difference_reason?: string;
 }
 
 export interface CloseCashierZReportResponse {

@@ -19,7 +19,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useTestTigerConnectionMutation,
   useUpdateWarehouseSettingsMutation,
@@ -59,9 +59,11 @@ const PRINTER_OPTIONS = [
 ];
 
 function GreenToggle({
+  label,
   value,
   onToggle,
 }: {
+  label: string;
   value: boolean;
   onToggle: () => void;
 }) {
@@ -69,6 +71,7 @@ function GreenToggle({
     <Pressable
       onPress={onToggle}
       accessibilityRole="switch"
+      accessibilityLabel={label}
       className={`w-11 h-6 rounded-full justify-center px-0.5 ${
         value ? "bg-[#10B981]" : "bg-[#CBD5E1]"
       }`}
@@ -99,17 +102,17 @@ function SettingDropdownRow({
 }) {
   return (
     <View className="flex-row flex-wrap items-center justify-between gap-3 py-1.5">
-      <Text className="text-[13px] font-medium text-slate-700 min-w-[200px] flex-1">
+      <Text className="text-[14px] font-medium text-slate-700 min-w-[200px] flex-1">
         {label}
       </Text>
       <View className="w-full sm:w-[320px] relative">
         <Pressable
           onPress={onToggleOpen}
           accessibilityRole="button"
-          className="flex-row items-center justify-between h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
+          className="flex-row items-center justify-between h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
         >
           <Text
-            className="text-[13px] text-slate-ink flex-1 pr-2"
+            className="text-[14px] text-slate-ink flex-1 pr-2"
             numberOfLines={1}
           >
             {value}
@@ -145,11 +148,11 @@ function SettingDropdownRow({
 
 export function WarehouseSettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseSettingsQuery();
+  const { data, isLoading, refetch } = useWarehouseSettingsQuery();
   const saveMutation = useUpdateWarehouseSettingsMutation();
   const testTigerMutation = useTestTigerConnectionMutation();
 
@@ -225,6 +228,10 @@ export function WarehouseSettingsView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !activeForm) {
     return (
       <View className="py-12">
@@ -234,7 +241,7 @@ export function WarehouseSettingsView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -245,10 +252,10 @@ export function WarehouseSettingsView() {
               Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Sklad we Ammar Sazlamalary (Skladçy)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Ammar iş düzgünleri, zolak we polka gurluşy, skaner we printer
             sazlamalary, Logo Tiger integrasiýasy.
           </Text>
@@ -265,11 +272,11 @@ export function WarehouseSettingsView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Warehouse size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Baş ammar
             </Text>
           </View>
@@ -284,7 +291,7 @@ export function WarehouseSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Map size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Zolak & Polka
             </Text>
           </View>
@@ -299,7 +306,7 @@ export function WarehouseSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Database size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Logo Tiger API
             </Text>
           </View>
@@ -314,7 +321,7 @@ export function WarehouseSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ScanBarcode size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Enjamlar
             </Text>
           </View>
@@ -328,7 +335,7 @@ export function WarehouseSettingsView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 62% / Right 38%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (62%) */}
         <Card className={isWide ? "flex-[62] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -337,7 +344,7 @@ export function WarehouseSettingsView() {
 
           {/* Section 1 */}
           <View className="mt-4 gap-3">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               1. Ammar we Iş Tertibi Sazlamalary
             </Text>
 
@@ -388,7 +395,7 @@ export function WarehouseSettingsView() {
 
           {/* Section 2 */}
           <View className="mt-6 pt-5 border-t border-[#E2E8F0] gap-3">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               2. Skaner we Printer Sazlamalary (Barcode / QR)
             </Text>
 
@@ -423,10 +430,11 @@ export function WarehouseSettingsView() {
             {/* 3 Green Toggles */}
             <View className="gap-3.5 pt-2">
               <View className="flex-row items-center justify-between gap-4">
-                <Text className="text-[13px] font-medium text-slate-700 flex-1">
+                <Text className="text-[14px] font-medium text-slate-700 flex-1">
                   Haryt kabul edilende awtomatiki etiketka / ştrih-kod çap et
                 </Text>
                 <GreenToggle
+                  label="Haryt kabul edilende awtomatiki etiketka / ştrih-kod çap et"
                   value={activeForm.autoPrintBarcodeOnInbound}
                   onToggle={() =>
                     updateField(
@@ -438,10 +446,11 @@ export function WarehouseSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-4">
-                <Text className="text-[13px] font-medium text-slate-700 flex-1">
+                <Text className="text-[14px] font-medium text-slate-700 flex-1">
                   Eltip berijä sargyt ýüklenende nakladnoýy awtomatiki taýýarla
                 </Text>
                 <GreenToggle
+                  label="Eltip berijä sargyt ýüklenende nakladnoýy awtomatiki taýýarla"
                   value={activeForm.autoPrepareWaybillOnLoad}
                   onToggle={() =>
                     updateField(
@@ -453,10 +462,11 @@ export function WarehouseSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-4">
-                <Text className="text-[13px] font-medium text-slate-700 flex-1">
+                <Text className="text-[14px] font-medium text-slate-700 flex-1">
                   Galyndy limitden peselende Logo Tiger-e duýduryş iber
                 </Text>
                 <GreenToggle
+                  label="Galyndy limitden peselende Logo Tiger-e duýduryş iber"
                   value={activeForm.notifyTigerOnLowStock}
                   onToggle={() =>
                     updateField(
@@ -471,10 +481,10 @@ export function WarehouseSettingsView() {
         </Card>
 
         {/* Right Column (38% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[38] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[38] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Security & Account */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Howpsuzlyk & Şahsy Hasap
             </Text>
             <Text className="text-[12.5px] text-slate-muted mt-0.5">
@@ -486,18 +496,20 @@ export function WarehouseSettingsView() {
                 <Text className="w-[96px] text-[12.5px] font-medium text-slate-700">
                   Häzirki parol
                 </Text>
-                <View className="flex-1 flex-row items-center h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+                <View className="flex-1 flex-row items-center h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
                   <TextInput
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                     placeholder="••••••••••••"
                     placeholderTextColor="#64748B"
                     secureTextEntry={!showCurrentPw}
-                    className="flex-1 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowCurrentPw((p) => !p)}
                     accessibilityRole="button"
+                    className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center"
+                    accessibilityLabel="Paroly görkez ýa-da gizle"
                   >
                     {showCurrentPw ? (
                       <EyeOff size={15} color="#64748B" />
@@ -512,18 +524,20 @@ export function WarehouseSettingsView() {
                 <Text className="w-[96px] text-[12.5px] font-medium text-slate-700">
                   Täze parol
                 </Text>
-                <View className="flex-1 flex-row items-center h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+                <View className="flex-1 flex-row items-center h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
                   <TextInput
                     value={newPassword}
                     onChangeText={setNewPassword}
                     placeholder="••••••••••••"
                     placeholderTextColor="#64748B"
                     secureTextEntry={!showNewPw}
-                    className="flex-1 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowNewPw((p) => !p)}
                     accessibilityRole="button"
+                    className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center"
+                    accessibilityLabel="Paroly görkez ýa-da gizle"
                   >
                     {showNewPw ? (
                       <EyeOff size={15} color="#64748B" />
@@ -543,7 +557,7 @@ export function WarehouseSettingsView() {
 
               <View className="flex-row items-center justify-between gap-3 pt-2">
                 <View className="flex-1">
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     Iki basgançakly barlag (2FA) — WhatsApp
                   </Text>
                   <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -551,6 +565,7 @@ export function WarehouseSettingsView() {
                   </Text>
                 </View>
                 <GreenToggle
+                  label="Iki basgançakly barlag (2FA) — WhatsApp"
                   value={activeForm.twoFactorWhatsapp}
                   onToggle={() =>
                     updateField(
@@ -565,7 +580,7 @@ export function WarehouseSettingsView() {
 
           {/* Card 2: Logo Tiger ERP Integration */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Logo Tiger ERP Integrasiýasy
             </Text>
 
@@ -594,6 +609,7 @@ export function WarehouseSettingsView() {
                   Giriş-çykyş nakladnoýlaryny awtomatiki sinkronizirle
                 </Text>
                 <GreenToggle
+                  label="Giriş-çykyş nakladnoýlaryny awtomatiki sinkronizirle"
                   value={activeForm.autoSyncWaybills}
                   onToggle={() =>
                     updateField(
@@ -609,6 +625,7 @@ export function WarehouseSettingsView() {
                   Sklad galyndylaryny her 15 minutdan täzele
                 </Text>
                 <GreenToggle
+                  label="Sklad galyndylaryny her 15 minutdan täzele"
                   value={activeForm.syncEvery15Min}
                   onToggle={() =>
                     updateField("syncEvery15Min", !activeForm.syncEvery15Min)

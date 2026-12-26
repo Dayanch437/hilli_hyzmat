@@ -20,21 +20,22 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useLogisticsProfileQuery,
   useRevokeOtherSessionsMutation,
   useUpdateLogisticsProfileMutation,
 } from "@/hooks/useLogisticsQueries";
+import { printDocument, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 export function LogisticsProfileView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useLogisticsProfileQuery();
+  const { data, isLoading, refetch } = useLogisticsProfileQuery();
   const updateProfileMutation = useUpdateLogisticsProfileMutation();
   const revokeSessionsMutation = useRevokeOtherSessionsMutation();
 
@@ -83,6 +84,10 @@ export function LogisticsProfileView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -94,7 +99,7 @@ export function LogisticsProfileView() {
   const { profile } = data;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -105,10 +110,10 @@ export function LogisticsProfileView() {
               Şahsy Profil
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil we Logistika Jogapkärçiligi
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             {fullName} • Logistika we Import Müdiri. Şahsy maglumatlar, iş
             tertibi, logistika görkezijileri we giriş taryhy.
           </Text>
@@ -119,12 +124,7 @@ export function LogisticsProfileView() {
             label="Iş hasabatyny ýükle (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                "Begenc_Amanow_Logistika_Hasabaty_Dekabr2026.pdf ýüklenip alyndy",
-                "success"
-              )
-            }
+            onPress={() => printDocument(`Iş hasabaty: ${data.profile.fullName}`, [{ facts: [["Ady", data.profile.fullName], ["Telefon", data.profile.phone]] }])}
           />
           <Button
             label="Profili ýatda sakla"
@@ -136,7 +136,7 @@ export function LogisticsProfileView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Briefcase size={16} color="#991B1B" />
@@ -144,7 +144,7 @@ export function LogisticsProfileView() {
               Wezipesi & Bölüm
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {profile.kpi.roleTitle}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -159,7 +159,7 @@ export function LogisticsProfileView() {
               Şu aýky ýükler
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {profile.kpi.monthlyShipments}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -174,7 +174,7 @@ export function LogisticsProfileView() {
               Swerka takyklygy
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {profile.kpi.reconciliationAccuracy}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -189,7 +189,7 @@ export function LogisticsProfileView() {
               Iş statusy
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {profile.kpi.workStatus}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -199,9 +199,9 @@ export function LogisticsProfileView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 64% / Right 36%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card: Personal & Logistics Information */}
-        <Card className={isWide ? "flex-[64] rounded-[12px] gap-5" : "rounded-[12px] gap-5"}>
+        <Card className={isWide ? "flex-[64] rounded-[12px] gap-4" : "rounded-[12px] gap-4"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Şahsy we Logistika Maglumatlary
           </Text>
@@ -218,11 +218,9 @@ export function LogisticsProfileView() {
               </Text>
               <View className="flex-row items-center gap-2 pt-0.5">
                 <Pressable
-                  onPress={() =>
-                    showToast("Profil suratyny täzelemek açyldy", "info")
-                  }
+                  onPress={() => notConnected("Profil suraty")}
                   accessibilityRole="button"
-                  className="px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] bg-white flex-row items-center gap-1.5"
+                  className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-[#E2E8F0] bg-white flex-row items-center gap-1.5"
                 >
                   <Pencil size={13} color="#475569" />
                   <Text className="text-[12px] font-semibold text-slate-700">
@@ -230,9 +228,7 @@ export function LogisticsProfileView() {
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    showToast("Profil suraty pozuldy", "info")
-                  }
+                  onPress={() => notConnected("Profil suraty")}
                   accessibilityRole="button"
                   className="px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] bg-white"
                 >
@@ -254,7 +250,7 @@ export function LogisticsProfileView() {
                 <TextInput
                   value={fullName}
                   onChangeText={setFullName}
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[14px] text-slate-ink"
                 />
               </View>
 
@@ -267,7 +263,7 @@ export function LogisticsProfileView() {
                   onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[14px] text-slate-ink"
                 />
               </View>
             </View>
@@ -281,7 +277,7 @@ export function LogisticsProfileView() {
                   value={phone}
                   onChangeText={setPhone}
                   keyboardType="phone-pad"
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[14px] text-slate-ink"
                 />
               </View>
 
@@ -289,9 +285,9 @@ export function LogisticsProfileView() {
                 <Text className="text-[12.5px] font-semibold text-slate-700">
                   Wezipesi / Rol
                 </Text>
-                <View className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F1F5F9] justify-center">
+                <View className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F1F5F9] justify-center">
                   <Text
-                    className="text-[13px] text-slate-500"
+                    className="text-[14px] text-slate-500"
                     numberOfLines={1}
                   >
                     {profile.roleTitleReadOnly}
@@ -305,8 +301,8 @@ export function LogisticsProfileView() {
                 <Text className="text-[12.5px] font-semibold text-slate-700">
                   Iş başlan wagty
                 </Text>
-                <View className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F1F5F9] justify-center">
-                  <Text className="text-[13px] text-slate-500">
+                <View className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F1F5F9] justify-center">
+                  <Text className="text-[14px] text-slate-500">
                     {profile.startDateText}
                   </Text>
                 </View>
@@ -319,7 +315,7 @@ export function LogisticsProfileView() {
                 <TextInput
                   value={workSchedule}
                   onChangeText={setWorkSchedule}
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white text-[14px] text-slate-ink"
                 />
               </View>
             </View>
@@ -327,18 +323,16 @@ export function LogisticsProfileView() {
 
           {/* Official Documents & Certificates */}
           <View className="gap-2.5 pt-1">
-            <Text className="text-[13px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               Resmi resminamalar we şahadatnamalar
             </Text>
 
             {profile.documents.map((doc) => (
               <Pressable
                 key={doc.id}
-                onPress={() =>
-                  showToast(`${doc.fileName} ýüklenip alynýar...`, "info")
-                }
+                onPress={() => notConnected(doc.fileName)}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between px-3.5 py-2.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
+                className="flex-row items-center justify-between px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
               >
                 <View className="flex-row items-center gap-2.5 flex-1 pr-2">
                   <FileText size={15} color="#64748B" />
@@ -360,11 +354,11 @@ export function LogisticsProfileView() {
         </Card>
 
         {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-4" : "gap-4"}`}>
           {/* Card 1: RBAC Responsibilities & Permissions */}
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center justify-between gap-2 flex-wrap">
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Jogapkärçilik & Hukuklar (RBAC)
               </Text>
               <View className="px-2.5 py-1 rounded-[6px] bg-[#FEF2F2]">
@@ -411,7 +405,7 @@ export function LogisticsProfileView() {
           {/* Card 2: Login & Devices History */}
           <Card className="rounded-[12px] gap-4">
             <View className="gap-0.5">
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Ulgama Giriş we Enjamlar Taryhy
               </Text>
               <Text className="text-[12.5px] text-slate-muted">

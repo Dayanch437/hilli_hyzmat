@@ -19,15 +19,17 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useAccountantTigerSyncQuery,
   useForceAccountantTigerSyncMutation,
   useSendAccountantReportMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { AccountantTigerSyncRecord } from "@/types/crm";
 
@@ -41,12 +43,12 @@ function formatSignedAmount(amount: number): string {
 
 export function AccountantTigerSyncView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
 
-  const { data, isLoading } = useAccountantTigerSyncQuery();
+  const { data, isLoading, refetch } = useAccountantTigerSyncQuery();
   const forceSyncMutation = useForceAccountantTigerSyncMutation();
   const sendReportMutation = useSendAccountantReportMutation();
 
@@ -100,80 +102,30 @@ export function AccountantTigerSyncView() {
   };
 
   const handleExportTable = () => {
-    showToast(
-      `Logo Tiger swerka hasabaty (${filteredRecords.length} ýazgy) Excel/PDF görnüşinde eksport edildi`,
-      "success"
-    );
+    exportCsv("tiger-swerka", ["Kod","Wagt","Beýany","CRM (TMT)","Tiger (TMT)","Tapawut (TMT)","Tiger ID","Status"], filteredRecords.map((r) => [r.code, r.dateTime, r.description, r.crmAmountTmt, r.tigerAmountTmt, r.diffTmt, r.tigerId, r.status]));
   };
 
   const handlePrintCertificate = () => {
-    showToast(
-      "Logo Tiger ERP Swerka güwänamasy (Dekabr 2026) çap etmek üçin taýýarlandy",
-      "info"
-    );
+    printDocument("Logo Tiger swerka güwänamasy", [{ facts: [["Deňeşdirilen", data?.kpi.compared_count], ["Gabat gelen", data?.kpi.matched_count], ["Tapawut (TMT)", data?.kpi.diff_tmt], ["Soňky swerka", data?.kpi.last_sync_exact]] }]);
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Logo Tiger ERP swerka hasabaty ýüklenýär..." />;
   }
 
-  const kpi = data?.kpi ?? {
-    compared_count: 148,
-    matched_count: 148,
-    accuracy_label: "100% Gabat gelýär",
-    diff_tmt: 0,
-    last_sync_short: "Şu gün, 11:30",
-    last_sync_exact: "Şu gün, 11:30:45",
-  };
+  const kpi = data.kpi;
 
-  const tabCounts = data?.tab_counts ?? {
-    all: 148,
-    sales: 112,
-    expenses: 36,
-    inventory: 84,
-    mismatched: 0,
-  };
+  const tabCounts = data.tab_counts;
 
-  const connection = data?.connection ?? {
-    online: true,
-    status_pill: "Baglanyşyk: ONLINE (Aktiw)",
-    api_server: "192.168.1.50:8080 / TigerREST",
-    crm_total_tmt: 285400,
-    tiger_total_tmt: 285400,
-    diff_tmt: 0,
-  };
+  const connection = data.connection;
 
-  const categories = data?.categories ?? [
-    {
-      id: "cat-sales",
-      label: "Satuwlar & Gelirler",
-      valueLabel: "285 400 TMT / 285 400 TMT",
-      percentLabel: "(100% Gabat)",
-    },
-    {
-      id: "cat-expenses",
-      label: "Çykdajylar & Tölegler",
-      valueLabel: "142 800 TMT / 142 800 TMT",
-      percentLabel: "(100% Gabat)",
-    },
-    {
-      id: "cat-inv",
-      label: "Sklad galyndylary",
-      valueLabel: "342 sany / 342 sany",
-      percentLabel: "(100% Gabat)",
-    },
-    {
-      id: "cat-pay",
-      label: "Işgär zähmet haky",
-      valueLabel: "45 000 TMT / 45 000 TMT",
-      percentLabel: "(100% Gabat)",
-    },
-  ];
+  const categories = data.categories;
 
-  const alerts = data?.alerts ?? [
-    "Ähli kassa we bank amallary gabat geldi.",
-    "Sklad galyndylary Logo Tiger bilen deňeşdirildi.",
-  ];
+  const alerts = data.alerts;
 
   const tabs: { key: TigerTabKey; label: string }[] = [
     { key: "all", label: `Ähli amallar (${tabCounts.all})` },
@@ -184,7 +136,7 @@ export function AccountantTigerSyncView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -193,30 +145,30 @@ export function AccountantTigerSyncView() {
             Logo Tiger Swerka
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Logo Tiger ERP Swerka we Hasaplaşyk
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Saýlan Mebel CRM söwdalarynyň, kassa we bank amallarynyň, sklad
           galyndylarynyň Logo Tiger ERP programmasy bilen deňeşdiriliş hasabaty.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Deňeşdirilen amallar
             </Text>
             <FileSpreadsheet size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.compared_count} amal
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Gelir we çykdajy amallary
           </Text>
         </Card>
@@ -224,20 +176,20 @@ export function AccountantTigerSyncView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Gabat gelýän (Takyklyk)
             </Text>
             <ShieldCheck size={18} color="#64748B" />
           </View>
           <Text
-            className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
-            numberOfLines={1}
+            className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
+            numberOfLines={2}
           >
             {kpi.accuracy_label}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {kpi.matched_count} / {kpi.compared_count} amal takyk gabat geldi
           </Text>
         </Card>
@@ -245,17 +197,17 @@ export function AccountantTigerSyncView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Tapawut / Disbalans
             </Text>
             <CheckCircle2 size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.diff_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Tapawut ýok • Deňeşdirildi
           </Text>
         </Card>
@@ -263,24 +215,24 @@ export function AccountantTigerSyncView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Soňky sinhronizasiýa
             </Text>
             <RefreshCw size={18} color="#64748B" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.last_sync_short}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Awtomatiki • Online sinhron
           </Text>
         </Card>
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -313,7 +265,7 @@ export function AccountantTigerSyncView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -327,14 +279,14 @@ export function AccountantTigerSyncView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[180px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[180px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Amal #, sargyt, haryt ýa-da TI..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -356,7 +308,7 @@ export function AccountantTigerSyncView() {
                   }
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`px-2.5 h-9 rounded-[10px] border items-center justify-center ${
+                  className={`px-2.5 h-11 lg:h-9 rounded-[10px] border items-center justify-center ${
                     selected
                       ? "bg-[#FEF2F2] border-[#991B1B]"
                       : "bg-white border-slate-200 active:bg-slate-50"
@@ -373,16 +325,16 @@ export function AccountantTigerSyncView() {
               );
             })}
 
-            <Pressable
+            <ActionPressable requires="accountant.tiger-sync:export"
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12px] font-semibold text-slate-700">
                 Eksport (Excel/PDF)
               </Text>
-            </Pressable>
+            </ActionPressable>
           </View>
 
           <ScrollView
@@ -427,7 +379,7 @@ export function AccountantTigerSyncView() {
                 filteredRecords.map((rec, idx) => (
                   <View
                     key={rec.id}
-                    className={`flex-row items-center px-3.5 py-3 bg-white ${
+                    className={`crm-row flex-row items-center px-3.5 py-3 bg-white ${
                       idx < filteredRecords.length - 1
                         ? "border-b border-slate-100"
                         : ""
@@ -490,7 +442,7 @@ export function AccountantTigerSyncView() {
           className="w-full"
           style={isWide ? { flex: 1, minWidth: 320 } : undefined}
         >
-          <Text className="text-[15.5px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Logo Tiger ERP Baglanyşyk Statusy
           </Text>
           <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -546,7 +498,7 @@ export function AccountantTigerSyncView() {
           </View>
 
           <View className="gap-2.5 mt-4">
-            <Button
+            <Button requires="accountant.tiger-sync:edit"
               label="Häzir sinhronizirle (Force Sync)"
               variant="primary"
               size="md"
@@ -555,7 +507,7 @@ export function AccountantTigerSyncView() {
               onPress={handleForceSync}
               icon={<RefreshCw size={15} color="#FFFFFF" />}
             />
-            <Button
+            <Button requires="accountant.dashboard:edit"
               label="Swerka hasabatyny ugrat (Başlyga)"
               variant="secondary"
               size="md"
@@ -611,7 +563,7 @@ export function AccountantTigerSyncView() {
             </View>
 
             <View className="mt-3.5">
-              <Button
+              <Button requires="accountant.tiger-sync:export"
                 label="Swerka güwänamasyny çap et"
                 variant="secondary"
                 size="sm"

@@ -1,4 +1,5 @@
 import React from "react";
+import { dayLabel } from "@/lib/dates";
 import { CashierBonusesView } from "@/features/cashier/CashierBonusesView";
 import { CashierShell } from "@/features/cashier/CashierShell";
 
@@ -8,7 +9,7 @@ export default function CashierBonusesRoute() {
       activeNav="bonuses"
       activeNavStyle="solid"
       panelTitle="Meniň bonuslarym"
-      panelSubtitle="17 Dekabr 2026 • Aýlyk gazanylan bonuslar, sylaglar we kassa görkezijileri"
+      panelSubtitle={`${dayLabel()} • Aýlyk gazanylan bonuslar, sylaglar we kassa görkezijileri`}
     >
       <CashierBonusesView />
     </CashierShell>

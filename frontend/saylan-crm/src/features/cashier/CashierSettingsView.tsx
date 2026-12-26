@@ -15,7 +15,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useCashierSettingsQuery,
   useChangePasswordMutation,
@@ -124,9 +124,9 @@ function DropdownField({
       <Pressable
         onPress={() => setOpenKey(isOpen ? null : fieldKey)}
         accessibilityRole="button"
-        className="flex-row items-center justify-between bg-white border border-slate-border rounded-[10px] px-3.5 h-11 active:bg-slate-50"
+        className="flex-row items-center justify-between bg-white border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 active:bg-slate-50"
       >
-        <Text className="text-[13.5px] text-slate-ink flex-1" numberOfLines={1}>
+        <Text className="text-[14px] text-slate-ink flex-1" numberOfLines={1}>
           {value}
         </Text>
         <ChevronDown size={16} color="#64748B" />
@@ -147,7 +147,7 @@ function DropdownField({
                 }`}
               >
                 <Text
-                  className={`text-[13px] flex-1 ${
+                  className={`text-[14px] flex-1 ${
                     active ? "font-semibold text-brand" : "text-slate-ink"
                   }`}
                 >
@@ -167,7 +167,7 @@ export function CashierSettingsView() {
   const queryClient = useQueryClient();
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCashierSettingsQuery();
+  const { data, isLoading, refetch } = useCashierSettingsQuery();
   const updateMutation = useUpdateCashierSettingsMutation();
   const testPrinterMutation = useTestCashierPrinterMutation();
   const changePasswordMutation = useChangePasswordMutation();
@@ -254,17 +254,18 @@ export function CashierSettingsView() {
     showToast("Keş arassalandy we ähli maglumatlar täzelendi", "info");
   };
 
-  if (isLoading && !data) {
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !data) {
     return <LoadingState label="Kassir sazlamalary ýüklenýär..." />;
   }
 
-  const activeSessions = data?.activeSessions ?? [
-    "Kassa PC #1 (Häzir aktiw)",
-    "iPhone 14 (Aşgabat)",
-  ];
+  const activeSessions = data.activeSessions;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row items-end justify-between flex-wrap gap-4">
         <View className="flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5 mb-1">
@@ -279,10 +280,10 @@ export function CashierSettingsView() {
               Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Kassir Sazlamalary we Kassa Enjamlary
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
+          <Text className="text-[14px] text-slate-muted mt-1">
             Kassa terminaly, çek printeri, Logo Tiger swerka, bildirişler we
             hasap howpsuzlygy.
           </Text>
@@ -296,8 +297,8 @@ export function CashierSettingsView() {
         />
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
-        <View className="w-full lg:flex-1 gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-start">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Kassa we Enjam Sazlamalary
@@ -379,7 +380,7 @@ export function CashierSettingsView() {
                 name="autoPrintReceipt"
                 render={({ field: { value, onChange } }) => (
                   <View className="flex-row items-center justify-between gap-3">
-                    <Text className="text-[13.5px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       Töleg tassyklananda awtomatiki çek çap etmek
                     </Text>
                     <GreenToggle
@@ -396,7 +397,7 @@ export function CashierSettingsView() {
                 name="autoTigerSync"
                 render={({ field: { value, onChange } }) => (
                   <View className="flex-row items-center justify-between gap-3">
-                    <Text className="text-[13.5px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       Logo Tiger ERP awtomatiki swerka (Her 15 min)
                     </Text>
                     <GreenToggle
@@ -413,7 +414,7 @@ export function CashierSettingsView() {
                 name="soundAlertOnPending"
                 render={({ field: { value, onChange } }) => (
                   <View className="flex-row items-center justify-between gap-3">
-                    <Text className="text-[13.5px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       Täze garaşylýan töleg gelende sesli duýduryş
                     </Text>
                     <GreenToggle
@@ -430,7 +431,7 @@ export function CashierSettingsView() {
                 name="whatsappZReportToBoss"
                 render={({ field: { value, onChange } }) => (
                   <View className="flex-row items-center justify-between gap-3">
-                    <Text className="text-[13.5px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       Z-Atçot ýapylanda Başlyga WhatsApp hasabat ugratmak
                     </Text>
                     <GreenToggle
@@ -445,7 +446,7 @@ export function CashierSettingsView() {
           </Card>
         </View>
 
-        <View className="w-full lg:flex-1 gap-5">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card>
             <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Giriş we Howpsuzlyk
@@ -456,14 +457,14 @@ export function CashierSettingsView() {
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
                   Häzirki parol
                 </Text>
-                <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3.5 h-11">
+                <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9">
                   <TextInput
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                     secureTextEntry={!showCurrentPassword}
                     placeholder="••••••••••••"
                     placeholderTextColor="#94A3B8"
-                    className="flex-1 text-[13.5px] text-slate-ink outline-none"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                   />
                   <Pressable
                     onPress={() => setShowCurrentPassword((v) => !v)}
@@ -484,14 +485,14 @@ export function CashierSettingsView() {
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
                   Täze parol
                 </Text>
-                <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3.5 h-11">
+                <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9">
                   <TextInput
                     value={newPassword}
                     onChangeText={setNewPassword}
                     secureTextEntry={!showNewPassword}
                     placeholder="••••••••••••"
                     placeholderTextColor="#94A3B8"
-                    className="flex-1 text-[13.5px] text-slate-ink outline-none"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                   />
                   <Pressable
                     onPress={() => setShowNewPassword((v) => !v)}
@@ -522,7 +523,7 @@ export function CashierSettingsView() {
                 name="twoFactorEnabled"
                 render={({ field: { value, onChange } }) => (
                   <View className="flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                    <Text className="text-[13.5px] font-medium text-slate-ink flex-1">
+                    <Text className="text-[14px] font-medium text-slate-ink flex-1">
                       Iki basgançakly barlag (2FA — WhatsApp)
                     </Text>
                     <GreenToggle
@@ -564,7 +565,7 @@ export function CashierSettingsView() {
                         onPress={() => onChange("light")}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: value === "light" }}
-                        className={`flex-1 flex-row items-center gap-2 px-3.5 py-2.5 rounded-[10px] border ${
+                        className={`flex-1 flex-row items-center gap-2 px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border ${
                           value === "light"
                             ? "border-slate-400 bg-slate-canvas"
                             : "border-slate-border bg-white active:bg-slate-50"
@@ -572,7 +573,7 @@ export function CashierSettingsView() {
                       >
                         <Sun size={15} color="#475569" />
                         <Text
-                          className={`text-[13px] ${
+                          className={`text-[14px] ${
                             value === "light"
                               ? "font-semibold text-slate-ink"
                               : "font-medium text-slate-600"
@@ -586,7 +587,7 @@ export function CashierSettingsView() {
                         onPress={() => onChange("dark")}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: value === "dark" }}
-                        className={`flex-1 flex-row items-center gap-2 px-3.5 py-2.5 rounded-[10px] border ${
+                        className={`flex-1 flex-row items-center gap-2 px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border ${
                           value === "dark"
                             ? "border-slate-400 bg-slate-canvas"
                             : "border-slate-border bg-white active:bg-slate-50"
@@ -594,7 +595,7 @@ export function CashierSettingsView() {
                       >
                         <Moon size={15} color="#475569" />
                         <Text
-                          className={`text-[13px] ${
+                          className={`text-[14px] ${
                             value === "dark"
                               ? "font-semibold text-slate-ink"
                               : "font-medium text-slate-600"
@@ -613,7 +614,7 @@ export function CashierSettingsView() {
                 name="hotkeysEnabled"
                 render={({ field: { value, onChange } }) => (
                   <View className="flex-row items-center justify-between gap-3">
-                    <Text className="text-[13.5px] font-medium text-slate-ink flex-1">
+                    <Text className="text-[14px] font-medium text-slate-ink flex-1">
                       Kassa klawiatura gysga ýollary (Hotkeys)
                     </Text>
                     <GreenToggle

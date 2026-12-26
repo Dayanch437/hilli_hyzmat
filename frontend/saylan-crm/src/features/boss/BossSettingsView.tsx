@@ -17,7 +17,18 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { PasswordChangeModal } from "@/components/ui/PasswordChangeModal";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import {
+  useBossBackupMutation,
+  useBossSettingsQuery,
+  useTestBossIntegrationMutation,
+  useUpdateBossSettingsMutation,
+} from "@/hooks/useBossQueries";
+import { useEditableForm } from "@/hooks/useEditableForm";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
+import { BossIntegration } from "@/types/boss";
 
 const WORK_HOURS_OPTIONS = ["08:30 – 19:00", "09:00 – 18:00", "08:00 – 18:00"];
 const GRACE_OPTIONS = ["10 minut", "15 minut", "20 minut", "30 minut"];
@@ -26,6 +37,12 @@ const AI_LANG_OPTIONS = [
   "Diňe Türkmençe (TM)",
   "Diňe Rusça (RU)",
 ];
+
+const INTEGRATION_ICONS: Record<string, React.ReactNode> = {
+  "logo-tiger": <Database size={18} color="#475569" />,
+  "whatsapp-telegram": <MessageSquare size={18} color="#475569" />,
+  "ai-jarvis": <BrainCircuit size={18} color="#475569" />,
+};
 
 function SwitchRow({
   label,
@@ -50,7 +67,7 @@ function SwitchRow({
       >
         <View className="w-4 h-4 rounded-full bg-white shadow-sm" />
       </View>
-      <Text className="text-[13px] text-slate-700 flex-1">{label}</Text>
+      <Text className="text-[14px] text-slate-700 flex-1">{label}</Text>
     </Pressable>
   );
 }
@@ -62,58 +79,62 @@ interface BossSettingsViewProps {
 export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
   const showToast = useUiStore((s) => s.showToast);
 
-  const [storeName, setStoreName] = useState("Saýlan Mebel");
-  const [addressPhone, setAddressPhone] = useState("Aşgabat • +993 12 45-67-89");
-  const [workHours, setWorkHours] = useState("08:30 – 19:00");
-  const [graceLimit, setGraceLimit] = useState("15 minut");
-  const [aiLang, setAiLang] = useState("Türkmençe / Rusça (Awtomatiki)");
 
-  const [qrAttendance, setQrAttendance] = useState(true);
-  const [gpsTracking, setGpsTracking] = useState(true);
-  const [autoBonus, setAutoBonus] = useState(true);
-  const [lateWhatsapp, setLateWhatsapp] = useState(true);
-  const [autoBackup, setAutoBackup] = useState(true);
 
   const [openMenu, setOpenMenu] = useState<"hours" | "grace" | "lang" | null>(
     null
   );
-  const [activeIntegration, setActiveIntegration] = useState<string | null>(null);
+  const [activeIntegration, setActiveIntegration] =
+    useState<BossIntegration | null>(null);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
 
-  const integrations = [
-    {
-      id: "logo-tiger",
-      title: "Logo Tiger (SQL / REST Swerka)",
-      status: "Bagly • 10 min öň",
-      variant: "success" as const,
-      icon: <Database size={18} color="#475569" />,
-    },
-    {
-      id: "whatsapp-telegram",
-      title: "WhatsApp & Telegram Habarnamalar",
-      status: "Aktiw",
-      variant: "success" as const,
-      icon: <MessageSquare size={18} color="#475569" />,
-    },
-    {
-      id: "ai-jarvis",
-      title: "AI Jarvis (Sesli & Dil Moduly)",
-      status: "Aktiw",
-      variant: "success" as const,
-      icon: <BrainCircuit size={18} color="#475569" />,
-    },
-    {
-      id: "imo-instagram",
-      title: "IMO & Instagram Desktop Bridge",
-      status: "PC Agent",
-      variant: "warning" as const,
-      icon: <Cloud size={18} color="#475569" />,
-    },
-  ];
+  const { data, isLoading, refetch } = useBossSettingsQuery();
+  const updateMutation = useUpdateBossSettingsMutation();
+  const testMutation = useTestBossIntegrationMutation();
+  const backupMutation = useBossBackupMutation();
+  const { form, setField } = useEditableForm(data?.settings);
+
+  if (isLoading) return <LoadingState label="Sazlamalar ýüklenýär..." />;
+  if (!data || !form) return <ErrorState onRetry={() => refetch()} />;
+
+  const {
+    storeName,
+    addressPhone,
+    workHours,
+    graceLimit,
+    aiLang,
+    qrAttendance,
+    gpsTracking,
+    lateWhatsapp,
+    autoBackup,
+  } = form;
+  const setStoreName = setField("storeName");
+  const setAddressPhone = setField("addressPhone");
+  const setWorkHours = setField("workHours");
+  const setGraceLimit = setField("graceLimit");
+  const setAiLang = setField("aiLang");
+  const setQrAttendance = setField("qrAttendance");
+  const setGpsTracking = setField("gpsTracking");
+  const setLateWhatsapp = setField("lateWhatsapp");
+  const setAutoBackup = setField("autoBackup");
+
+  const integrations = data.integrations;
+
+  const run = async (
+    action: () => Promise<{ message?: string }>,
+    done: string,
+    failed: string
+  ) => {
+    try {
+      const res = await action();
+      showToast(res.message ?? done, "success");
+    } catch (err) {
+      showToast(apiErrorText(err, failed), "error");
+    }
+  };
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-col sm:flex-row sm:items-end justify-between gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -123,10 +144,10 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               Ulgam we Integrasiýa Sazlamalary
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Ulgam Sazlamalary
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
+          <Text className="text-[14px] text-slate-muted mt-1">
             Dükanyň maglumatlary, iş tertibi, Logo Tiger, WhatsApp, GPS we AI Jarvis sazlamalary.
           </Text>
         </View>
@@ -135,14 +156,22 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
           label="Üýtgeşmeleri ýatda sakla"
           icon={<Save size={15} color="#FFFFFF" />}
           size="sm"
+          loading={updateMutation.isPending}
           onPress={() =>
-            showToast("Ulgam sazlamalary üstünlikli ýatda saklandy", "success")
+            run(
+              async () => {
+                await updateMutation.mutateAsync(form);
+                return {};
+              },
+              "Sazlamalar ýatda saklandy",
+              "Sazlamalary ýatda saklap bolmady"
+            )
           }
         />
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
-        <View className="w-full lg:flex-1 gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-start">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-3.5">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Dükanyň maglumatlary we Iş tertibi
@@ -155,7 +184,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               <TextInput
                 value={storeName}
                 onChangeText={setStoreName}
-                className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
               />
             </View>
 
@@ -166,7 +195,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               <TextInput
                 value={addressPhone}
                 onChangeText={setAddressPhone}
-                className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
               />
             </View>
 
@@ -180,11 +209,11 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                     setOpenMenu((m) => (m === "hours" ? null : "hours"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
                 >
                   <View className="flex-row items-center gap-1.5">
                     <Clock size={14} color="#64748B" />
-                    <Text className="text-[13px] text-slate-ink">
+                    <Text className="text-[14px] text-slate-ink">
                       {workHours}
                     </Text>
                   </View>
@@ -227,9 +256,9 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                     setOpenMenu((m) => (m === "grace" ? null : "grace"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
                 >
-                  <Text className="text-[13px] text-slate-ink">{graceLimit}</Text>
+                  <Text className="text-[14px] text-slate-ink">{graceLimit}</Text>
                   <ChevronDown size={14} color="#64748B" />
                 </Pressable>
                 {openMenu === "grace" && (
@@ -270,9 +299,9 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                   setOpenMenu((m) => (m === "lang" ? null : "lang"))
                 }
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
-                <Text className="text-[13px] text-slate-ink">{aiLang}</Text>
+                <Text className="text-[14px] text-slate-ink">{aiLang}</Text>
                 <ChevronDown size={14} color="#64748B" />
               </Pressable>
               {openMenu === "lang" && (
@@ -306,7 +335,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
 
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink mb-1">
-              Gözegçilik we Bonus düzgünleri
+              Gözegçilik düzgünleri
             </Text>
             <SwitchRow
               label="QR-kod arkaly işe gelip-gitmek barlagy"
@@ -319,11 +348,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               onToggle={() => setGpsTracking((v) => !v)}
             />
             <SwitchRow
-              label="Gündelik check-list 100% bolanda awtomatiki bonus"
-              value={autoBonus}
-              onToggle={() => setAutoBonus((v) => !v)}
-            />
-            <SwitchRow
               label="Gijiken işgärlere WhatsApp duýduryşy ibermek"
               value={lateWhatsapp}
               onToggle={() => setLateWhatsapp((v) => !v)}
@@ -331,7 +355,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
           </Card>
         </View>
 
-        <View className="w-full lg:flex-1 gap-5">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-1">
             <Text className="text-[16px] font-semibold text-slate-ink mb-2">
               Integrasiýalar (Logo Tiger, Messenjer & AI)
@@ -340,14 +364,14 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             {integrations.map((item, idx) => (
               <View
                 key={item.id}
-                className={`flex-row items-center justify-between gap-2 py-3.5 ${
+                className={`crm-row flex-row items-center justify-between gap-2 py-3.5 ${
                   idx < integrations.length - 1 ? "border-b border-slate-100" : ""
                 }`}
               >
                 <View className="flex-row items-center gap-3 flex-1">
-                  {item.icon}
+                  {INTEGRATION_ICONS[item.id] ?? <Cloud size={18} color="#475569" />}
                   <Text
-                    className="text-[13px] font-medium text-slate-ink flex-1"
+                    className="text-[14px] font-medium text-slate-ink flex-1"
                     numberOfLines={1}
                   >
                     {item.title}
@@ -355,9 +379,9 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                 </View>
 
                 <View className="flex-row items-center gap-2">
-                  <Badge label={item.status} variant={item.variant} />
+                  <Badge label={item.statusLabel} variant={item.variant} />
                   <Pressable
-                    onPress={() => setActiveIntegration(item.title)}
+                    onPress={() => setActiveIntegration(item)}
                     accessibilityRole="button"
                     className="px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                   >
@@ -384,7 +408,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             <View className="flex-row items-center justify-between gap-2 pt-1">
               <View className="flex-row items-center gap-2.5 flex-1">
                 <Shield size={17} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   Rollar we Ygtyýarnamalar (RBAC)
                 </Text>
               </View>
@@ -402,7 +426,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             <View className="flex-row items-center justify-between gap-2">
               <View className="flex-row items-center gap-2.5 flex-1">
                 <Lock size={17} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   Başlyk giriş paroly
                 </Text>
               </View>
@@ -418,15 +442,20 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             </View>
 
             <Pressable
+              disabled={backupMutation.isPending}
               onPress={() =>
-                showToast("Ähli maglumat bazasy arhiwlendi (backup.sql)", "success")
+                run(
+                  () => backupMutation.mutateAsync(),
+                  "Arhiw taýýarlandy",
+                  "Arhiw taýýarlap bolmady"
+                )
               }
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-slate-border bg-slate-canvas active:bg-slate-100 rounded-[8px] min-h-[42px] px-3 mt-1"
+              className="flex-row items-center justify-center gap-2 border border-slate-border bg-slate-canvas active:bg-slate-100 rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3 mt-1"
             >
               <Download size={15} color="#475569" />
               <Text className="text-[12px] font-semibold text-slate-ink">
-                Ähli bazany arhiwle (Backup ýükle)
+                Bazany häzir arhiwle
               </Text>
             </Pressable>
           </Card>
@@ -435,56 +464,37 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
 
       <ModalSheet
         visible={Boolean(activeIntegration)}
-        title={activeIntegration || "Integrasiýa"}
+        title={activeIntegration?.title ?? "Integrasiýa"}
         subtitle="Baglanyşyk we API açar sazlamalary"
         onClose={() => setActiveIntegration(null)}
       >
         <View className="gap-3.5">
-          <Text className="text-[13px] text-slate-600 leading-5">
-            Integrasiýa işjeň ýagdaýda. Sinhronizasiýa ýa-da token täzelemek üçin aşakdaky düwmä basyň.
+          <Text className="text-[14px] text-slate-600 leading-5">
+            Ýagdaýy: {activeIntegration?.statusLabel}. API açarlary serwerde saklanýar.
           </Text>
           <Button
-            label="Baglanyşygy barla we ýatda sakla"
-            onPress={() => {
-              const name = activeIntegration;
+            label="Baglanyşygy barla"
+            loading={testMutation.isPending}
+            onPress={async () => {
+              if (!activeIntegration) return;
+              const id = activeIntegration.id;
+              await run(
+                () => testMutation.mutateAsync(id),
+                "Baglanyşyk barlandy",
+                "Baglanyşyk işlemedi"
+              );
               setActiveIntegration(null);
-              showToast(`${name} üstünlikli barlandy`, "success");
             }}
             fullWidth
           />
         </View>
       </ModalSheet>
 
-      <ModalSheet
+      <PasswordChangeModal
         visible={passwordModalOpen}
-        title="Başlyk giriş parolyny täzele"
-        subtitle="Täze parol azyndan 4 simwoldan ybarat bolmaly"
+        title="Başlyk giriş paroly"
         onClose={() => setPasswordModalOpen(false)}
-      >
-        <View className="gap-3.5">
-          <TextInput
-            value={newPassword}
-            onChangeText={setNewPassword}
-            secureTextEntry
-            placeholder="Täze paroly giriziň"
-            placeholderTextColor="#94A3B8"
-            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
-          />
-          <Button
-            label="Paroly täzele"
-            onPress={() => {
-              if (newPassword.length < 4) {
-                showToast("Parol azyndan 4 simwol bolmaly", "error");
-                return;
-              }
-              setNewPassword("");
-              setPasswordModalOpen(false);
-              showToast("Başlyk giriş paroly täzelendi", "success");
-            }}
-            fullWidth
-          />
-        </View>
-      </ModalSheet>
+      />
     </View>
   );
 }

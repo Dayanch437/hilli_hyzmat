@@ -22,7 +22,8 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { FileField } from "@/components/ui/FileField";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCreateImportBatchMutation,
@@ -31,6 +32,7 @@ import {
   useSubmitLogisticsValuationMutation,
   useUploadInvoiceExcelMutation,
 } from "@/hooks/useLogisticsQueries";
+import { parseAmount, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsBatchItem,
@@ -130,12 +132,12 @@ function renderValuationPill(batch: LogisticsBatchItem) {
 
 export function LogisticsDashboardView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useLogisticsDashboardQuery();
+  const { data, isLoading, refetch } = useLogisticsDashboardQuery();
   const submitValuationMutation = useSubmitLogisticsValuationMutation();
   const notifyWarehouseMutation = useNotifyWarehouseMutation();
   const createBatchMutation = useCreateImportBatchMutation();
@@ -149,18 +151,18 @@ export function LogisticsDashboardView() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [shortageActModalOpen, setShortageActModalOpen] = useState(false);
 
-  const [newInvoiceNo, setNewInvoiceNo] = useState("INV-TR-212");
-  const [newContainerNo, setNewContainerNo] = useState("TIR 34-TR-905");
+  const [newInvoiceNo, setNewInvoiceNo] = useState("");
+  const [newContainerNo, setNewContainerNo] = useState("");
   const [newCountry, setNewCountry] = useState("Türkiýe");
   const [newFactory, setNewFactory] = useState("Istikbal Mebel");
   const [newTransport, setNewTransport] = useState<"TIR" | "Deňiz">("TIR");
-  const [newQty, setNewQty] = useState("40");
-  const [newInvoiceUsd, setNewInvoiceUsd] = useState("22400");
-  const [newCustomsUsd, setNewCustomsUsd] = useState("3100");
+  const [newQty, setNewQty] = useState("");
+  const [newInvoiceUsd, setNewInvoiceUsd] = useState("");
+  const [newCustomsUsd, setNewCustomsUsd] = useState("");
 
   const [uploadTargetId, setUploadTargetId] = useState("INV-TR-209");
-  const [invoiceFileName, setInvoiceFileName] = useState("INV-TR-209_factory.pdf");
-  const [packingFileName, setPackingFileName] = useState("PackingList_TR209.xlsx");
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const [packingFile, setPackingFile] = useState<File | null>(null);
   const [actualLoadedInput, setActualLoadedInput] = useState("35");
 
   const effectiveSearch = (localSearch || globalSearch).trim().toLowerCase();
@@ -237,16 +239,29 @@ export function LogisticsDashboardView() {
       showToast("Invoice belgisini we zawod adyny giriziň", "error");
       return;
     }
+    const invoiceQty = parseAmount(newQty);
+    const invoiceTotalUsd = parseAmount(newInvoiceUsd);
+    const customsLogisticsUsd = parseAmount(newCustomsUsd);
+    if (
+      !newContainerNo.trim() ||
+      !newCountry.trim() ||
+      invoiceQty === null ||
+      invoiceTotalUsd === null ||
+      customsLogisticsUsd === null
+    ) {
+      showToast("Konteýner, ýurt, san we möçberleri dogry giriziň", "error");
+      return;
+    }
     try {
       const res = await createBatchMutation.mutateAsync({
         invoiceNo: newInvoiceNo.trim(),
-        containerNo: newContainerNo.trim() || "TIR 34-TR-905",
-        country: newCountry.trim() || "Türkiýe",
+        containerNo: newContainerNo.trim(),
+        country: newCountry.trim(),
         factoryName: newFactory.trim(),
         transportMode: newTransport,
-        invoiceQty: Number(newQty) || 32,
-        invoiceTotalUsd: Number(newInvoiceUsd) || 18500,
-        customsLogisticsUsd: Number(newCustomsUsd) || 2650,
+        invoiceQty,
+        invoiceTotalUsd,
+        customsLogisticsUsd,
       });
       setSelectedBatchId(res.batch.id);
       setCreateModalOpen(false);
@@ -257,8 +272,8 @@ export function LogisticsDashboardView() {
   };
 
   const handleUploadInvoiceExcel = async () => {
-    if (!invoiceFileName.trim() || !packingFileName.trim()) {
-      showToast("Invoice PDF we Packing List faýl atlaryny giriziň", "error");
+    if (!invoiceFile || !packingFile) {
+      showToast("Invoice we Packing List faýllaryny saýlaň", "error");
       return;
     }
     try {
@@ -267,8 +282,10 @@ export function LogisticsDashboardView() {
         : undefined;
       const res = await uploadInvoiceMutation.mutateAsync({
         batchId: uploadTargetId,
-        invoiceFileName: invoiceFileName.trim(),
-        packingListFileName: packingFileName.trim(),
+        invoiceFileName: invoiceFile.name,
+        packingListFileName: packingFile.name,
+        invoiceFile,
+        packingListFile: packingFile,
         actualLoadedQty: parsedQty,
       });
       setSelectedBatchId(res.batch.id);
@@ -278,6 +295,10 @@ export function LogisticsDashboardView() {
       showToast("Faýllary ýüklemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -309,7 +330,7 @@ export function LogisticsDashboardView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -319,17 +340,17 @@ export function LogisticsDashboardView() {
               Logistika & Import (Logistikaçy)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Logistika we Import Dolandyryşy — Esasy Panel
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Daşary ýurtdan gelýän ýükler, Invoice we hakyky ýüklenen sanaw
             (Packing List) swerkasy, Başlyga bahalandyrma ibermek.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.invoices:edit"
             label="Invoice / Excel ýükle"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
@@ -343,7 +364,7 @@ export function LogisticsDashboardView() {
               setUploadModalOpen(true);
             }}
           />
-          <Button
+          <Button requires="logistics.dashboard:edit"
             label="Täze import ýüki goş"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setCreateModalOpen(true)}
@@ -351,7 +372,7 @@ export function LogisticsDashboardView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Truck size={16} color="#991B1B" />
@@ -359,7 +380,7 @@ export function LogisticsDashboardView() {
               Ýoldaky ýükler (Import)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.inTransitContainers} konteýner
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -374,7 +395,7 @@ export function LogisticsDashboardView() {
               Invoice & Spisok Swerkasy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.pendingReconciliationCount} garaşýar
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -389,7 +410,7 @@ export function LogisticsDashboardView() {
               Başlyk bahalandyrmasynda
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.bossValuationCount} partiýa
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -404,7 +425,7 @@ export function LogisticsDashboardView() {
               Şu aý kabul edilen
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.receivedThisMonthCount} partiýa
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -414,7 +435,7 @@ export function LogisticsDashboardView() {
       </View>
 
       <View
-        className={isWide ? "flex-row items-start gap-5" : "gap-5"}
+        className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}
       >
         <Card
           className={
@@ -447,7 +468,7 @@ export function LogisticsDashboardView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-[#991B1B]"
                           : "font-medium text-slate-muted"
@@ -460,14 +481,14 @@ export function LogisticsDashboardView() {
               })}
             </ScrollView>
 
-            <View className="mt-3.5 flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+            <View className="mt-3.5 flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Invoice #, TIR / Konteýner, zawod ýa-da ýurt boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
               />
             </View>
           </View>
@@ -510,7 +531,7 @@ export function LogisticsDashboardView() {
                       key={batch.id}
                       onPress={() => setSelectedBatchId(batch.id)}
                       accessibilityRole="button"
-                      className={`flex-row items-center px-5 py-3.5 ${
+                      className={`crm-row flex-row items-center px-5 py-3.5 ${
                         idx < filteredBatches.length - 1
                           ? "border-b border-[#E2E8F0]"
                           : ""
@@ -522,7 +543,7 @@ export function LogisticsDashboardView() {
                       }
                     >
                       <View className="w-[140px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {batch.invoiceNo}
                         </Text>
                         <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -532,7 +553,7 @@ export function LogisticsDashboardView() {
 
                       <View className="flex-1 min-w-[165px] pr-2">
                         <Text
-                          className="text-[13px] font-medium text-slate-ink"
+                          className="text-[14px] font-medium text-slate-ink"
                           numberOfLines={1}
                         >
                           {batch.country} • {batch.factoryName}
@@ -540,14 +561,14 @@ export function LogisticsDashboardView() {
                       </View>
 
                       <View className="w-[95px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {batch.invoiceQty} toplum
                         </Text>
                       </View>
 
                       <View className="w-[110px] pr-2">
                         <Text
-                          className={`text-[13px] ${
+                          className={`text-[14px] ${
                             batch.actualLoadedQty === null
                               ? "text-slate-muted"
                               : "text-slate-ink font-medium"
@@ -592,10 +613,10 @@ export function LogisticsDashboardView() {
           )}
         </Card>
 
-        <View className={isWide ? "flex-[35] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-4" : "gap-4"}`}>
           {selectedBatch ? (
             <Card className="rounded-[12px] gap-4">
-              <Text className="text-[15.5px] font-bold text-slate-ink leading-snug">
+              <Text className="text-[16px] font-bold text-slate-ink leading-snug">
                 Swerka we Başlyga Bahalandyrma — {selectedBatch.invoiceNo}
               </Text>
 
@@ -659,7 +680,7 @@ export function LogisticsDashboardView() {
               </View>
 
               <View className="gap-2.5 pt-1">
-                <Button
+                <Button requires="logistics.valuation:edit"
                   label="Başlyga bahalandyrmaga ugrat"
                   icon={<Check size={15} color="#FFFFFF" />}
                   fullWidth
@@ -684,12 +705,12 @@ export function LogisticsDashboardView() {
           ) : null}
 
           <Card className="rounded-[12px] gap-3">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Logistika Çalt Amallary
             </Text>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="logistics.invoices:edit"
                 label="Täze Invoice & Packing List ýükle"
                 icon={<Plus size={15} color="#FFFFFF" />}
                 fullWidth
@@ -705,14 +726,14 @@ export function LogisticsDashboardView() {
                   setUploadModalOpen(true);
                 }}
               />
-              <Button
+              <Button requires="logistics.reconciliation:edit"
                 label="Swerka tapawut aktyny döret (PDF)"
                 variant="secondary"
                 icon={<FileText size={15} color="#1E293B" />}
                 fullWidth
                 onPress={() => setShortageActModalOpen(true)}
               />
-              <Button
+              <Button requires="logistics.reconciliation:edit"
                 label="Skladça kabul ediş habaryny iber"
                 variant="secondary"
                 icon={<MessageSquare size={15} color="#1E293B" />}
@@ -767,29 +788,19 @@ export function LogisticsDashboardView() {
             </View>
           </View>
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Zawod Invoice faýly (PDF)
-            </Text>
-            <TextInput
-              value={invoiceFileName}
-              onChangeText={setInvoiceFileName}
-              placeholder="INV-TR-209_factory.pdf"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Zawod Invoice faýly (PDF)"
+            accept=".pdf"
+            file={invoiceFile}
+            onChange={setInvoiceFile}
+          />
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Packing List sanawy (Excel / CSV)
-            </Text>
-            <TextInput
-              value={packingFileName}
-              onChangeText={setPackingFileName}
-              placeholder="PackingList_TR209.xlsx"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Packing List (Excel / CSV)"
+            accept=".xlsx,.xls,.csv"
+            file={packingFile}
+            onChange={setPackingFile}
+          />
 
           <View className="gap-1.5">
             <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -800,17 +811,17 @@ export function LogisticsDashboardView() {
               onChangeText={setActualLoadedInput}
               keyboardType="numeric"
               placeholder="35"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+              className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setUploadModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.invoices:edit"
               label="Ýükle we Swerka et"
               loading={uploadInvoiceMutation.isPending}
               onPress={handleUploadInvoiceExcel}
@@ -835,7 +846,7 @@ export function LogisticsDashboardView() {
                 value={newInvoiceNo}
                 onChangeText={setNewInvoiceNo}
                 placeholder="INV-TR-212"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
             <View className="flex-1 gap-1.5">
@@ -846,7 +857,7 @@ export function LogisticsDashboardView() {
                 value={newContainerNo}
                 onChangeText={setNewContainerNo}
                 placeholder="TIR 34-TR-905"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
           </View>
@@ -860,7 +871,7 @@ export function LogisticsDashboardView() {
                 value={newCountry}
                 onChangeText={setNewCountry}
                 placeholder="Türkiýe"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
             <View className="flex-1 gap-1.5">
@@ -871,7 +882,7 @@ export function LogisticsDashboardView() {
                 value={newFactory}
                 onChangeText={setNewFactory}
                 placeholder="Istikbal Mebel"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
           </View>
@@ -885,7 +896,7 @@ export function LogisticsDashboardView() {
                 <Pressable
                   key={mode}
                   onPress={() => setNewTransport(mode)}
-                  className={`flex-1 h-9 rounded-[8px] border items-center justify-center ${
+                  className={`flex-1 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
                     newTransport === mode
                       ? "bg-[#991B1B] border-[#991B1B]"
                       : "bg-[#F8FAFC] border-[#E2E8F0]"
@@ -912,7 +923,7 @@ export function LogisticsDashboardView() {
                 value={newQty}
                 onChangeText={setNewQty}
                 keyboardType="numeric"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
             <View className="flex-1 gap-1.5">
@@ -923,7 +934,7 @@ export function LogisticsDashboardView() {
                 value={newInvoiceUsd}
                 onChangeText={setNewInvoiceUsd}
                 keyboardType="numeric"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
             <View className="flex-1 gap-1.5">
@@ -934,18 +945,18 @@ export function LogisticsDashboardView() {
                 value={newCustomsUsd}
                 onChangeText={setNewCustomsUsd}
                 keyboardType="numeric"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setCreateModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.dashboard:edit"
               label="Import ýüküni goş"
               loading={createBatchMutation.isPending}
               onPress={handleCreateBatch}
@@ -963,7 +974,7 @@ export function LogisticsDashboardView() {
         {shortageBatchForAct ? (
           <View className="gap-3.5">
             <View className="p-3.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] gap-1.5">
-              <Text className="text-[13.5px] font-bold text-[#991B1B]">
+              <Text className="text-[14px] font-bold text-[#991B1B]">
                 {shortageBatchForAct.invoiceNo} •{" "}
                 {shortageBatchForAct.factoryName} ({shortageBatchForAct.country})
               </Text>
@@ -979,26 +990,29 @@ export function LogisticsDashboardView() {
             </View>
 
             <Text className="text-[12.5px] text-slate-600 leading-5">
-              Tapawut akty döredilende hasap-hesip esasy awtomatiki usulda
-              hakyky kabul edilen toplum sanyna geçirilýär we PDF resminama
-              üpjünçä ibermäge taýýarlanýar.
+              Akty çap edip üpjünçä iberip bolýar. Hasap-hesibi hakyky sana
+              geçirmek Swerka bölüminde edilýär.
             </Text>
 
-            <View className="flex-row justify-end gap-2.5 pt-1">
+            <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
               <Button
                 label="Ýap"
                 variant="secondary"
                 onPress={() => setShortageActModalOpen(false)}
               />
               <Button
-                label="PDF Akty döret"
+                requires="logistics.reconciliation:edit"
+                label="Akty çap et (PDF)"
                 icon={<FileText size={15} color="#FFFFFF" />}
                 onPress={() => {
-                  setShortageActModalOpen(false);
-                  showToast(
-                    `${shortageBatchForAct.invoiceNo} üçin Swerka Tapawut Akty (PDF) döredildi`,
-                    "success"
-                  );
+                  printDocument(`Tapawut akty ${shortageBatchForAct.invoiceNo}`, [{ facts: [
+                    ["Zawod", `${shortageBatchForAct.factoryName} (${shortageBatchForAct.country})`],
+                    ["Konteýner", shortageBatchForAct.containerNo],
+                    ["Inwoýs boýunça", shortageBatchForAct.invoiceQty],
+                    ["Hakyky ýüklenen", shortageBatchForAct.actualLoadedQty],
+                    ["Tapawut", shortageBatchForAct.reconciliationLabel],
+                    ["Tapawut (USD)", formatUsdSpaced(shortageBatchForAct.shortageDiffUsd)],
+                  ] }]);
                 }}
               />
             </View>

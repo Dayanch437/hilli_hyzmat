@@ -1,6 +1,6 @@
 import { create } from "zustand";
+import { AccessMap, LegacyPermissions } from "@/lib/access";
 import { UserRole } from "@/types/auth";
-import { RbacPermissions } from "@/store/useRbacStore";
 
 export interface QuickEmployeeItem {
   id: string;
@@ -8,135 +8,21 @@ export interface QuickEmployeeItem {
   fullName: string;
   phone: string;
   roleLabel: string;
-  roleKey: UserRole;
+  /** Empty for a person HR added who has no panel yet. */
+  roleKey: UserRole | "";
   accentPill?: boolean;
   active: boolean;
   probation?: boolean;
-  permissionsOverride?: RbacPermissions;
+  /** "awaiting_boss": added by HR, cannot sign in until the Boss gives a panel. */
+  accessStatus?: "granted" | "awaiting_boss";
+  /** Employee id of the direct manager. null: the Boss. Missing: not set yet. */
+  managerId?: string | null;
+  /** Name of a panel the Boss put together for this person. */
+  panelTitle?: string;
+  /** Personal sections. Missing: the sections of the role apply. */
+  accessOverride?: AccessMap;
+  permissionsOverride?: LegacyPermissions;
 }
-
-const DEFAULT_EMPLOYEE_PERMS: Record<UserRole, RbacPermissions> = {
-  KOMMERSIYA_DIR: {
-    salesOrders: true,
-    pricesDiscounts: true,
-    logoTigerErp: true,
-    warehouseStock: true,
-    cashRegister: false,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  SATYJY: {
-    salesOrders: true,
-    pricesDiscounts: true,
-    logoTigerErp: false,
-    warehouseStock: true,
-    cashRegister: false,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: false,
-    deleteData: false,
-    createPanel: false,
-  },
-  KASSIR: {
-    salesOrders: true,
-    pricesDiscounts: false,
-    logoTigerErp: true,
-    warehouseStock: false,
-    cashRegister: true,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  SKLADCY: {
-    salesOrders: false,
-    pricesDiscounts: false,
-    logoTigerErp: true,
-    warehouseStock: true,
-    cashRegister: false,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  ELTIP_BERIJI: {
-    salesOrders: true,
-    pricesDiscounts: false,
-    logoTigerErp: false,
-    warehouseStock: false,
-    cashRegister: false,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: false,
-    deleteData: false,
-    createPanel: false,
-  },
-  BUHGALTER: {
-    salesOrders: true,
-    pricesDiscounts: false,
-    logoTigerErp: true,
-    warehouseStock: true,
-    cashRegister: true,
-    accountingPayroll: true,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  HR: {
-    salesOrders: false,
-    pricesDiscounts: false,
-    logoTigerErp: false,
-    warehouseStock: false,
-    cashRegister: false,
-    accountingPayroll: true,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  LOGISTIKACY: {
-    salesOrders: false,
-    pricesDiscounts: false,
-    logoTigerErp: true,
-    warehouseStock: true,
-    cashRegister: false,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  UPJUNCILIK: {
-    salesOrders: false,
-    pricesDiscounts: true,
-    logoTigerErp: true,
-    warehouseStock: true,
-    cashRegister: false,
-    accountingPayroll: false,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: false,
-    createPanel: false,
-  },
-  BOSS: {
-    salesOrders: true,
-    pricesDiscounts: true,
-    logoTigerErp: true,
-    warehouseStock: true,
-    cashRegister: true,
-    accountingPayroll: true,
-    createEdit: true,
-    exportExcelPdf: true,
-    deleteData: true,
-    createPanel: true,
-  },
-};
 
 const INITIAL_EMPLOYEES: QuickEmployeeItem[] = [
   {
@@ -183,7 +69,7 @@ const INITIAL_EMPLOYEES: QuickEmployeeItem[] = [
     phone: "+993 65 44-66-88",
     roleLabel: "Eltip beriji",
     roleKey: "ELTIP_BERIJI",
-    active: false,
+    active: true,
   },
   {
     id: "qemp-6",
@@ -258,82 +144,28 @@ const INITIAL_EMPLOYEES: QuickEmployeeItem[] = [
 
 interface EmployeeQuickState {
   employees: QuickEmployeeItem[];
-  setEmployees: (employees: QuickEmployeeItem[]) => void;
-  toggleEmployeeStatus: (id: string) => void;
-  addEmployee: (input: {
-    fullName: string;
-    phone: string;
-    roleLabel: string;
-    roleKey: UserRole;
-  }) => QuickEmployeeItem;
-  updateEmployee: (
-    id: string,
-    patch: Partial<Pick<QuickEmployeeItem, "fullName" | "phone" | "roleLabel" | "roleKey">>
-  ) => void;
-  setEmployeePermissions: (id: string, permissions: RbacPermissions) => void;
-  getEffectivePermissions: (id: string) => RbacPermissions;
   isUserRevoked: (userId?: string, phone?: string) => boolean;
 }
 
-export const useEmployeeQuickStore = create<EmployeeQuickState>((set, get) => ({
+/** Data of the mock server only. Screens read employees through the API. */
+export const useEmployeeQuickStore = create<EmployeeQuickState>((_, get) => ({
   employees: INITIAL_EMPLOYEES,
 
-  setEmployees: (employees) => set({ employees }),
-
-  toggleEmployeeStatus: (id) =>
-    set((state) => ({
-      employees: state.employees.map((e) =>
-        e.id === id ? { ...e, active: !e.active } : e
-      ),
-    })),
-
-  addEmployee: (input) => {
-    const created: QuickEmployeeItem = {
-      id: `qemp-${Date.now()}`,
-      fullName: input.fullName.trim(),
-      phone: input.phone.trim(),
-      roleLabel: input.roleLabel,
-      roleKey: input.roleKey,
-      accentPill: input.roleKey === "KOMMERSIYA_DIR",
-      active: true,
-      probation: true,
-    };
-    set((state) => ({
-      employees: [created, ...state.employees],
-    }));
-    return created;
-  },
-
-  updateEmployee: (id, patch) =>
-    set((state) => ({
-      employees: state.employees.map((e) =>
-        e.id === id ? { ...e, ...patch } : e
-      ),
-    })),
-
-  setEmployeePermissions: (id, permissions) =>
-    set((state) => ({
-      employees: state.employees.map((e) =>
-        e.id === id ? { ...e, permissionsOverride: { ...permissions } } : e
-      ),
-    })),
-
-  getEffectivePermissions: (id) => {
-    const emp = get().employees.find((e) => e.id === id);
-    if (!emp) return { ...DEFAULT_EMPLOYEE_PERMS.SATYJY };
-    return emp.permissionsOverride
-      ? { ...emp.permissionsOverride }
-      : { ...DEFAULT_EMPLOYEE_PERMS[emp.roleKey] };
-  },
-
   isUserRevoked: (userId, phone) => {
-    if (!userId && !phone) return false;
-    const normalizedPhone = phone?.replace(/\D/g, "");
-    const match = get().employees.find(
-      (e) =>
-        (userId && (e.id === userId || e.authUserId === userId)) ||
-        (normalizedPhone && e.phone.replace(/\D/g, "") === normalizedPhone)
-    );
+    const match = findDemoEmployee(get().employees, userId, phone);
     return match ? !match.active : false;
   },
 }));
+
+export function findDemoEmployee(
+  employees: QuickEmployeeItem[],
+  userId?: string,
+  phone?: string
+): QuickEmployeeItem | undefined {
+  const digits = phone?.replace(/\D/g, "");
+  return employees.find(
+    (e) =>
+      (userId && (e.id === userId || e.authUserId === userId)) ||
+      (digits && e.phone.replace(/\D/g, "") === digits)
+  );
+}

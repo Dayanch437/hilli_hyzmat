@@ -20,7 +20,10 @@ import {
   Star,
   Truck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { APPROVAL_STAGES } from "@/features/approvals/PurchaseApprovalsPanel";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
@@ -36,6 +39,7 @@ import {
   useSubmitProcurementApprovalMutation,
   useUpdateOrderQuotesMutation,
 } from "@/hooks/useProcurementQueries";
+import { apiErrorText, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementOrderItem,
@@ -141,10 +145,25 @@ function OrderPipelineStepper({ currentStep }: { currentStep: 1 | 2 | 3 | 4 }) {
   );
 }
 
+function supplierMessageText(order: ProcurementOrderItem): string {
+  if (order.whatsappStatus === "sent") {
+    return ["WhatsApp-da ugradyldy", order.whatsappStatusLabel].filter(Boolean).join(": ");
+  }
+  if (order.whatsappStatus === "failed") {
+    return `WhatsApp-da ugradylmady: ${order.whatsappStatusLabel ?? "sebäbi näbelli"}`;
+  }
+  if (order.approvalStage !== "accepted" && !order.whatsappStatus) {
+    return "Direktor kabul edenden soň üpjünçä WhatsApp-da awtomat ugradylýar.";
+  }
+  return order.whatsappStatus === "queued"
+    ? "WhatsApp-da ugradylýar..."
+    : "WhatsApp ýagdaýy serwerden gelmedi.";
+}
+
 export function ProcurementOrdersView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
-  const isTablet = width >= 768 && width < 1080;
+  const isWide = width >= 1024;
+  const isTablet = width >= 600 && width < 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -244,9 +263,8 @@ export function ProcurementOrdersView() {
     try {
       const res = await submitApprovalMutation.mutateAsync(selectedOrder.id);
       showToast(res.message, "success");
-      router.push("/procurement/payments" as never);
-    } catch {
-      showToast("Tassyklama ugratmakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "Tassyklama ugradyp bolmady"), "error");
     }
   };
 
@@ -255,8 +273,8 @@ export function ProcurementOrdersView() {
     try {
       const res = await sendWhatsappMutation.mutateAsync(selectedOrder.id);
       showToast(res.message, "success");
-    } catch {
-      showToast("WhatsApp arkaly ibermekde näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "WhatsApp-da ugradyp bolmady"), "error");
     }
   };
 
@@ -279,13 +297,18 @@ export function ProcurementOrdersView() {
       return;
     }
     setMaterialError("");
+    const totalPriceTmt = parseAmount(newTotalTmt);
+    if (totalPriceTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createOrderMutation.mutateAsync({
         requestCode: newReqCode,
         materialName: newMaterial,
         supplierName: newSupplier,
         quantityText: newQuantity,
-        totalPriceTmt: Number(newTotalTmt.replace(/\s/g, "")) || 12000,
+        totalPriceTmt: totalPriceTmt,
         paymentMethodLabel: newPaymentMethod,
       });
       setSelectedOrderId(res.order.id);
@@ -316,7 +339,7 @@ export function ProcurementOrdersView() {
     );
   }
 
-  const { kpi, tabCounts, suppliers, minQuotesRequired, maxOrderLimitTmt } = data;
+  const { kpi, tabCounts, suppliers, minQuotesRequired } = data;
   const kpiCardWidth = isWide
     ? "flex-1 min-w-[200px]"
     : isTablet
@@ -331,7 +354,7 @@ export function ProcurementOrdersView() {
   ];
 
   return (
-    <View className="gap-3.5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
@@ -343,7 +366,7 @@ export function ProcurementOrdersView() {
           </View>
           <Text
             className={`${
-              isWide ? "text-[21px]" : "text-[18px]"
+              isWide ? "text-[21px]" : "text-[16px]"
             } font-bold text-slate-ink tracking-tight`}
           >
             Satyn Alyş Sargytlary (PO Dolandyryşy)
@@ -355,14 +378,14 @@ export function ProcurementOrdersView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.orders:export"
             label="Sargyt sanawy (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.orders:edit"
             label="Täze satyn alyş sargydy"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -371,8 +394,8 @@ export function ProcurementOrdersView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <ShoppingCart size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -387,7 +410,7 @@ export function ProcurementOrdersView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <FileText size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -402,7 +425,7 @@ export function ProcurementOrdersView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Truck size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -417,7 +440,7 @@ export function ProcurementOrdersView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <PiggyBank size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -433,9 +456,9 @@ export function ProcurementOrdersView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-4" : "gap-3.5"}`}>
         <Card className={isWide ? "flex-[64] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
-          <Text className="text-[15px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Satyn Alyş Sargytlarynyň Sanawy (PO)
           </Text>
 
@@ -448,7 +471,7 @@ export function ProcurementOrdersView() {
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isActive }}
-                  className={`min-h-[40px] justify-center border-b-2 ${
+                  className={`min-h-[44px] lg:min-h-[36px] justify-center border-b-2 ${
                     isActive ? "border-[#991B1B]" : "border-transparent"
                   }`}
                 >
@@ -467,14 +490,14 @@ export function ProcurementOrdersView() {
           </View>
 
           <View className="flex-row flex-wrap items-start gap-2.5 mt-3">
-            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]">
+            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px]">
               <Search size={15} color="#64748B" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Sargyt #PO, üpjünçi, material ýa-da sklad talaby boýunça gözleg..."
                 placeholderTextColor="#64748B"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -549,7 +572,7 @@ export function ProcurementOrdersView() {
                       accessibilityRole="button"
                       accessibilityLabel={`${order.poCode} ${order.materialName}`}
                       accessibilityState={{ selected: isSelected }}
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[48px] relative ${
+                      className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[44px] lg:min-h-[36px] relative ${
                         isSelected ? "bg-[#FEF2F2]" : "bg-white"
                       }`}
                     >
@@ -604,11 +627,11 @@ export function ProcurementOrdersView() {
           </ScrollView>
         </Card>
 
-        <View className={isWide ? "flex-[36] gap-3.5" : "gap-3.5"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-3.5" : "gap-3.5"}`}>
           {selectedOrder && (
             <Card className="rounded-[12px] p-4">
               <View className="flex-row items-start justify-between gap-2">
-                <Text className="text-[15px] font-bold text-slate-ink flex-1">
+                <Text className="text-[16px] font-bold text-slate-ink flex-1">
                   Sargyt Jikme-jikligi: {selectedOrder.poCode}
                 </Text>
                 {renderStatusPill(selectedOrder.status, selectedOrder.statusTone)}
@@ -661,17 +684,51 @@ export function ProcurementOrdersView() {
               <OrderPipelineStepper currentStep={selectedOrder.pipelineStep} />
 
               <View className="gap-2 mt-3.5">
-                <Button
-                  label="Töleg & Başlyk tassyklamasyna ugrat"
+                {selectedOrder.approvalStage ? (
+                  <View className="gap-1.5">
+                    <Badge
+                      label={APPROVAL_STAGES[selectedOrder.approvalStage].label}
+                      variant={APPROVAL_STAGES[selectedOrder.approvalStage].variant}
+                    />
+                    {selectedOrder.approvalNote ? (
+                      <Text className="text-[12px] text-[#B91C1C]">
+                        Sebäbi: {selectedOrder.approvalNote}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+                <Button requires="procurement.orders:edit"
+                  label={
+                    selectedOrder.approvalNote
+                      ? "Başlyga täzeden ugrat"
+                      : "Başlygyň tassyklamasyna ugrat"
+                  }
+                  disabled={Boolean(selectedOrder.approvalSubmitted)}
                   icon={<Check size={15} color="#FFFFFF" />}
                   loading={submitApprovalMutation.isPending}
                   onPress={handleSubmitApproval}
                   fullWidth
                 />
 
+                <View className="flex-row flex-wrap items-center justify-between gap-2">
+                  <Text className="text-[12.5px] text-slate-600 flex-1 min-w-[160px]">
+                    {supplierMessageText(selectedOrder)}
+                  </Text>
+                  {selectedOrder.approvalStage === "accepted" &&
+                  selectedOrder.whatsappStatus !== "queued" ? (
+                    <Button
+                      requires="procurement.orders:edit"
+                      label="Täzeden ugrat"
+                      variant="secondary"
+                      loading={sendWhatsappMutation.isPending}
+                      onPress={handleSendWhatsapp}
+                    />
+                  ) : null}
+                </View>
+
                 <View className="flex-row gap-2">
                   <View className="flex-1">
-                    <Button
+                    <Button requires="procurement.orders:export"
                       label="PO blanky çap et (PDF)"
                       variant="secondary"
                       size="sm"
@@ -692,16 +749,6 @@ export function ProcurementOrdersView() {
                       fullWidth
                     />
                   </View>
-                  <View className="flex-1">
-                    <Button
-                      label="Üpjünçä iber (WhatsApp)"
-                      variant="secondary"
-                      size="sm"
-                      loading={sendWhatsappMutation.isPending}
-                      onPress={handleSendWhatsapp}
-                      fullWidth
-                    />
-                  </View>
                 </View>
               </View>
             </Card>
@@ -709,7 +756,7 @@ export function ProcurementOrdersView() {
 
           {selectedOrder && (
             <Card className="rounded-[12px] p-4">
-              <Text className="text-[15px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Baha Deňeşdirmesi ({selectedOrder.quotes.length} Teklip |{" "}
                 {selectedOrder.poCode})
               </Text>
@@ -719,14 +766,14 @@ export function ProcurementOrdersView() {
                   const isBest = Boolean(quote.isRecommended);
                   const diff = quote.diffFromBestTmt ?? 0;
                   return (
-                    <Pressable
+                    <ActionPressable requires="procurement.orders:edit" whenDenied="disable"
                       key={quote.id}
                       onPress={() => {
                         if (!isBest) handleSelectQuote(quote.id);
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: isBest }}
-                      className={`rounded-[8px] px-3 min-h-[40px] justify-center ${
+                      className={`rounded-[8px] px-3 min-h-[44px] lg:min-h-[36px] justify-center ${
                         isBest
                           ? "bg-[#ECFDF5] border border-[#BBF7D0]"
                           : "bg-white border border-transparent"
@@ -749,7 +796,7 @@ export function ProcurementOrdersView() {
                             : ""}
                         </Text>
                       </View>
-                    </Pressable>
+                    </ActionPressable>
                   );
                 })}
               </View>
@@ -794,7 +841,7 @@ export function ProcurementOrdersView() {
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-1.5">
                   {q.isRecommended && <Check size={14} color="#15803D" />}
-                  <Text className="text-[13.5px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {q.supplierName}
                   </Text>
                 </View>
@@ -829,7 +876,7 @@ export function ProcurementOrdersView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:export"
                 label="PDF göçürip al"
                 onPress={() => {
                   if (!selectedOrder) return;
@@ -854,7 +901,7 @@ export function ProcurementOrdersView() {
       <ModalSheet
         visible={createModalOpen}
         title="Täze satyn alyş sargydy (#PO)"
-        subtitle={`Düzgün: iň az ${minQuotesRequired} teklip • >${formatTmt(maxOrderLimitTmt)} Başlyk tassyklamaly`}
+        subtitle={`Düzgün: iň az ${minQuotesRequired} teklip, soň Başlyk tassyklaýar`}
         onClose={() => {
           setMaterialError("");
           setCreateModalOpen(false);
@@ -873,7 +920,7 @@ export function ProcurementOrdersView() {
               }}
               placeholder="Mysal: MDF Plita 18mm & Furnitura"
               placeholderTextColor="#64748B"
-              className={`border rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+              className={`border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC] ${
                 materialError ? "border-[#DC2626]" : "border-[#CBD5E1]"
               }`}
             />
@@ -892,7 +939,7 @@ export function ProcurementOrdersView() {
               <TextInput
                 value={newReqCode}
                 onChangeText={setNewReqCode}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -902,7 +949,7 @@ export function ProcurementOrdersView() {
               <TextInput
                 value={newQuantity}
                 onChangeText={setNewQuantity}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -915,7 +962,7 @@ export function ProcurementOrdersView() {
               <TextInput
                 value={newSupplier}
                 onChangeText={setNewSupplier}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -926,7 +973,7 @@ export function ProcurementOrdersView() {
                 value={newTotalTmt}
                 onChangeText={setNewTotalTmt}
                 keyboardType="numeric"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -940,14 +987,14 @@ export function ProcurementOrdersView() {
                   onPress={() => setNewPaymentMethod(method)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
+                  className={`flex-1 min-h-[44px] lg:min-h-[36px] rounded-[10px] border items-center justify-center ${
                     active
                       ? "bg-[#FEF2F2] border-[#991B1B]"
                       : "bg-[#F8FAFC] border-[#CBD5E1]"
                   }`}
                 >
                   <Text
-                    className={`text-[13px] font-semibold ${
+                    className={`text-[14px] font-semibold ${
                       active ? "text-[#991B1B]" : "text-slate-700"
                     }`}
                   >
@@ -971,7 +1018,7 @@ export function ProcurementOrdersView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:edit"
                 label="PO döret"
                 loading={createOrderMutation.isPending}
                 onPress={handleCreateOrder}

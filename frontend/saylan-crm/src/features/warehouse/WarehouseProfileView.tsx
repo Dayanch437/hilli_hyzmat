@@ -19,19 +19,20 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useUpdateWarehouseProfileMutation,
   useWarehouseProfileQuery,
 } from "@/hooks/useWarehouseQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 function MetaItem({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-1 min-w-[200px] gap-0.5">
       <Text className="text-[12px] text-slate-muted">{label}</Text>
-      <Text className="text-[13.5px] font-semibold text-slate-ink">
+      <Text className="text-[14px] font-semibold text-slate-ink">
         {value}
       </Text>
     </View>
@@ -40,10 +41,10 @@ function MetaItem({ label, value }: { label: string; value: string }) {
 
 export function WarehouseProfileView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
-  const { data, isLoading } = useWarehouseProfileQuery();
+  const { data, isLoading, refetch } = useWarehouseProfileQuery();
   const updateProfileMutation = useUpdateWarehouseProfileMutation();
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -74,6 +75,10 @@ export function WarehouseProfileView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -85,7 +90,7 @@ export function WarehouseProfileView() {
   const { kpi, details, documents, session, recentActivities } = data;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -96,10 +101,10 @@ export function WarehouseProfileView() {
               Şahsy Profil
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil — {data.fullName}
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Ammar müdiriniň şahsy maglumatlary, wezipe derejesi, zähmet
             şertnamasy we ulgamdaky aktiwlik taryhy.
           </Text>
@@ -115,11 +120,11 @@ export function WarehouseProfileView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Award size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Wezipe derejesi
             </Text>
           </View>
@@ -134,11 +139,11 @@ export function WarehouseProfileView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Calendar size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Iş stažy (Saýlan)
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.tenureText}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -149,11 +154,11 @@ export function WarehouseProfileView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu aýky KPI
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.monthlyKpi}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -164,11 +169,11 @@ export function WarehouseProfileView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Plane size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Rugsat günleri
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.leaveDaysText}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -178,7 +183,7 @@ export function WarehouseProfileView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 64% / Right 36%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (64%) */}
         <Card className={isWide ? "flex-[64] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -244,14 +249,12 @@ export function WarehouseProfileView() {
               {documents.map((doc) => (
                 <Pressable
                   key={doc.id}
-                  onPress={() =>
-                    showToast(`${doc.fileName} PDF görnüşinde açyldy`, "info")
-                  }
+                  onPress={() => notConnected(doc.fileName)}
                   accessibilityRole="button"
                   className="flex-row items-center gap-2 min-w-[230px] flex-1 py-1.5"
                 >
                   <FileText size={15} color="#64748B" />
-                  <Text className="text-[13px] font-medium text-slate-700">
+                  <Text className="text-[14px] font-medium text-slate-700">
                     {doc.title}
                   </Text>
                 </Pressable>
@@ -261,10 +264,10 @@ export function WarehouseProfileView() {
         </Card>
 
         {/* Right Column (36% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[36] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Activity & Devices */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Ulgamdaky Aktiwlik we Enjamlar
             </Text>
 
@@ -273,21 +276,21 @@ export function WarehouseProfileView() {
                 <Text className="text-[12px] text-slate-muted">
                   Häzirki sessiýa
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {session.currentSession}
                 </Text>
               </View>
 
               <View className="gap-0.5">
                 <Text className="text-[12px] text-slate-muted">Enjam</Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {session.device}
                 </Text>
               </View>
 
               <View className="gap-0.5">
                 <Text className="text-[12px] text-slate-muted">IP salgysy</Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {session.ipAddress}
                 </Text>
               </View>
@@ -317,7 +320,7 @@ export function WarehouseProfileView() {
 
           {/* Card 2: Recent Warehouse Actions */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Soňky Sklad Amallary (Aktiwlik taryhy)
             </Text>
 
@@ -337,7 +340,7 @@ export function WarehouseProfileView() {
               accessibilityRole="button"
               className="mt-4 pt-2"
             >
-              <Text className="text-[13px] font-semibold text-[#991B1B]">
+              <Text className="text-[14px] font-semibold text-[#991B1B]">
                 Ähli amallaryň taryhy →
               </Text>
             </Pressable>
@@ -360,7 +363,7 @@ export function WarehouseProfileView() {
             <TextInput
               value={editFullName}
               onChangeText={setEditFullName}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
           <View className="gap-1">
@@ -370,7 +373,7 @@ export function WarehouseProfileView() {
             <TextInput
               value={editPhone}
               onChangeText={setEditPhone}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
           <View className="gap-1">
@@ -380,10 +383,10 @@ export function WarehouseProfileView() {
             <TextInput
               value={editEmail}
               onChangeText={setEditEmail}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"

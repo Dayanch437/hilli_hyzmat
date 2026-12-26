@@ -150,7 +150,7 @@ export function QuickChatModal({
             placeholderTextColor="#64748B"
             multiline
             numberOfLines={3}
-            className={`border rounded-[10px] px-3 py-2.5 min-h-[88px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+            className={`border rounded-[10px] px-3 py-2.5 min-h-[88px] text-[14px] text-slate-ink bg-[#F8FAFC] ${
               error ? "border-[#DC2626]" : "border-[#E2E8F0]"
             }`}
           />
@@ -212,7 +212,7 @@ export function CompactFilterDropdown({
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ expanded: isOpen }}
-        className="flex-row items-center justify-between bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]"
+        className="flex-row items-center justify-between bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px]"
       >
         <Text
           className="text-[12.5px] font-medium text-slate-700 flex-1 pr-1"
@@ -233,7 +233,7 @@ export function CompactFilterDropdown({
                 onPress={() => onSelect(opt.value)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
-                className={`px-3 min-h-[40px] justify-center ${
+                className={`px-3 min-h-[44px] lg:min-h-[36px] justify-center ${
                   idx < options.length - 1 ? "border-b border-[#F1F5F9]" : ""
                 } ${active ? "bg-[#FEF2F2]" : "bg-white"}`}
               >

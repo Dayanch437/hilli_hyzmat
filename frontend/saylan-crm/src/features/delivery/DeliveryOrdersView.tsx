@@ -24,9 +24,10 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCaptureDeliverySignatureMutation,
@@ -34,6 +35,7 @@ import {
   useDeliveryOrdersQuery,
   useUpdateDeliveryOrderStepMutation,
 } from "@/hooks/useCrmQueries";
+import { callPhone, sendSms } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryOrder } from "@/types/crm";
 
@@ -41,11 +43,11 @@ type OrdersFilterTab = "all" | "pending" | "in_transit" | "completed";
 
 export function DeliveryOrdersView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: ordersData, isLoading } = useDeliveryOrdersQuery();
+  const { data: ordersData, isLoading, refetch } = useDeliveryOrdersQuery();
   const stepMutation = useUpdateDeliveryOrderStepMutation();
   const completeMutation = useCompleteDeliveryOrderMutation();
   const signatureMutation = useCaptureDeliverySignatureMutation();
@@ -163,6 +165,10 @@ export function DeliveryOrdersView() {
     );
   };
 
+  if (!ordersData && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading) {
     return (
       <View className="py-12">
@@ -187,16 +193,16 @@ export function DeliveryOrdersView() {
   const isSignatureDone = Boolean(selectedOrder?.signatureCaptured);
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
+    <View className="gap-3 lg:gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Jemi sargyt
             </Text>
             <Truck size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {orders.length} sargyt
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -207,12 +213,12 @@ export function DeliveryOrdersView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Ýüklenen mebeller
             </Text>
             <Box size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             4 toplum mebel
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -222,12 +228,12 @@ export function DeliveryOrdersView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Gurnalan mebeller
             </Text>
             <Camera size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {completedCount} tamam
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -237,12 +243,12 @@ export function DeliveryOrdersView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Gündelik marşrut / Ýol
             </Text>
             <Route size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {totalDistanceKm} km
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -252,22 +258,22 @@ export function DeliveryOrdersView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-half gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         <Card className="flex-1 rounded-[12px]">
-          <Text className="text-[17px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Sargytlaryň sanawy
           </Text>
 
-          <View className="flex-row items-center gap-2 bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3 min-h-[40px] mb-3.5">
+          <View className="flex-row items-center gap-2 bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] mb-3.5">
             <Search size={16} color="#94A3B8" />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Müşderi, salgy ýa-da sargyt # boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 text-[13px] text-slate-ink py-2"
+              className="flex-1 min-w-0 text-[14px] text-slate-ink py-2"
             />
           </View>
 
@@ -276,7 +282,7 @@ export function DeliveryOrdersView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3.5"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -288,7 +294,7 @@ export function DeliveryOrdersView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -378,7 +384,7 @@ export function DeliveryOrdersView() {
         </Card>
 
         <Card className="flex-1 rounded-[12px]">
-          <Text className="text-[17px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Sargyt jikme-jikligi — {selectedOrder?.code ?? ""}
           </Text>
 
@@ -386,7 +392,7 @@ export function DeliveryOrdersView() {
             <View className="gap-4">
               <View className="bg-[#F8FAFC] border border-slate-border rounded-[12px] p-4 gap-3">
                 <View className="flex-row items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-slate-border">
-                  <Text className="text-[14.5px] font-bold text-slate-ink flex-1">
+                  <Text className="text-[16px] font-bold text-slate-ink flex-1">
                     Sargyt {selectedOrder.code} — {selectedOrder.productName} (
                     {selectedOrder.colorVariant})
                   </Text>
@@ -412,7 +418,7 @@ export function DeliveryOrdersView() {
                 </View>
 
                 <View className="flex-row items-center justify-between flex-wrap gap-2">
-                  <Text className="text-[13px] text-slate-600 flex-1 min-w-[200px]">
+                  <Text className="text-[14px] text-slate-600 flex-1 min-w-[200px]">
                     <Text className="font-semibold text-slate-ink">
                       Müşderi:
                     </Text>{" "}
@@ -420,12 +426,7 @@ export function DeliveryOrdersView() {
                   </Text>
                   <View className="flex-row items-center gap-2">
                     <Pressable
-                      onPress={() =>
-                        showToast(
-                          `${selectedOrder.customerName} (${selectedOrder.customerPhone}) jaň edilýär...`,
-                          "info"
-                        )
-                      }
+                      onPress={() => callPhone(selectedOrder.customerPhone)}
                       className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                     >
                       <Phone size={13} color="#475569" />
@@ -434,12 +435,7 @@ export function DeliveryOrdersView() {
                       </Text>
                     </Pressable>
                     <Pressable
-                      onPress={() =>
-                        showToast(
-                          `${selectedOrder.customerName} üçin SMS penjiresi açyldy`,
-                          "info"
-                        )
-                      }
+                      onPress={() => sendSms(selectedOrder.customerPhone)}
                       className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                     >
                       <MessageSquare size={13} color="#475569" />
@@ -451,7 +447,7 @@ export function DeliveryOrdersView() {
                 </View>
 
                 <View className="flex-row items-center justify-between flex-wrap gap-2">
-                  <Text className="text-[13px] text-slate-600 flex-1 min-w-[200px]">
+                  <Text className="text-[14px] text-slate-600 flex-1 min-w-[200px]">
                     <Text className="font-semibold text-slate-ink">Salgy:</Text>{" "}
                     Aşgabat, {selectedOrder.address} ({selectedOrder.floorInfo})
                   </Text>
@@ -466,7 +462,7 @@ export function DeliveryOrdersView() {
                   </Pressable>
                 </View>
 
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   <Text className="font-semibold text-slate-ink">Haryt:</Text>{" "}
                   {selectedOrder.productDetails ||
                     `${selectedOrder.productName} (${selectedOrder.colorVariant})`}
@@ -487,7 +483,7 @@ export function DeliveryOrdersView() {
                         <Check size={12} color="#FFFFFF" strokeWidth={2.8} />
                       ) : null}
                     </View>
-                    <Text className="text-[13.5px] font-medium text-slate-ink flex-1">
+                    <Text className="text-[14px] font-medium text-slate-ink flex-1">
                       Ammardan mebeli ýükledim
                     </Text>
                   </View>
@@ -511,7 +507,7 @@ export function DeliveryOrdersView() {
                         <Check size={12} color="#FFFFFF" strokeWidth={2.8} />
                       ) : null}
                     </View>
-                    <Text className="text-[13.5px] font-medium text-slate-ink flex-1">
+                    <Text className="text-[14px] font-medium text-slate-ink flex-1">
                       Ýola çykdym (Müşderä jaň edildi)
                     </Text>
                   </View>
@@ -536,7 +532,7 @@ export function DeliveryOrdersView() {
                       <View className="w-[19px] h-[19px] rounded-[5px] bg-white border border-slate-300" />
                     )}
                     <Text
-                      className={`text-[13.5px] flex-1 ${
+                      className={`text-[14px] flex-1 ${
                         isInstallingCurrent
                           ? "font-bold text-slate-ink"
                           : isInstalledDone
@@ -577,7 +573,7 @@ export function DeliveryOrdersView() {
                         <Check size={12} color="#FFFFFF" strokeWidth={2.8} />
                       ) : null}
                     </View>
-                    <Text className="text-[13.5px] text-slate-600 flex-1">
+                    <Text className="text-[14px] text-slate-600 flex-1">
                       Gurnalan mebeliň suratyny ýüklemek
                     </Text>
                   </View>
@@ -604,7 +600,7 @@ export function DeliveryOrdersView() {
                         <Check size={12} color="#FFFFFF" strokeWidth={2.8} />
                       ) : null}
                     </View>
-                    <Text className="text-[13.5px] text-slate-600 flex-1">
+                    <Text className="text-[14px] text-slate-600 flex-1">
                       Müşderiden kabul ediş goly
                     </Text>
                   </View>
@@ -627,9 +623,9 @@ export function DeliveryOrdersView() {
                       Gurnalan mebeliň suratyny ýükle
                     </Text>
                   </View>
-                  <Pressable
+                  <ActionPressable requires="delivery.orders:edit"
                     onPress={() => setPhotoModalOpen(true)}
-                    className="border border-dashed border-slate-300 bg-[#F8FAFC] rounded-[8px] py-2 px-3 flex-row items-center justify-center gap-1.5 active:bg-slate-100"
+                    className="border border-dashed border-slate-300 bg-[#F8FAFC] rounded-[8px] py-1.5 min-h-[44px] lg:min-h-[36px] px-3 flex-row items-center justify-center gap-1.5 active:bg-slate-100"
                   >
                     <Plus size={14} color="#475569" />
                     <Text className="text-[12px] font-medium text-slate-ink">
@@ -637,10 +633,10 @@ export function DeliveryOrdersView() {
                         ? `Surat goş (${selectedOrder.photoCount} bar)`
                         : "Surat goş"}
                     </Text>
-                  </Pressable>
+                  </ActionPressable>
                 </View>
 
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={() => {
                     setSignerName(selectedOrder.customerName);
                     setSignatureModalOpen(true);
@@ -650,7 +646,7 @@ export function DeliveryOrdersView() {
                   <View className="flex-row items-start gap-2.5">
                     <PenLine size={16} color="#475569" />
                     <View className="flex-1">
-                      <Text className="text-[13px] font-semibold text-slate-ink">
+                      <Text className="text-[14px] font-semibold text-slate-ink">
                         Müşderi goluny al
                       </Text>
                       <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -660,30 +656,30 @@ export function DeliveryOrdersView() {
                       </Text>
                     </View>
                   </View>
-                </Pressable>
+                </ActionPressable>
               </View>
 
               <View className="flex-row flex-wrap gap-3 pt-1">
-                <Pressable
+                <ActionPressable requires="delivery.orders:edit"
                   onPress={handleCompleteOrder}
                   disabled={isInstalledDone || completeMutation.isPending}
-                  className={`flex-[1.35] min-w-[200px] min-h-[42px] px-4 py-2.5 rounded-[10px] bg-brand flex-row items-center justify-center gap-2 ${
+                  className={`flex-[1.35] min-w-[200px] min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] bg-brand flex-row items-center justify-center gap-2 ${
                     isInstalledDone || completeMutation.isPending
                       ? "opacity-55"
                       : "active:opacity-90"
                   }`}
                 >
                   <Check size={16} color="#FFFFFF" strokeWidth={2.5} />
-                  <Text className="text-[13.5px] font-semibold text-white">
+                  <Text className="text-[14px] font-semibold text-white">
                     Gurnadym & Tamamladym
                   </Text>
-                </Pressable>
+                </ActionPressable>
 
                 <Pressable
                   onPress={() => setIssueModalOpen(true)}
-                  className="flex-1 min-w-[165px] min-h-[42px] px-4 py-2.5 rounded-[10px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
+                  className="flex-1 min-w-[165px] min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     Bellik goş / Problem bar
                   </Text>
                 </Pressable>
@@ -708,14 +704,14 @@ export function DeliveryOrdersView() {
         <View className="gap-4 items-center py-2">
           <View className="w-full h-36 rounded-[12px] border-2 border-dashed border-slate-300 bg-[#F8FAFC] items-center justify-center gap-2">
             <Camera size={30} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Gurnalan mebeliň suratyny saýlaň ýa-da düşüriň
             </Text>
             <Text className="text-[11.5px] text-slate-muted">
               JPG / PNG • GPS we wagt belligi awtomatiki goşular
             </Text>
           </View>
-          <Button
+          <Button requires="delivery.orders:edit"
             label="Suraty tassykla we ulgama ýükle"
             icon={<CheckCircle2 size={16} color="#FFFFFF" />}
             loading={stepMutation.isPending}
@@ -743,14 +739,14 @@ export function DeliveryOrdersView() {
                 <Pressable
                   key={method}
                   onPress={() => setSignatureMethod(method)}
-                  className={`flex-1 py-2.5 px-3 rounded-[10px] border items-center ${
+                  className={`flex-1 py-1.5 min-h-[44px] lg:min-h-[36px] px-3 rounded-[10px] border items-center ${
                     active
                       ? "bg-[#FEF2F2] border-brand"
                       : "bg-white border-slate-border"
                   }`}
                 >
                   <Text
-                    className={`text-[13px] font-semibold ${
+                    className={`text-[14px] font-semibold ${
                       active ? "text-brand" : "text-slate-600"
                     }`}
                   >
@@ -770,7 +766,7 @@ export function DeliveryOrdersView() {
               onChangeText={setSignerName}
               placeholder="Müşderiniň ady"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-slate-border rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -783,7 +779,7 @@ export function DeliveryOrdersView() {
             </Text>
           </View>
 
-          <Button
+          <Button requires="delivery.orders:edit"
             label="Goly tassykla we sakla"
             loading={signatureMutation.isPending}
             onPress={handleSaveSignature}
@@ -811,7 +807,7 @@ export function DeliveryOrdersView() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="border border-slate-border rounded-[10px] p-3 text-[13.5px] text-slate-ink bg-[#F8FAFC] min-h-[100px]"
+            className="border border-slate-border rounded-[10px] p-3 text-[14px] text-slate-ink bg-[#F8FAFC] min-h-[100px]"
           />
           <Button label="Belligi ugrat" onPress={handleSubmitIssue} fullWidth />
         </View>

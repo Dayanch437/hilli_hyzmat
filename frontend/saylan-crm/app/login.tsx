@@ -29,7 +29,7 @@ import { loginRequest } from "@/lib/api";
 import { getAmbientCanvasStyle, getGlassSurfaceStyle } from "@/lib/liquidGlass";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
-import { ROLE_ROUTES } from "@/types/auth";
+import { landingRoute } from "@/lib/access";
 
 const loginSchema = z.object({
   username: z
@@ -73,7 +73,7 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (isHydrated && token && user) {
-      router.replace(ROLE_ROUTES[user.role]);
+      router.replace((landingRoute(user) ?? "/") as never);
     }
   }, [isHydrated, token, user]);
 
@@ -87,7 +87,7 @@ export default function LoginScreen() {
       });
       await setSession(result.token, result.user, values.rememberMe ?? false);
       showToast(`Hoş geldiňiz, ${result.user.name}!`, "success");
-      router.replace(ROLE_ROUTES[result.user.role]);
+      router.replace((landingRoute(result.user) ?? "/") as never);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Telefon belgi ýa-da parol nädogry";

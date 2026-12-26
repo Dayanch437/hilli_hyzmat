@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { MULTIPART, toFormData } from "@/lib/fileActions";
 import {
   AddCustomsExpensePayload,
   CreateImportBatchPayload,
@@ -102,7 +103,8 @@ export function useUploadInvoiceExcelMutation() {
     mutationFn: async (payload: UploadInvoiceExcelPayload) => {
       const { data } = await apiClient.post<LogisticsActionResponse>(
         "/logistics/invoices/upload",
-        payload
+        toFormData(payload),
+        MULTIPART
       );
       return data;
     },

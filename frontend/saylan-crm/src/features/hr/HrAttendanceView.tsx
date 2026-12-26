@@ -21,10 +21,11 @@ import {
   Settings,
   UserCheck,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useAddHrAttendanceMutation,
@@ -34,16 +35,13 @@ import {
   useNotifyLateHrEmployeesMutation,
   useUpdateHrScheduleMutation,
 } from "@/hooks/useHrQueries";
+import { recentDayLabels } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 import { HrTabelStatus } from "@/types/crm";
 
 type AttendanceTab = "today" | "monthly" | "late" | "leave";
 
-const ATTENDANCE_DATES = [
-  "17 Dekabr 2026",
-  "16 Dekabr 2026",
-  "15 Dekabr 2026",
-];
+const ATTENDANCE_DATES = recentDayLabels(3);
 
 function renderTabelBadge(status: HrTabelStatus) {
   if (status === "Wagtynda") {
@@ -84,13 +82,13 @@ function renderTabelBadge(status: HrTabelStatus) {
 
 export function HrAttendanceView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
   const [selectedDate, setSelectedDate] = useState(ATTENDANCE_DATES[0]);
-  const { data, isLoading } = useHrAttendanceQuery(selectedDate);
+  const { data, isLoading, refetch } = useHrAttendanceQuery(selectedDate);
   const addMarkMutation = useAddHrAttendanceMutation();
   const approveMutation = useApproveHrAttendanceMutation();
   const notifyLateMutation = useNotifyLateHrEmployeesMutation();
@@ -170,6 +168,10 @@ export function HrAttendanceView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi || !summary || !schedule) {
     return (
       <View className="py-12">
@@ -198,7 +200,7 @@ export function HrAttendanceView() {
     circumference - (summary.attendanceRatePct / 100) * circumference;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -209,16 +211,16 @@ export function HrAttendanceView() {
               Gelip-gitmek & Tabel
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Gelip-gitmek we Aýlyk Tabel (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Işgärleriň gündelik gatnaşygy, iş sagatlarynyň hasaby, gijikmeler we
             aýlyk tabel dolandyryşy.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
-          <Button
+        <View className="flex-row flex-wrap items-center gap-2.5">
+          <Button requires="hr.attendance:export"
             label="Tabeli ýükle (Excel/PDF)"
             variant="secondary"
             size="sm"
@@ -233,7 +235,7 @@ export function HrAttendanceView() {
               }
             }}
           />
-          <Button
+          <Button requires="hr.attendance:edit"
             label="Gatnaşyk bellik goş"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -243,15 +245,15 @@ export function HrAttendanceView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <UserCheck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu gün işde
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.presentToday} / {kpi.totalEmployees} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -262,11 +264,11 @@ export function HrAttendanceView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Clock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Wagtynda gelenler
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.onTimeCount} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -277,11 +279,11 @@ export function HrAttendanceView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertCircle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Gijikenler
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.lateCount} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -292,11 +294,11 @@ export function HrAttendanceView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Hourglass size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi iş sagady (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.totalMonthlyHours.toLocaleString("ru-RU")} sagat
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -307,7 +309,7 @@ export function HrAttendanceView() {
 
       {/* Main Split: 66% / 34% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Table */}
@@ -324,7 +326,7 @@ export function HrAttendanceView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -336,7 +338,7 @@ export function HrAttendanceView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -358,7 +360,7 @@ export function HrAttendanceView() {
                 onChangeText={setLocalSearch}
                 placeholder="Işgär ady ýa-da ID boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink"
               />
             </View>
             <Pressable
@@ -368,7 +370,7 @@ export function HrAttendanceView() {
                   return ATTENDANCE_DATES[(idx + 1) % ATTENDANCE_DATES.length];
                 })
               }
-              className="flex-row items-center gap-2 px-3 py-2 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
+              className="flex-row items-center gap-2 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
             >
               <Calendar size={14} color="#64748B" />
               <Text className="text-[12.5px] font-medium text-slate-700">
@@ -412,13 +414,13 @@ export function HrAttendanceView() {
                 filteredRecords.map((rec) => (
                   <View
                     key={rec.id}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
                     <View className="flex-[1.5] flex-row items-center gap-2.5 pr-2">
                       <Avatar name={rec.fullName} size="sm" />
                       <View className="flex-1">
                         <Text
-                          className="text-[13px] font-semibold text-slate-ink"
+                          className="text-[14px] font-semibold text-slate-ink"
                           numberOfLines={1}
                         >
                           {rec.fullName}
@@ -434,13 +436,13 @@ export function HrAttendanceView() {
                     >
                       {rec.roleTitle}
                     </Text>
-                    <Text className="w-[70px] text-[13px] font-medium text-slate-700">
+                    <Text className="w-[70px] text-[14px] font-medium text-slate-700">
                       {rec.checkInTime}
                     </Text>
-                    <Text className="w-[70px] text-[13px] text-slate-500">
+                    <Text className="w-[70px] text-[14px] text-slate-500">
                       {rec.checkOutTime}
                     </Text>
-                    <Text className="w-[82px] text-[13px] text-slate-700">
+                    <Text className="w-[82px] text-[14px] text-slate-700">
                       {activeTab === "monthly" ? "165 sag" : rec.workHours}
                     </Text>
                     <Text className="w-[95px] text-[12.5px] text-slate-600">
@@ -457,14 +459,14 @@ export function HrAttendanceView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 34 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 34 } : undefined}>
           {/* Monthly Summary Donut Card */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink mb-4">
               Aýlyk Tabel Jemlemesi (Dekabr)
             </Text>
 
-            <View className="flex-row items-center gap-5 mb-5">
+            <View className="flex-row flex-wrap items-center gap-3 lg:gap-4 mb-5">
               <View className="w-[104px] h-[104px] items-center justify-center">
                 <Svg width={104} height={104} viewBox="0 0 104 104">
                   <Circle
@@ -490,43 +492,43 @@ export function HrAttendanceView() {
                   />
                 </Svg>
                 <View className="absolute items-center justify-center">
-                  <Text className="text-[18px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {summary.attendanceRatePct}%
                   </Text>
                 </View>
               </View>
 
-              <View className="flex-1 gap-2.5">
+              <View className="flex-1 min-w-[150px] gap-2.5">
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1.5">
                     <View className="w-2 h-2 rounded-full bg-brand" />
-                    <Text className="text-[13px] text-slate-600">
+                    <Text className="text-[14px] text-slate-600">
                       Iş günleri:
                     </Text>
                   </View>
-                  <Text className="text-[13px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {summary.workDays} gün
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1.5">
                     <View className="w-2 h-2 rounded-full bg-brand/60" />
-                    <Text className="text-[13px] text-slate-600">
+                    <Text className="text-[14px] text-slate-600">
                       Jemi gijikme:
                     </Text>
                   </View>
-                  <Text className="text-[13px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {summary.totalLateEvents} gezek
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-1.5">
                     <View className="w-2 h-2 rounded-full bg-slate-300" />
-                    <Text className="text-[13px] text-slate-600">
+                    <Text className="text-[14px] text-slate-600">
                       Rugsat / Kesel:
                     </Text>
                   </View>
-                  <Text className="text-[13px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {summary.leaveOrSickDays} gün
                   </Text>
                 </View>
@@ -534,7 +536,7 @@ export function HrAttendanceView() {
             </View>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="hr.attendance:approve"
                 label={
                   summary.approvedForAccountant
                     ? "Tabel Buhgaltere tassyklanyldy ✓"
@@ -544,7 +546,7 @@ export function HrAttendanceView() {
                 loading={approveMutation.isPending}
                 fullWidth
               />
-              <Pressable
+              <ActionPressable requires="hr.attendance:edit"
                 onPress={async () => {
                   try {
                     const res = await notifyLateMutation.mutateAsync();
@@ -554,13 +556,13 @@ export function HrAttendanceView() {
                   }
                 }}
                 disabled={notifyLateMutation.isPending}
-                className="flex-row items-center justify-center gap-2 py-2.5 px-4 rounded-[10px] border border-[#10B981] bg-white active:bg-emerald-50"
+                className="flex-row items-center justify-center gap-2 py-1.5 min-h-[44px] lg:min-h-[36px] px-4 rounded-[10px] border border-[#10B981] bg-white active:bg-emerald-50"
               >
                 <MessageCircle size={15} color="#10B981" />
-                <Text className="text-[13px] font-semibold text-[#10B981]">
+                <Text className="text-[14px] font-semibold text-[#10B981]">
                   Gijikenlere duýduryş iber (WhatsApp)
                 </Text>
-              </Pressable>
+              </ActionPressable>
             </View>
           </Card>
 
@@ -571,31 +573,31 @@ export function HrAttendanceView() {
             </Text>
             <View className="gap-2.5 mb-4">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Iş başlangyjy:
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {schedule.workStartRange}
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Razylyk möhleti:
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {schedule.gracePeriod}
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Bellige alyş:
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {schedule.trackingMethod}
                 </Text>
               </View>
             </View>
-            <Button
+            <Button requires="hr.attendance:edit"
               label="Tertibi üýtget"
               variant="secondary"
               icon={<Settings size={15} color="#475569" />}
@@ -650,13 +652,13 @@ export function HrAttendanceView() {
               value={markInTime}
               onChangeText={setMarkInTime}
               placeholder="Gelen (08:55)"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
             <TextInput
               value={markOutTime}
               onChangeText={setMarkOutTime}
               placeholder="Giden (19:00)"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
           </View>
           <View className="flex-row flex-wrap gap-2">
@@ -682,7 +684,7 @@ export function HrAttendanceView() {
               )
             )}
           </View>
-          <Button
+          <Button requires="hr.attendance:edit"
             label="Belligi ýatda sakla"
             onPress={handleAddMark}
             loading={addMarkMutation.isPending}
@@ -703,21 +705,21 @@ export function HrAttendanceView() {
             value={workStartRange}
             onChangeText={setWorkStartRange}
             placeholder="Iş başlangyjy"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={gracePeriod}
             onChangeText={setGracePeriod}
             placeholder="Razylyk möhleti"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={trackingMethod}
             onChangeText={setTrackingMethod}
             placeholder="Bellige alyş usuly"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
-          <Button
+          <Button requires="hr.attendance:edit"
             label="Sazlamany ýatda sakla"
             onPress={handleSaveSchedule}
             loading={scheduleMutation.isPending}

@@ -22,16 +22,18 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useHrPayrollKpiQuery,
   useSubmitHrPayrollMutation,
 } from "@/hooks/useHrQueries";
+import { exportCsv, printDocument } from "@/lib/fileActions";
+import { recentMonths } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 
 type PayrollTab = "all" | "sales" | "office" | "delivery";
 
-const PAYROLL_MONTHS = ["Dekabr 2026", "Noýabr 2026", "Oktýabr 2026"];
+const PAYROLL_MONTHS = recentMonths(3).map((m) => m.label);
 const FEATURED_PAYROLL_CODES = [
   "#SK-042",
   "#SYL-014",
@@ -47,13 +49,13 @@ function formatTmt(val: number) {
 
 export function HrPayrollKpiView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
   const [selectedMonth, setSelectedMonth] = useState(PAYROLL_MONTHS[0]);
-  const { data, isLoading } = useHrPayrollKpiQuery(selectedMonth);
+  const { data, isLoading, refetch } = useHrPayrollKpiQuery(selectedMonth);
   const submitMutation = useSubmitHrPayrollMutation();
 
   const [activeTab, setActiveTab] = useState<PayrollTab>("all");
@@ -96,6 +98,10 @@ export function HrPayrollKpiView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data || !kpi || !deptKpi || !settlement) {
     return (
       <View className="py-12">
@@ -126,23 +132,23 @@ export function HrPayrollKpiView() {
   const deptBars = [
     {
       label: "Satyjylar (Senior & Orta)",
-      pct: deptKpi.salesPct || 91.3,
+      pct: deptKpi.salesPct,
       color: "#991B1B",
     },
     {
       label: "Kassa & Ofis (Kassir, Buhgalter)",
-      pct: deptKpi.officePct || 98.0,
+      pct: deptKpi.officePct,
       color: "#10B981",
     },
     {
       label: "Eltip beriji & Ussa (Gurnama)",
-      pct: deptKpi.deliveryPct || 93.5,
+      pct: deptKpi.deliveryPct,
       color: "#2563EB",
     },
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -153,25 +159,23 @@ export function HrPayrollKpiView() {
               Aýlyk & KPI hasabaty
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Aýlyk Hasaplaşyk we KPI Görkezijileri (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Işgärleriň aýlyk zähmet haky hasaplaşygy, gazanylan bonuslar,
             awanslar we KPI görkezijileriniň jemlemesi.
           </Text>
         </View>
-        <View className="flex-row items-center gap-2.5">
-          <Button
+        <View className="flex-row flex-wrap items-center gap-2.5">
+          <Button requires="hr.payroll-kpi:export"
             label="Hasabaty ýükle (Excel/PDF)"
             variant="secondary"
             size="sm"
             icon={<Download size={15} color="#475569" />}
-            onPress={() =>
-              showToast("Dekabr 2026 aýlyk hasabaty ýüklendi", "success")
-            }
+            onPress={() => exportCsv("aylyk-kpi", ["Kod","Ady","Wezipe","Aýlyk (TMT)","KPI %","Bonus (TMT)","Awans (TMT)","Elde (TMT)"], filteredItems.map((r) => [r.code, r.fullName, r.roleTitle, r.baseSalaryTmt, r.kpiPct, r.bonusTmt, r.advanceTmt, r.baseSalaryTmt + r.bonusTmt - r.advanceTmt]))}
           />
-          <Button
+          <Button requires="hr.payroll-kpi:edit"
             label="Aýlyk & KPI hasabatyny tassyklamaga iber"
             size="sm"
             icon={<Check size={15} color="#FFFFFF" />}
@@ -182,30 +186,30 @@ export function HrPayrollKpiView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Wallet size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aýlyk zähmet haky (Jemi)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {formatTmt(kpi.totalBaseSalaryTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            Dekabr aýy • {kpi.employeeCount} işgär
+            {selectedMonth} • {kpi.employeeCount} işgär
           </Text>
         </Card>
 
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Award size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi bonuslar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {formatTmt(kpi.totalBonusTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -216,11 +220,11 @@ export function HrPayrollKpiView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ortaça KPI
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.avgKpiPct}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -231,11 +235,11 @@ export function HrPayrollKpiView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Kadr dolanyşygy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.turnoverPct}% (Durnukly)
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -246,7 +250,7 @@ export function HrPayrollKpiView() {
 
       {/* Main Split: 66% / 34% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Table */}
@@ -263,7 +267,7 @@ export function HrPayrollKpiView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -275,7 +279,7 @@ export function HrPayrollKpiView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -297,7 +301,7 @@ export function HrPayrollKpiView() {
                 onChangeText={setLocalSearch}
                 placeholder="Işgär ady ýa-da ID boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink"
               />
             </View>
             <Pressable
@@ -307,7 +311,7 @@ export function HrPayrollKpiView() {
                   return PAYROLL_MONTHS[(idx + 1) % PAYROLL_MONTHS.length];
                 })
               }
-              className="flex-row items-center gap-2 px-3 py-2 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
+              className="flex-row items-center gap-2 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
             >
               <Calendar size={14} color="#64748B" />
               <Text className="text-[12.5px] font-medium text-slate-700">
@@ -356,7 +360,7 @@ export function HrPayrollKpiView() {
                     <Pressable
                       key={emp.id}
                       onPress={() => setSelectedId(emp.id)}
-                      className={`flex-row items-center px-3 py-3 border-b border-slate-100 ${
+                      className={`crm-row flex-row items-center px-3 py-3 border-b border-slate-100 ${
                         isSelected
                           ? "bg-[#FEF2F2]/75 border-l-4 border-l-brand"
                           : "bg-transparent active:bg-slate-50"
@@ -366,7 +370,7 @@ export function HrPayrollKpiView() {
                         <Avatar name={emp.fullName} size="sm" />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {emp.fullName}
@@ -398,7 +402,7 @@ export function HrPayrollKpiView() {
                           ? `-${formatTmt(emp.advanceTmt)}`
                           : "0 TMT"}
                       </Text>
-                      <Text className="w-[100px] text-[13px] font-bold text-slate-ink text-right">
+                      <Text className="w-[100px] text-[14px] font-bold text-slate-ink text-right">
                         {formatTmt(netPay)}
                       </Text>
                     </Pressable>
@@ -410,7 +414,7 @@ export function HrPayrollKpiView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 34 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 34 } : undefined}>
           {/* Department KPI Bars */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink">
@@ -424,10 +428,10 @@ export function HrPayrollKpiView() {
               {deptBars.map((bar) => (
                 <View key={bar.label} className="gap-1.5">
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-[13px] font-medium text-slate-700">
+                    <Text className="text-[14px] font-medium text-slate-700">
                       {bar.label}
                     </Text>
-                    <Text className="text-[13px] font-bold text-slate-ink">
+                    <Text className="text-[14px] font-bold text-slate-ink">
                       {bar.pct.toFixed(1)}%
                     </Text>
                   </View>
@@ -444,13 +448,11 @@ export function HrPayrollKpiView() {
               ))}
             </View>
 
-            <Button
+            <Button requires="hr.payroll-kpi:export"
               label="Bölüm hasabatyny gör (PDF)"
               variant="secondary"
               icon={<FileText size={15} color="#475569" />}
-              onPress={() =>
-                showToast("Bölümler boýunça KPI hasabaty (PDF) açyldy", "info")
-              }
+              onPress={() => printDocument(`Bölümler boýunça KPI, ${selectedMonth}`, [{ facts: [["Satuw %", deptKpi.salesPct], ["Ofis %", deptKpi.officePct], ["Eltip beriş %", deptKpi.deliveryPct]] }])}
               fullWidth
             />
           </Card>
@@ -463,29 +465,29 @@ export function HrPayrollKpiView() {
 
             <View className="gap-2.5 mb-4">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Gatnaşyk tabeli:
                 </Text>
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   Tassyklanyldy ✓
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   KPI hasaplamalary:
                 </Text>
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   Doly ✓
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">Awanslar:</Text>
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] text-slate-muted">Awanslar:</Text>
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   Hasaba alyndy ✓
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Tassyklama statusy:
                 </Text>
                 <View
@@ -509,19 +511,17 @@ export function HrPayrollKpiView() {
             </View>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="hr.payroll-kpi:edit"
                 label="Aýlyk hasabatyny Buhgaltere ugrat"
                 onPress={handleSubmitToAccountant}
                 loading={submitMutation.isPending}
                 fullWidth
               />
-              <Button
+              <Button requires="hr.payroll-kpi:export"
                 label="Hasabat listini çap et"
                 variant="secondary"
                 icon={<FileText size={15} color="#475569" />}
-                onPress={() =>
-                  showToast("Aýlyk hasabat listi çap etmäge ugradyldy", "info")
-                }
+                onPress={() => printDocument(`Aýlyk hasabat, ${selectedMonth}`, [{ table: { headers: ["Kod","Ady","Wezipe","Aýlyk (TMT)","KPI %","Bonus (TMT)","Awans (TMT)","Elde (TMT)"], rows: filteredItems.map((r) => [r.code, r.fullName, r.roleTitle, r.baseSalaryTmt, r.kpiPct, r.bonusTmt, r.advanceTmt, r.baseSalaryTmt + r.bonusTmt - r.advanceTmt]) } }])}
                 fullWidth
               />
             </View>

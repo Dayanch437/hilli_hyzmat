@@ -29,6 +29,7 @@ import {
 } from "@/lib/chatApi";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText } from "@/lib/fileActions";
 
 type ChatTab = "groups" | "dm" | "staff";
 
@@ -205,7 +206,10 @@ export function TeamChatOverlay({
     }
     setDraft("");
     setShowTagBar(false);
-    sendMutation.mutate({ channelId: targetChannel, text: trimmed });
+    sendMutation.mutate(
+      { channelId: targetChannel, text: trimmed },
+      { onError: () => setDraft(trimmed) }
+    );
   };
 
   const cardWidth = Math.min(380, width - 24);
@@ -233,7 +237,7 @@ export function TeamChatOverlay({
                 } as object)
               : undefined
           }
-          className="flex-row items-center gap-2.5 bg-[#991B1B] active:bg-[#7F1D1D] px-4 py-3 rounded-full shadow-xl relative"
+          className="flex-row items-center gap-2.5 bg-[#991B1B] active:bg-[#7F1D1D] px-4 min-h-[44px] lg:min-h-[36px] rounded-full shadow-xl relative"
         >
           <MessageSquare size={18} color="#FFFFFF" />
           <Text className="text-[13.5px] font-semibold text-white">
