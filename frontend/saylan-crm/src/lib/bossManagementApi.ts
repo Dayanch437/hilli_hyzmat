@@ -83,11 +83,32 @@ export async function createBossQuickEmployeeApi(payload: {
   phone: string;
   roleLabel: string;
   roleKey: UserRole;
-}): Promise<{ success: boolean; employee: QuickEmployeeItem }> {
+}): Promise<{
+  success: boolean;
+  employee: QuickEmployeeItem;
+  temporaryPassword?: string;
+}> {
   const res = await apiClient.post<{
     success: boolean;
     employee: QuickEmployeeItem;
+    temporaryPassword?: string;
   }>("/boss/employees", payload);
+  return res.data;
+}
+
+export async function updateStaffMemberApi(
+  id: string,
+  payload: {
+    first_name?: string;
+    last_name?: string;
+    phone_number?: string;
+    role_ids?: number[];
+  }
+): Promise<unknown> {
+  const res = await apiClient.patch(
+    `/users/staff/${encodeURIComponent(id)}/`,
+    payload
+  );
   return res.data;
 }
 

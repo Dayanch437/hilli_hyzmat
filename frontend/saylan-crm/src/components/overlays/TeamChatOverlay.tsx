@@ -82,13 +82,15 @@ export function TeamChatOverlay({
     queryKey: ["team-chat", "channels"],
     queryFn: fetchChatChannels,
     enabled: Boolean(user),
-    staleTime: 30_000,
+    staleTime: 15_000,
+    refetchInterval: isOpen ? 15_000 : false,
   });
 
   const messagesQuery = useQuery({
     queryKey: ["team-chat", "messages", selectedChannelId],
     queryFn: () => fetchChatMessages(selectedChannelId),
     enabled: Boolean(user) && isOpen && activeTab !== "staff" && Boolean(selectedChannelId),
+    refetchInterval: isOpen && activeTab !== "staff" ? 5_000 : false,
   });
 
   const sendMutation = useMutation({

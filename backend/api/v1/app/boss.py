@@ -34,6 +34,7 @@ APP_ROLES = {
     "role-eltip": (Roles.SURUJI, Roles.YUKCI),
     "role-hr": (Roles.ISGARLER_BOLUMI,),
     "role-tiger-operator": (Roles.OPERATOR_TIGER,),
+    "role-upjuncilik": (Roles.SATYN_ALMA,),
 }
 APP_ID_BY_NAME = {name: app_id for app_id, names in APP_ROLES.items() for name in names}
 

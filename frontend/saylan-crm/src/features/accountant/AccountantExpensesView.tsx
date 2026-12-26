@@ -197,6 +197,8 @@ export function AccountantExpensesView() {
     return <LoadingState label="Çykdajylar we tölegler ýüklenýär..." />;
   }
 
+  const hidePayrollKpi = (data?.hidden ?? []).includes("payroll_tmt");
+
   const kpi = data?.kpi ?? {
     monthly_total_tmt: 142800,
     monthly_count: 36,
@@ -304,23 +306,25 @@ export function AccountantExpensesView() {
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[220px]">
-          <View className="flex-row items-start justify-between gap-2">
-            <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
-            >
-              Işgär tölegleri (Aýlyk &amp; Bonus)
+        {!hidePayrollKpi && (
+          <Card className="flex-1 min-w-[220px]">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="text-[13px] font-semibold text-slate-700 flex-1"
+                numberOfLines={1}
+              >
+                Işgär tölegleri (Aýlyk &amp; Bonus)
+              </Text>
+              <Users size={18} color="#64748B" />
+            </View>
+            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+              {formatTmt(kpi.payroll_tmt)}
             </Text>
-            <Users size={18} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
-            {formatTmt(kpi.payroll_tmt)}
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
-            Aýlyklar we tassyklanan bonuslar
-          </Text>
-        </Card>
+            <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+              Aýlyklar we tassyklanan bonuslar
+            </Text>
+          </Card>
+        )}
       </View>
 
       <View

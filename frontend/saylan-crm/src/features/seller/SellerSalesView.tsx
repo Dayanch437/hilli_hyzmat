@@ -47,6 +47,7 @@ const saleSchema = z.object({
   itemId: z.string().min(1, "Mebel saýlaň"),
   quantity: z.number().int().min(1).max(20),
   paymentMethod: z.enum(["cash", "card_terminal", "installment"]),
+  deliveryAddress: z.string().optional(),
   deliveryNote: z.string().optional(),
 });
 
@@ -83,6 +84,7 @@ export function SellerSalesView() {
       itemId: "inv-1",
       quantity: 1,
       paymentMethod: "cash",
+      deliveryAddress: "",
       deliveryNote: "",
     },
   });
@@ -138,13 +140,17 @@ export function SellerSalesView() {
   const onSubmitSale = async (values: SaleFormValues, sendWhatsapp = false) => {
     try {
       if (saleMode === "sale") {
+        const addr = values.deliveryAddress?.trim() || "";
+        const extraNote = values.deliveryNote?.trim() || "";
+        const combinedNote = [addr, extraNote].filter(Boolean).join(" • ");
         const res = await createSaleMutation.mutateAsync({
           customer_name: values.customerName,
           phone: values.phone,
           item_id: values.itemId,
           quantity: values.quantity,
           payment_method: values.paymentMethod,
-          note: values.deliveryNote?.trim() || undefined,
+          address: addr || undefined,
+          note: combinedNote || undefined,
         });
         showToast(
           sendWhatsapp
@@ -174,6 +180,7 @@ export function SellerSalesView() {
         itemId: values.itemId,
         quantity: 1,
         paymentMethod: "cash",
+        deliveryAddress: "",
         deliveryNote: "",
       });
     } catch {
@@ -679,6 +686,25 @@ export function SellerSalesView() {
 
             <View>
               <Text className="text-[12px] font-medium text-slate-600 mb-1">
+                Eltip bermeli salgy
+              </Text>
+              <Controller
+                control={control}
+                name="deliveryAddress"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="Mysal: 30-njy mkr, 12-nji jaý, 4-nji gat"
+                    placeholderTextColor="#94A3B8"
+                    className="border border-slate-border rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                  />
+                )}
+              />
+            </View>
+
+            <View>
+              <Text className="text-[12px] font-medium text-slate-600 mb-1">
                 Eltip bermek barada bellik
               </Text>
               <Controller
@@ -691,7 +717,7 @@ export function SellerSalesView() {
                     multiline
                     numberOfLines={2}
                     textAlignVertical="top"
-                    placeholder="30-njy mkr, 12-nji jaý, 4-nji gat"
+                    placeholder="Gurnama wagty ýa-da goşmaça bellik..."
                     placeholderTextColor="#94A3B8"
                     className="border border-slate-border rounded-[10px] p-3 min-h-[68px] text-[13px] text-slate-ink bg-white outline-none"
                   />

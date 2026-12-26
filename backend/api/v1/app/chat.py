@@ -102,14 +102,19 @@ def open_chat(channel: Channel, staff: Staff) -> Chat:
     return chat
 
 
+def send_direct(author: Staff, person: Staff, text: str) -> Message:
+    chat = open_chat(resolve_channel(author, f"dm-{person.pk}"), author)
+    message = Message.objects.create(chat=chat, sender=author, text=text, created_by=author)
+    message.read_by.add(author)
+    return message
+
+
 def send_to_bosses(author: Staff, text: str) -> int:
     """Write to every Baslyk directly; returns how many received it."""
     bosses = Staff.objects.filter(is_active=True, roles__name=Roles.BASLYK).exclude(pk=author.pk)
     count = 0
     for boss in bosses.distinct():
-        chat = open_chat(resolve_channel(author, f"dm-{boss.pk}"), author)
-        message = Message.objects.create(chat=chat, sender=author, text=text, created_by=author)
-        message.read_by.add(author)
+        send_direct(author, boss, text)
         count += 1
     if not count:
         raise serializers.ValidationError({"detail": "Işjeň Başlyk hasaby tapylmady."})

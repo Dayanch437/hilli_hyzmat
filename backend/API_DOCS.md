@@ -99,7 +99,7 @@ Paths and fields follow `frontend/saylan-crm/BACKEND_API_CONTRACT.md`. The login
 |---|---|---|---|
 | `GET` | `/api/v1/boss/dashboard` | `Baslyk` | `kpi`, `recent_sales` (Tiger), `live_staff` (empty until attendance). `net_profit` = today's sales minus cost of goods; `0` with `cost_missing: true` while Tiger has no cost prices |
 | `GET` | `/api/v1/sales/weekly` | `Baslyk` | Last 7 days ending today: `{day, date, amount, label, highlight}` |
-| `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr`, `dept-tiger` |
+| `GET`, `POST` | `/api/v1/boss/directives` | `Baslyk` | `POST`: `{"employee_id", "text", "priority", "deadline", "whatsapp_sync"}`; `employee_id` is a staff id, `all`, or `dept-satyjy`, `dept-kassir`, `dept-delivery`, `dept-warehouse`, `dept-accountant`, `dept-commercial`, `dept-logistics`, `dept-hr`, `dept-procurement`, `dept-tiger` |
 | `GET` | `/api/v1/seller/directives` | Auth | The signed-in person's own directives, for any role; marks them as seen |
 | `PATCH` | `/api/v1/seller/directives/{id}/status` | Recipient | `{"status": "Ýerine ýetirilýär" \| "Tamamlandy"}` |
 | `POST` | `/api/v1/seller/directives/{id}/report` | Recipient | `{"note", "sub_steps", "photo_name"}`; completes the directive |
@@ -115,7 +115,7 @@ A directive for several people completes when all of them finish. Tiger being do
 | Method | Path | Panel | Notes |
 |---|---|---|---|
 | `GET` | `/api/v1/inventory`, `/inventory/{code}` | Seller, warehouse, commercial | Products in stock (all matches with `?search=`); `?category=`, `?status=`. Stock = Tiger minus app sales not yet entered in Tiger |
-| `GET`, `POST` | `/api/v1/seller/sales` | Seller | Own sales. The price always comes from Tiger |
+| `GET`, `POST` | `/api/v1/seller/sales` | Seller | Own sales. The price always comes from Tiger. `address` is optional and separate from `note` |
 | `GET` | `/api/v1/seller/dashboard` | Seller | `plan_tmt` is one day's share of the month's plan; bonuses are 0 until rules exist |
 | `POST` | `/api/v1/seller/quick-lead`, `/seller/customers` | Seller | Quick sale, visit or price inquiry |
 | `GET` | `/api/v1/cashier/dashboard`, `/pending-payments`, `/transactions`, `/x-report`, `/z-report` | Cashier | Own shift; `Baslyk` sees everyone's |
@@ -139,7 +139,7 @@ A directive for several people completes when all of them finish. Tiger being do
 | `cashier/tiger-sync`, `/run`, `warehouse/logo-tiger/status`, `/sync`, `/test-connection` | Show what the operator has entered; sync only checks that Tiger answers |
 | `warehouse/inventory`, `warehouse/inventory/{code}/location` | Tiger stock plus shelf places. Changing stock or adding a product is refused |
 | `warehouse/movements`, `warehouse/inbound` | Notes for the Tiger operator; they do not change stock |
-| `warehouse/supplier-order` | Becomes a task for `Satyn Alma` and `Logistikacy`, or `Baslyk` if there are none |
+| `warehouse/supplier-order` | Every product becomes a purchasing request; `Satyn Alma` and `Logistikacy`, or `Baslyk` if there are none, also get a task |
 | `warehouse/audit`, `/scan`, `/{id}/finalize` | Inventory count against Tiger; the first scan starts one |
 | `delivery/photos`, `delivery/orders/{id}/photos` | Upload is `multipart/form-data` with `file` (JPG, PNG, WEBP, max 10 MB) |
 | `delivery/photos/{id}/file` | The picture; only for the driver, the seller and `Baslyk` |
@@ -241,6 +241,30 @@ Attendance, leave and `tabel/export` answer `409` `not_available`.
 | `GET` | `/api/v1/boss/valuations` | Shipments waiting for prices, with `items`; `?approved=true` for finished ones |
 | `POST` | `/api/v1/boss/valuations/{id}/approve` | `{"items": [{"sku", "bossPriceTmt"}]}` for every product. New prices go to the operator's list and the warehouse gets a task |
 | `POST` | `/api/v1/boss/valuations/{id}/return` | `{"note"}`: back to logistics for correction |
+
+**Purchasing** (panel `UPJUNCILIK`, role `Satyn Alma`). Ids look like `PO-2026-108`, `TL-…` (request), `HF-…` (invoice), `ACT-…` (goods). A step out of order returns `409` `purchase_state`.
+
+| Path (`/api/v1/procurement/...`) | Notes |
+|---|---|
+| `dashboard`, `orders`, `suppliers`, `payments`, `profile` | Purchasing and `Baslyk` |
+| `requests`, `receiving`, `receiving/{id}/...` | The warehouse too |
+| `requests/{id}/convert-to-po`, `requests/merge-urgent` | The order starts with the estimated cost and the cheapest known supplier |
+| `POST orders/{id}/quotes`, `PATCH orders/{id}/quotes` | Add an offer; choose one with `{"recommendedQuoteId"}`. Only before the order is sent |
+| `orders/{id}/submit-approval` | Up to the limit: approved at once. Above it: waits for `Baslyk` |
+| `suppliers/price-compare?sku=` | Suppliers with a price for the same code |
+| `payments/upload` | Needs an approved order. Goes to the accountant, or to `Baslyk` when the invoices exceed the order. `50% Awans` pays half |
+| `receiving/{id}/confirm-handover` | Goods go to the operator's list as a movement |
+| `settings` | Only `Baslyk` may change `maxOrderLimitTmt` (50 000) |
+| `rfq`, `rfq/broadcast`, `orders/{id}/send-whatsapp` | `409` `not_available`: the server cannot write to suppliers |
+
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| `GET` | `/api/v1/boss/purchases` | `Baslyk` | `{orders, payments}` waiting for a decision |
+| `POST` | `/api/v1/boss/purchases/{id}/approve`, `/return` | `Baslyk` | `{"note"}`, required for `return` |
+| `POST` | `/api/v1/boss/purchase-payments/{id}/approve`, `/reject` | `Baslyk` | `{"note"}`, required for `reject` |
+| `GET` | `/api/v1/accountant/purchase-payments` | Accountant | Invoices to pay |
+| `POST` | `/api/v1/accountant/purchase-payments/{id}/pay` | Accountant | Notes an expense for the operator |
+| `PATCH` | `/api/v1/procurement/suppliers/{id}` | Purchasing | Not in the contract |
 
 **For the Tiger operator** (the `TIGER_OPERATOR` panel or the `logoTigerErp` switch):
 

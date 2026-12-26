@@ -13,6 +13,7 @@ from crm.enums import OrderStatus
 from crm.models import DiscountRequest, Order, PriceChange, SalesTarget
 from hr.models import Candidate, EmployeeFile
 from logistics.models import Shipment
+from purchasing.models import PurchaseOrder, PurchasePayment, PurchaseSettings
 from users.enums import AccessKey, Panel
 from users.models import Staff
 from users.phones import format_phone
@@ -611,6 +612,53 @@ class HrProfileView(ProfileView):
     @extend_schema(request=ProfileInput)
     def put(self, request):
         return self.save()
+
+
+@extend_schema(tags=["App: Purchasing"])
+class PurchasingProfileView(ProfileView):
+    panel = Panel.UPJUNCILIK
+    extras = {"workSchedule": ""}
+
+    def profile(self) -> dict:
+        staff, common = self.request.user, self.common()
+        facts = employee_facts(staff, self.panel)
+        month = PurchaseOrder.objects.filter(created_at__gte=start_of_month())
+        paid = PurchasePayment.objects.filter(paid_at__gte=start_of_month())
+        limit = f"{money(PurchaseSettings.current().max_order_limit)} TMT"
+        return {
+            **{key: common[key] for key in ("fullName", "email", "phone", "workSchedule")},
+            "roleTitleReadOnly": facts["position"],
+            "startDateReadOnly": facts["startDate"],
+            "positionShort": facts["position"],
+            "departmentLabel": "Üpjünçilik",
+            "monthlyOrdersSummary": f"{month.count()} sargyt",
+            "monthlySpendSummary": f"{money(sum(p.payable for p in paid))} TMT tölendi",
+            "savingsHeadline": "",
+            "savingsSub": "",
+            "statusHeadline": "Aktiw" if staff.is_active else "",
+            "lastLoginSub": facts["lastLogin"],
+            "avatarRemoved": True,
+            "documents": [],
+            "rbacAllowed": [
+                "Skladyň talaplaryny kabul etmek",
+                "Satyn alyş sargytlaryny döretmek",
+                "Üpjünçileriň bahalaryny deňeşdirmek",
+                "Hasap-fakturalary ibermek",
+                "Gelen ýükleri sklada tabşyrmak",
+            ],
+            "rbacRestricted": f"{limit}-dan ýokary sargydy tassyklamak (diňe Başlyk)",
+            "rbacApprovedByNote": "",
+            "sessions": [],
+        }
+
+    def payload(self) -> dict:
+        return {"profile": self.profile()}
+
+    @extend_schema(request=ProfileInput)
+    def patch(self, request):
+        response = self.save()
+        response.data["profile"] = self.profile()
+        return response
 
 
 @extend_schema(tags=["App: Logistics"])

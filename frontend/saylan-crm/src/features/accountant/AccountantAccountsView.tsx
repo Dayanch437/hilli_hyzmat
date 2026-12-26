@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -112,6 +112,18 @@ export function AccountantAccountsView() {
   const selectedToId = watch("toAccountId");
 
   const accounts: AccountantAccountItem[] = data?.accounts ?? [];
+
+  useEffect(() => {
+    if (accounts.length === 0) return;
+    const hasFrom = accounts.some((a) => a.id === selectedFromId);
+    const hasTo = accounts.some((a) => a.id === selectedToId);
+    if (!hasFrom) {
+      setValue("fromAccountId", accounts[0].id);
+    }
+    if (!hasTo && accounts.length > 1) {
+      setValue("toAccountId", accounts[1].id);
+    }
+  }, [accounts, selectedFromId, selectedToId, setValue]);
   const effectiveQuery = (localSearch || globalSearch).trim().toLowerCase();
 
   const counts = useMemo(() => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Camera,
@@ -13,6 +13,8 @@ import {
   RefreshCw,
 } from "lucide-react-native";
 import {
+  Image,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -25,16 +27,62 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { API_BASE_URL } from "@/config/env";
 import {
   useDeliveryPhotosQuery,
   useUploadDeliveryPhotoMutation,
 } from "@/hooks/useCrmQueries";
+import { apiClient } from "@/lib/api";
 import { useUiStore } from "@/store/uiStore";
 import { DeliveryPhotoAsset, DeliveryPhotoOrderItem } from "@/types/crm";
 
 type PhotoFilterTab = "all" | "approved" | "pending";
 
+function resolveProtectedPhotoUrl(rawUrl: string): string {
+  if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
+  const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+  return `${origin}${rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`}`;
+}
+
 function PhotoAssetPreview({ asset }: { asset: DeliveryPhotoAsset }) {
+  const [blobUri, setBlobUri] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!asset.url || Platform.OS !== "web") return;
+    let active = true;
+    let createdUrl: string | null = null;
+    apiClient
+      .get<Blob>(resolveProtectedPhotoUrl(asset.url), {
+        responseType: "blob",
+        baseURL: "",
+      })
+      .then((res) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(res.data);
+        setBlobUri(createdUrl);
+      })
+      .catch(() => {
+        // Fallback to SVG preview when offline or file unavailable
+      });
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [asset.url]);
+
+  if (blobUri) {
+    return (
+      <View className="w-full h-[142px] rounded-t-[10px] overflow-hidden bg-slate-100">
+        <Image
+          source={{ uri: blobUri }}
+          className="w-full h-full"
+          resizeMode="cover"
+          accessibilityLabel={asset.label}
+        />
+      </View>
+    );
+  }
+
   if (asset.previewTheme === "signature") {
     return (
       <View className="w-full h-[142px] rounded-t-[10px] bg-[#1E293B] p-2.5 items-center justify-center">
@@ -154,6 +202,8 @@ export function DeliveryPhotosView() {
   const [uploadLabel, setUploadLabel] = useState("");
   const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [noteText, setNoteText] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const orders = photosData?.orders ?? [];
   const kpi = photosData?.kpi;
@@ -175,19 +225,33 @@ export function DeliveryPhotosView() {
 
   const handleUploadAsset = async () => {
     if (!selectedOrder) return;
+    if (Platform.OS === "web" && !selectedFile) {
+      showToast("Surat faýlyny saýlaň (JPG, PNG ýa-da WEBP)", "warning");
+      return;
+    }
+    if (selectedFile && selectedFile.size > 10 * 1024 * 1024) {
+      showToast("Faýl 10 MB-dan uly bolmaly däl", "error");
+      return;
+    }
     try {
       const res = await uploadMutation.mutateAsync({
         orderId: selectedOrder.id,
         payload: {
-          label: uploadLabel.trim(),
+          label: uploadLabel.trim() || selectedFile?.name || "Gurnalan mebel",
           kind: uploadKind,
+          file: selectedFile,
         },
       });
       setUploadModalOpen(false);
       setUploadLabel("");
+      setSelectedFile(null);
       showToast(res.message, "success");
-    } catch {
-      showToast("Foto subutnamany ýüklemekde näsazlyk ýüze çykdy", "error");
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.file?.[0] ||
+        err?.response?.data?.detail ||
+        "Foto subutnamany ýüklemekde näsazlyk ýüze çykdy";
+      showToast(msg, "error");
     }
   };
 
@@ -687,6 +751,49 @@ export function DeliveryPhotosView() {
               className="border border-slate-border rounded-[10px] px-3 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
+
+          {Platform.OS === "web" && (
+            <View className="gap-1.5">
+              <Text className="text-[12.5px] font-medium text-slate-ink">
+                Surat faýly (JPG, PNG, WEBP • iň köp 10 MB)
+              </Text>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setSelectedFile(f);
+                  if (f && !uploadLabel.trim()) {
+                    setUploadLabel(f.name.replace(/\.[^.]+$/, ""));
+                  }
+                }}
+              />
+              <Pressable
+                onPress={() => fileInputRef.current?.click()}
+                className="flex-row items-center justify-between border border-dashed border-slate-300 rounded-[10px] px-3.5 py-3 bg-[#F8FAFC]"
+              >
+                <View className="flex-row items-center gap-2 flex-1">
+                  <ImageIcon size={16} color="#475569" />
+                  <Text
+                    className="text-[13px] text-slate-700 flex-1"
+                    numberOfLines={1}
+                  >
+                    {selectedFile
+                      ? `${selectedFile.name} (${(
+                          selectedFile.size /
+                          (1024 * 1024)
+                        ).toFixed(2)} MB)`
+                      : "Surat faýlyny saýlamak üçin basyň"}
+                  </Text>
+                </View>
+                <Text className="text-[12px] font-semibold text-brand">
+                  Saýla
+                </Text>
+              </Pressable>
+            </View>
+          )}
 
           <Button
             label="Suraty ýükle we tassykla"
