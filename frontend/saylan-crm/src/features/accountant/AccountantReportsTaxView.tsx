@@ -46,7 +46,7 @@ const TAG_FILTERS: Exclude<ReportTagFilter, null>[] = [
 
 export function AccountantReportsTaxView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
@@ -156,7 +156,7 @@ export function AccountantReportsTaxView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -165,33 +165,33 @@ export function AccountantReportsTaxView() {
             Hasabatlar &amp; Salgyt
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Maliýe Hasabatlary we Salgyt Hasaplaşygy
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Döwlet salgyt hasabatlary, girdeji-çykdajy (P&amp;L) balansy, kassa /
           bank aýlyk hasabatlary we salgyt tölegleri.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Hasabat döwri
             </Text>
             <Calendar size={18} color="#64748B" />
           </View>
           <Text
-            className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
-            numberOfLines={1}
+            className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
+            numberOfLines={2}
           >
             {kpi.period_label}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {kpi.period_sub}
           </Text>
         </Card>
@@ -199,17 +199,17 @@ export function AccountantReportsTaxView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Hasaplanan salgyt (Dekabr)
             </Text>
             <Percent size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.calculated_tax_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Girdeji we goşmaça salgytlar
           </Text>
         </Card>
@@ -217,17 +217,17 @@ export function AccountantReportsTaxView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Tölenen salgytlar
             </Text>
             <CreditCard size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.paid_tax_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Döwlet hazynasyna tölendi
           </Text>
         </Card>
@@ -235,24 +235,24 @@ export function AccountantReportsTaxView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Maliýe hasabatlylyk
             </Text>
             <Award size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.readiness_label}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             P&amp;L, Balans, Salgyt tassyklanan
           </Text>
         </Card>
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -285,7 +285,7 @@ export function AccountantReportsTaxView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -299,14 +299,14 @@ export function AccountantReportsTaxView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[185px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[185px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Hasabat ady, döwür ýa-da hasaplaşyk belgisi..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -320,7 +320,7 @@ export function AccountantReportsTaxView() {
                   }
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`px-3 h-9 rounded-[10px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[10px] border items-center justify-center ${
                     selected
                       ? "bg-[#FEF2F2] border-[#991B1B]"
                       : "bg-white border-slate-200 active:bg-slate-50"
@@ -340,7 +340,7 @@ export function AccountantReportsTaxView() {
             <Pressable
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12px] font-semibold text-slate-700">
@@ -390,7 +390,7 @@ export function AccountantReportsTaxView() {
                   return (
                     <View
                       key={rep.id}
-                      className={`flex-row items-center px-3.5 py-3 bg-white ${
+                      className={`crm-row flex-row items-center px-3.5 py-3 bg-white ${
                         idx < filteredReports.length - 1
                           ? "border-b border-slate-100"
                           : ""
@@ -473,11 +473,11 @@ export function AccountantReportsTaxView() {
         </Card>
 
         <View
-          className="w-full gap-4"
+          className="crm-stack w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 315 } : undefined}
         >
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Salgyt Tölegi &amp; Hasaplaşyk (Dekabr)
             </Text>
             <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -494,7 +494,7 @@ export function AccountantReportsTaxView() {
                     • {item.label}
                   </Text>
                   <View className="items-end">
-                    <Text className="text-[13px] font-bold text-slate-ink">
+                    <Text className="text-[14px] font-bold text-slate-ink">
                       {formatTmt(item.amountTmt)}
                     </Text>
                     {item.sublabel ? (
@@ -512,7 +512,7 @@ export function AccountantReportsTaxView() {
                 <Text className="text-[14px] font-bold text-slate-ink">
                   Jemi salgyt tölegi
                 </Text>
-                <Text className="text-[15px] font-bold text-slate-ink">
+                <Text className="text-[16px] font-bold text-slate-ink">
                   {formatTmt(taxTotalTmt)}
                 </Text>
               </View>
@@ -548,10 +548,10 @@ export function AccountantReportsTaxView() {
               <Pressable
                 onPress={handleWhatsAppBoss}
                 accessibilityRole="button"
-                className="flex-row items-center justify-center gap-2 bg-[#16A34A] active:bg-[#15803D] rounded-[12px] min-h-[42px] px-4"
+                className="flex-row items-center justify-center gap-2 bg-[#16A34A] active:bg-[#15803D] rounded-[12px] min-h-[44px] lg:min-h-[36px] px-4"
               >
                 <MessageCircle size={16} color="#FFFFFF" />
-                <Text className="text-[13px] font-semibold text-white">
+                <Text className="text-[14px] font-semibold text-white">
                   WhatsApp arkaly Başlyga ugrat
                 </Text>
               </Pressable>
@@ -559,7 +559,7 @@ export function AccountantReportsTaxView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
+            <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Salgyt Kalendary (Möhletleri)
             </Text>
 
@@ -621,7 +621,7 @@ export function AccountantReportsTaxView() {
               onChangeText={setDeclTitle}
               placeholder="Mysal: Goşmaça gymmat salgydy (GBS) deklarasiýasy"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -635,7 +635,7 @@ export function AccountantReportsTaxView() {
                 onChangeText={setDeclPeriod}
                 placeholder={monthLabel()}
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3 py-2.5 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
               />
             </View>
             <View className="flex-1">
@@ -648,7 +648,7 @@ export function AccountantReportsTaxView() {
                 keyboardType="numeric"
                 placeholder="2500"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3 py-2.5 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
               />
             </View>
           </View>

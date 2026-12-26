@@ -16,10 +16,10 @@ export function BossApprovalsView() {
   return (
     <View className="gap-4">
       <View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Tassyklamalar
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-1">
+        <Text className="text-[14px] text-slate-muted mt-1">
           Tassyklan sargydyňyz Kommersiýa direktoryna buýruk bolup geçýär.
         </Text>
       </View>

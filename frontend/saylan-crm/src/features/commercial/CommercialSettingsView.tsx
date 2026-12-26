@@ -107,14 +107,14 @@ function SettingSelectRow({
     <View
       className={`flex-row flex-wrap items-center justify-between gap-3 py-1.5 relative ${zIndexClass}`}
     >
-      <Text className="text-[13px] text-slate-700 min-w-[210px] flex-[42]">
+      <Text className="text-[14px] text-slate-700 min-w-[210px] flex-[42]">
         {label}
       </Text>
       <View className="flex-[58] min-w-[240px] relative">
         <Pressable
           onPress={onToggleOpen}
           accessibilityRole="button"
-          className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-10 bg-white"
+          className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 bg-white"
         >
           <Text
             className="text-[12.5px] text-slate-ink flex-1 pr-2"
@@ -156,7 +156,7 @@ function SettingSelectRow({
 
 export function CommercialSettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -233,7 +233,7 @@ export function CommercialSettingsView() {
   const { kpi, account, erpInfo } = data;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -244,10 +244,10 @@ export function CommercialSettingsView() {
               Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Kommersiýa Sazlamalary (Kommersiýa Dir.)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Satuw meýilnamasy, baha we arzanladyş düzgünleri, satyjylar KPI
             normatiwleri, Logo Tiger integrasiýasy we bildirişler.
           </Text>
@@ -264,11 +264,11 @@ export function CommercialSettingsView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Tag size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Baha syýasaty
             </Text>
           </View>
@@ -283,7 +283,7 @@ export function CommercialSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <BadgePercent size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Arzanladyş limiti
             </Text>
           </View>
@@ -298,7 +298,7 @@ export function CommercialSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Target size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Satyjylar KPI
             </Text>
           </View>
@@ -313,7 +313,7 @@ export function CommercialSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Database size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Logo Tiger API
             </Text>
           </View>
@@ -327,7 +327,7 @@ export function CommercialSettingsView() {
       </View>
 
       {/* Main Content: 2 Columns (62% Left / 38% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (62%) */}
         <Card className={isWide ? "flex-[62] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -335,7 +335,7 @@ export function CommercialSettingsView() {
           </Text>
 
           {/* Section 1 */}
-          <Text className="text-[13.5px] font-bold text-slate-ink mt-5 mb-2">
+          <Text className="text-[14px] font-bold text-slate-ink mt-5 mb-2">
             1. Satuw we Baha Syýasaty Düzgünleri
           </Text>
 
@@ -385,7 +385,7 @@ export function CommercialSettingsView() {
           </View>
 
           {/* Section 2 */}
-          <Text className="text-[13.5px] font-bold text-slate-ink mt-6 mb-2">
+          <Text className="text-[14px] font-bold text-slate-ink mt-6 mb-2">
             2. Satyjylar KPI we Meýilnama Normatiwleri
           </Text>
 
@@ -423,7 +423,7 @@ export function CommercialSettingsView() {
           {/* 3 Green ON Toggles */}
           <View className="mt-5 pt-4 border-t border-[#E2E8F0] gap-3.5">
             <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-[13px] text-slate-700 flex-1">
+              <Text className="text-[14px] text-slate-700 flex-1">
                 Arzanladyş limiti aşylanda awtomatiki tassyklama soragyny ugrat
               </Text>
               <GreenToggle
@@ -439,7 +439,7 @@ export function CommercialSettingsView() {
             </View>
 
             <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-[13px] text-slate-700 flex-1">
+              <Text className="text-[14px] text-slate-700 flex-1">
                 Satyjylaryň meýilnamasy 85%-den peselende duýduryş ugrat
               </Text>
               <GreenToggle
@@ -455,7 +455,7 @@ export function CommercialSettingsView() {
             </View>
 
             <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-[13px] text-slate-700 flex-1">
+              <Text className="text-[14px] text-slate-700 flex-1">
                 Täze bahalar listini Logo Tiger ERP-a awtomatiki sinkronizirle
               </Text>
               <GreenToggle
@@ -473,10 +473,10 @@ export function CommercialSettingsView() {
         </Card>
 
         {/* Right Column (38% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[38] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[38] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Security & Personal Account */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Howpsuzlyk & Şahsy Hasap
             </Text>
             <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -488,12 +488,12 @@ export function CommercialSettingsView() {
                 <Text className="text-[11.5px] font-medium text-slate-600 mb-1">
                   Häzirki parol
                 </Text>
-                <View className="flex-row items-center border border-[#E2E8F0] rounded-[8px] px-2.5 h-10 bg-white">
+                <View className="flex-row items-center border border-[#E2E8F0] rounded-[8px] px-2.5 h-11 lg:h-9 bg-white">
                   <TextInput
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                     secureTextEntry={!showCurrentPw}
-                    className="flex-1 text-[12.5px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
                   <Pressable
                     accessibilityRole="button"
@@ -514,12 +514,12 @@ export function CommercialSettingsView() {
                 <Text className="text-[11.5px] font-medium text-slate-600 mb-1">
                   Täze parol
                 </Text>
-                <View className="flex-row items-center border border-[#E2E8F0] rounded-[8px] px-2.5 h-10 bg-white">
+                <View className="flex-row items-center border border-[#E2E8F0] rounded-[8px] px-2.5 h-11 lg:h-9 bg-white">
                   <TextInput
                     value={newPassword}
                     onChangeText={setNewPassword}
                     secureTextEntry={!showNewPw}
-                    className="flex-1 text-[12.5px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
                   <Pressable
                     accessibilityRole="button"
@@ -569,7 +569,7 @@ export function CommercialSettingsView() {
 
           {/* Card 2: Logo Tiger ERP Integration Settings */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Logo Tiger ERP Integrasiýa Sazlamalary
             </Text>
 

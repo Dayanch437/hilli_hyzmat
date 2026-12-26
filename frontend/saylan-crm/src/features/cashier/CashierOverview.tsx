@@ -127,7 +127,7 @@ export function CashierOverview() {
   const tigerSync = data.tiger_sync;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <Grid>
         <GridItem mobile={2} tablet={4} desktop={3}>
           <KpiCard
@@ -163,9 +163,9 @@ export function CashierOverview() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col xl:flex-row gap-5">
+      <View className="crm-grid crm-split flex-col xl:flex-row gap-3 lg:gap-4">
         <Card className="xl:flex-[1.85]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Garaşylýan tölegler & Zakazlar (Tassyklama garaşýan)
           </Text>
 
@@ -188,7 +188,7 @@ export function CashierOverview() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[660px] w-full">
-                  <View className="flex-row items-center py-2.5 border-b border-slate-border">
+                  <View className="crm-row flex-row items-center py-2.5 border-b border-slate-border">
                     <Text className="w-[82px] text-[12px] font-semibold text-slate-muted">
                       Sargyt #
                     </Text>
@@ -212,31 +212,31 @@ export function CashierOverview() {
                   {filteredPending.map((order, idx) => (
                     <View
                       key={order.id}
-                      className={`flex-row items-center py-3 ${
+                      className={`crm-row flex-row items-center py-3 ${
                         idx < filteredPending.length - 1
                           ? "border-b border-slate-100"
                           : ""
                       }`}
                     >
-                      <Text className="w-[82px] text-[13px] font-semibold text-slate-ink">
+                      <Text className="w-[82px] text-[14px] font-semibold text-slate-ink">
                         {order.code}
                       </Text>
                       <Text
-                        className="flex-[1.5] text-[13px] font-medium text-slate-ink pr-2"
+                        className="flex-[1.5] text-[14px] font-medium text-slate-ink pr-2"
                         numberOfLines={1}
                       >
                         {order.productName}
                       </Text>
                       <Text
-                        className="flex-[1.2] text-[13px] text-slate-600 pr-2"
+                        className="flex-[1.2] text-[14px] text-slate-600 pr-2"
                         numberOfLines={1}
                       >
                         {order.sellerName}
                       </Text>
-                      <Text className="w-[100px] text-[13px] font-semibold text-slate-ink pr-2">
+                      <Text className="w-[100px] text-[14px] font-semibold text-slate-ink pr-2">
                         {formatTmt(order.amountTmt)}
                       </Text>
-                      <Text className="w-[118px] text-[13px] text-slate-600 pr-2">
+                      <Text className="w-[118px] text-[14px] text-slate-600 pr-2">
                         {order.paymentMethod}
                       </Text>
                       <View className="w-[132px] items-end">
@@ -265,11 +265,11 @@ export function CashierOverview() {
 
         <Card className="xl:flex-1 justify-between">
           <View>
-            <Text className="text-[17px] font-semibold text-slate-ink mb-4">
+            <Text className="text-[16px] font-semibold text-slate-ink mb-4">
               Kassa amallary & Logo Tiger Swerka
             </Text>
 
-            <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
+            <Text className="text-[14px] font-semibold text-slate-ink mb-2.5">
               Kassa amallary
             </Text>
             <View className="flex-row flex-wrap gap-2 mb-5">
@@ -313,13 +313,13 @@ export function CashierOverview() {
               </Pressable>
             </View>
 
-            <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
+            <Text className="text-[14px] font-semibold text-slate-ink mb-2.5">
               Logo Tiger Integrasiýasy
             </Text>
             <View className="bg-[#DEF7EC] border border-[#A7F3D0] rounded-[10px] p-3.5 flex-row items-center gap-3 mb-4">
               <CheckCircle2 size={20} color="#10B981" />
               <View className="flex-1">
-                <Text className="text-[13px] font-semibold text-[#065F46]">
+                <Text className="text-[14px] font-semibold text-[#065F46]">
                   {tigerSync.status_title}
                 </Text>
                 <Text className="text-[12px] text-[#047857] mt-0.5">
@@ -352,7 +352,7 @@ export function CashierOverview() {
       </View>
 
       <Card>
-        <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+        <Text className="text-[16px] font-semibold text-slate-ink mb-3">
           Şu günki tassyklanan tölegler & Çekler (Recent Transactions)
         </Text>
 
@@ -361,7 +361,7 @@ export function CashierOverview() {
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[780px] w-full">
-              <View className="flex-row items-center py-2.5 border-b border-slate-border">
+              <View className="crm-row flex-row items-center py-2.5 border-b border-slate-border">
                 <Text className="w-[145px] text-[12px] font-semibold text-slate-muted">
                   Çek # / Wagt
                 </Text>
@@ -385,31 +385,31 @@ export function CashierOverview() {
               {recentTransactions.map((tx, idx) => (
                 <View
                   key={tx.id}
-                  className={`flex-row items-center py-3.5 ${
+                  className={`crm-row flex-row items-center py-3.5 ${
                     idx < recentTransactions.length - 1
                       ? "border-b border-slate-100"
                       : ""
                   }`}
                 >
-                  <Text className="w-[145px] text-[13px] font-semibold text-slate-ink">
+                  <Text className="w-[145px] text-[14px] font-semibold text-slate-ink">
                     {tx.code} • {tx.createdAt}
                   </Text>
                   <Text
-                    className="flex-[1.3] text-[13px] font-medium text-slate-ink pr-2"
+                    className="flex-[1.3] text-[14px] font-medium text-slate-ink pr-2"
                     numberOfLines={1}
                   >
                     {tx.productName}
                   </Text>
                   <Text
-                    className="flex-[1.5] text-[13px] text-slate-600 pr-2"
+                    className="flex-[1.5] text-[14px] text-slate-600 pr-2"
                     numberOfLines={1}
                   >
                     Müşderi: {tx.customerName} ({tx.sellerName})
                   </Text>
-                  <Text className="w-[110px] text-[13px] font-semibold text-slate-ink pr-2">
+                  <Text className="w-[110px] text-[14px] font-semibold text-slate-ink pr-2">
                     {formatTmt(tx.amountTmt)}
                   </Text>
-                  <Text className="w-[125px] text-[13px] text-slate-600 pr-2">
+                  <Text className="w-[125px] text-[14px] text-slate-600 pr-2">
                     {tx.paymentMethod}
                   </Text>
                   <View className="w-[235px] items-end">
@@ -437,14 +437,14 @@ export function CashierOverview() {
             onChangeText={setManualProduct}
             placeholder="Mebel ýa-da haryt ady"
             placeholderTextColor="#94A3B8"
-            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink"
+            className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink"
           />
           <TextInput
             value={manualCustomer}
             onChangeText={setManualCustomer}
             placeholder="Müşderiniň ady (islege görä)"
             placeholderTextColor="#94A3B8"
-            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink"
+            className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink"
           />
           <TextInput
             value={manualAmount}
@@ -452,7 +452,7 @@ export function CashierOverview() {
             keyboardType="numeric"
             placeholder="Mukdary (TMT)"
             placeholderTextColor="#94A3B8"
-            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink"
+            className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink"
           />
           <Button
             label="Tölegi tassykla"

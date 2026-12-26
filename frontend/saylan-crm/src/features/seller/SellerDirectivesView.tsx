@@ -173,26 +173,26 @@ export function SellerDirectivesView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
             onPress={() => router.push("/seller/dashboard" as never)}
             accessibilityRole="link"
           >
-            <Text className="text-[13px] font-medium text-slate-muted">
+            <Text className="text-[14px] font-medium text-slate-muted">
               Esasy
             </Text>
           </Pressable>
           <ChevronRight size={14} color="#94A3B8" />
-          <Text className="text-[13px] font-semibold text-slate-ink">
+          <Text className="text-[14px] font-semibold text-slate-ink">
             Başlygyň görkezmeleri
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Başlygyň görkezmeleri we tabşyryklary
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-0.5">
+        <Text className="text-[14px] text-slate-muted mt-0.5">
           Döwran S. (Başlyk) tarapyndan berlen gündelik we gyssagly görkezmeler.
         </Text>
       </View>
@@ -232,9 +232,9 @@ export function SellerDirectivesView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[1.45]">
-          <Text className="text-[18px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Görkezmeler sanawy (Tabşyryklar)
           </Text>
 
@@ -265,7 +265,7 @@ export function SellerDirectivesView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       active
                         ? "font-bold text-brand"
                         : "font-medium text-slate-muted"
@@ -279,14 +279,14 @@ export function SellerDirectivesView() {
           </View>
 
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
-            <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
+            <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Görkezme ýa-da möhlet boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
             {(
@@ -303,7 +303,7 @@ export function SellerDirectivesView() {
                   onPress={() =>
                     setQuickFilter((prev) => (prev === chip.key ? null : chip.key))
                   }
-                  className={`px-3 h-9 rounded-[8px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
                     active
                       ? "bg-brand-light border-brand"
                       : "bg-white border-slate-border active:bg-slate-50"
@@ -392,7 +392,7 @@ export function SellerDirectivesView() {
                       </View>
                     </View>
 
-                    <Text className="text-[13px] font-medium text-slate-ink leading-5">
+                    <Text className="text-[14px] font-medium text-slate-ink leading-5">
                       &ldquo;{item.text}&rdquo;
                     </Text>
 
@@ -443,7 +443,7 @@ export function SellerDirectivesView() {
         </Card>
 
         <Card className="w-full lg:flex-1">
-          <Text className="text-[18px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Saýlanan tabşyryk jikme-jik
           </Text>
           <Text className="text-[12px] text-slate-muted mt-0.5 mb-4">
@@ -505,7 +505,7 @@ export function SellerDirectivesView() {
                       ) : null}
                     </View>
                     <Text
-                      className={`text-[13px] flex-1 ${
+                      className={`text-[14px] flex-1 ${
                         step.completed
                           ? "text-slate-ink font-medium"
                           : "text-slate-600"
@@ -532,10 +532,10 @@ export function SellerDirectivesView() {
                 <Pressable
                   onPress={handleAttachPhoto}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-center gap-2 border border-dashed border-slate-300 bg-slate-canvas rounded-[10px] py-3 px-4 active:bg-slate-100"
+                  className="flex-row items-center justify-center gap-2 border border-dashed border-slate-300 bg-slate-canvas rounded-[10px] py-1.5 min-h-[44px] lg:min-h-[36px] px-4 active:bg-slate-100"
                 >
                   <Camera size={16} color="#475569" />
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     Foto subutnama goş
                   </Text>
                 </Pressable>
@@ -566,7 +566,7 @@ export function SellerDirectivesView() {
                 textAlignVertical="top"
                 placeholder="Hasabat barada bellik ýazyň... (Sklad barlagy tamam, kassa swerka etdim)"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-border rounded-[10px] p-3 min-h-[84px] text-[13px] text-slate-ink bg-white outline-none"
+                className="border border-slate-border rounded-[10px] p-3 min-h-[84px] text-[14px] text-slate-ink bg-white outline-none"
               />
 
               <View className="gap-2.5">
@@ -583,7 +583,7 @@ export function SellerDirectivesView() {
                   onPress={() => handleSubmitReport(true)}
                   disabled={submitReportMutation.isPending}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
+                  className="flex-row items-center justify-center gap-2 min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
                 >
                   <MessageCircle size={16} color="#16A34A" />
                   <Text className="text-[14px] font-semibold text-[#15803D]">

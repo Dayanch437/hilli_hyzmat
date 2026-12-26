@@ -191,7 +191,11 @@ export function BossOverview() {
       </GridItem>
 
       {widgets.profitKpi && (
-        <GridItem mobile={2} tablet={4} desktop={6}>
+        <GridItem
+          mobile={widgets.hrVacancies ? 2 : 4}
+          tablet={widgets.hrVacancies ? 4 : 8}
+          desktop={widgets.hrVacancies ? 6 : 12}
+        >
           <KpiCard
             title="Arassa girdeji"
             value={
@@ -211,7 +215,11 @@ export function BossOverview() {
         </GridItem>
       )}
       {widgets.hrVacancies && (
-        <GridItem mobile={2} tablet={4} desktop={6}>
+        <GridItem
+          mobile={widgets.profitKpi ? 2 : 4}
+          tablet={widgets.profitKpi ? 4 : 8}
+          desktop={widgets.profitKpi ? 6 : 12}
+        >
           <KpiCard
             title="Açyk wezipeler"
             value={
@@ -232,7 +240,7 @@ export function BossOverview() {
             <Text className="text-[16px] font-semibold text-slate-ink">
               Görkezme bermek
             </Text>
-            <Text className="text-[13px] text-slate-muted mt-0.5 mb-3">
+            <Text className="text-[14px] text-slate-muted mt-0.5 mb-3">
               Işgärlere gündelik tabşyryk ugratmak
             </Text>
 
@@ -310,7 +318,7 @@ export function BossOverview() {
 
             <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] bg-white mt-2.5">
               <Clock size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-muted ml-2">Möhleti:</Text>
+              <Text className="text-[14px] text-slate-muted ml-2">Möhleti:</Text>
               <Controller
                 control={control}
                 name="deadline"
@@ -318,7 +326,7 @@ export function BossOverview() {
                   <TextInput
                     value={value}
                     onChangeText={onChange}
-                    className="flex-1 ml-2 text-[16px] lg:text-[14px] font-semibold text-slate-ink outline-none"
+                    className="flex-1 min-w-0 ml-2 text-[16px] lg:text-[14px] font-semibold text-slate-ink outline-none"
                   />
                 )}
               />
@@ -355,7 +363,7 @@ export function BossOverview() {
             <Text className="text-[16px] font-semibold text-slate-ink">
               Gelýän-gidýän wagty
             </Text>
-            <Text className="text-[13px] text-slate-muted mt-0.5 mb-3">
+            <Text className="text-[14px] text-slate-muted mt-0.5 mb-3">
               Şu günki işgär gatnaşygy
             </Text>
 
@@ -368,7 +376,7 @@ export function BossOverview() {
                 contentContainerStyle={{ minWidth: "100%" }}
               >
                 <View className="w-full min-w-[300px]">
-                  <View className="flex-row items-center bg-slate-canvas px-2.5 min-h-[36px] rounded-[8px] mb-1">
+                  <View className="flex-row items-center bg-slate-canvas px-2.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] mb-1">
                     <Text className="flex-[1.3] text-[12px] font-semibold text-slate-600">
                       Işgär
                     </Text>
@@ -398,12 +406,12 @@ export function BossOverview() {
                         </Text>
                       </View>
                       <Text
-                        className="flex-1 text-[13px] text-slate-600"
+                        className="flex-1 text-[14px] text-slate-600"
                         numberOfLines={1}
                       >
                         {row.role}
                       </Text>
-                      <Text className="w-[48px] text-[13px] font-medium text-slate-ink">
+                      <Text className="w-[48px] text-[14px] font-medium text-slate-ink">
                         {row.checkIn}
                       </Text>
                       <View className="w-[78px] items-end">
@@ -613,10 +621,10 @@ export function BossOverview() {
                   ].map((item) => (
                     <View key={item.label} className="flex-row items-center gap-2">
                       <View className={`w-2.5 h-2.5 rounded-full ${item.color}`} />
-                      <Text className="text-[13px] text-slate-700 w-[124px]">
+                      <Text className="text-[14px] text-slate-700 w-[124px]">
                         {item.label}
                       </Text>
-                      <Text className="text-[13px] font-bold text-slate-ink">
+                      <Text className="text-[14px] font-bold text-slate-ink">
                         {item.pct}
                       </Text>
                     </View>

@@ -29,7 +29,7 @@ import { useUiStore } from "@/store/uiStore";
 
 export function HrProfileView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -82,7 +82,7 @@ export function HrProfileView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -93,10 +93,10 @@ export function HrProfileView() {
               Şahsy Profil
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil — {data.fullName}
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Hünärmen maglumatlary, wezipe derejesi, zähmet şertnamasy we
             ulgamdaky aktiwlik taryhy.
           </Text>
@@ -110,11 +110,11 @@ export function HrProfileView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Award size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Wezipe derejesi
             </Text>
           </View>
@@ -129,11 +129,11 @@ export function HrProfileView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Calendar size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Iş stažy (Saýlan)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.tenureLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -144,11 +144,11 @@ export function HrProfileView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu aýky KPI
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.monthlyKpiPct}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -159,11 +159,11 @@ export function HrProfileView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Plane size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Rugsat günleri
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.remainingLeaveDays} gün galdy
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -174,7 +174,7 @@ export function HrProfileView() {
 
       {/* Main Split: 64% / 36% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Personal & Employment Details */}
@@ -224,7 +224,7 @@ export function HrProfileView() {
             ].map(([label, value]) => (
               <View key={label} className="w-1/2 min-w-[200px] pr-4">
                 <Text className="text-[12px] text-slate-muted">{label}</Text>
-                <Text className="text-[13.5px] font-semibold text-slate-ink mt-0.5">
+                <Text className="text-[14px] font-semibold text-slate-ink mt-0.5">
                   {value}
                 </Text>
               </View>
@@ -243,7 +243,7 @@ export function HrProfileView() {
                   className="w-1/2 min-w-[220px] flex-row items-center gap-2 py-1 pr-3 active:opacity-75"
                 >
                   <FileText size={15} color="#64748B" />
-                  <Text className="text-[13px] text-slate-700">{doc}</Text>
+                  <Text className="text-[14px] text-slate-700">{doc}</Text>
                 </Pressable>
               ))}
             </View>
@@ -251,7 +251,7 @@ export function HrProfileView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 36 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 36 } : undefined}>
           {/* Session & Devices */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink mb-3">
@@ -262,19 +262,19 @@ export function HrProfileView() {
                 <Text className="text-[12px] text-slate-muted">
                   Häzirki sessiýa
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink mt-0.5">
+                <Text className="text-[14px] font-semibold text-slate-ink mt-0.5">
                   {data.session.currentSession}
                 </Text>
               </View>
               <View>
                 <Text className="text-[12px] text-slate-muted">Enjam</Text>
-                <Text className="text-[13px] font-semibold text-slate-ink mt-0.5">
+                <Text className="text-[14px] font-semibold text-slate-ink mt-0.5">
                   {data.session.device}
                 </Text>
               </View>
               <View>
                 <Text className="text-[12px] text-slate-muted">IP salgysy</Text>
-                <Text className="text-[13px] font-semibold text-slate-ink mt-0.5">
+                <Text className="text-[14px] font-semibold text-slate-ink mt-0.5">
                   {data.session.ipAddress}
                 </Text>
               </View>
@@ -307,14 +307,14 @@ export function HrProfileView() {
               {data.recentActivities.map((act) => (
                 <Text
                   key={act.id}
-                  className="text-[13px] text-slate-700 leading-5"
+                  className="text-[14px] text-slate-700 leading-5"
                 >
                   • {act.text}
                 </Text>
               ))}
             </View>
             <Pressable onPress={() => setActivityModalOpen(true)}>
-              <Text className="text-[13px] font-semibold text-brand">
+              <Text className="text-[14px] font-semibold text-brand">
                 Ähli amallaryň taryhy →
               </Text>
             </Pressable>
@@ -334,25 +334,25 @@ export function HrProfileView() {
             value={fullName}
             onChangeText={setFullName}
             placeholder="Doly ady"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={phone}
             onChangeText={setPhone}
             placeholder="Telefon belgisi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={email}
             onChangeText={setEmail}
             placeholder="E-poçta"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={schedule}
             onChangeText={setSchedule}
             placeholder="Iş tertibi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <Button
             label="Ýatda sakla"
@@ -380,7 +380,7 @@ export function HrProfileView() {
               key={line}
               className="p-3 rounded-[10px] bg-[#F8FAFC] border border-slate-border"
             >
-              <Text className="text-[13px] text-slate-700">{line}</Text>
+              <Text className="text-[14px] text-slate-700">{line}</Text>
             </View>
           ))}
         </View>
@@ -399,7 +399,7 @@ export function HrProfileView() {
               key={act.id}
               className="p-3 rounded-[10px] bg-[#F8FAFC] border border-slate-border"
             >
-              <Text className="text-[13px] text-slate-700">• {act.text}</Text>
+              <Text className="text-[14px] text-slate-700">• {act.text}</Text>
             </View>
           ))}
         </View>

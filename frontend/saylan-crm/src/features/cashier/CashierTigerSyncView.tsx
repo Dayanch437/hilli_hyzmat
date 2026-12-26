@@ -102,20 +102,20 @@ export function CashierTigerSyncView() {
   const integration = data.integration;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <Grid>
           <GridItem mobile={2} tablet={4} desktop={3}>
           <Card className="w-full">
             <View className="flex-row items-start justify-between gap-2">
               <Text
-                className="text-[13px] font-medium text-slate-600 flex-1"
+                className="text-[14px] font-medium text-slate-600 flex-1"
                 numberOfLines={1}
               >
                 Swerka statusy
               </Text>
               <ShieldCheck size={18} color="#64748B" />
             </View>
-            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
               {summary.status_label}
             </Text>
             <Text
@@ -153,20 +153,20 @@ export function CashierTigerSyncView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col xl:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col xl:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full xl:flex-[64]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3.5">
             Şu günki deňeşdirilen çekler we amallar (Swerka)
           </Text>
 
-          <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3 h-10 mb-3.5">
+          <View className="flex-row items-center bg-white border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 mb-3.5">
             <Search size={16} color="#94A3B8" />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Çek #, mebel ýa-da mukdar boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+              className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
             />
           </View>
 
@@ -190,7 +190,7 @@ export function CashierTigerSyncView() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[680px] w-full">
-                  <View className="flex-row items-center py-2.5 border-b border-slate-border">
+                  <View className="crm-row flex-row items-center py-2.5 border-b border-slate-border">
                     <Text className="w-[115px] text-[12px] font-semibold text-slate-muted">
                       Çek / Sene
                     </Text>
@@ -214,24 +214,24 @@ export function CashierTigerSyncView() {
                   {filteredRecords.map((rec, idx) => (
                     <View
                       key={rec.id}
-                      className={`flex-row items-center py-3 ${
+                      className={`crm-row flex-row items-center py-3 ${
                         idx < filteredRecords.length - 1
                           ? "border-b border-slate-100"
                           : ""
                       }`}
                     >
-                      <Text className="w-[115px] text-[13px] font-semibold text-slate-ink">
+                      <Text className="w-[115px] text-[14px] font-semibold text-slate-ink">
                         {rec.receiptCode} • {rec.timeLabel}
                       </Text>
                       <Text
-                        className="flex-[1.35] text-[13px] font-medium text-slate-ink pr-2"
+                        className="flex-[1.35] text-[14px] font-medium text-slate-ink pr-2"
                         numberOfLines={1}
                       >
                         {rec.productName}
                       </Text>
                       <View className="flex-[1.1] pr-2">
                         <Text
-                          className="text-[13px] font-medium text-slate-ink leading-tight"
+                          className="text-[14px] font-medium text-slate-ink leading-tight"
                           numberOfLines={1}
                         >
                           {rec.customerName}
@@ -243,10 +243,10 @@ export function CashierTigerSyncView() {
                           ({rec.sellerName})
                         </Text>
                       </View>
-                      <Text className="w-[95px] text-[13px] font-semibold text-slate-ink pr-2">
+                      <Text className="w-[95px] text-[14px] font-semibold text-slate-ink pr-2">
                         {formatTmt(rec.amountTmt)}
                       </Text>
-                      <Text className="w-[95px] text-[13px] font-medium text-slate-600 pr-2">
+                      <Text className="w-[95px] text-[14px] font-medium text-slate-600 pr-2">
                         {rec.tigerRef}
                       </Text>
                       <View className="w-[118px] items-end">
@@ -272,17 +272,17 @@ export function CashierTigerSyncView() {
         </Card>
 
         <Card className="w-full xl:flex-[36]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-4">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-4">
             Logo Tiger Integrasiýasy & Hasabatlar
           </Text>
 
-          <Text className="text-[13px] font-semibold text-slate-ink mb-2">
+          <Text className="text-[14px] font-semibold text-slate-ink mb-2">
             Integrasiýa ýagdaýy
           </Text>
           <View className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-[10px] p-3.5 gap-1 mb-5">
             <View className="flex-row items-center gap-2">
               <View className="w-2 h-2 rounded-full bg-[#10B981]" />
-              <Text className="text-[13px] font-semibold text-[#065F46]">
+              <Text className="text-[14px] font-semibold text-[#065F46]">
                 {integration.erp_status}
               </Text>
             </View>
@@ -294,7 +294,7 @@ export function CashierTigerSyncView() {
             </Text>
           </View>
 
-          <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
+          <Text className="text-[14px] font-semibold text-slate-ink mb-2.5">
             Swerka amallary
           </Text>
           <View className="gap-2.5 mb-5">
@@ -322,14 +322,14 @@ export function CashierTigerSyncView() {
             />
           </View>
 
-          <Text className="text-[13px] font-semibold text-slate-ink mb-2.5">
+          <Text className="text-[14px] font-semibold text-slate-ink mb-2.5">
             Sklad deňeşdirmesi (CRM vs Logo Tiger)
           </Text>
           <View className="gap-2 mb-4">
             {stockComparison.map((row) => (
               <View key={row.id} className="flex-row items-center gap-2">
                 <Check size={14} color="#10B981" />
-                <Text className="text-[13px] text-slate-ink">
+                <Text className="text-[14px] text-slate-ink">
                   <Text className="font-semibold">{row.category}:</Text> CRM:{" "}
                   {row.crmCount} sany | Logo Tiger: {row.tigerCount} sany
                 </Text>

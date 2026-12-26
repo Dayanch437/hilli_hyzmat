@@ -55,7 +55,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <View className="min-w-[140px] flex-1">
       <Text className="text-[11.5px] text-slate-muted">{label}</Text>
-      <Text className="text-[13px] font-medium text-slate-ink mt-0.5">
+      <Text className="text-[14px] font-medium text-slate-ink mt-0.5">
         {value || "-"}
       </Text>
     </View>
@@ -127,7 +127,7 @@ export function PurchaseApprovalsPanel({ owner }: { owner: ApprovalOwner }) {
             <Card key={item.id} className="gap-3.5">
               <View className="flex-row flex-wrap items-start justify-between gap-2">
                 <View className="flex-1 min-w-[200px]">
-                  <Text className="text-[15.5px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {item.materialName}
                   </Text>
                   <Text className="text-[12.5px] text-slate-muted mt-0.5">
@@ -135,7 +135,7 @@ export function PurchaseApprovalsPanel({ owner }: { owner: ApprovalOwner }) {
                   </Text>
                 </View>
                 <View className="items-end gap-1.5">
-                  <Text className="text-[18px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {formatTmt(item.totalPriceTmt)}
                   </Text>
                   <Badge label={stage.label} variant={stage.variant} />

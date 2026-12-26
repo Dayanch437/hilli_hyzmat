@@ -174,7 +174,7 @@ export function BossDirectivesView({
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Görkezmeler</Text>
@@ -183,17 +183,17 @@ export function BossDirectivesView({
             Tabşyryklar & Gözegçilik
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Görkezmeler we Tabşyryklar
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-1">
+        <Text className="text-[14px] text-slate-muted mt-1">
           Işgärlere gündelik görkezmeleri bermek, statusyny yzarlamak we WhatsApp arkaly ugratmak.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[190px]">
-          <Text className="text-[13px] font-medium text-slate-600">
+          <Text className="text-[14px] font-medium text-slate-600">
             Jemi görkezmeler
           </Text>
           <Text className="text-[28px] font-bold text-slate-ink mt-1.5">
@@ -205,7 +205,7 @@ export function BossDirectivesView({
         </Card>
 
         <Card className="flex-1 min-w-[190px]">
-          <Text className="text-[13px] font-medium text-slate-600">
+          <Text className="text-[14px] font-medium text-slate-600">
             Ýerine ýetirilýär
           </Text>
           <Text className="text-[28px] font-bold text-slate-ink mt-1.5">
@@ -218,7 +218,7 @@ export function BossDirectivesView({
 
         <Card className="flex-1 min-w-[190px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Tamamlandy
             </Text>
             <View className="bg-[#DEF7EC] px-2 py-0.5 rounded-[6px]">
@@ -237,7 +237,7 @@ export function BossDirectivesView({
 
         <Card className="flex-1 min-w-[190px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Gijikdi
             </Text>
             <View className="bg-[#FDE8E8] px-2 py-0.5 rounded-[6px]">
@@ -255,9 +255,9 @@ export function BossDirectivesView({
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split-rev flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[38]">
-          <Text className="text-[17px] font-semibold text-slate-ink">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Täze görkezme döretmek
           </Text>
           <Text className="text-[12px] text-slate-muted mt-0.5 mb-4">
@@ -271,11 +271,11 @@ export function BossDirectivesView({
             onPress={() => setPickerOpen((p) => !p)}
             accessibilityRole="button"
             accessibilityLabel="Işgär ýa-da bölümi saýlaň"
-            className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3 h-11 bg-white"
+            className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-white"
           >
             <View className="flex-row items-center gap-2">
               <Users size={16} color="#64748B" />
-              <Text className="text-[13px] font-medium text-slate-ink">
+              <Text className="text-[14px] font-medium text-slate-ink">
                 {selectedAssignee}
               </Text>
             </View>
@@ -291,12 +291,12 @@ export function BossDirectivesView({
                     setValue("assignee", opt.label);
                     setPickerOpen(false);
                   }}
-                  className={`px-3 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
+                  className={`crm-row px-3 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
                     opt.label === selectedAssignee ? "bg-brand-light" : "bg-white"
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       opt.label === selectedAssignee
                         ? "font-semibold text-brand"
                         : "text-slate-ink"
@@ -350,7 +350,7 @@ export function BossDirectivesView({
                 numberOfLines={4}
                 placeholder="Görkezme tekstini ýazyň..."
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-border rounded-[10px] p-3 text-[13px] text-slate-ink bg-white min-h-[96px] outline-none leading-5"
+                className="border border-slate-border rounded-[10px] p-3 text-[14px] text-slate-ink bg-white min-h-[96px] outline-none leading-5"
                 style={{ textAlignVertical: "top" }}
               />
             )}
@@ -423,7 +423,7 @@ export function BossDirectivesView({
                       onChangeText={onChange}
                       placeholder="16:00"
                       placeholderTextColor="#94A3B8"
-                      className="flex-1 min-w-0 ml-2 text-[13px] font-semibold text-slate-ink outline-none"
+                      className="flex-1 min-w-0 ml-2 text-[14px] font-semibold text-slate-ink outline-none"
                     />
                   )}
                 />
@@ -455,7 +455,7 @@ export function BossDirectivesView({
         </Card>
 
         <Card className="w-full lg:flex-[62]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Berlen görkezmeler we Statuslar
           </Text>
 
@@ -478,7 +478,7 @@ export function BossDirectivesView({
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       active
                         ? "font-semibold text-brand"
                         : "font-medium text-slate-muted"
@@ -507,7 +507,7 @@ export function BossDirectivesView({
                     <Avatar name={item.assignee} size="sm" />
                     <View className="flex-1">
                       <Text
-                        className="text-[13px] font-semibold text-slate-ink"
+                        className="text-[14px] font-semibold text-slate-ink"
                         numberOfLines={1}
                       >
                         {item.assignee}
@@ -521,7 +521,7 @@ export function BossDirectivesView({
                     </View>
                   </View>
 
-                  <Text className="flex-1 text-[13px] text-slate-700 leading-5">
+                  <Text className="flex-1 text-[14px] text-slate-700 leading-5">
                     {item.text}
                   </Text>
 

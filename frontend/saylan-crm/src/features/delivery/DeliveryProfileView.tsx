@@ -214,11 +214,11 @@ export function DeliveryProfileView() {
 
   return (
     <View
-      className="gap-5"
+      className="crm-grid crm-split-rev gap-3 lg:gap-4"
       style={{ flexDirection: isWide ? "row" : "column" }}
     >
       <Card
-        className="rounded-[12px] gap-5"
+        className="rounded-[12px] gap-4"
         style={isWide ? { flex: 36 } : undefined}
       >
         <View className="items-center gap-2.5 pt-2">
@@ -276,7 +276,7 @@ export function DeliveryProfileView() {
             <Text className="text-[11.5px] text-slate-muted">
               Kanagatlylyk
             </Text>
-            <Text className="text-[18px] font-bold text-[#10B981] mt-0.5">
+            <Text className="text-[16px] font-bold text-[#10B981] mt-0.5">
               {data.satisfactionPct}%
             </Text>
           </View>
@@ -284,7 +284,7 @@ export function DeliveryProfileView() {
             <Text className="text-[11.5px] text-slate-muted">
               Şu aýky bonus
             </Text>
-            <Text className="text-[18px] font-bold text-slate-ink mt-0.5">
+            <Text className="text-[16px] font-bold text-slate-ink mt-0.5">
               {formatTmt(data.monthlyBonusTmt)}
             </Text>
           </View>
@@ -292,7 +292,7 @@ export function DeliveryProfileView() {
             <Text className="text-[11.5px] text-slate-muted">
               Aýlyk gurnama
             </Text>
-            <Text className="text-[18px] font-bold text-slate-ink mt-0.5">
+            <Text className="text-[16px] font-bold text-slate-ink mt-0.5">
               {data.monthlyInstallations} sargyt
             </Text>
           </View>
@@ -301,40 +301,40 @@ export function DeliveryProfileView() {
         <View className="gap-2.5 border-t border-slate-border pt-4">
           <View className="flex-row items-center gap-2.5">
             <Phone size={15} color="#64748B" />
-            <Text className="text-[13px] text-slate-ink">{watchedPhone}</Text>
+            <Text className="text-[14px] text-slate-ink">{watchedPhone}</Text>
           </View>
           <View className="flex-row items-center gap-2.5">
             <Send size={15} color="#64748B" />
-            <Text className="text-[13px] text-slate-ink">{watchedTelegram}</Text>
+            <Text className="text-[14px] text-slate-ink">{watchedTelegram}</Text>
           </View>
           <View className="flex-row items-center gap-2.5">
             <Mail size={15} color="#64748B" />
-            <Text className="text-[13px] text-slate-ink">{watchedEmail}</Text>
+            <Text className="text-[14px] text-slate-ink">{watchedEmail}</Text>
           </View>
           <View className="flex-row items-center gap-2.5">
             <Truck size={15} color="#64748B" />
-            <Text className="text-[13px] text-slate-ink">
+            <Text className="text-[14px] text-slate-ink">
               {data.assignedVehicle}
             </Text>
           </View>
           <View className="flex-row items-center gap-2.5">
             <Clock size={15} color="#64748B" />
-            <Text className="text-[13px] text-slate-ink">{data.schedule}</Text>
+            <Text className="text-[14px] text-slate-ink">{data.schedule}</Text>
           </View>
           <View className="flex-row items-center gap-2.5">
             <Calendar size={15} color="#64748B" />
-            <Text className="text-[13px] text-slate-ink">
+            <Text className="text-[14px] text-slate-ink">
               Işe başlan senesi: {data.startDate}
             </Text>
           </View>
         </View>
       </Card>
 
-      <View className="gap-5" style={isWide ? { flex: 64 } : undefined}>
+      <View className="gap-3 lg:gap-4" style={isWide ? { flex: 64 } : undefined}>
         <Card className="rounded-[12px] gap-4">
           <View className="flex-row items-center justify-between pb-3 border-b border-slate-border">
             <View>
-              <Text className="text-[17px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Şahsy maglumatlary redaktirlemek
               </Text>
               <Text className="text-[12.5px] text-slate-muted mt-0.5">
@@ -356,7 +356,7 @@ export function DeliveryProfileView() {
                   <TextInput
                     value={value}
                     onChangeText={onChange}
-                    className="border border-slate-border rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                    className="border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
                   />
                 )}
               />
@@ -378,7 +378,7 @@ export function DeliveryProfileView() {
                   <TextInput
                     value={value}
                     onChangeText={onChange}
-                    className="border border-slate-border rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                    className="border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
                   />
                 )}
               />
@@ -400,7 +400,7 @@ export function DeliveryProfileView() {
                   <TextInput
                     value={value}
                     onChangeText={onChange}
-                    className="border border-slate-border rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                    className="border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
                   />
                 )}
               />
@@ -418,7 +418,7 @@ export function DeliveryProfileView() {
                     value={value}
                     onChangeText={onChange}
                     keyboardType="email-address"
-                    className="border border-slate-border rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                    className="border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
                   />
                 )}
               />
@@ -437,7 +437,7 @@ export function DeliveryProfileView() {
                     <TextInput
                       value={value}
                       onChangeText={onChange}
-                      className="flex-1 py-2.5 text-[13.5px] text-slate-ink"
+                      className="flex-1 min-w-0 py-2.5 text-[14px] text-slate-ink"
                     />
                   </View>
                 )}
@@ -455,9 +455,9 @@ export function DeliveryProfileView() {
                   <View>
                     <Pressable
                       onPress={() => setLangDropdownOpen((v) => !v)}
-                      className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-2.5 bg-[#F8FAFC]"
+                      className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] bg-[#F8FAFC]"
                     >
-                      <Text className="text-[13.5px] text-slate-ink">
+                      <Text className="text-[14px] text-slate-ink">
                         {value}
                       </Text>
                       <ChevronDown size={16} color="#64748B" />
@@ -476,7 +476,7 @@ export function DeliveryProfileView() {
                             }`}
                           >
                             <Text
-                              className={`text-[13px] ${
+                              className={`text-[14px] ${
                                 value === opt
                                   ? "font-semibold text-brand"
                                   : "text-slate-ink"
@@ -507,7 +507,7 @@ export function DeliveryProfileView() {
               name="whatsappCustomerUpdates"
               render={({ field: { onChange, value } }) => (
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-700 flex-1 pr-3">
+                  <Text className="text-[14px] text-slate-700 flex-1 pr-3">
                     WhatsApp / SMS arkaly müşderi habarlary
                   </Text>
                   <BurgundyToggle
@@ -524,7 +524,7 @@ export function DeliveryProfileView() {
               name="telegramRouteAlerts"
               render={({ field: { onChange, value } }) => (
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-700 flex-1 pr-3">
+                  <Text className="text-[14px] text-slate-700 flex-1 pr-3">
                     Telegram marşrut we bonus habarlary
                   </Text>
                   <BurgundyToggle
@@ -541,7 +541,7 @@ export function DeliveryProfileView() {
               name="soundOnNewOrder"
               render={({ field: { onChange, value } }) => (
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-700 flex-1 pr-3">
+                  <Text className="text-[14px] text-slate-700 flex-1 pr-3">
                     Täze eltip berme sargydy gelende sesli duýduryş
                   </Text>
                   <BurgundyToggle
@@ -569,7 +569,7 @@ export function DeliveryProfileView() {
               <ShieldCheck size={20} color="#991B1B" />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Giriş we Howpsuzlyk
               </Text>
               <Text className="text-[12.5px] text-slate-muted mt-0.5">
@@ -580,10 +580,10 @@ export function DeliveryProfileView() {
 
           <Pressable
             onPress={() => setPasswordModalOpen(true)}
-            className="flex-row items-center gap-2 px-4 py-2.5 rounded-[10px] border border-brand bg-white active:bg-[#FEF2F2]"
+            className="flex-row items-center gap-2 px-4 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-brand bg-white active:bg-[#FEF2F2]"
           >
             <KeyRound size={15} color="#991B1B" />
-            <Text className="text-[13px] font-semibold text-brand">
+            <Text className="text-[14px] font-semibold text-brand">
               Açar sözi üýtgetmek
             </Text>
           </Pressable>
@@ -608,9 +608,9 @@ export function DeliveryProfileView() {
                 secureTextEntry={!showCurrent}
                 placeholder="••••••••"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 py-2.5 text-[13.5px] text-slate-ink"
+                className="flex-1 min-w-0 py-2.5 text-[14px] text-slate-ink"
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
+              <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
                 {showCurrent ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -631,9 +631,9 @@ export function DeliveryProfileView() {
                 secureTextEntry={!showNew}
                 placeholder="Azyndan 6 nyşan"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 py-2.5 text-[13.5px] text-slate-ink"
+                className="flex-1 min-w-0 py-2.5 text-[14px] text-slate-ink"
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
+              <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
                 {showNew ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -653,7 +653,7 @@ export function DeliveryProfileView() {
               secureTextEntry={!showNew}
               placeholder="Gaýtadan giriziň"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-slate-border rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 

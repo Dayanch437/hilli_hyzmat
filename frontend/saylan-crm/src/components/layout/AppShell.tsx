@@ -449,7 +449,7 @@ export function AppShell({
             {showSearch ? (
               <View
                 style={getGlassSurfaceStyle("pill")}
-                className="liquid-surface hidden sm:flex flex-row items-center border rounded-full px-3 h-[36px] w-[190px] lg:w-[240px]"
+                className="liquid-surface hidden sm:flex flex-row items-center border rounded-full px-3 h-[44px] lg:h-[36px] w-[190px] lg:w-[240px]"
               >
                 <Search size={14} color="#94A3B8" />
                 <TextInput
@@ -479,7 +479,7 @@ export function AppShell({
               accessibilityRole="button"
               accessibilityLabel="Duýduryşlar"
               style={getGlassSurfaceStyle("pill")}
-              className="liquid-btn w-10 h-10 lg:w-9 lg:h-9 rounded-full border items-center justify-center relative"
+              className="liquid-btn w-11 h-11 lg:w-9 lg:h-9 rounded-full border items-center justify-center relative"
             >
               <Bell size={17} color="#1E293B" />
               {unreadCount > 0 ? (

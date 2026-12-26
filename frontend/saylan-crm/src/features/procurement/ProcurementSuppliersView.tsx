@@ -56,8 +56,8 @@ const CATEGORY_OPTIONS: { value: SupplierCategoryTab; label: string }[] = [
 
 export function ProcurementSuppliersView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
-  const isTablet = width >= 768 && width < 1080;
+  const isWide = width >= 1024;
+  const isTablet = width >= 600 && width < 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -265,7 +265,7 @@ export function ProcurementSuppliersView() {
     "Ähli kategoriýalar";
 
   return (
-    <View className="gap-3.5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
@@ -277,7 +277,7 @@ export function ProcurementSuppliersView() {
           </View>
           <Text
             className={`${
-              isWide ? "text-[21px]" : "text-[18px]"
+              isWide ? "text-[21px]" : "text-[16px]"
             } font-bold text-slate-ink tracking-tight`}
           >
             Üpjünçiler we Bahalar Katalogy
@@ -304,8 +304,8 @@ export function ProcurementSuppliersView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Store size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -320,7 +320,7 @@ export function ProcurementSuppliersView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <BookOpen size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -335,7 +335,7 @@ export function ProcurementSuppliersView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Award size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -350,7 +350,7 @@ export function ProcurementSuppliersView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Tag size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -366,9 +366,9 @@ export function ProcurementSuppliersView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-4" : "gap-3.5"}`}>
         <Card className={isWide ? "flex-[64] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
-          <Text className="text-[15px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Üpjünçiler Bazasy we Bahalar Deňeşdirmesi
           </Text>
 
@@ -381,7 +381,7 @@ export function ProcurementSuppliersView() {
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isActive }}
-                  className={`min-h-[40px] justify-center border-b-2 ${
+                  className={`min-h-[44px] lg:min-h-[36px] justify-center border-b-2 ${
                     isActive ? "border-[#991B1B]" : "border-transparent"
                   }`}
                 >
@@ -400,14 +400,14 @@ export function ProcurementSuppliersView() {
           </View>
 
           <View className="flex-row flex-wrap items-start gap-2.5 mt-3">
-            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]">
+            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px]">
               <Search size={15} color="#64748B" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Üpjünçi ady, material, kategoriýa ýa-da telefon boýunça gözleg..."
                 placeholderTextColor="#64748B"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -474,7 +474,7 @@ export function ProcurementSuppliersView() {
                       accessibilityRole="button"
                       accessibilityLabel={`${sup.name} ${sup.primaryPriceText}`}
                       accessibilityState={{ selected: isSelected }}
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[48px] relative ${
+                      className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[44px] lg:min-h-[36px] relative ${
                         isSelected ? "bg-[#FEF2F2]" : "bg-white"
                       }`}
                     >
@@ -549,11 +549,11 @@ export function ProcurementSuppliersView() {
           </ScrollView>
         </Card>
 
-        <View className={isWide ? "flex-[36] gap-3.5" : "gap-3.5"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-3.5" : "gap-3.5"}`}>
           {selectedSupplier && (
             <Card className="rounded-[12px] p-4">
               <View className="flex-row items-start justify-between gap-2">
-                <Text className="text-[15px] font-bold text-slate-ink flex-1">
+                <Text className="text-[16px] font-bold text-slate-ink flex-1">
                   Saýlanan Üpjünçi: {selectedSupplier.name}
                 </Text>
                 <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#DCFCE7]">
@@ -663,7 +663,7 @@ export function ProcurementSuppliersView() {
           )}
 
           <Card className="rounded-[12px] p-4">
-            <Text className="text-[15px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Haryt Boýunça Baha Deňeşdirmesi (
               {priceCompare?.productLabel ||
                 selectedSupplier?.primaryProductName ||
@@ -760,7 +760,7 @@ export function ProcurementSuppliersView() {
               }}
               placeholder="Mysal: Balkan Laminat HJ"
               placeholderTextColor="#64748B"
-              className={`border rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+              className={`border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC] ${
                 supNameError ? "border-[#DC2626]" : "border-[#CBD5E1]"
               }`}
             />
@@ -790,7 +790,7 @@ export function ProcurementSuppliersView() {
                     onPress={() => setSupCat(c.k)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
+                    className={`flex-1 min-h-[44px] lg:min-h-[36px] rounded-[10px] border items-center justify-center ${
                       active
                         ? "bg-[#FEF2F2] border-[#991B1B]"
                         : "bg-[#F8FAFC] border-[#CBD5E1]"
@@ -819,7 +819,7 @@ export function ProcurementSuppliersView() {
                 onChangeText={setSupContact}
                 placeholder="Ady familiýasy"
                 placeholderTextColor="#64748B"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -829,7 +829,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supPhone}
                 onChangeText={setSupPhone}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -842,7 +842,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supProduct}
                 onChangeText={setSupProduct}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="w-[100px] gap-1">
@@ -853,7 +853,7 @@ export function ProcurementSuppliersView() {
                 value={supPrice}
                 onChangeText={setSupPrice}
                 keyboardType="numeric"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="w-[80px] gap-1">
@@ -863,7 +863,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supUnit}
                 onChangeText={setSupUnit}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -876,7 +876,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supCity}
                 onChangeText={setSupCity}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -886,7 +886,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supSla}
                 onChangeText={setSupSla}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -896,7 +896,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supTerms}
                 onChangeText={setSupTerms}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -939,7 +939,7 @@ export function ProcurementSuppliersView() {
             <TextInput
               value={poMaterial}
               onChangeText={setPoMaterial}
-              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -951,7 +951,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={poQty}
                 onChangeText={setPoQty}
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -962,7 +962,7 @@ export function ProcurementSuppliersView() {
                 value={poTotal}
                 onChangeText={setPoTotal}
                 keyboardType="numeric"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>

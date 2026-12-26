@@ -78,7 +78,7 @@ const CONTRACT_TYPES = [
 
 export function CommercialCustomersView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -237,7 +237,7 @@ export function CommercialCustomersView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -248,10 +248,10 @@ export function CommercialCustomersView() {
               Müşderiler & CRM
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Müşderiler we CRM Dolandyryşy
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Müşderi bazasy, VIP satyn alyjylar, korporatiw şertnamalar, sargyt
             taryhy we CRM aragatnaşyk gözegçiligi.
           </Text>
@@ -273,15 +273,15 @@ export function CommercialCustomersView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi müşderiler
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatNumberSpaced(kpi.totalCustomersCount)} müşderi
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -292,11 +292,11 @@ export function CommercialCustomersView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Crown size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               VIP / Korporatiw
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.vipCorporateCount} müşderi
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -307,11 +307,11 @@ export function CommercialCustomersView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ShoppingCart size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aktiw satyn alyjylar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.activeBuyersCount} müşderi
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -322,11 +322,11 @@ export function CommercialCustomersView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <FileText size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Garaşylýan soraglar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingContractRequestsCount} arza
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -336,7 +336,7 @@ export function CommercialCustomersView() {
       </View>
 
       {/* Main Content: 2 Columns (65% Left / 35% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -357,7 +357,7 @@ export function CommercialCustomersView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -372,14 +372,14 @@ export function CommercialCustomersView() {
 
           {/* Search Bar + Status Filter */}
           <View className="flex-row flex-wrap items-center gap-2.5 mt-4 relative z-20">
-            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Müşderi ady, telefon, kompaniýa ýa-da ID boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -387,9 +387,9 @@ export function CommercialCustomersView() {
               <Pressable
                 onPress={() => setStatusMenuOpen((p) => !p)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-white"
               >
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {statusOptions.find((o) => o.value === statusFilter)?.label ??
                     "Ähli statuslar"}
                 </Text>
@@ -471,7 +471,7 @@ export function CommercialCustomersView() {
                       <Pressable
                         key={customer.id}
                         onPress={() => setSelectedCustomerId(customer.id)}
-                        className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5 ${
+                        className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5 ${
                           isSelected
                             ? "bg-[#FEF2F2]/80 border-l-[3px] border-l-[#991B1B]"
                             : "bg-white"
@@ -487,7 +487,7 @@ export function CommercialCustomersView() {
                           )}
                           <View className="flex-1">
                             <Text
-                              className="text-[13px] font-semibold text-slate-ink"
+                              className="text-[14px] font-semibold text-slate-ink"
                               numberOfLines={1}
                             >
                               {customer.name}
@@ -532,7 +532,7 @@ export function CommercialCustomersView() {
                   className="p-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] gap-1"
                 >
                   <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-[13px] font-bold text-slate-ink">
+                    <Text className="text-[14px] font-bold text-slate-ink">
                       {log.customerName} •{" "}
                       <Text className="font-medium text-slate-600">
                         {log.channel}
@@ -555,11 +555,11 @@ export function CommercialCustomersView() {
         </Card>
 
         {/* Right Column (35% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Selected Customer */}
           {selectedCustomer && (
             <Card className="rounded-[12px]">
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Saýlanan Müşderi — {selectedCustomer.name}
               </Text>
 
@@ -572,7 +572,7 @@ export function CommercialCustomersView() {
                   <Avatar name={selectedCustomer.name} size="lg" />
                 )}
                 <View className="flex-1 gap-1">
-                  <Text className="text-[14.5px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {selectedCustomer.name}
                   </Text>
                   <Text className="text-[11.5px] text-slate-muted">
@@ -660,7 +660,7 @@ export function CommercialCustomersView() {
 
           {/* Card 2: New Corporate / VIP Contract */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Täze Korporatiw / VIP Şertnama
             </Text>
 
@@ -674,7 +674,7 @@ export function CommercialCustomersView() {
                   setContractTypePickerOpen(false);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Text
                   className="text-[12.5px] text-slate-ink flex-1"
@@ -723,7 +723,7 @@ export function CommercialCustomersView() {
                   setCompanyPickerOpen(false);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Text
                   className="text-[12.5px] text-slate-ink flex-1"
@@ -772,7 +772,7 @@ export function CommercialCustomersView() {
                   onChangeText={setPlannedPriceInput}
                   placeholder="150 000 TMT"
                   placeholderTextColor="#94A3B8"
-                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[12.5px] text-slate-ink bg-white"
+                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
               <View className="flex-1">
@@ -784,7 +784,7 @@ export function CommercialCustomersView() {
                   onChangeText={setContractDiscountInput}
                   placeholder="5%"
                   placeholderTextColor="#94A3B8"
-                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[12.5px] text-slate-ink bg-white"
+                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
             </View>
@@ -819,7 +819,7 @@ export function CommercialCustomersView() {
               onChangeText={setNewName}
               placeholder="Mysal: Döwlet Myradow"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -832,7 +832,7 @@ export function CommercialCustomersView() {
               onChangeText={setNewPhone}
               placeholder="+993 65 00-00-00"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -874,7 +874,7 @@ export function CommercialCustomersView() {
               onChangeText={setNewCompany}
               placeholder="Kompaniýa ady"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -907,7 +907,7 @@ export function CommercialCustomersView() {
         {selectedCustomer ? (
           <View className="gap-4">
             <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-2">
-              <Text className="text-[13px] font-bold text-slate-ink">
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {selectedCustomer.companyName}
               </Text>
               <Text className="text-[12.5px] text-slate-600">
@@ -954,7 +954,7 @@ export function CommercialCustomersView() {
             numberOfLines={3}
             placeholder="Müşderi bilen geçirilen duşuşyk ýa-da jaň barada bellik..."
             placeholderTextColor="#94A3B8"
-            className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[82px]"
+            className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-slate-ink bg-white min-h-[82px]"
           />
           <View className="flex-row flex-wrap justify-end gap-2">
             <Button

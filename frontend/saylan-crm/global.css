@@ -50,7 +50,34 @@
 }
 
 .crm-grid > * {
-  min-width: 0;
+  min-width: 0 !important;
+}
+
+/* Four small cards: 1 / 4 / 4 per row */
+.crm-kpi > * {
+  grid-column: 1 / -1;
+  width: auto !important;
+}
+
+/* Large panel with a side panel (8 + 4), side first (4 + 8) and two equal panels */
+.crm-split,
+.crm-split-rev,
+.crm-half {
+  align-items: start !important;
+}
+
+.crm-split > *,
+.crm-split-rev > *,
+.crm-half > * {
+  grid-column: 1 / -1;
+  width: auto !important;
+}
+
+/* Table row: height follows the content, never below the touch / pointer minimum */
+.crm-row {
+  min-height: 44px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 .crm-col-m-1 { grid-column: span 1 / span 1; }
@@ -59,6 +86,7 @@
 .crm-col-m-4 { grid-column: span 4 / span 4; }
 
 @media (min-width: 600px) {
+  .crm-kpi > * { grid-column: span 2; }
   .crm-grid {
     grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 12px;
@@ -73,7 +101,38 @@
   .crm-col-t-8 { grid-column: span 8 / span 8; }
 }
 
+/* Tablet: cards of the side panel sit two per row under the large panel */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .crm-stack {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start !important;
+    gap: 12px;
+  }
+  .crm-stack > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* The 4-column side panel is about 240px wide here: let label / value rows wrap */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .crm-split > :nth-child(2) .justify-between,
+  .crm-split-rev > :first-child .justify-between {
+    flex-wrap: wrap;
+  }
+}
+
 @media (min-width: 1024px) {
+  .crm-kpi > * { grid-column: span 3; }
+  .crm-split > :first-child,
+  .crm-split-rev > :nth-child(2) { grid-column: span 8; }
+  .crm-split > :nth-child(2),
+  .crm-split-rev > :first-child { grid-column: span 4; }
+  .crm-half > * { grid-column: span 6; }
+  .crm-stack { gap: 16px; }
+  .crm-row {
+    min-height: 36px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
   .crm-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 16px;

@@ -58,7 +58,7 @@ function ToyotaHiAceThumb() {
 
 export function DeliveryVehicleToolsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -116,16 +116,16 @@ export function DeliveryVehicleToolsView() {
   }
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
+    <View className="gap-3 lg:gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Birikdirilen ulag
             </Text>
             <Truck size={18} color="#475569" />
           </View>
-          <Text className="text-[25px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {data.kpi.vehicleName}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -135,12 +135,12 @@ export function DeliveryVehicleToolsView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Ýangyç derejesi
             </Text>
             <Fuel size={18} color="#475569" />
           </View>
-          <Text className="text-[25px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {data.kpi.fuelLevel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -150,12 +150,12 @@ export function DeliveryVehicleToolsView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Geçilen ýol (Şu gün)
             </Text>
             <Gauge size={18} color="#475569" />
           </View>
-          <Text className="text-[25px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {data.kpi.todayDistance}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -165,12 +165,12 @@ export function DeliveryVehicleToolsView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Gurallaryň ýagdaýy
             </Text>
             <Briefcase size={18} color="#475569" />
           </View>
-          <Text className="text-[25px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {data.kpi.toolsStatus}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -180,7 +180,7 @@ export function DeliveryVehicleToolsView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-half gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         <Card
@@ -188,13 +188,13 @@ export function DeliveryVehicleToolsView() {
           style={isWide ? { flex: 48 } : undefined}
         >
           <View className="gap-4">
-            <Text className="text-[17px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               {data.vehicleTitle}
             </Text>
 
             <View className="flex-row items-center gap-3.5 bg-[#F8FAFC] border border-slate-border rounded-[12px] p-3">
               <ToyotaHiAceThumb />
-              <Text className="text-[15px] font-bold text-slate-ink flex-1">
+              <Text className="text-[16px] font-bold text-slate-ink flex-1">
                 {data.vehicleModelLabel}
               </Text>
             </View>
@@ -203,16 +203,16 @@ export function DeliveryVehicleToolsView() {
               {data.specs.map((spec, idx) => (
                 <View
                   key={spec.label}
-                  className={`flex-row items-center justify-between px-3.5 py-2.5 gap-3 ${
+                  className={`crm-row flex-row items-center justify-between px-3.5 py-2.5 gap-3 ${
                     idx < data.specs.length - 1
                       ? "border-b border-slate-100"
                       : ""
                   }`}
                 >
-                  <Text className="text-[13px] text-slate-muted">
+                  <Text className="text-[14px] text-slate-muted">
                     {spec.label}
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink text-right flex-1">
+                  <Text className="text-[14px] font-semibold text-slate-ink text-right flex-1">
                     {spec.value}
                   </Text>
                 </View>
@@ -220,7 +220,7 @@ export function DeliveryVehicleToolsView() {
             </View>
 
             <View className="gap-2.5">
-              <Text className="text-[14.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Gündelik ulag barlagy (Check-list)
               </Text>
               <View className="gap-2">
@@ -230,7 +230,7 @@ export function DeliveryVehicleToolsView() {
                     className="flex-row items-center gap-2.5"
                   >
                     <CheckCircle2 size={16} color="#10B981" />
-                    <Text className="text-[13px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       {item.title}
                     </Text>
                   </View>
@@ -242,7 +242,7 @@ export function DeliveryVehicleToolsView() {
           <View className="flex-row flex-wrap gap-2.5 pt-5">
             <Pressable
               onPress={() => setIssueModalCategory("vehicle")}
-              className="flex-1 min-w-[205px] min-h-[40px] px-3 py-2 rounded-[9px] border border-brand bg-white flex-row items-center justify-center gap-1.5 active:bg-[#FEF2F2]"
+              className="flex-1 min-w-[205px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-brand bg-white flex-row items-center justify-center gap-1.5 active:bg-[#FEF2F2]"
             >
               <Plus size={14} color="#991B1B" />
               <Text
@@ -255,7 +255,7 @@ export function DeliveryVehicleToolsView() {
 
             <Pressable
               onPress={() => setDocsModalOpen(true)}
-              className="flex-1 min-w-[175px] min-h-[40px] px-3 py-2 rounded-[9px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
+              className="flex-1 min-w-[175px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
             >
               <Text
                 className="text-[12.5px] font-medium text-slate-ink"
@@ -272,7 +272,7 @@ export function DeliveryVehicleToolsView() {
           style={isWide ? { flex: 52 } : undefined}
         >
           <View className="gap-4">
-            <Text className="text-[17px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               {data.toolBagTitle}
             </Text>
 
@@ -292,7 +292,7 @@ export function DeliveryVehicleToolsView() {
                 className="rounded-[12px] border border-slate-border bg-white overflow-hidden"
                 style={{ minWidth: 500, width: "100%" }}
               >
-                <View className="flex-row items-center bg-[#F8FAFC] border-b border-slate-border px-3.5 py-2.5">
+                <View className="crm-row flex-row items-center bg-[#F8FAFC] border-b border-slate-border px-3.5 py-2.5">
                   <Text className="flex-[2.2] text-[12px] font-semibold text-slate-ink pr-2">
                     Gural / Enjam
                   </Text>
@@ -310,14 +310,14 @@ export function DeliveryVehicleToolsView() {
                 {data.tools.map((tool, idx) => (
                   <View
                     key={tool.id}
-                    className={`flex-row items-center px-3.5 py-2.5 ${
+                    className={`crm-row flex-row items-center px-3.5 py-2.5 ${
                       idx < data.tools.length - 1
                         ? "border-b border-slate-100"
                         : ""
                     }`}
                   >
                     <Text
-                      className="flex-[2.2] text-[13px] font-medium text-slate-ink pr-2"
+                      className="flex-[2.2] text-[14px] font-medium text-slate-ink pr-2"
                       numberOfLines={1}
                     >
                       {tool.name}
@@ -351,14 +351,14 @@ export function DeliveryVehicleToolsView() {
             <Pressable
               onPress={handleConfirmTools}
               disabled={confirmToolsMutation.isPending}
-              className={`flex-1 min-w-[175px] min-h-[40px] px-4 py-2 rounded-[9px] bg-brand flex-row items-center justify-center gap-2 ${
+              className={`flex-1 min-w-[175px] min-h-[44px] lg:min-h-[36px] px-4 py-2 rounded-[9px] bg-brand flex-row items-center justify-center gap-2 ${
                 confirmToolsMutation.isPending
                   ? "opacity-60"
                   : "active:opacity-90"
               }`}
             >
               <Box size={15} color="#FFFFFF" />
-              <Text className="text-[13px] font-semibold text-white">
+              <Text className="text-[14px] font-semibold text-white">
                 {confirmToolsMutation.isPending
                   ? "Tassyklanýar..."
                   : "Gurallary tassykla"}
@@ -367,7 +367,7 @@ export function DeliveryVehicleToolsView() {
 
             <Pressable
               onPress={() => setIssueModalCategory("tools")}
-              className="flex-1 min-w-[215px] min-h-[40px] px-3.5 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
+              className="flex-1 min-w-[215px] min-h-[44px] lg:min-h-[36px] px-3.5 py-2 rounded-[9px] border border-slate-border bg-white flex-row items-center justify-center gap-1.5 active:bg-slate-50"
             >
               <AlertTriangle size={14} color="#475569" />
               <Text
@@ -411,7 +411,7 @@ export function DeliveryVehicleToolsView() {
                   : "Mysal: Motor ýagyny çalyşmak / Teker basyşy"
               }
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-slate-border rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -427,7 +427,7 @@ export function DeliveryVehicleToolsView() {
               multiline
               numberOfLines={3}
               textAlignVertical="top"
-              className="border border-slate-border rounded-[10px] p-3 text-[13.5px] text-slate-ink bg-[#F8FAFC] min-h-[84px]"
+              className="border border-slate-border rounded-[10px] p-3 text-[14px] text-slate-ink bg-[#F8FAFC] min-h-[84px]"
             />
           </View>
 
@@ -467,7 +467,7 @@ export function DeliveryVehicleToolsView() {
             >
               <FileText size={18} color="#991B1B" />
               <View className="flex-1">
-                <Text className="text-[13.5px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {doc.title}
                 </Text>
                 <Text className="text-[12px] text-slate-muted mt-0.5">

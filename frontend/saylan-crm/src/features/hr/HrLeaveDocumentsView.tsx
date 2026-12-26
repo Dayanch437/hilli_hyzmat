@@ -45,7 +45,7 @@ const LEAVE_TYPE_FILTERS = [
 
 export function HrLeaveDocumentsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -151,7 +151,7 @@ export function HrLeaveDocumentsView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -162,10 +162,10 @@ export function HrLeaveDocumentsView() {
               Rugsat & Resminamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Rugsatlar we Resminamalar Dolandyryşy (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Işgärleriň rugsat arzalary, zähmet rugsatlary, kesel hatlary,
             buýruklar we kadr resminamalary.
           </Text>
@@ -188,15 +188,15 @@ export function HrLeaveDocumentsView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Clock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Garaşýan arzalar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.pendingCount} arza
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -207,11 +207,11 @@ export function HrLeaveDocumentsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Calendar size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Zähmet rugsadynda
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.onLeaveCount} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -222,11 +222,11 @@ export function HrLeaveDocumentsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <HeartPulse size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Kesel haty (Bolniçnyý)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.sickLeaveCount} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -237,11 +237,11 @@ export function HrLeaveDocumentsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <FileText size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu aýky buýruklar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.monthlyOrdersCount} buýruk
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -252,7 +252,7 @@ export function HrLeaveDocumentsView() {
 
       {/* Main Split: 66% / 34% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Table */}
@@ -269,7 +269,7 @@ export function HrLeaveDocumentsView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -281,7 +281,7 @@ export function HrLeaveDocumentsView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -303,7 +303,7 @@ export function HrLeaveDocumentsView() {
                 onChangeText={setLocalSearch}
                 placeholder="Işgär ady, arza görnüşi ýa-da ID boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink"
               />
             </View>
             <Pressable
@@ -317,7 +317,7 @@ export function HrLeaveDocumentsView() {
                   ];
                 })
               }
-              className="flex-row items-center gap-1.5 px-3 py-2 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
             >
               <Text className="text-[12.5px] font-medium text-slate-700">
                 {typeFilter}
@@ -357,13 +357,13 @@ export function HrLeaveDocumentsView() {
                 filteredRequests.map((req) => (
                   <View
                     key={req.id}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
                     <View className="flex-[1.35] flex-row items-center gap-2.5 pr-2">
                       <Avatar name={req.employeeName} size="sm" />
                       <View className="flex-1">
                         <Text
-                          className="text-[13px] font-semibold text-slate-ink"
+                          className="text-[14px] font-semibold text-slate-ink"
                           numberOfLines={1}
                         >
                           {req.employeeName}
@@ -454,7 +454,7 @@ export function HrLeaveDocumentsView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 34 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 34 } : undefined}>
           {/* Leave Balances */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink">
@@ -469,10 +469,10 @@ export function HrLeaveDocumentsView() {
                   key={b.employeeId}
                   className="flex-row items-center justify-between border-b border-dotted border-slate-200 pb-1.5"
                 >
-                  <Text className="text-[13px] text-slate-700">
+                  <Text className="text-[14px] text-slate-700">
                     • {b.employeeName}
                   </Text>
-                  <Text className="text-[13px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {b.remainingDays} gün galdy
                   </Text>
                 </View>
@@ -499,7 +499,7 @@ export function HrLeaveDocumentsView() {
                   className="flex-row items-center gap-2 py-1 active:opacity-75"
                 >
                   <FileText size={15} color="#64748B" />
-                  <Text className="text-[13px] text-slate-700 flex-1">
+                  <Text className="text-[14px] text-slate-700 flex-1">
                     {tpl.title}
                   </Text>
                 </Pressable>
@@ -548,27 +548,27 @@ export function HrLeaveDocumentsView() {
             value={requestType}
             onChangeText={setRequestType}
             placeholder="Arza / Buýruk görnüşi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <View className="flex-row gap-3">
             <TextInput
               value={durationLabel}
               onChangeText={setDurationLabel}
               placeholder="Möhleti (3 gün)"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
             <TextInput
               value={periodLabel}
               onChangeText={setPeriodLabel}
               placeholder="Döwri"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
           </View>
           <TextInput
             value={reason}
             onChangeText={setReason}
             placeholder="Sebäbi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <View className="flex-row gap-2">
             {(
@@ -618,7 +618,7 @@ export function HrLeaveDocumentsView() {
             value={uploadTitle}
             onChangeText={setUploadTitle}
             placeholder="Resminama ady (PDF / Skan)"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <Button
             label="Ýükle we arhiwe geçir"
@@ -649,16 +649,16 @@ export function HrLeaveDocumentsView() {
         {previewReq ? (
           <View className="gap-3">
             <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-slate-border gap-2">
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 Möhleti: <Text className="font-bold">{previewReq.durationLabel}</Text>
               </Text>
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 Döwri: <Text className="font-bold">{previewReq.periodLabel}</Text>
               </Text>
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 Sebäbi: <Text className="font-bold">{previewReq.reason}</Text>
               </Text>
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 Status: <Text className="font-bold">{previewReq.status}</Text>
               </Text>
             </View>

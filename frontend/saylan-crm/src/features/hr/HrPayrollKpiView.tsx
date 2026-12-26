@@ -49,7 +49,7 @@ function formatTmt(val: number) {
 
 export function HrPayrollKpiView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -148,7 +148,7 @@ export function HrPayrollKpiView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -159,10 +159,10 @@ export function HrPayrollKpiView() {
               Aýlyk & KPI hasabaty
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Aýlyk Hasaplaşyk we KPI Görkezijileri (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Işgärleriň aýlyk zähmet haky hasaplaşygy, gazanylan bonuslar,
             awanslar we KPI görkezijileriniň jemlemesi.
           </Text>
@@ -186,15 +186,15 @@ export function HrPayrollKpiView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Wallet size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aýlyk zähmet haky (Jemi)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {formatTmt(kpi.totalBaseSalaryTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -205,11 +205,11 @@ export function HrPayrollKpiView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Award size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi bonuslar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {formatTmt(kpi.totalBonusTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -220,11 +220,11 @@ export function HrPayrollKpiView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ortaça KPI
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.avgKpiPct}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -235,11 +235,11 @@ export function HrPayrollKpiView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Kadr dolanyşygy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.turnoverPct}% (Durnukly)
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -250,7 +250,7 @@ export function HrPayrollKpiView() {
 
       {/* Main Split: 66% / 34% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Table */}
@@ -267,7 +267,7 @@ export function HrPayrollKpiView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -279,7 +279,7 @@ export function HrPayrollKpiView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -301,7 +301,7 @@ export function HrPayrollKpiView() {
                 onChangeText={setLocalSearch}
                 placeholder="Işgär ady ýa-da ID boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink"
               />
             </View>
             <Pressable
@@ -311,7 +311,7 @@ export function HrPayrollKpiView() {
                   return PAYROLL_MONTHS[(idx + 1) % PAYROLL_MONTHS.length];
                 })
               }
-              className="flex-row items-center gap-2 px-3 py-2 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
+              className="flex-row items-center gap-2 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
             >
               <Calendar size={14} color="#64748B" />
               <Text className="text-[12.5px] font-medium text-slate-700">
@@ -360,7 +360,7 @@ export function HrPayrollKpiView() {
                     <Pressable
                       key={emp.id}
                       onPress={() => setSelectedId(emp.id)}
-                      className={`flex-row items-center px-3 py-3 border-b border-slate-100 ${
+                      className={`crm-row flex-row items-center px-3 py-3 border-b border-slate-100 ${
                         isSelected
                           ? "bg-[#FEF2F2]/75 border-l-4 border-l-brand"
                           : "bg-transparent active:bg-slate-50"
@@ -370,7 +370,7 @@ export function HrPayrollKpiView() {
                         <Avatar name={emp.fullName} size="sm" />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {emp.fullName}
@@ -402,7 +402,7 @@ export function HrPayrollKpiView() {
                           ? `-${formatTmt(emp.advanceTmt)}`
                           : "0 TMT"}
                       </Text>
-                      <Text className="w-[100px] text-[13px] font-bold text-slate-ink text-right">
+                      <Text className="w-[100px] text-[14px] font-bold text-slate-ink text-right">
                         {formatTmt(netPay)}
                       </Text>
                     </Pressable>
@@ -414,7 +414,7 @@ export function HrPayrollKpiView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 34 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 34 } : undefined}>
           {/* Department KPI Bars */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink">
@@ -428,10 +428,10 @@ export function HrPayrollKpiView() {
               {deptBars.map((bar) => (
                 <View key={bar.label} className="gap-1.5">
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-[13px] font-medium text-slate-700">
+                    <Text className="text-[14px] font-medium text-slate-700">
                       {bar.label}
                     </Text>
-                    <Text className="text-[13px] font-bold text-slate-ink">
+                    <Text className="text-[14px] font-bold text-slate-ink">
                       {bar.pct.toFixed(1)}%
                     </Text>
                   </View>
@@ -465,29 +465,29 @@ export function HrPayrollKpiView() {
 
             <View className="gap-2.5 mb-4">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Gatnaşyk tabeli:
                 </Text>
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   Tassyklanyldy ✓
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   KPI hasaplamalary:
                 </Text>
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   Doly ✓
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">Awanslar:</Text>
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] text-slate-muted">Awanslar:</Text>
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   Hasaba alyndy ✓
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-muted">
+                <Text className="text-[14px] text-slate-muted">
                   Tassyklama statusy:
                 </Text>
                 <View

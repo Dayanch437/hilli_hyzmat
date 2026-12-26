@@ -51,7 +51,7 @@ const PAYMENT_CHOICES: {
 
 export function AccountantSalesRevenueView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
@@ -161,7 +161,7 @@ export function AccountantSalesRevenueView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -170,27 +170,27 @@ export function AccountantSalesRevenueView() {
             Satuwlar &amp; Gelir
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Satuwlar we Gelir Hasabaty
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Satyjylaryň eden söwdalary, sargytlar boýunça gelip gowşan tölegler,
           sargyt statuslary we girdeji analitikasy.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Aýlyk jemi satuw
             </Text>
             <TrendingUp size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.monthly_total_tmt)}
           </Text>
           <View className="flex-row items-center flex-wrap gap-1 mt-2">
@@ -206,17 +206,17 @@ export function AccountantSalesRevenueView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Nagt tölegler
             </Text>
             <Banknote size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.cash_payments_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Salon kassa arkaly
           </Text>
         </Card>
@@ -224,17 +224,17 @@ export function AccountantSalesRevenueView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Bank / Karta tölegleri
             </Text>
             <CreditCard size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.bank_card_payments_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             POS terminal we bank hasaby
           </Text>
         </Card>
@@ -242,17 +242,17 @@ export function AccountantSalesRevenueView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Sargyt sany
             </Text>
             <ShoppingBag size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.monthly_orders_count} sargyt
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {kpi.completed_orders_count} tamam, {kpi.in_progress_orders_count}{" "}
             dowam edýär
           </Text>
@@ -260,7 +260,7 @@ export function AccountantSalesRevenueView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -293,7 +293,7 @@ export function AccountantSalesRevenueView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -307,14 +307,14 @@ export function AccountantSalesRevenueView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2.5 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[200px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Sargyt #, müşderi, satyjy ýa-da mebel boý..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -330,7 +330,7 @@ export function AccountantSalesRevenueView() {
                   }
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`px-3 h-9 rounded-[10px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[10px] border items-center justify-center ${
                     selected
                       ? "bg-[#FEF2F2] border-[#991B1B]"
                       : "bg-white border-slate-200 active:bg-slate-50"
@@ -350,7 +350,7 @@ export function AccountantSalesRevenueView() {
             <Pressable
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -403,7 +403,7 @@ export function AccountantSalesRevenueView() {
                   return (
                     <View
                       key={item.id}
-                      className={`flex-row items-center px-3.5 py-3 bg-white ${
+                      className={`crm-row flex-row items-center px-3.5 py-3 bg-white ${
                         idx < filteredItems.length - 1
                           ? "border-b border-slate-100"
                           : ""
@@ -419,7 +419,7 @@ export function AccountantSalesRevenueView() {
                       </View>
 
                       <View className="flex-[1.35] pr-2">
-                        <Text className="text-[13px] font-medium text-slate-ink leading-snug">
+                        <Text className="text-[14px] font-medium text-slate-ink leading-snug">
                           {item.productName}
                         </Text>
                       </View>
@@ -446,7 +446,7 @@ export function AccountantSalesRevenueView() {
                       </View>
 
                       <View className="w-[104px] pr-2">
-                        <Text className="text-[13px] font-bold text-[#059669]">
+                        <Text className="text-[14px] font-bold text-[#059669]">
                           +{formatTmt(item.amountTmt)}
                         </Text>
                       </View>
@@ -482,11 +482,11 @@ export function AccountantSalesRevenueView() {
         </Card>
 
         <View
-          className="w-full gap-4"
+          className="crm-stack w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 310 } : undefined}
         >
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Satyjylaryň Satuw Hasabaty (Dekabr)
             </Text>
             <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -501,12 +501,12 @@ export function AccountantSalesRevenueView() {
                 >
                   <View className="flex-row items-center gap-1.5 flex-1">
                     <View className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-                    <Text className="text-[13px] font-medium text-slate-700">
+                    <Text className="text-[14px] font-medium text-slate-700">
                       {s.name} ({s.roleLabel})
                     </Text>
                   </View>
                   <View className="items-end">
-                    <Text className="text-[13.5px] font-bold text-slate-ink">
+                    <Text className="text-[14px] font-bold text-slate-ink">
                       {formatTmt(s.totalTmt)}
                     </Text>
                     <Text className="text-[11px] text-slate-500 mt-0.5">
@@ -519,7 +519,7 @@ export function AccountantSalesRevenueView() {
               <View className="border-t border-slate-200 pt-2.5 flex-row items-start justify-between">
                 <View className="flex-row items-center gap-1.5">
                   <View className="w-1.5 h-1.5 rounded-full bg-slate-800" />
-                  <Text className="text-[13.5px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     Jemi satuwlar
                   </Text>
                 </View>
@@ -546,7 +546,7 @@ export function AccountantSalesRevenueView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
+            <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Mebelleriň Satuw Paýy (Kategoriýalar)
             </Text>
 
@@ -597,7 +597,7 @@ export function AccountantSalesRevenueView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Maliýe Amallar &amp; Logo Tiger
             </Text>
             <Text className="text-[12.5px] text-slate-muted mt-1">
@@ -634,7 +634,7 @@ export function AccountantSalesRevenueView() {
               onChangeText={setProductName}
               placeholder="Mysal: Ugolok Diwan Loft (Çal)"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -678,7 +678,7 @@ export function AccountantSalesRevenueView() {
                 onChangeText={setCustomerName}
                 placeholder="Gurban B."
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3 py-2.5 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
               />
             </View>
             <View className="flex-1">
@@ -690,7 +690,7 @@ export function AccountantSalesRevenueView() {
                 onChangeText={setCustomerPhone}
                 placeholder="+993 65 12-34-56"
                 placeholderTextColor="#94A3B8"
-                className="border border-slate-200 rounded-[10px] px-3 py-2.5 text-[13px] text-slate-ink bg-white"
+                className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
               />
             </View>
           </View>
@@ -735,7 +735,7 @@ export function AccountantSalesRevenueView() {
               keyboardType="numeric"
               placeholder="8500"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 

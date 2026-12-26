@@ -90,7 +90,7 @@ export function BossAttendanceView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Gelip-gitmek</Text>
@@ -99,17 +99,17 @@ export function BossAttendanceView() {
             Gündelik Gatnaşyk & Iş wagtlar
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Gelip-gitmek we Iş wagtynyň gözegçiligi
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-1">
+        <Text className="text-[14px] text-slate-muted mt-1">
           Işgärleriň dükana gelip-gitmek wagtlary, gijikmeler, iş sagatlary we gatnaşyk hasabaty.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[190px]">
-          <Text className="text-[13px] font-medium text-slate-600">
+          <Text className="text-[14px] font-medium text-slate-600">
             Işdäki işgärler
           </Text>
           <Text className="text-[28px] font-bold text-slate-ink mt-1.5">
@@ -121,7 +121,7 @@ export function BossAttendanceView() {
         </Card>
 
         <Card className="flex-1 min-w-[190px]">
-          <Text className="text-[13px] font-medium text-slate-600">
+          <Text className="text-[14px] font-medium text-slate-600">
             Wagtynda gelenler
           </Text>
           <Text className="text-[28px] font-bold text-slate-ink mt-1.5">
@@ -134,7 +134,7 @@ export function BossAttendanceView() {
 
         <Card className="flex-1 min-w-[190px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Gijikenler
             </Text>
             <View className="bg-[#FDE8E8] p-1.5 rounded-[7px]">
@@ -150,7 +150,7 @@ export function BossAttendanceView() {
         </Card>
 
         <Card className="flex-1 min-w-[190px]">
-          <Text className="text-[13px] font-medium text-slate-600">
+          <Text className="text-[14px] font-medium text-slate-600">
             Jemi iş sagady
           </Text>
           <Text className="text-[28px] font-bold text-slate-ink mt-1.5">
@@ -162,9 +162,9 @@ export function BossAttendanceView() {
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[68]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Gündelik gatnaşyk hasabaty ({periodTabs.find((t) => t.key === periodTab)?.label})
           </Text>
 
@@ -187,7 +187,7 @@ export function BossAttendanceView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       active
                         ? "font-semibold text-brand"
                         : "font-medium text-slate-muted"
@@ -201,14 +201,14 @@ export function BossAttendanceView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2.5 mb-4">
-            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-10 flex-1 min-w-[200px]">
+            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchText}
                 onChangeText={setSearchText}
                 placeholder="Işgär boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -274,12 +274,12 @@ export function BossAttendanceView() {
                 filteredRecords.map((row) => (
                   <View
                     key={row.id}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
                     <View className="w-[140px] flex-row items-center gap-2.5 pr-2">
                       <Avatar name={row.employeeName} size="sm" />
                       <Text
-                        className="text-[13px] font-semibold text-slate-ink"
+                        className="text-[14px] font-semibold text-slate-ink"
                         numberOfLines={1}
                       >
                         {row.employeeName}
@@ -291,7 +291,7 @@ export function BossAttendanceView() {
                     >
                       {row.role}
                     </Text>
-                    <Text className="w-[82px] text-[13px] font-medium text-slate-ink">
+                    <Text className="w-[82px] text-[14px] font-medium text-slate-ink">
                       {row.checkIn}
                     </Text>
                     <Text className="w-[82px] text-[12px] text-slate-muted">
@@ -325,13 +325,13 @@ export function BossAttendanceView() {
           </ScrollView>
         </Card>
 
-        <Card className="w-full lg:flex-[32] gap-5">
-          <Text className="text-[17px] font-semibold text-slate-ink">
+        <Card className="w-full lg:flex-[32] gap-4">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Gatnaşyk Analitikasy & Sazlamalar
           </Text>
 
           <View>
-            <Text className="text-[13px] font-medium text-slate-600 mb-3">
+            <Text className="text-[14px] font-medium text-slate-600 mb-3">
               Gatnaşyk derejesi
             </Text>
             <View className="flex-row items-center gap-4">
@@ -359,7 +359,7 @@ export function BossAttendanceView() {
                     fill="none"
                   />
                 </Svg>
-                <Text className="absolute text-[13px] font-bold text-slate-ink">
+                <Text className="absolute text-[14px] font-bold text-slate-ink">
                   {attendancePct}%
                 </Text>
               </View>
@@ -367,7 +367,7 @@ export function BossAttendanceView() {
               <View className="flex-1 gap-2">
                 <View className="flex-row items-center justify-between">
                   <Text className="text-[12px] text-slate-muted">Jemi gijikme:</Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {lateCount}
                   </Text>
                 </View>
@@ -376,7 +376,7 @@ export function BossAttendanceView() {
           </View>
 
           <View className="gap-2.5 pt-2 border-t border-slate-100">
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Gijikme barada duýduryş
             </Text>
             <View className="flex-row items-center gap-2 bg-[#FEF3C7] border border-[#FDE68A] rounded-[10px] px-3 py-2.5">
@@ -388,7 +388,7 @@ export function BossAttendanceView() {
             <Pressable
               onPress={() => openWhatsApp(`Gijikme barada duýduryş: ${lateNames}`)}
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-brand/35 bg-brand-light/40 active:bg-brand-light rounded-[10px] min-h-[42px] px-3"
+              className="flex-row items-center justify-center gap-2 border border-brand/35 bg-brand-light/40 active:bg-brand-light rounded-[10px] min-h-[44px] lg:min-h-[36px] px-3"
             >
               <MessageCircle size={15} color="#991B1B" />
               <Text className="text-[12px] font-semibold text-brand">
@@ -398,7 +398,7 @@ export function BossAttendanceView() {
           </View>
 
           <View className="gap-2.5 pt-2 border-t border-slate-100">
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Iş wagty sazlamalary
             </Text>
             <View className="gap-1.5">
@@ -406,7 +406,7 @@ export function BossAttendanceView() {
                 <Text className="text-[12px] text-slate-muted">
                   Dükanyň iş wagty:
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {workHoursRange}
                 </Text>
               </View>
@@ -414,7 +414,7 @@ export function BossAttendanceView() {
                 <Text className="text-[12px] text-slate-muted">
                   Razylyk möhleti:
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {graceMinutes}
                 </Text>
               </View>
@@ -431,7 +431,7 @@ export function BossAttendanceView() {
               <Pressable
                 onPress={() => exportCsv("gatnasyk", ["Işgär","Wezipe","Geldi","Gitdi","Iş sagady","Status"], filteredRecords.map((r) => [r.employeeName, r.role, r.checkIn, r.checkOut, r.workHours, r.status]))}
                 accessibilityRole="button"
-                className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[40px] px-3"
+                className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
               >
                 <Download size={14} color="#991B1B" />
                 <Text className="text-[12px] font-semibold text-brand">
@@ -457,7 +457,7 @@ export function BossAttendanceView() {
             <TextInput
               value={workHoursRange}
               onChangeText={setField("workHours")}
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
           <View>
@@ -467,7 +467,7 @@ export function BossAttendanceView() {
             <TextInput
               value={graceMinutes}
               onChangeText={setField("graceLimit")}
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
           <Button

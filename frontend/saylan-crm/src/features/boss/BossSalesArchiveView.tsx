@@ -76,7 +76,7 @@ export function BossSalesArchiveView() {
     ]);
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Satuw & Arhiw</Text>
@@ -85,23 +85,23 @@ export function BossSalesArchiveView() {
             Gündelik we Taryhy Hasabatlar
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Satuwlar we Arhiw (Logo Tiger)
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-1">
+        <Text className="text-[14px] text-slate-muted mt-1">
           Mebel söwdalarynyň taryhy, gündelik arhiw, Logo Tiger integrasiýasy we satylan harytlar.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu aý jemi satuw
             </Text>
             <TrendingUp size={17} color="#10B981" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {formatTmt(kpi.monthSalesTmt)}
           </Text>
           <View className="flex-row items-center gap-1 mt-1">
@@ -117,12 +117,12 @@ export function BossSalesArchiveView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Satylan mebeller
             </Text>
             <Armchair size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {kpi.itemsSold} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -132,12 +132,12 @@ export function BossSalesArchiveView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu günki jemi
             </Text>
             <CheckCircle2 size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {formatTmt(kpi.todaySalesTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -147,12 +147,12 @@ export function BossSalesArchiveView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Arassa peýda (Est.)
             </Text>
             <Wallet size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {formatTmt(kpi.netProfitTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -161,9 +161,9 @@ export function BossSalesArchiveView() {
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[68]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3.5">
             Satylan harytlaryň arhiwi (Söwdalar)
           </Text>
 
@@ -172,7 +172,7 @@ export function BossSalesArchiveView() {
               onPress={() => setPeriodIdx((i) => (i + 1) % PERIODS.length)}
               accessibilityRole="button"
               accessibilityLabel="Aýy çalyş"
-              className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-10 bg-white"
+              className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-white"
             >
               <Calendar size={15} color="#64748B" />
               <Text className="text-[12px] font-medium text-slate-ink">
@@ -180,14 +180,14 @@ export function BossSalesArchiveView() {
               </Text>
             </Pressable>
 
-            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-10 flex-1 min-w-[200px]">
+            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchText}
                 onChangeText={setSearchText}
                 placeholder="Sargyt # ýa-da mebel boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -196,7 +196,7 @@ export function BossSalesArchiveView() {
                 exportCsv(`satuw-arhiwi-${period.key}`, headers, exportRows())
               }
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 border border-slate-border bg-white active:bg-slate-50 rounded-[10px] px-3.5 h-10"
+              className="flex-row items-center gap-1.5 border border-slate-border bg-white active:bg-slate-50 rounded-[10px] px-3.5 h-11 lg:h-9"
             >
               <FileSpreadsheet size={15} color="#475569" />
               <Text className="text-[12px] font-semibold text-slate-ink">
@@ -267,7 +267,7 @@ export function BossSalesArchiveView() {
                 filteredRows.map((row) => (
                   <View
                     key={row.code}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
                     <Text className="w-[68px] text-[12px] font-semibold text-slate-ink">
                       {row.code}
@@ -313,13 +313,13 @@ export function BossSalesArchiveView() {
           </ScrollView>
         </Card>
 
-        <Card className="w-full lg:flex-[32] gap-5">
-          <Text className="text-[17px] font-semibold text-slate-ink">
+        <Card className="w-full lg:flex-[32] gap-4">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Kategoriýalar & Logo Tiger Integrasiýasy
           </Text>
 
           <View className="gap-3.5">
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Kategoriýalar boýunça satuw
             </Text>
             {data.categories.map((cat, idx) => (
@@ -351,7 +351,7 @@ export function BossSalesArchiveView() {
           </View>
 
           <View className="gap-3 pt-2 border-t border-slate-100">
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Logo Tiger Integrasiýa Statusy
             </Text>
             <View className="rounded-[10px] border border-slate-border bg-slate-canvas/80 p-3.5 gap-1.5">
@@ -360,7 +360,7 @@ export function BossSalesArchiveView() {
                   size={16}
                   color={tiger.inSync ? "#10B981" : "#F59E0B"}
                 />
-                <Text className="text-[13px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   {tiger.inSync
                     ? "Logo Tiger sinhron"
                     : "Logo Tiger-de tapawut bar"}
@@ -379,7 +379,7 @@ export function BossSalesArchiveView() {
                 onPress={handleTigerSync}
                 disabled={syncMutation.isPending}
                 accessibilityRole="button"
-                className="flex-1 min-w-[125px] items-center justify-center border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[40px] px-3"
+                className="flex-1 min-w-[125px] items-center justify-center border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
               >
                 <Text className="text-[12px] font-semibold text-slate-ink">
                   {syncMutation.isPending ? "Barlanýar..." : "Logo Tiger swerka et"}
@@ -392,7 +392,7 @@ export function BossSalesArchiveView() {
                   ])
                 }
                 accessibilityRole="button"
-                className="flex-[1.3] min-w-[165px] flex-row items-center justify-center gap-1.5 bg-brand active:bg-brand-hover rounded-[8px] min-h-[40px] px-3"
+                className="flex-[1.3] min-w-[165px] flex-row items-center justify-center gap-1.5 bg-brand active:bg-brand-hover rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
               >
                 <Download size={14} color="#FFFFFF" />
                 <Text className="text-[12px] font-semibold text-white">

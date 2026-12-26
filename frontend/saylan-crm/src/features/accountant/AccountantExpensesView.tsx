@@ -90,7 +90,7 @@ const ACCOUNT_OPTIONS = [
 
 export function AccountantExpensesView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
@@ -214,7 +214,7 @@ export function AccountantExpensesView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -223,28 +223,28 @@ export function AccountantExpensesView() {
             Çykdajylar &amp; Tölegler
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Çykdajylar we Tölegler
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Kompaniýanyň operasion çykdajylary, haryt satyn almalary, arenda,
           ulag, işgär tölegleri we üpjünçiler (kontragentler) bilen
           hasaplaşyklar.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Aýlyk jemi çykdajy
             </Text>
             <TrendingDown size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.monthly_total_tmt)}
           </Text>
           <View className="flex-row items-center flex-wrap gap-1 mt-2">
@@ -260,17 +260,17 @@ export function AccountantExpensesView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Haryt satyn almalar
             </Text>
             <Package size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.materials_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             MDF, material we furnitura
           </Text>
         </Card>
@@ -278,17 +278,17 @@ export function AccountantExpensesView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Operasion çykdajylar (OPEX)
             </Text>
             <Building2 size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.opex_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Arenda, kommunal, ulag
           </Text>
         </Card>
@@ -297,17 +297,17 @@ export function AccountantExpensesView() {
           <Card className="flex-1 min-w-[220px]">
             <View className="flex-row items-start justify-between gap-2">
               <Text
-                className="text-[13px] font-semibold text-slate-700 flex-1"
-                numberOfLines={1}
+                className="text-[14px] font-semibold text-slate-700 flex-1"
+                numberOfLines={2}
               >
                 Işgär tölegleri (Aýlyk &amp; Bonus)
               </Text>
               <Users size={18} color="#64748B" />
             </View>
-            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
               {formatTmt(kpi.payroll_tmt)}
             </Text>
-            <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+            <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
               Aýlyklar we tassyklanan bonuslar
             </Text>
           </Card>
@@ -315,7 +315,7 @@ export function AccountantExpensesView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -348,7 +348,7 @@ export function AccountantExpensesView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -362,14 +362,14 @@ export function AccountantExpensesView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[175px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[175px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Amal #, düşündiriş..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -383,7 +383,7 @@ export function AccountantExpensesView() {
                   }
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`px-2.5 h-9 rounded-[10px] border items-center justify-center ${
+                  className={`px-2.5 h-11 lg:h-9 rounded-[10px] border items-center justify-center ${
                     selected
                       ? "bg-[#FEF2F2] border-[#991B1B]"
                       : "bg-white border-slate-200 active:bg-slate-50"
@@ -403,7 +403,7 @@ export function AccountantExpensesView() {
             <Pressable
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12px] font-semibold text-slate-700">
@@ -453,7 +453,7 @@ export function AccountantExpensesView() {
                   return (
                     <View
                       key={item.id}
-                      className={`flex-row items-center px-3.5 py-3 bg-white ${
+                      className={`crm-row flex-row items-center px-3.5 py-3 bg-white ${
                         idx < filteredItems.length - 1
                           ? "border-b border-slate-100"
                           : ""
@@ -469,7 +469,7 @@ export function AccountantExpensesView() {
                       </View>
 
                       <View className="flex-[1.45] pr-2">
-                        <Text className="text-[13px] font-medium text-slate-ink leading-snug">
+                        <Text className="text-[14px] font-medium text-slate-ink leading-snug">
                           {item.description}
                         </Text>
                         {item.attachmentName ? (
@@ -492,7 +492,7 @@ export function AccountantExpensesView() {
                       </View>
 
                       <View className="w-[106px] pr-2">
-                        <Text className="text-[13px] font-bold text-[#B91C1C]">
+                        <Text className="text-[14px] font-bold text-[#B91C1C]">
                           -{formatTmt(item.amountTmt)}
                         </Text>
                       </View>
@@ -528,13 +528,13 @@ export function AccountantExpensesView() {
         </Card>
 
         <View
-          className="w-full gap-4"
+          className="crm-stack w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 315 } : undefined}
         >
           <Card>
             <View className="flex-row items-center gap-1.5">
               <Plus size={16} color="#991B1B" strokeWidth={2.5} />
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Täze Çykdajy / Töleg Hasaba Al
               </Text>
             </View>
@@ -651,7 +651,7 @@ export function AccountantExpensesView() {
                   onPress={() =>
                     setOpenDropdown((d) => (d === "account" ? null : "account"))
                   }
-                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 py-2 bg-white"
+                  className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] bg-white"
                 >
                   <Text
                     className="text-[12.5px] text-slate-ink flex-1 pr-2"
@@ -698,7 +698,7 @@ export function AccountantExpensesView() {
                   onChangeText={setAmountInput}
                   placeholder="24 500 TMT"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-200 rounded-[10px] px-3 py-2 text-[13px] font-semibold text-slate-ink bg-white"
+                  className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] font-semibold text-slate-ink bg-white"
                 />
               </View>
 
@@ -711,7 +711,7 @@ export function AccountantExpensesView() {
                   onChangeText={setDescriptionInput}
                   placeholder="Täze MDF Premium krowat we şkaf materiallary üçin töleg"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-200 rounded-[10px] px-3 py-2 text-[12.5px] text-slate-ink bg-white"
+                  className="border border-slate-200 rounded-[10px] px-3 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
                 />
               </View>
 
@@ -738,7 +738,7 @@ export function AccountantExpensesView() {
                 <Pressable
                   onPress={handleAttachInvoice}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-center gap-1.5 border border-dashed border-slate-300 rounded-[10px] py-2.5 px-3 bg-slate-50/60 active:bg-slate-100"
+                  className="flex-row items-center justify-center gap-1.5 border border-dashed border-slate-300 rounded-[10px] py-1.5 min-h-[44px] lg:min-h-[36px] px-3 bg-slate-50/60 active:bg-slate-100"
                 >
                   <Plus size={14} color="#475569" />
                   <Text className="text-[12.5px] font-medium text-slate-700">
@@ -761,10 +761,10 @@ export function AccountantExpensesView() {
                 <Pressable
                   onPress={handleNotifyWhatsApp}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-center gap-2 border border-emerald-300 bg-white active:bg-emerald-50 rounded-[12px] min-h-[42px] px-4"
+                  className="flex-row items-center justify-center gap-2 border border-emerald-300 bg-white active:bg-emerald-50 rounded-[12px] min-h-[44px] lg:min-h-[36px] px-4"
                 >
                   <MessageCircle size={16} color="#10B981" />
-                  <Text className="text-[13px] font-semibold text-[#047857]">
+                  <Text className="text-[14px] font-semibold text-[#047857]">
                     WhatsApp arkaly habar ber
                   </Text>
                 </Pressable>
@@ -773,7 +773,7 @@ export function AccountantExpensesView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
+            <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Çykdajylaryň Kategoriýalar boýunça Bölünişi
             </Text>
 

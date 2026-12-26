@@ -60,7 +60,7 @@ function formatSignedTmt(amount: number): string {
 
 export function AccountantDashboardView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
@@ -206,7 +206,7 @@ export function AccountantDashboardView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -215,27 +215,27 @@ export function AccountantDashboardView() {
             Maliýe &amp; Hasabat (Buhgalter)
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Buhgalter Paneli — Maliýe we Hasaplar
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Saýlan Mebel CRM maliýe ýagdaýy, nagt we bank hasaplary, çykdajylar,
           aýlyklar we Logo Tiger ERP deňeşdirmesi.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Aýlyk jemi gelir (Satuw)
             </Text>
             <TrendingUp size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.monthly_revenue_tmt)}
           </Text>
           <View className="flex-row items-center flex-wrap gap-1 mt-2">
@@ -251,19 +251,19 @@ export function AccountantDashboardView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Jemi çykdajylar
             </Text>
             <CreditCard size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.total_expenses_tmt)}
           </Text>
           <Text
             className="text-[12px] text-slate-muted mt-2"
-            numberOfLines={1}
+            numberOfLines={2}
           >
             {kpi.expenses_subtitle}
           </Text>
@@ -273,19 +273,19 @@ export function AccountantDashboardView() {
           <Card className="flex-1 min-w-[220px]">
             <View className="flex-row items-start justify-between gap-2">
               <Text
-                className="text-[13px] font-semibold text-slate-700 flex-1"
-                numberOfLines={1}
+                className="text-[14px] font-semibold text-slate-700 flex-1"
+                numberOfLines={2}
               >
                 Arassa peýda
               </Text>
               <Wallet size={18} color="#64748B" />
             </View>
-            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
               {formatTmt(kpi.net_profit_tmt)}
             </Text>
             <Text
               className="text-[12px] text-slate-muted mt-2"
-              numberOfLines={1}
+              numberOfLines={2}
             >
               Plandan {kpi.plan_completion_pct}% (Dekabr)
             </Text>
@@ -295,22 +295,22 @@ export function AccountantDashboardView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Logo Tiger ERP swerka
             </Text>
             <ShieldCheck size={18} color="#64748B" />
           </View>
           <Text
-            className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
-            numberOfLines={1}
+            className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight"
+            numberOfLines={2}
           >
             {kpi.tiger_sync_status}
           </Text>
           <Text
             className="text-[12px] text-slate-muted mt-2"
-            numberOfLines={1}
+            numberOfLines={2}
           >
             Tapawut: {kpi.tiger_diff_tmt} TMT • Swerka tamam
           </Text>
@@ -318,7 +318,7 @@ export function AccountantDashboardView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -351,7 +351,7 @@ export function AccountantDashboardView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -365,14 +365,14 @@ export function AccountantDashboardView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2.5 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[200px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[200px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Amal #, sargyt ýa-da kontragent..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -386,7 +386,7 @@ export function AccountantDashboardView() {
                     onPress={() => handleToggleAccountFilter(accKey)}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    className={`px-3 h-9 rounded-[10px] border items-center justify-center ${
+                    className={`px-3 h-11 lg:h-9 rounded-[10px] border items-center justify-center ${
                       selected
                         ? "bg-[#FEF2F2] border-[#991B1B]"
                         : "bg-white border-slate-200 active:bg-slate-50"
@@ -407,7 +407,7 @@ export function AccountantDashboardView() {
             <Pressable
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -458,7 +458,7 @@ export function AccountantDashboardView() {
                   return (
                     <View
                       key={tx.id}
-                      className={`flex-row items-center px-3.5 py-3 bg-white ${
+                      className={`crm-row flex-row items-center px-3.5 py-3 bg-white ${
                         idx < filteredTransactions.length - 1
                           ? "border-b border-slate-100"
                           : ""
@@ -474,7 +474,7 @@ export function AccountantDashboardView() {
                       </View>
 
                       <View className="flex-[1.5] pr-2">
-                        <Text className="text-[13px] font-medium text-slate-ink leading-snug">
+                        <Text className="text-[14px] font-medium text-slate-ink leading-snug">
                           {tx.description}
                         </Text>
                       </View>
@@ -493,7 +493,7 @@ export function AccountantDashboardView() {
 
                       <View className="w-[110px] pr-2">
                         <Text
-                          className={`text-[13px] font-bold ${
+                          className={`text-[14px] font-bold ${
                             isPositive ? "text-[#059669]" : "text-[#B91C1C]"
                           }`}
                         >
@@ -530,11 +530,11 @@ export function AccountantDashboardView() {
         </Card>
 
         <View
-          className="w-full gap-4"
+          className="crm-stack w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 310 } : undefined}
         >
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
+            <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Hasap galyndylary (Balans)
             </Text>
             <View className="gap-2.5">
@@ -544,12 +544,12 @@ export function AccountantDashboardView() {
                   className="flex-row items-center justify-between gap-2"
                 >
                   <Text
-                    className="text-[13px] text-slate-600 flex-1"
+                    className="text-[14px] text-slate-600 flex-1"
                     numberOfLines={1}
                   >
                     • {item.label}
                   </Text>
-                  <Text className="text-[13.5px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {formatTmt(item.amountTmt)}
                   </Text>
                 </View>
@@ -559,22 +559,22 @@ export function AccountantDashboardView() {
               <Text className="text-[14px] font-bold text-slate-ink">
                 Jemi Pul Galyndysy
               </Text>
-              <Text className="text-[15px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 {formatTmt(totalBalance)}
               </Text>
             </View>
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Swerka &amp; Audit (Logo Tiger ERP)
             </Text>
 
             <View className="flex-row items-center gap-1.5 mt-2.5">
-              <Text className="text-[13px] text-slate-600">
+              <Text className="text-[14px] text-slate-600">
                 Logo Tiger baglanyşyk:
               </Text>
-              <Text className="text-[13px] font-semibold text-[#059669]">
+              <Text className="text-[14px] font-semibold text-[#059669]">
                 {tigerAudit.status_label}
               </Text>
             </View>
@@ -594,7 +594,7 @@ export function AccountantDashboardView() {
               </Text>
             </View>
 
-            <Text className="text-[13px] font-bold text-[#059669] mt-2">
+            <Text className="text-[14px] font-bold text-[#059669] mt-2">
               {tigerAudit.match_label}
             </Text>
 
@@ -612,7 +612,7 @@ export function AccountantDashboardView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink mb-3">
+            <Text className="text-[16px] font-bold text-slate-ink mb-3">
               Garaşylýan çykdajylar &amp; Tölegler
             </Text>
 
@@ -623,12 +623,12 @@ export function AccountantDashboardView() {
                   className="flex-row items-center justify-between gap-2"
                 >
                   <Text
-                    className="text-[13px] text-slate-600 flex-1"
+                    className="text-[14px] text-slate-600 flex-1"
                     numberOfLines={1}
                   >
                     {item.label}
                   </Text>
-                  <Text className="text-[13.5px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {formatTmt(item.amountTmt)}
                   </Text>
                 </View>
@@ -741,7 +741,7 @@ export function AccountantDashboardView() {
               onChangeText={setTxDescription}
               placeholder="Mysal: MDF material satyn almak ýa-da Müşderi tölegi"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -754,7 +754,7 @@ export function AccountantDashboardView() {
               onChangeText={setTxCounterparty}
               placeholder='Mysal: Sklad üpjünçi "MDF-Turkmen"'
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -768,7 +768,7 @@ export function AccountantDashboardView() {
               keyboardType="numeric"
               placeholder="Mysal: 5400"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 

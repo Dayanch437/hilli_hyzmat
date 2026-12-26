@@ -70,20 +70,20 @@ export function CashierBonusesView() {
   const summary = data.summary;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <Grid>
           <GridItem mobile={2} tablet={4} desktop={3}>
           <Card className="w-full">
             <View className="flex-row items-start justify-between gap-2">
               <Text
-                className="text-[13px] font-medium text-slate-600 flex-1"
+                className="text-[14px] font-medium text-slate-600 flex-1"
                 numberOfLines={1}
               >
                 Şu aýky jemi bonus
               </Text>
               <Award size={18} color="#64748B" />
             </View>
-            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
               {formatTmt(summary.monthly_total_tmt)}
             </Text>
             <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
@@ -108,14 +108,14 @@ export function CashierBonusesView() {
           <Card className="w-full">
             <View className="flex-row items-start justify-between gap-2">
               <Text
-                className="text-[13px] font-medium text-slate-600 flex-1"
+                className="text-[14px] font-medium text-slate-600 flex-1"
                 numberOfLines={1}
               >
                 Kassa takyklygy (KPI)
               </Text>
               <CheckCircle2 size={18} color="#64748B" />
             </View>
-            <Text className="text-[24px] font-bold text-[#10B981] mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-[#10B981] mt-2 tracking-tight">
               {summary.accuracy_pct}%
             </Text>
             <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
@@ -134,9 +134,9 @@ export function CashierBonusesView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col xl:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col xl:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full xl:flex-[62]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Bonuslaryň taryhy ({monthLabel()})
           </Text>
 
@@ -164,7 +164,7 @@ export function CashierBonusesView() {
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[600px] w-full">
-                  <View className="flex-row items-center py-2.5 bg-slate-canvas px-3 rounded-t-[8px] border-b border-slate-border">
+                  <View className="crm-row flex-row items-center py-2.5 bg-slate-canvas px-3 rounded-t-[8px] border-b border-slate-border">
                     <Text className="w-[140px] text-[12px] font-semibold text-slate-muted">
                       Sene / Amal
                     </Text>
@@ -182,19 +182,19 @@ export function CashierBonusesView() {
                   {filteredItems.map((row, idx) => (
                     <View
                       key={row.id}
-                      className={`flex-row items-center py-3.5 px-3 ${
+                      className={`crm-row flex-row items-center py-3.5 px-3 ${
                         idx < filteredItems.length - 1
                           ? "border-b border-slate-100"
                           : ""
                       }`}
                     >
-                      <Text className="w-[140px] text-[13px] font-medium text-slate-ink">
+                      <Text className="w-[140px] text-[14px] font-medium text-slate-ink">
                         {row.dateAction}
                       </Text>
-                      <Text className="flex-1 text-[13px] text-slate-ink pr-3 leading-5">
+                      <Text className="flex-1 text-[14px] text-slate-ink pr-3 leading-5">
                         {row.reason}
                       </Text>
-                      <Text className="w-[95px] text-[13px] font-bold text-[#10B981] text-right pr-3">
+                      <Text className="w-[95px] text-[14px] font-bold text-[#10B981] text-right pr-3">
                         +{formatTmt(row.amountTmt)}
                       </Text>
                       <View className="w-[105px] items-end">
@@ -219,11 +219,11 @@ export function CashierBonusesView() {
         </Card>
 
         <Card className="w-full xl:flex-[38]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3.5">
             Aýlyk bonus maksady & Kadalary
           </Text>
 
-          <Text className="text-[13px] text-slate-ink mb-2">
+          <Text className="text-[14px] text-slate-ink mb-2">
             Dekabr meýilnamasy:{" "}
             <Text className="font-bold">
               {summary.plan_current_tmt.toLocaleString("ru-RU").replace(/,/g, " ")}{" "}
@@ -252,14 +252,14 @@ export function CashierBonusesView() {
             </Text>
           </View>
 
-          <Text className="text-[13.5px] font-semibold text-slate-ink mb-2.5">
+          <Text className="text-[14px] font-semibold text-slate-ink mb-2.5">
             Bonus hasaplama kadalary
           </Text>
           <View className="gap-2 mb-5">
             {rules.map((rule) => (
               <View key={rule.label} className="flex-row items-start gap-2">
-                <Text className="text-[13px] text-slate-muted">•</Text>
-                <Text className="text-[13px] text-slate-ink flex-1">
+                <Text className="text-[14px] text-slate-muted">•</Text>
+                <Text className="text-[14px] text-slate-ink flex-1">
                   {rule.label}{" "}
                   <Text className="font-semibold text-slate-ink">
                     {rule.value}
@@ -281,9 +281,9 @@ export function CashierBonusesView() {
             <Pressable
               onPress={() => setQuestionModalOpen(true)}
               accessibilityRole="button"
-              className="px-4 py-2.5 rounded-[10px] border border-brand/50 bg-white items-center justify-center active:bg-[#FDF2F2]"
+              className="px-4 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-brand/50 bg-white items-center justify-center active:bg-[#FDF2F2]"
             >
-              <Text className="text-[13px] font-semibold text-brand">
+              <Text className="text-[14px] font-semibold text-brand">
                 Başlyga sorag iber
               </Text>
             </Pressable>

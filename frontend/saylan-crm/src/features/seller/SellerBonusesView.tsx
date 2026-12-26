@@ -90,26 +90,26 @@ export function SellerBonusesView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
             onPress={() => router.push("/seller/dashboard" as never)}
             accessibilityRole="link"
           >
-            <Text className="text-[13px] font-medium text-slate-muted">
+            <Text className="text-[14px] font-medium text-slate-muted">
               Esasy
             </Text>
           </Pressable>
           <ChevronRight size={14} color="#94A3B8" />
-          <Text className="text-[13px] font-semibold text-slate-ink">
+          <Text className="text-[14px] font-semibold text-slate-ink">
             Meniň bonuslarym
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Meniň bonuslarym (Gazanylan bonuslar we satuw KPI)
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-0.5">
+        <Text className="text-[14px] text-slate-muted mt-0.5">
           Satyjy höweslendiriş ulgamy, şahsy bonus gazançlary, tabşyryklar we sargytlar boýunça hasabat.
         </Text>
       </View>
@@ -149,9 +149,9 @@ export function SellerBonusesView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[1.5]">
-          <Text className="text-[18px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Bonus gazançlarynyň taryhy (Söwdalar & Tabşyryklar)
           </Text>
 
@@ -197,14 +197,14 @@ export function SellerBonusesView() {
           </View>
 
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
-            <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
+            <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Sargyt # ýa-da mebel boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
             {(
@@ -217,7 +217,7 @@ export function SellerBonusesView() {
                   onPress={() =>
                     setTypeFilter((prev) => (prev === pill ? null : pill))
                   }
-                  className={`px-3 h-9 rounded-[8px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
                     active
                       ? "bg-brand-light border-brand"
                       : "bg-white border-slate-border active:bg-slate-50"
@@ -237,7 +237,7 @@ export function SellerBonusesView() {
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[680px] flex-1">
-              <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
+              <View className="crm-row flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
                 <Text className="w-[74px] text-[12px] font-semibold text-slate-600">
                   Sene / Wagt
                 </Text>
@@ -272,13 +272,13 @@ export function SellerBonusesView() {
                   return (
                     <View
                       key={row.id}
-                      className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                      className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                     >
                       <Text className="w-[74px] text-[11px] text-slate-600 pr-1">
                         {row.dateLabel}
                       </Text>
                       <Text
-                        className="w-[170px] text-[13px] font-medium text-slate-ink pr-2"
+                        className="w-[170px] text-[14px] font-medium text-slate-ink pr-2"
                         numberOfLines={2}
                       >
                         {row.orderProduct}
@@ -292,7 +292,7 @@ export function SellerBonusesView() {
                       <Text className="w-[86px] text-[12px] text-slate-700 pr-1">
                         {row.bonusRateLabel}
                       </Text>
-                      <Text className="w-[78px] text-[13px] font-bold text-slate-ink">
+                      <Text className="w-[78px] text-[14px] font-bold text-slate-ink">
                         +{formatTmt(row.earnedTmt)}
                       </Text>
                       <View className="flex-1 min-w-[118px]">
@@ -316,11 +316,11 @@ export function SellerBonusesView() {
         </Card>
 
         <Card className="w-full lg:flex-1">
-          <Text className="text-[18px] font-bold text-slate-ink mb-4">
+          <Text className="text-[16px] font-bold text-slate-ink mb-4">
             Şahsy KPI & Bonus şertleri
           </Text>
 
-          <View className="gap-5">
+          <View className="gap-3 lg:gap-4">
             <View className="gap-2">
               <Text className="text-[14px] font-bold text-slate-ink">
                 Satuw plany (Aýlyk)

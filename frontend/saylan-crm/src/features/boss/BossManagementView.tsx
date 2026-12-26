@@ -603,13 +603,13 @@ export function BossManagementView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-col lg:flex-row lg:items-center justify-between gap-3">
         <View className="flex-1">
-          <Text className="text-[22px] md:text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[22px] md:text-[20px] font-bold text-slate-ink tracking-tight">
             Dolandyryş Merkezi — Panel, Rollaryň we Hukuklaryň Gözegçiligi
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
+          <Text className="text-[14px] text-slate-muted mt-1">
             Başlyk paneliniň diagrammalaryny sazlamak, rollary açyp-öçürmek, täze panel döretmek we işgär hukuklaryny (RBAC) dolandyrmak.
           </Text>
         </View>
@@ -631,15 +631,15 @@ export function BossManagementView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[205px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aktiw rollar & paneller
             </Text>
             <Users size={17} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {activeRolesCount} / {roles.length} açyk
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -649,12 +649,12 @@ export function BossManagementView() {
 
         <Card className="flex-1 min-w-[205px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi işgärler
             </Text>
             <Users size={17} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {employees.length} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -664,12 +664,12 @@ export function BossManagementView() {
 
         <Card className="flex-1 min-w-[205px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Esasy panel widžetleri
             </Text>
             <LayoutGrid size={17} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {enabledWidgetsCount} / 6 açyk
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -679,12 +679,12 @@ export function BossManagementView() {
 
         <Card className="flex-1 min-w-[205px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Hukuk goragy (RBAC)
             </Text>
             <Shield size={17} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1.5 tracking-tight">
             100% Aktiw
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -693,8 +693,8 @@ export function BossManagementView() {
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-stretch">
-        <View className="w-full lg:flex-[54] gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-stretch">
+        <View className="w-full lg:flex-[54] gap-3 lg:gap-4">
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Rollaryň we Panelleriň Dolandyryşy (Aç / Öçür)
@@ -768,7 +768,7 @@ export function BossManagementView() {
                     <Pressable
                       key={role.id}
                       onPress={() => selectRole(role.id)}
-                      className={`flex-row items-center px-3 py-2.5 border-b border-slate-100 border-l-[3px] ${
+                      className={`crm-row flex-row items-center px-3 py-2.5 border-b border-slate-100 border-l-[3px] ${
                         isSelected
                           ? "bg-brand-light/70 border-l-brand"
                           : "bg-white border-l-transparent"
@@ -869,7 +869,7 @@ export function BossManagementView() {
                       onPress={() => handleSelectChartType(item.key)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
-                      className={`flex-1 min-w-[120px] flex-row items-center justify-center gap-2 py-2.5 px-3 rounded-[9px] border ${
+                      className={`flex-1 min-w-[120px] flex-row items-center justify-center gap-2 py-1.5 min-h-[44px] lg:min-h-[36px] px-3 rounded-[9px] border ${
                         active
                           ? "border-brand bg-brand-light"
                           : "border-slate-border bg-white active:bg-slate-50"
@@ -933,10 +933,10 @@ export function BossManagementView() {
           </Card>
         </View>
 
-        <View className="w-full lg:flex-[46] gap-5">
+        <View className="w-full lg:flex-[46] gap-3 lg:gap-4">
           <Card className="gap-3">
             <View className="flex-row items-center justify-between flex-wrap gap-2">
-              <Text className="text-[15.5px] font-semibold text-slate-ink">
+              <Text className="text-[16px] font-semibold text-slate-ink">
                 Işgärler Sanawy we Çalt Dolandyryş ({employees.length})
               </Text>
               <View className="flex-row items-center gap-2">
@@ -947,7 +947,7 @@ export function BossManagementView() {
                     onChangeText={setEmpSearch}
                     placeholder="Işgär ady ýa-da rol gözle..."
                     placeholderTextColor="#94A3B8"
-                    className="flex-1 ml-1.5 text-[11.5px] text-slate-ink outline-none"
+                    className="flex-1 min-w-0 ml-1.5 text-[11.5px] text-slate-ink outline-none"
                   />
                 </View>
                 <Pressable
@@ -1169,7 +1169,7 @@ export function BossManagementView() {
               onChangeText={setEmpNameInput}
               placeholder="Meselem: Batyr Kakajanow"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
 
@@ -1182,7 +1182,7 @@ export function BossManagementView() {
               onChangeText={setEmpPhoneInput}
               placeholder="+993 65 12-34-56"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
 
@@ -1240,7 +1240,7 @@ export function BossManagementView() {
               onChangeText={setNewRoleName}
               placeholder="Meselem: Marketing & SMM Paneli"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
 
@@ -1298,7 +1298,7 @@ export function BossManagementView() {
               <View className="flex-row items-center gap-2.5 flex-1">
                 <Avatar name={emp.fullName} size="sm" />
                 <View className="flex-1">
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {emp.fullName}
                   </Text>
                   <Text className="text-[11px] text-slate-muted">
@@ -1338,13 +1338,13 @@ export function BossManagementView() {
             <View className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 gap-2">
               <View className="flex-row justify-between">
                 <Text className="text-[12px] text-slate-500">Işgär:</Text>
-                <Text className="text-[13px] font-semibold text-slate-900">
+                <Text className="text-[14px] font-semibold text-slate-900">
                   {createdCredentials.fullName}
                 </Text>
               </View>
               <View className="flex-row justify-between">
                 <Text className="text-[12px] text-slate-500">Login (Telefon):</Text>
-                <Text selectable className="text-[13px] font-semibold text-slate-900">
+                <Text selectable className="text-[14px] font-semibold text-slate-900">
                   {createdCredentials.phone}
                 </Text>
               </View>
@@ -1375,7 +1375,7 @@ export function BossManagementView() {
         onClose={() => setDeleteConfirmOpen(false)}
       >
         <View className="gap-3.5">
-          <Text className="text-[13px] text-slate-600 leading-5">
+          <Text className="text-[14px] text-slate-600 leading-5">
             Bu özbaşdak panel we onuň hukuk sazlamalary hemişelik pozular.
           </Text>
           <View className="flex-row gap-2.5">

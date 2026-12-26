@@ -92,26 +92,26 @@ export function SellerInventoryView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
             onPress={() => router.push("/seller/dashboard" as never)}
             accessibilityRole="link"
           >
-            <Text className="text-[13px] font-medium text-slate-muted">
+            <Text className="text-[14px] font-medium text-slate-muted">
               Esasy
             </Text>
           </Pressable>
           <ChevronRight size={14} color="#94A3B8" />
-          <Text className="text-[13px] font-semibold text-slate-ink">
+          <Text className="text-[14px] font-semibold text-slate-ink">
             Sklad & Bahalar
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Sklad we Bahalar (Haryt galyndylary & Bahalar)
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-0.5">
+        <Text className="text-[14px] text-slate-muted mt-0.5">
           Salondaky we esasy skladaky mebel galyndylary, baha sanawlary, aksiýalar we haryt jikme-jikleri.
         </Text>
       </View>
@@ -151,9 +151,9 @@ export function SellerInventoryView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[1.6]">
-          <Text className="text-[18px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Sklad galyndylary we Baha sanawy
           </Text>
 
@@ -185,14 +185,14 @@ export function SellerInventoryView() {
           </View>
 
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
-            <View className="flex-1 min-w-[200px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
+            <View className="flex-1 min-w-[200px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Mebel ady, kod ýa-da kategoriýa boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
             {(
@@ -211,7 +211,7 @@ export function SellerInventoryView() {
                       prev === pill.key ? null : pill.key
                     )
                   }
-                  className={`px-3 h-9 rounded-[8px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
                     active
                       ? "bg-brand-light border-brand"
                       : "bg-white border-slate-border active:bg-slate-50"
@@ -231,7 +231,7 @@ export function SellerInventoryView() {
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[700px] flex-1">
-              <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
+              <View className="crm-row flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
                 <Text className="w-[62px] text-[12px] font-semibold text-slate-600">
                   Kod
                 </Text>
@@ -274,7 +274,7 @@ export function SellerInventoryView() {
                     <Pressable
                       key={item.id}
                       onPress={() => setSelectedCode(itemCode)}
-                      className={`flex-row items-center px-3 py-3 border-b ${
+                      className={`crm-row flex-row items-center px-3 py-3 border-b ${
                         isSelected
                           ? "bg-brand-light/60 border-brand/40"
                           : "bg-white border-slate-100 active:bg-slate-50"
@@ -284,7 +284,7 @@ export function SellerInventoryView() {
                         {itemCode}
                       </Text>
                       <Text
-                        className="w-[155px] text-[13px] font-medium text-slate-ink pr-2"
+                        className="w-[155px] text-[14px] font-medium text-slate-ink pr-2"
                         numberOfLines={2}
                       >
                         {item.name}
@@ -323,7 +323,7 @@ export function SellerInventoryView() {
         </Card>
 
         <Card className="w-full lg:flex-1">
-          <Text className="text-[18px] font-bold text-slate-ink mb-4">
+          <Text className="text-[16px] font-bold text-slate-ink mb-4">
             Saýlanan mebel jikme-jikleri & Surat
           </Text>
 
@@ -333,7 +333,7 @@ export function SellerInventoryView() {
             <View className="gap-4">
               <View className="flex-row items-start justify-between gap-3 pb-3 border-b border-slate-100">
                 <View className="flex-1">
-                  <Text className="text-[15px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     Saýlanan mebel maglumaty
                   </Text>
                   <Text className="text-[12px] text-slate-muted mt-1 leading-4">
@@ -465,7 +465,7 @@ export function SellerInventoryView() {
                 <Pressable
                   onPress={handleShareWhatsApp}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
+                  className="flex-row items-center justify-center gap-2 min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
                 >
                   <MessageCircle size={16} color="#16A34A" />
                   <Text className="text-[14px] font-semibold text-[#15803D]">

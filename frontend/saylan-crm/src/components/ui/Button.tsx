@@ -41,18 +41,18 @@ const SIZE_CLASSES: Record<
   { desktop: string; touch: string; text: string }
 > = {
   sm: {
-    desktop: "min-h-[34px] px-3 py-1.5 rounded-[10px]",
+    desktop: "min-h-[36px] px-3 py-1 rounded-[10px]",
     touch: "min-h-[44px] px-4 py-2 rounded-full",
-    text: "text-[13px]",
+    text: "text-[14px]",
   },
   md: {
-    desktop: "min-h-[36px] px-3.5 py-2 rounded-[10px]",
+    desktop: "min-h-[36px] px-3.5 py-1 rounded-[10px]",
     touch: "min-h-[44px] px-4 py-2.5 rounded-full",
     text: "text-[14px]",
   },
   lg: {
-    desktop: "min-h-[42px] px-5 py-2.5 rounded-[12px]",
-    touch: "min-h-[48px] px-6 py-3 rounded-full",
+    desktop: "min-h-[36px] px-5 py-1 rounded-[12px]",
+    touch: "min-h-[44px] px-6 py-2.5 rounded-full",
     text: "text-[14px]",
   },
 };

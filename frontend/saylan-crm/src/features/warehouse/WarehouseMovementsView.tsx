@@ -83,7 +83,7 @@ const DATE_OPTIONS = [...recentDayLabels(3), "Ähli seneler"];
 
 export function WarehouseMovementsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -184,7 +184,7 @@ export function WarehouseMovementsView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -195,10 +195,10 @@ export function WarehouseMovementsView() {
               Giriş & Çykyş
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Sklad Giriş we Çykyş Amallary
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Üpjünçilerden kabul edilen harytlar, eltip berijilere çykarylan
             sargytlar we nakladnoý gözegçiligi.
           </Text>
@@ -239,15 +239,15 @@ export function WarehouseMovementsView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <LogIn size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu günki giriş
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             +{kpi.todayIn} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -258,11 +258,11 @@ export function WarehouseMovementsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <LogOut size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şu günki çykyş
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             -{kpi.todayOut} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -273,11 +273,11 @@ export function WarehouseMovementsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ArrowLeftRight size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aýlyk jemi hereket
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.monthlyTotal} amal
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -288,11 +288,11 @@ export function WarehouseMovementsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <CheckCircle2 size={16} color="#10B981" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Logo Tiger status
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.logoTigerPercent}% Deň
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -302,7 +302,7 @@ export function WarehouseMovementsView() {
       </View>
 
       {/* Main Content: 2 Columns (65% Left / 35% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -323,7 +323,7 @@ export function WarehouseMovementsView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -338,14 +338,14 @@ export function WarehouseMovementsView() {
 
           {/* Search Bar + Date Picker */}
           <View className="flex-row items-center gap-3 mt-4 z-20">
-            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Nakladnoý #, haryt, üpjünçi ýa-da SKU boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -353,10 +353,10 @@ export function WarehouseMovementsView() {
               <Pressable
                 onPress={() => setDateMenuOpen((prev) => !prev)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
               >
                 <Calendar size={14} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-700">
+                <Text className="text-[14px] font-medium text-slate-700">
                   {selectedDate}
                 </Text>
                 <ChevronDown size={14} color="#64748B" />
@@ -376,7 +376,7 @@ export function WarehouseMovementsView() {
                       }`}
                     >
                       <Text
-                        className={`text-[13px] ${
+                        className={`text-[14px] ${
                           selectedDate === d
                             ? "font-semibold text-[#991B1B]"
                             : "text-slate-700"
@@ -434,7 +434,7 @@ export function WarehouseMovementsView() {
                     <Pressable
                       key={mov.id}
                       onPress={() => handlePrintWaybill(mov.id)}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="w-[108px]">
                         <Text className="text-[12.5px] font-semibold text-slate-ink">
@@ -467,7 +467,7 @@ export function WarehouseMovementsView() {
                       </View>
 
                       <Text
-                        className="flex-1 min-w-[165px] text-[13px] font-semibold text-slate-ink pr-2"
+                        className="flex-1 min-w-[165px] text-[14px] font-semibold text-slate-ink pr-2"
                         numberOfLines={1}
                       >
                         {mov.productName}
@@ -513,7 +513,7 @@ export function WarehouseMovementsView() {
 
         {/* Right Card (35%): Quick Registration Form */}
         <Card className={isWide ? "flex-[35] rounded-[12px]" : "rounded-[12px]"}>
-          <Text className="text-[15.5px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Çalt Giriş / Çykyş Resmileşdirmek
           </Text>
 
@@ -522,7 +522,7 @@ export function WarehouseMovementsView() {
             <Pressable
               onPress={() => handleToggleFormType("in")}
               accessibilityRole="button"
-              className={`flex-1 flex-row items-center justify-center gap-1.5 h-10 rounded-[10px] border ${
+              className={`flex-1 flex-row items-center justify-center gap-1.5 h-11 lg:h-9 rounded-[10px] border ${
                 formType === "in"
                   ? "bg-[#991B1B] border-[#991B1B]"
                   : "bg-white border-[#CBD5E1]"
@@ -544,7 +544,7 @@ export function WarehouseMovementsView() {
             <Pressable
               onPress={() => handleToggleFormType("out")}
               accessibilityRole="button"
-              className={`flex-1 flex-row items-center justify-center gap-1.5 h-10 rounded-[10px] border ${
+              className={`flex-1 flex-row items-center justify-center gap-1.5 h-11 lg:h-9 rounded-[10px] border ${
                 formType === "out"
                   ? "bg-[#991B1B] border-[#991B1B]"
                   : "bg-white border-[#CBD5E1]"
@@ -576,10 +576,10 @@ export function WarehouseMovementsView() {
                   setSourceMenuOpen(false);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
+                className="flex-row items-center justify-between h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
               >
                 <Text
-                  className="text-[13px] text-slate-ink flex-1 pr-2"
+                  className="text-[14px] text-slate-ink flex-1 pr-2"
                   numberOfLines={1}
                 >
                   {currentProduct.label}
@@ -627,10 +627,10 @@ export function WarehouseMovementsView() {
                   setProductMenuOpen(false);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
+                className="flex-row items-center justify-between h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
               >
                 <Text
-                  className="text-[13px] text-slate-ink flex-1 pr-2"
+                  className="text-[14px] text-slate-ink flex-1 pr-2"
                   numberOfLines={1}
                 >
                   {selectedSource}
@@ -677,7 +677,7 @@ export function WarehouseMovementsView() {
                   onChangeText={setQuantityText}
                   placeholder="4 sany"
                   placeholderTextColor="#94A3B8"
-                  className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
                 />
               </View>
               <View className="flex-1 gap-1.5">
@@ -689,7 +689,7 @@ export function WarehouseMovementsView() {
                   onChangeText={setZoneText}
                   placeholder="A-Zolagy • P-04"
                   placeholderTextColor="#94A3B8"
-                  className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
                 />
               </View>
             </View>
@@ -704,7 +704,7 @@ export function WarehouseMovementsView() {
                 onChangeText={setWaybillNo}
                 placeholder="#NK-2026-843"
                 placeholderTextColor="#94A3B8"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
 

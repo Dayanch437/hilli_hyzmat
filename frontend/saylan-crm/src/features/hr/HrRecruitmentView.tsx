@@ -71,7 +71,7 @@ function renderCandidateBadge(status: HrCandidateStatus) {
 
 export function HrRecruitmentView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -190,7 +190,7 @@ export function HrRecruitmentView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -201,10 +201,10 @@ export function HrRecruitmentView() {
               Işe almak (Wakansiýa)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Işe Almak we Wakansiýalar (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Açyk wezipeler, kandidatlar bazasy, söhbetdeşlik tertibi we täze
             işgärleri işe kabul etmek.
           </Text>
@@ -227,15 +227,15 @@ export function HrRecruitmentView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Briefcase size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Açyk wakansiýalar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.openVacancies} wezipe
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -246,11 +246,11 @@ export function HrRecruitmentView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi kandidatlar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.totalCandidates} kandidat
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -261,11 +261,11 @@ export function HrRecruitmentView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <CalendarClock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Söhbetdeşlik (Şu hepde)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.interviewsThisWeek} duşuşyk
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -276,11 +276,11 @@ export function HrRecruitmentView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <UserPlus size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Kabul edilenler (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.hiredThisMonth} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -291,7 +291,7 @@ export function HrRecruitmentView() {
 
       {/* Main Split: 64% / 36% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Candidates Table */}
@@ -308,7 +308,7 @@ export function HrRecruitmentView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -320,7 +320,7 @@ export function HrRecruitmentView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -342,7 +342,7 @@ export function HrRecruitmentView() {
                 onChangeText={setLocalSearch}
                 placeholder="Kandidat ady, wezipe ýa-da telefon boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink"
               />
             </View>
             <Pressable
@@ -351,7 +351,7 @@ export function HrRecruitmentView() {
                 const nextIdx = (ids.indexOf(vacancyFilter) + 1) % ids.length;
                 setVacancyFilter(ids[nextIdx]);
               }}
-              className="flex-row items-center gap-1.5 px-3 py-2 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
             >
               <Text className="text-[12.5px] font-medium text-slate-700">
                 {vacancyFilter === "all"
@@ -397,7 +397,7 @@ export function HrRecruitmentView() {
                     <Pressable
                       key={cand.id}
                       onPress={() => setSelectedId(cand.id)}
-                      className={`flex-row items-center px-3 py-3 border-b border-slate-100 ${
+                      className={`crm-row flex-row items-center px-3 py-3 border-b border-slate-100 ${
                         isSelected
                           ? "bg-[#FEF2F2]/75 border-l-4 border-l-brand"
                           : "bg-transparent active:bg-slate-50"
@@ -407,7 +407,7 @@ export function HrRecruitmentView() {
                         <Avatar name={cand.fullName} size="sm" />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {cand.fullName}
@@ -457,7 +457,7 @@ export function HrRecruitmentView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 36 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 36 } : undefined}>
           {/* Selected Candidate Card */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink mb-4">
@@ -470,7 +470,7 @@ export function HrRecruitmentView() {
                   <Avatar name={selectedCandidate.fullName} size="lg" accent />
                   <View className="flex-1">
                     <View className="flex-row flex-wrap items-center gap-2">
-                      <Text className="text-[15px] font-bold text-slate-ink">
+                      <Text className="text-[16px] font-bold text-slate-ink">
                         {selectedCandidate.fullName}
                       </Text>
                       <View className="px-2.5 py-0.5 rounded-full bg-brand">
@@ -491,7 +491,7 @@ export function HrRecruitmentView() {
                     <Text className="text-[12.5px] text-slate-muted">
                       Telefon:
                     </Text>
-                    <Text className="text-[13px] font-semibold text-slate-ink">
+                    <Text className="text-[14px] font-semibold text-slate-ink">
                       {selectedCandidate.phone}
                     </Text>
                   </View>
@@ -499,7 +499,7 @@ export function HrRecruitmentView() {
                     <Text className="text-[12.5px] text-slate-muted">
                       Söhbetdeşlik:
                     </Text>
-                    <Text className="text-[13px] font-semibold text-slate-ink">
+                    <Text className="text-[14px] font-semibold text-slate-ink">
                       {selectedCandidate.interviewAt || "Bellenmedik"}
                     </Text>
                   </View>
@@ -566,7 +566,7 @@ export function HrRecruitmentView() {
                   className="flex-row items-center justify-between gap-2 pb-2.5 border-b border-slate-100"
                 >
                   <View className="flex-1">
-                    <Text className="text-[13.5px] font-semibold text-slate-ink">
+                    <Text className="text-[14px] font-semibold text-slate-ink">
                       {vac.title}
                     </Text>
                     <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -603,13 +603,13 @@ export function HrRecruitmentView() {
             value={vacTitle}
             onChangeText={setVacTitle}
             placeholder="Wezipe ady (Mysal: Skladçy)"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={vacSalary}
             onChangeText={setVacSalary}
             placeholder="Aýlyk şerti (4 000 TMT + Bonus)"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <Button
             label="Wakansiýany aç"
@@ -632,7 +632,7 @@ export function HrRecruitmentView() {
             value={interviewTime}
             onChangeText={setInterviewTime}
             placeholder="Sene we wagt (mysal: 5 Ýanwar, 15:00)"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <Button
             label="Söhbetdeşligi tassykla"

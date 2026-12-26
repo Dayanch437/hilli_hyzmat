@@ -48,7 +48,7 @@ function BatchCard({ record }: { record: BossValuationRecord }) {
     <Card className="gap-3">
       <View className="flex-row flex-wrap items-start justify-between gap-2">
         <View className="flex-1 min-w-[200px]">
-          <Text className="text-[15.5px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             {batch.supplierName} {batch.invoiceNo}
           </Text>
           <Text className="text-[12.5px] text-slate-muted mt-0.5">
@@ -80,7 +80,7 @@ function BatchCard({ record }: { record: BossValuationRecord }) {
             className="flex-row flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3"
           >
             <View className="flex-1 min-w-[170px]">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 {item.name}
               </Text>
               <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -96,7 +96,7 @@ function BatchCard({ record }: { record: BossValuationRecord }) {
               placeholder="Satuw bahasy"
               placeholderTextColor="#64748B"
               accessibilityLabel={`${item.name} satuw bahasy`}
-              className="w-[130px] border border-slate-border rounded-[10px] px-3 h-11 text-[13.5px] text-slate-ink bg-white outline-none"
+              className="w-[130px] border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
             <Text
               className={`w-[92px] text-[12px] font-semibold ${

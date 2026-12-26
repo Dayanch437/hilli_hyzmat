@@ -209,7 +209,7 @@ export function AccountantProfileView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -218,17 +218,17 @@ export function AccountantProfileView() {
             Şahsy profil
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Profil &amp; Şahsy maglumatlar
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Buhgalter işgär hasaby, aragatnaşyk maglumatlary, iş tertibi we şahsy
           duýduryş sazlamalary.
         </Text>
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split-rev gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -261,7 +261,7 @@ export function AccountantProfileView() {
               </Pressable>
             </View>
 
-            <Text className="text-[18px] font-bold text-slate-ink mt-3.5 text-center">
+            <Text className="text-[16px] font-bold text-slate-ink mt-3.5 text-center">
               {watchedFullName || "Aýjemal Gurbanowa"}
             </Text>
 
@@ -284,7 +284,7 @@ export function AccountantProfileView() {
           <View className="flex-row gap-2.5 mt-5">
             <View className="flex-1 bg-slate-50 border border-slate-200 rounded-[10px] p-3 items-center">
               <ShieldCheck size={16} color="#059669" />
-              <Text className="text-[17px] font-bold text-slate-ink mt-1">
+              <Text className="text-[16px] font-bold text-slate-ink mt-1">
                 {data?.monthlyAccuracyPct ?? "-"}%
               </Text>
               <Text className="text-[11px] text-slate-500 mt-0.5">
@@ -306,27 +306,27 @@ export function AccountantProfileView() {
           <View className="border-t border-slate-200 mt-5 pt-4 gap-3">
             <View className="flex-row items-center gap-2.5">
               <Phone size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-700">{watchedPhone}</Text>
+              <Text className="text-[14px] text-slate-700">{watchedPhone}</Text>
             </View>
             <View className="flex-row items-center gap-2.5">
               <Send size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 {watchedTelegram}
               </Text>
             </View>
             <View className="flex-row items-center gap-2.5">
               <Mail size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-700">{watchedEmail}</Text>
+              <Text className="text-[14px] text-slate-700">{watchedEmail}</Text>
             </View>
             <View className="flex-row items-center gap-2.5">
               <Clock size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 {data?.schedule || "-"}
               </Text>
             </View>
             <View className="flex-row items-center gap-2.5">
               <Calendar size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-700">
+              <Text className="text-[14px] text-slate-700">
                 Işe başlan senesi: {data?.startDate || "-"}
               </Text>
             </View>
@@ -364,7 +364,7 @@ export function AccountantProfileView() {
                       onChangeText={onChange}
                       placeholder="Aýjemal Gurbanowa"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-200 rounded-[10px] px-3.5 h-10 text-[13.5px] text-slate-ink bg-white"
+                      className="border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                     />
                   )}
                 />
@@ -388,7 +388,7 @@ export function AccountantProfileView() {
                       onChangeText={onChange}
                       placeholder="+993 65 33-55-77"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-200 rounded-[10px] px-3.5 h-10 text-[13.5px] text-slate-ink bg-white"
+                      className="border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                     />
                   )}
                 />
@@ -414,7 +414,7 @@ export function AccountantProfileView() {
                       onChangeText={onChange}
                       placeholder="@ayjemal_saylan"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-200 rounded-[10px] px-3.5 h-10 text-[13.5px] text-slate-ink bg-white"
+                      className="border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                     />
                   )}
                 />
@@ -440,7 +440,7 @@ export function AccountantProfileView() {
                       autoCapitalize="none"
                       placeholder="ayjemal.g@saylanmebel.tm"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-200 rounded-[10px] px-3.5 h-10 text-[13.5px] text-slate-ink bg-white"
+                      className="border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                     />
                   )}
                 />
@@ -463,9 +463,9 @@ export function AccountantProfileView() {
                   <View>
                     <Pressable
                       onPress={() => setLangDropdownOpen((v) => !v)}
-                      className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3.5 h-10 bg-white"
+                      className="flex-row items-center justify-between border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 bg-white"
                     >
-                      <Text className="text-[13.5px] text-slate-ink">
+                      <Text className="text-[14px] text-slate-ink">
                         {value}
                       </Text>
                       <ChevronDown size={15} color="#64748B" />
@@ -484,7 +484,7 @@ export function AccountantProfileView() {
                             }`}
                           >
                             <Text
-                              className={`text-[13px] ${
+                              className={`text-[14px] ${
                                 value === opt
                                   ? "font-semibold text-[#991B1B]"
                                   : "text-slate-700"
@@ -512,7 +512,7 @@ export function AccountantProfileView() {
                 render={({ field: { onChange, value } }) => (
                   <View className="flex-row items-center justify-between gap-3">
                     <View className="flex-1">
-                      <Text className="text-[13px] font-semibold text-slate-ink">
+                      <Text className="text-[14px] font-semibold text-slate-ink">
                         WhatsApp maliýe hasabatlary
                       </Text>
                       <Text className="text-[12px] text-slate-muted">
@@ -534,7 +534,7 @@ export function AccountantProfileView() {
                 render={({ field: { onChange, value } }) => (
                   <View className="flex-row items-center justify-between gap-3">
                     <View className="flex-1">
-                      <Text className="text-[13px] font-semibold text-slate-ink">
+                      <Text className="text-[14px] font-semibold text-slate-ink">
                         Telegram Logo Tiger ERP duýduryşlary
                       </Text>
                       <Text className="text-[12px] text-slate-muted">
@@ -556,7 +556,7 @@ export function AccountantProfileView() {
                 render={({ field: { onChange, value } }) => (
                   <View className="flex-row items-center justify-between gap-3">
                     <View className="flex-1">
-                      <Text className="text-[13px] font-semibold text-slate-ink">
+                      <Text className="text-[14px] font-semibold text-slate-ink">
                         Täze tölegde sesli duýduryş
                       </Text>
                       <Text className="text-[12px] text-slate-muted">
@@ -606,16 +606,16 @@ export function AccountantProfileView() {
             <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
               Häzirki parol
             </Text>
-            <View className="flex-row items-center border border-slate-200 rounded-[10px] px-3.5 h-10 bg-white">
+            <View className="flex-row items-center border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 bg-white">
               <TextInput
                 value={currentPassword}
                 onChangeText={setCurrentPassword}
                 secureTextEntry={!showCurrent}
                 placeholder="Häzirki parolyňyzy giriziň"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13.5px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
+              <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
                 {showCurrent ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -629,16 +629,16 @@ export function AccountantProfileView() {
             <Text className="text-[12.5px] font-semibold text-slate-700 mb-1.5">
               Täze parol
             </Text>
-            <View className="flex-row items-center border border-slate-200 rounded-[10px] px-3.5 h-10 bg-white">
+            <View className="flex-row items-center border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 bg-white">
               <TextInput
                 value={newPassword}
                 onChangeText={setNewPassword}
                 secureTextEntry={!showNew}
                 placeholder="Azyndan 6 nyşan"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13.5px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
+              <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
                 {showNew ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -658,7 +658,7 @@ export function AccountantProfileView() {
               secureTextEntry={!showNew}
               placeholder="Täze paroly gaýtadan giriziň"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 h-10 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 

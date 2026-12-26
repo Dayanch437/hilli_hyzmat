@@ -50,7 +50,7 @@ function SwitchRow({
       >
         <View className="w-4 h-4 rounded-full bg-white shadow-sm" />
       </View>
-      <Text className="text-[13px] text-slate-700 flex-1">{label}</Text>
+      <Text className="text-[14px] text-slate-700 flex-1">{label}</Text>
     </Pressable>
   );
 }
@@ -108,7 +108,7 @@ export function BossProfileView() {
   };
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-col sm:flex-row sm:items-end justify-between gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -118,10 +118,10 @@ export function BossProfileView() {
               Şahsy Hasap & Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil we Hasap
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
+          <Text className="text-[14px] text-slate-muted mt-1">
             {fullName} — {roleTitle}. Şahsy maglumatlar, howpsuzlyk, bildirişler we hasap gözegçiligi.
           </Text>
         </View>
@@ -135,8 +135,8 @@ export function BossProfileView() {
         />
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
-        <View className="w-full lg:flex-1 gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-start">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-4">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Şahsy maglumatlar
@@ -164,7 +164,7 @@ export function BossProfileView() {
                   <Pressable
                     onPress={() => notConnected("Profil suraty")}
                     accessibilityRole="button"
-                    className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
+                    className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                   >
                     <ImageIcon size={13} color="#475569" />
                     <Text className="text-[12px] font-medium text-slate-ink">
@@ -174,7 +174,7 @@ export function BossProfileView() {
                   <Pressable
                     onPress={() => notConnected("Profil suraty")}
                     accessibilityRole="button"
-                    className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-brand/30 bg-white active:bg-brand-light"
+                    className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-brand/30 bg-white active:bg-brand-light"
                   >
                     <Trash2 size={13} color="#DC2626" />
                     <Text className="text-[12px] font-medium text-[#DC2626]">
@@ -194,7 +194,7 @@ export function BossProfileView() {
                   <TextInput
                     value={fullName}
                     onChangeText={setFullName}
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
                 <View className="flex-1">
@@ -204,7 +204,7 @@ export function BossProfileView() {
                   <TextInput
                     value={roleTitle}
                     onChangeText={setRoleTitle}
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
               </View>
@@ -217,7 +217,7 @@ export function BossProfileView() {
                   <TextInput
                     value={phone}
                     onChangeText={setPhone}
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
                 <View className="flex-1">
@@ -228,7 +228,7 @@ export function BossProfileView() {
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
               </View>
@@ -241,9 +241,9 @@ export function BossProfileView() {
                   <Pressable
                     onPress={() => setLangOpen((o) => !o)}
                     accessibilityRole="button"
-                    className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                    className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
                   >
-                    <Text className="text-[13px] text-slate-ink">{language}</Text>
+                    <Text className="text-[14px] text-slate-ink">{language}</Text>
                     <ChevronDown size={14} color="#64748B" />
                   </Pressable>
                   {langOpen && (
@@ -278,8 +278,8 @@ export function BossProfileView() {
                   <Text className="text-[12px] font-medium text-slate-600 mb-1">
                     Hasap döredilen senesi
                   </Text>
-                  <View className="h-10 justify-center">
-                    <Text className="text-[13px] font-medium text-slate-ink">
+                  <View className="h-11 lg:h-9 justify-center">
+                    <Text className="text-[14px] font-medium text-slate-ink">
                       {data.createdLabel}
                     </Text>
                   </View>
@@ -298,7 +298,7 @@ export function BossProfileView() {
                 Giriş paroly
               </Text>
               <View className="flex-row items-center gap-2.5">
-                <View className="flex-1 border border-slate-border rounded-[8px] px-3 h-10 justify-center bg-slate-canvas">
+                <View className="flex-1 border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 justify-center bg-slate-canvas">
                   <Text className="text-[14px] tracking-widest text-slate-ink">
                     ••••••••••••
                   </Text>
@@ -306,7 +306,7 @@ export function BossProfileView() {
                 <Pressable
                   onPress={() => setPasswordModalOpen(true)}
                   accessibilityRole="button"
-                  className="px-3.5 h-10 rounded-[8px] border border-slate-border bg-white active:bg-slate-50 items-center justify-center"
+                  className="px-3.5 h-11 lg:h-9 rounded-[8px] border border-slate-border bg-white active:bg-slate-50 items-center justify-center"
                 >
                   <Text className="text-[12px] font-semibold text-slate-ink">
                     Paroly üýtget
@@ -316,7 +316,7 @@ export function BossProfileView() {
             </View>
 
             <View className="flex-row items-center justify-between gap-3 pt-1">
-              <Text className="text-[13px] font-medium text-slate-ink flex-1">
+              <Text className="text-[14px] font-medium text-slate-ink flex-1">
                 Iki basgançakly barlag (2FA - WhatsApp / SMS)
               </Text>
               <Pressable
@@ -358,13 +358,13 @@ export function BossProfileView() {
           </Card>
         </View>
 
-        <View className="w-full lg:flex-1 gap-5">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Bildiriş Sazlamalary
             </Text>
             <View className="mb-1">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 Ulgam we WhatsApp habarnamalary
               </Text>
               <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -404,7 +404,7 @@ export function BossProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Berlen görkezmeler
                 </Text>
-                <Text className="text-[17px] font-bold text-slate-ink mt-1">
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
                   {data.stats.directivesThisMonth} sany{" "}
                   <Text className="text-[11px] font-normal text-slate-muted">
                     (Şu aý)
@@ -416,7 +416,7 @@ export function BossProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Tassyklanan bonuslar
                 </Text>
-                <Text className="text-[17px] font-bold text-slate-ink mt-1">
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
                   {formatTmt(data.stats.approvedBonusesTmt)}
                 </Text>
               </View>
@@ -424,7 +424,7 @@ export function BossProfileView() {
             </View>
 
             <View className="gap-2.5">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 Soňky amallar
               </Text>
               {data.activity.map((item) => (
@@ -446,7 +446,7 @@ export function BossProfileView() {
             <Pressable
               onPress={() => setActivityModalOpen(true)}
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[40px] px-3"
+              className="flex-row items-center justify-center gap-2 border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
             >
               <Clock size={14} color="#475569" />
               <Text className="text-[12px] font-semibold text-slate-ink">
@@ -478,7 +478,7 @@ export function BossProfileView() {
               <Text className="text-[11px] font-semibold text-slate-muted">
                 {item.time}
               </Text>
-              <Text className="text-[13px] font-medium text-slate-ink mt-0.5">
+              <Text className="text-[14px] font-medium text-slate-ink mt-0.5">
                 {item.text}
               </Text>
             </View>

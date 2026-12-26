@@ -127,7 +127,7 @@ export function CashierZReportView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <Grid>
         <GridItem mobile={2} tablet={4} desktop={3}>
           <KpiCard
@@ -169,9 +169,9 @@ export function CashierZReportView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col xl:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col xl:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full xl:flex-[62]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Gündelik kassa jemi & Amallar
           </Text>
 
@@ -189,37 +189,37 @@ export function CashierZReportView() {
             <View className="mt-4">
               <View className="bg-slate-canvas border border-slate-100 rounded-[10px] p-4 gap-2.5">
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     Başlangyç kassa galyndysy ({breakdown.opening_time_label})
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {formatTmt(breakdown.opening_balance_tmt)}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     Nagt tölegler ({breakdown.cash_orders_count} sargyt)
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {formatTmt(breakdown.cash_sales_tmt)}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     Karta terminal / POS ({breakdown.pos_orders_count} sargyt)
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {formatTmt(breakdown.pos_sales_tmt)}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     Onlaýn töleg / Web ({breakdown.online_orders_count} sargyt)
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {formatTmt(breakdown.online_sales_tmt)}
                   </Text>
                 </View>
@@ -230,7 +230,7 @@ export function CashierZReportView() {
                   <Text className="text-[14px] font-bold text-slate-ink">
                     Jemi kassa söwdasy ({breakdown.total_orders_count} sargyt)
                   </Text>
-                  <Text className="text-[15px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {formatTmt(breakdown.total_sales_tmt)}
                   </Text>
                 </View>
@@ -240,7 +240,7 @@ export function CashierZReportView() {
                     Kassadaky jemi nagt pul (Bolmaly)
                   </Text>
                   <View className="items-end">
-                    <Text className="text-[15px] font-bold text-slate-ink">
+                    <Text className="text-[16px] font-bold text-slate-ink">
                       {formatTmt(breakdown.expected_cash_drawer_tmt)}
                     </Text>
                     <Text className="text-[11px] text-slate-muted">
@@ -256,7 +256,7 @@ export function CashierZReportView() {
 
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="min-w-[540px] w-full">
-                  <View className="flex-row items-center py-2 px-3 bg-slate-canvas rounded-t-[8px] border-b border-slate-border">
+                  <View className="crm-row flex-row items-center py-2 px-3 bg-slate-canvas rounded-t-[8px] border-b border-slate-border">
                     <Text className="w-[82px] text-[12px] font-semibold text-slate-muted">
                       Sargyt #
                     </Text>
@@ -277,28 +277,28 @@ export function CashierZReportView() {
                   {recentOps.map((op, idx) => (
                     <View
                       key={op.id}
-                      className={`flex-row items-center py-2.5 px-3 ${
+                      className={`crm-row flex-row items-center py-2.5 px-3 ${
                         idx < recentOps.length - 1
                           ? "border-b border-slate-100"
                           : ""
                       }`}
                     >
-                      <Text className="w-[82px] text-[13px] font-semibold text-slate-ink">
+                      <Text className="w-[82px] text-[14px] font-semibold text-slate-ink">
                         {op.orderCode}
                       </Text>
                       <Text
-                        className="flex-[1.5] text-[13px] text-slate-ink pr-2"
+                        className="flex-[1.5] text-[14px] text-slate-ink pr-2"
                         numberOfLines={1}
                       >
                         {op.productName}
                       </Text>
-                      <Text className="w-[120px] text-[13px] text-slate-600 pr-2">
+                      <Text className="w-[120px] text-[14px] text-slate-600 pr-2">
                         {op.paymentMethod}
                       </Text>
-                      <Text className="w-[100px] text-[13px] font-semibold text-slate-ink text-right pr-3">
+                      <Text className="w-[100px] text-[14px] font-semibold text-slate-ink text-right pr-3">
                         {formatTmt(op.amountTmt)}
                       </Text>
-                      <Text className="w-[62px] text-[13px] text-slate-muted text-right">
+                      <Text className="w-[62px] text-[14px] text-slate-muted text-right">
                         {op.timeLabel}
                       </Text>
                     </View>
@@ -326,7 +326,7 @@ export function CashierZReportView() {
                   className="p-4 rounded-[10px] border border-slate-border bg-slate-canvas/60 gap-2"
                 >
                   <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-[13px] font-semibold text-slate-ink">
+                    <Text className="text-[14px] font-semibold text-slate-ink">
                       {bar.label}
                     </Text>
                     <Text className="text-[14px] font-bold text-slate-ink">
@@ -376,12 +376,12 @@ export function CashierZReportView() {
         </Card>
 
         <Card className="w-full xl:flex-[38]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Günüň jemlenmesi & Z-Atçot ýapmak
           </Text>
 
           <View className="flex-row items-center gap-2.5 flex-wrap mb-4">
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Z-Atçot amaly
             </Text>
             {kpi.is_closed ? (
@@ -405,7 +405,7 @@ export function CashierZReportView() {
             {preCloseChecks.map((chk) => (
               <View key={chk.id} className="flex-row items-center gap-2.5">
                 <CheckCircle2 size={16} color="#10B981" />
-                <Text className="text-[13px] text-slate-ink flex-1">
+                <Text className="text-[14px] text-slate-ink flex-1">
                   {chk.label}
                 </Text>
               </View>
@@ -413,8 +413,8 @@ export function CashierZReportView() {
           </View>
 
           <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 mb-4">
-            <View className="flex-row items-center bg-white border border-slate-border rounded-[8px] px-3 h-11">
-              <Text className="text-[13px] font-medium text-slate-ink mr-1.5">
+            <View className="flex-row items-center bg-white border border-slate-border rounded-[8px] px-3 h-11 lg:h-9">
+              <Text className="text-[14px] font-medium text-slate-ink mr-1.5">
                 Kassadaky hakyky nagt pul:
               </Text>
               <TextInput
@@ -425,9 +425,9 @@ export function CashierZReportView() {
                 onChangeText={setActualCashInput}
                 keyboardType="numeric"
                 editable={!kpi.is_closed}
-                className="flex-1 text-[13px] font-bold text-slate-ink outline-none"
+                className="flex-1 min-w-0 text-[14px] font-bold text-slate-ink outline-none"
               />
-              <Text className="text-[13px] font-semibold text-slate-600 ml-1">
+              <Text className="text-[14px] font-semibold text-slate-600 ml-1">
                 TMT
               </Text>
             </View>
@@ -504,21 +504,21 @@ export function CashierZReportView() {
         <View className="gap-4">
           <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 gap-2">
             <View className="flex-row justify-between">
-              <Text className="text-[13px] text-slate-muted">Jemi kassa</Text>
-              <Text className="text-[13px] font-bold text-slate-ink">
+              <Text className="text-[14px] text-slate-muted">Jemi kassa</Text>
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {formatTmt(kpi.total_today_tmt)}
               </Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-[13px] text-slate-muted">Çekleriň sany</Text>
-              <Text className="text-[13px] font-bold text-slate-ink">
+              <Text className="text-[14px] text-slate-muted">Çekleriň sany</Text>
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {kpi.receipts_count} çek
               </Text>
             </View>
             <View className="flex-row justify-between">
-              <Text className="text-[13px] text-slate-muted">Nagt tapawudy</Text>
+              <Text className="text-[14px] text-slate-muted">Nagt tapawudy</Text>
               <Text
-                className={`text-[13px] font-bold ${
+                className={`text-[14px] font-bold ${
                   cashMatches ? "text-[#10B981]" : "text-[#B45309]"
                 }`}
               >
@@ -534,7 +534,7 @@ export function CashierZReportView() {
               placeholder="Tapawudyň sebäbi"
               placeholderTextColor="#64748B"
               accessibilityLabel="Tapawudyň sebäbi"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           ) : null}
 
@@ -569,24 +569,24 @@ export function CashierZReportView() {
           <View className="gap-4">
             <View className="bg-slate-canvas border border-slate-border rounded-[10px] p-3.5 gap-2">
               <View className="flex-row justify-between">
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   Başlangyç galyndy
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {formatTmt(xReportData.opening_balance_tmt)}
                 </Text>
               </View>
               <View className="flex-row justify-between">
-                <Text className="text-[13px] text-slate-600">Nagt söwda</Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] text-slate-600">Nagt söwda</Text>
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {formatTmt(xReportData.cash_sales_tmt)}
                 </Text>
               </View>
               <View className="flex-row justify-between">
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   Karta & Onlaýn
                 </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   {formatTmt(xReportData.card_sales_tmt)}
                 </Text>
               </View>
@@ -595,7 +595,7 @@ export function CashierZReportView() {
                 <Text className="text-[14px] font-bold text-slate-ink">
                   Jemi ({xReportData.receipts_count} çek)
                 </Text>
-                <Text className="text-[15px] font-bold text-brand">
+                <Text className="text-[16px] font-bold text-brand">
                   {formatTmt(xReportData.total_sales_tmt)}
                 </Text>
               </View>

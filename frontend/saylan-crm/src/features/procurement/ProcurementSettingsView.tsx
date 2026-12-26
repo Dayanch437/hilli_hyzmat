@@ -103,7 +103,7 @@ function GreenToggle({
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value }}
-      className="min-w-[44px] min-h-[44px] items-end justify-center"
+      className="min-w-[44px] min-h-[44px] lg:min-h-[36px] items-end justify-center"
     >
       <View
         className={`w-11 h-6 rounded-full p-0.5 justify-center ${
@@ -148,7 +148,7 @@ function SettingsDropdownRow<T extends string | number>({
           accessibilityRole="button"
           accessibilityLabel={label}
           accessibilityState={{ expanded: isOpen }}
-          className="flex-row items-center justify-between bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]"
+          className="flex-row items-center justify-between bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px]"
         >
           <Text
             className="text-[12.5px] text-slate-ink flex-1 pr-2"
@@ -169,7 +169,7 @@ function SettingsDropdownRow<T extends string | number>({
                   onPress={() => onSelect(opt.value)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`flex-row items-center justify-between px-3 min-h-[40px] ${
+                  className={`flex-row items-center justify-between px-3 min-h-[44px] lg:min-h-[36px] ${
                     idx < options.length - 1 ? "border-b border-[#F1F5F9]" : ""
                   } ${selected ? "bg-[#FEF2F2]" : "bg-white"}`}
                 >
@@ -195,8 +195,8 @@ function SettingsDropdownRow<T extends string | number>({
 
 export function ProcurementSettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
-  const isTablet = width >= 768 && width < 1080;
+  const isWide = width >= 1024;
+  const isTablet = width >= 600 && width < 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -309,7 +309,7 @@ export function ProcurementSettingsView() {
     : "w-full";
 
   return (
-    <View className="gap-3.5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
@@ -321,7 +321,7 @@ export function ProcurementSettingsView() {
           </View>
           <Text
             className={`${
-              isWide ? "text-[21px]" : "text-[18px]"
+              isWide ? "text-[21px]" : "text-[16px]"
             } font-bold text-slate-ink tracking-tight`}
           >
             Üpjünçilik we Satyn Alyş Sazlamalary (Guwanç M.)
@@ -341,8 +341,8 @@ export function ProcurementSettingsView() {
         />
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Banknote size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -357,7 +357,7 @@ export function ProcurementSettingsView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Scale size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -372,7 +372,7 @@ export function ProcurementSettingsView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Clock size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -387,7 +387,7 @@ export function ProcurementSettingsView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Bell size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -403,14 +403,14 @@ export function ProcurementSettingsView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-4" : "gap-3.5"}`}>
         <Card className={isWide ? "flex-[62] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
-          <Text className="text-[15px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Satyn Alyş we Üpjünçilik Sazlamalary
           </Text>
 
           <View className="mt-3 gap-2.5">
-            <Text className="text-[13px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               1. Satyn Alyş we Baha Düzgünleri
             </Text>
 
@@ -472,7 +472,7 @@ export function ProcurementSettingsView() {
           <View className="h-[1px] bg-[#E2E8F0] my-3.5" />
 
           <View className="gap-2.5">
-            <Text className="text-[13px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               2. Sklad Talaplary we Awtomatlaşdyrma
             </Text>
 
@@ -578,9 +578,9 @@ export function ProcurementSettingsView() {
           </View>
         </Card>
 
-        <View className={isWide ? "flex-[38] gap-3.5" : "gap-3.5"}>
+        <View className={`crm-stack ${isWide ? "flex-[38] gap-3.5" : "gap-3.5"}`}>
           <Card className="rounded-[12px] p-4">
-            <Text className="text-[15px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Howpsuzlyk & Şahsy Sazlamalar
             </Text>
             <Text className="text-[12px] text-slate-600 mt-0.5">
@@ -592,7 +592,7 @@ export function ProcurementSettingsView() {
                 <Text className="text-[12px] font-medium text-slate-700">
                   Häzirki parol
                 </Text>
-                <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] pl-3 pr-1 min-h-[44px]">
+                <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] pl-3 pr-1 min-h-[44px] lg:min-h-[36px]">
                   <TextInput
                     value={currentPassword}
                     onChangeText={(v) => {
@@ -602,7 +602,7 @@ export function ProcurementSettingsView() {
                     placeholder="Häzirki parol"
                     placeholderTextColor="#64748B"
                     secureTextEntry={!showCurrentPw}
-                    className="flex-1 min-w-0 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowCurrentPw((p) => !p)}
@@ -612,7 +612,7 @@ export function ProcurementSettingsView() {
                         ? "Häzirki paroly gizle"
                         : "Häzirki paroly görkez"
                     }
-                    className="w-10 h-10 items-center justify-center"
+                    className="w-11 lg:w-9 h-11 lg:h-9 items-center justify-center"
                   >
                     {showCurrentPw ? (
                       <EyeOff size={15} color="#475569" />
@@ -627,7 +627,7 @@ export function ProcurementSettingsView() {
                 <Text className="text-[12px] font-medium text-slate-700">
                   Täze parol
                 </Text>
-                <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] pl-3 pr-1 min-h-[44px]">
+                <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] pl-3 pr-1 min-h-[44px] lg:min-h-[36px]">
                   <TextInput
                     value={newPassword}
                     onChangeText={(v) => {
@@ -637,7 +637,7 @@ export function ProcurementSettingsView() {
                     placeholder="Min. 6 simwol"
                     placeholderTextColor="#64748B"
                     secureTextEntry={!showNewPw}
-                    className="flex-1 min-w-0 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowNewPw((p) => !p)}
@@ -645,7 +645,7 @@ export function ProcurementSettingsView() {
                     accessibilityLabel={
                       showNewPw ? "Täze paroly gizle" : "Täze paroly görkez"
                     }
-                    className="w-10 h-10 items-center justify-center"
+                    className="w-11 lg:w-9 h-11 lg:h-9 items-center justify-center"
                   >
                     {showNewPw ? (
                       <EyeOff size={15} color="#475569" />
@@ -696,7 +696,7 @@ export function ProcurementSettingsView() {
           </Card>
 
           <Card className="rounded-[12px] p-4">
-            <Text className="text-[15px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               ERP we Sklad Integrasiýa Sazlamalary
             </Text>
 

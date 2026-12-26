@@ -229,7 +229,7 @@ export function CashierProfileView() {
   const avatarTextStyles = ["text-brand", "text-[#047857]", "text-[#1D4ED8]"];
 
   return (
-    <View className="flex-col lg:flex-row gap-5 items-start">
+    <View className="crm-grid crm-split-rev flex-col lg:flex-row gap-3 lg:gap-4 items-start">
       <Card className="w-full lg:flex-[32]">
         <View className="items-center pt-2 pb-5 border-b border-slate-100">
           <View className="relative">
@@ -278,11 +278,11 @@ export function CashierProfileView() {
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <Calendar size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-600">
+              <Text className="text-[14px] text-slate-600">
                 Işe başlan senesi:
               </Text>
             </View>
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               {profile.startDate}
             </Text>
           </View>
@@ -290,9 +290,9 @@ export function CashierProfileView() {
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <CheckCircle2 size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-600">Şu aýky KPI:</Text>
+              <Text className="text-[14px] text-slate-600">Şu aýky KPI:</Text>
             </View>
-            <Text className="text-[13px] font-bold text-[#10B981]">
+            <Text className="text-[14px] font-bold text-[#10B981]">
               {profile.monthlyKpiPct}%
             </Text>
           </View>
@@ -300,9 +300,9 @@ export function CashierProfileView() {
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <Award size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-600">Şu aýky bonus:</Text>
+              <Text className="text-[14px] text-slate-600">Şu aýky bonus:</Text>
             </View>
-            <Text className="text-[13px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               {formatTmt(profile.monthlyBonusTmt)}
             </Text>
           </View>
@@ -312,10 +312,10 @@ export function CashierProfileView() {
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <Phone size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-600">WhatsApp:</Text>
+              <Text className="text-[14px] text-slate-600">WhatsApp:</Text>
             </View>
             <View className="flex-row items-center gap-1">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 {watchedPhone || profile.phone}
               </Text>
               <Check size={14} color="#10B981" />
@@ -325,10 +325,10 @@ export function CashierProfileView() {
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <Send size={15} color="#64748B" />
-              <Text className="text-[13px] text-slate-600">Telegram:</Text>
+              <Text className="text-[14px] text-slate-600">Telegram:</Text>
             </View>
             <View className="flex-row items-center gap-1">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 {watchedTelegram || profile.telegram}
               </Text>
               <Check size={14} color="#10B981" />
@@ -347,9 +347,9 @@ export function CashierProfileView() {
         </View>
       </Card>
 
-      <View className="w-full lg:flex-[68] gap-5">
+      <View className="w-full lg:flex-[68] gap-3 lg:gap-4">
         <Card>
-          <Text className="text-[17px] font-semibold text-slate-ink mb-4">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-4">
             Şahsy maglumatlar
           </Text>
 
@@ -368,7 +368,7 @@ export function CashierProfileView() {
                       onChangeText={onChange}
                       placeholder="Ady we familiýasy"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 text-[13.5px] text-slate-ink outline-none"
+                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink outline-none"
                     />
                   )}
                 />
@@ -383,8 +383,8 @@ export function CashierProfileView() {
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
                   Wezipesi
                 </Text>
-                <View className="border border-slate-border bg-slate-canvas rounded-[10px] px-3.5 h-11 justify-center">
-                  <Text className="text-[13.5px] text-slate-600">
+                <View className="border border-slate-border bg-slate-canvas rounded-[10px] px-3.5 h-11 lg:h-9 justify-center">
+                  <Text className="text-[14px] text-slate-600">
                     {profile.position}
                   </Text>
                 </View>
@@ -405,7 +405,7 @@ export function CashierProfileView() {
                       onChangeText={onChange}
                       placeholder="+993 64 55-22-11"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 text-[13.5px] text-slate-ink outline-none"
+                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink outline-none"
                     />
                   )}
                 />
@@ -429,7 +429,7 @@ export function CashierProfileView() {
                       onChangeText={onChange}
                       placeholder="@ayna_saylan"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 text-[13.5px] text-slate-ink outline-none"
+                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink outline-none"
                     />
                   )}
                 />
@@ -457,7 +457,7 @@ export function CashierProfileView() {
                       autoCapitalize="none"
                       placeholder="ayna.m@saylanmebel.tm"
                       placeholderTextColor="#94A3B8"
-                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 text-[13.5px] text-slate-ink outline-none"
+                      className="border border-slate-border bg-white rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink outline-none"
                     />
                   )}
                 />
@@ -472,8 +472,8 @@ export function CashierProfileView() {
                 <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
                   Iş tertibi
                 </Text>
-                <View className="border border-slate-border bg-slate-canvas rounded-[10px] px-3.5 h-11 justify-center">
-                  <Text className="text-[13.5px] text-slate-600">
+                <View className="border border-slate-border bg-slate-canvas rounded-[10px] px-3.5 h-11 lg:h-9 justify-center">
+                  <Text className="text-[14px] text-slate-600">
                     {profile.schedule}
                   </Text>
                 </View>
@@ -491,13 +491,13 @@ export function CashierProfileView() {
         </Card>
 
         <Card>
-          <Text className="text-[17px] font-semibold text-slate-ink mb-4">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-4">
             Bildirişler & Howpsuzlyk
           </Text>
 
           <View className="flex-col md:flex-row gap-6">
             <View className="flex-1 gap-3.5">
-              <Text className="text-[13px] font-semibold text-slate-ink mb-0.5">
+              <Text className="text-[14px] font-semibold text-slate-ink mb-0.5">
                 Bildiriş sazlamalary
               </Text>
 
@@ -511,7 +511,7 @@ export function CashierProfileView() {
                       onChange={onChange}
                       accessibilityLabel="WhatsApp arkaly başlygyň görkezmeleri"
                     />
-                    <Text className="text-[13px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       WhatsApp arkaly başlygyň görkezmeleri
                     </Text>
                   </View>
@@ -528,7 +528,7 @@ export function CashierProfileView() {
                       onChange={onChange}
                       accessibilityLabel="Telegram gyssagly bildirişleri"
                     />
-                    <Text className="text-[13px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       Telegram gyssagly bildirişleri
                     </Text>
                   </View>
@@ -545,7 +545,7 @@ export function CashierProfileView() {
                       onChange={onChange}
                       accessibilityLabel="Täze sargyt gelende sesli duýduryş"
                     />
-                    <Text className="text-[13px] text-slate-ink flex-1">
+                    <Text className="text-[14px] text-slate-ink flex-1">
                       Täze sargyt gelende sesli duýduryş
                     </Text>
                   </View>
@@ -556,7 +556,7 @@ export function CashierProfileView() {
             <View className="hidden md:flex w-[1px] bg-slate-100" />
 
             <View className="flex-1 gap-3">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 Howpsuzlyk & Dil
               </Text>
 
@@ -571,9 +571,9 @@ export function CashierProfileView() {
                     <Pressable
                       onPress={() => setLangDropdownOpen((v) => !v)}
                       accessibilityRole="button"
-                      className="flex-row items-center justify-between bg-white border border-slate-border rounded-[10px] px-3.5 h-10 active:bg-slate-50"
+                      className="flex-row items-center justify-between bg-white border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 active:bg-slate-50"
                     >
-                      <Text className="text-[13px] text-slate-ink">{value}</Text>
+                      <Text className="text-[14px] text-slate-ink">{value}</Text>
                       <ChevronDown size={15} color="#64748B" />
                     </Pressable>
                     {langDropdownOpen ? (
@@ -590,7 +590,7 @@ export function CashierProfileView() {
                             }`}
                           >
                             <Text
-                              className={`text-[13px] ${
+                              className={`text-[14px] ${
                                 opt === value
                                   ? "font-semibold text-brand"
                                   : "text-slate-ink"
@@ -641,16 +641,16 @@ export function CashierProfileView() {
             <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
               Häzirki parol
             </Text>
-            <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 h-11">
+            <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9">
               <TextInput
                 value={currentPassword}
                 onChangeText={setCurrentPassword}
                 secureTextEntry={!showCurrent}
                 placeholder="Häzirki parolyňyz"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13.5px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
+              <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrent((v) => !v)}>
                 {showCurrent ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -664,16 +664,16 @@ export function CashierProfileView() {
             <Text className="text-[12.5px] font-medium text-slate-600 mb-1.5">
               Täze parol
             </Text>
-            <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 h-11">
+            <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9">
               <TextInput
                 value={newPassword}
                 onChangeText={setNewPassword}
                 secureTextEntry={!showNew}
                 placeholder="Azyndan 4 simwol"
                 placeholderTextColor="#94A3B8"
-                className="flex-1 text-[13.5px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
+              <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNew((v) => !v)}>
                 {showNew ? (
                   <EyeOff size={16} color="#64748B" />
                 ) : (
@@ -693,7 +693,7 @@ export function CashierProfileView() {
               secureTextEntry={!showNew}
               placeholder="Täze paroly gaýtadan giriziň"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13.5px] text-slate-ink outline-none"
+              className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink outline-none"
             />
           </View>
 

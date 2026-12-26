@@ -36,7 +36,7 @@ import { DeliveryRouteStop } from "@/types/crm";
 
 export function DeliveryRouteView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -125,16 +125,16 @@ export function DeliveryRouteView() {
       : routeData.etaOverlay.distanceEta;
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
+    <View className="gap-3 lg:gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Jemi aralyk / Ugur
             </Text>
             <Navigation size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.totalDistanceLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -144,12 +144,12 @@ export function DeliveryRouteView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Şu wagtky ýagdaý
             </Text>
             <Truck size={18} color="#475569" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.currentStatusLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -159,12 +159,12 @@ export function DeliveryRouteView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Garaşylýan wagt
             </Text>
             <Clock size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.etaLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -174,7 +174,7 @@ export function DeliveryRouteView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Ulag & Ýangyç
             </Text>
             <Gauge size={18} color="#475569" />
@@ -192,7 +192,7 @@ export function DeliveryRouteView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-half gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         <Card
@@ -201,7 +201,7 @@ export function DeliveryRouteView() {
         >
           <View className="flex-row items-start justify-between flex-wrap gap-2 mb-4">
             <View>
-              <Text className="text-[17px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Marşrut & Duralgalar
               </Text>
               <Text className="text-[12.5px] text-slate-muted mt-0.5">
@@ -212,7 +212,7 @@ export function DeliveryRouteView() {
             <Pressable
               onPress={handleOptimize}
               disabled={optimizeMutation.isPending}
-              className="flex-row items-center gap-1.5 px-3 py-2 rounded-[9px] border border-slate-border bg-white active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[9px] border border-slate-border bg-white active:bg-slate-50"
             >
               <Settings size={14} color="#475569" />
               <Text className="text-[12.5px] font-medium text-slate-ink">
@@ -300,7 +300,7 @@ export function DeliveryRouteView() {
                             <View className="flex-row flex-wrap items-center gap-2 mt-2">
                               <Pressable
                                 onPress={() => callPhone(stop.customerPhone)}
-                                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
+                                className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                               >
                                 <Phone size={13} color="#475569" />
                                 <Text className="text-[12px] font-medium text-slate-ink">
@@ -310,7 +310,7 @@ export function DeliveryRouteView() {
 
                               <Pressable
                                 onPress={() => handleOpenExternalMap("google")}
-                                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
+                                className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                               >
                                 <Compass size={13} color="#475569" />
                                 <Text className="text-[12px] font-medium text-slate-ink">
@@ -357,7 +357,7 @@ export function DeliveryRouteView() {
         >
           <View className="flex-1">
             <View className="flex-row items-center justify-between mb-3">
-              <Text className="text-[17px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Ýol kartasy (Aşgabat şäheri)
               </Text>
               {navActive ? (
@@ -370,7 +370,7 @@ export function DeliveryRouteView() {
               ) : null}
             </View>
 
-            <View className="relative w-full h-[430px] rounded-[12px] border border-slate-border overflow-hidden bg-[#E5EAF0]">
+            <View className="relative w-full h-[320px] rounded-[12px] border border-slate-border overflow-hidden bg-[#E5EAF0]">
               <Svg
                 width="100%"
                 height="100%"
@@ -532,7 +532,7 @@ export function DeliveryRouteView() {
               </View>
 
               <View className="absolute top-3 left-3 bg-white/95 border border-slate-border rounded-[12px] px-3.5 py-2.5 shadow-sm max-w-[235px]">
-                <Text className="text-[13.5px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   {activeOverlayTitle}
                 </Text>
                 <Text className="text-[12px] text-slate-600 mt-0.5">
@@ -649,7 +649,7 @@ export function DeliveryRouteView() {
 
             <Pressable
               onPress={handleToggleVoice}
-              className={`flex-row items-center justify-center gap-1.5 px-3 py-2.5 rounded-[9px] border ${
+              className={`flex-row items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[9px] border ${
                 voiceEnabled
                   ? "bg-white border-slate-border active:bg-slate-50"
                   : "bg-slate-100 border-slate-border"

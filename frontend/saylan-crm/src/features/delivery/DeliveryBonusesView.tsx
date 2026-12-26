@@ -33,7 +33,7 @@ const PAGE_SIZE = 5;
 
 export function DeliveryBonusesView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -113,16 +113,16 @@ export function DeliveryBonusesView() {
   ];
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
+    <View className="gap-3 lg:gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Şu aýky jemi bonus
             </Text>
             <Award size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(data.kpi.monthTotalTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -135,12 +135,12 @@ export function DeliveryBonusesView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Şu günki gazanç
             </Text>
             <Banknote size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             +{formatTmt(data.kpi.todayEarnedTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -150,12 +150,12 @@ export function DeliveryBonusesView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Müşderi kanagatlylygy
             </Text>
             <ThumbsUp size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {data.kpi.satisfactionPct}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -168,12 +168,12 @@ export function DeliveryBonusesView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Töleg senesi
             </Text>
             <Calendar size={18} color="#475569" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {data.kpi.payoutDateLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -183,14 +183,14 @@ export function DeliveryBonusesView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         <Card
           className="rounded-[12px]"
           style={isWide ? { flex: 62 } : undefined}
         >
-          <Text className="text-[17px] font-bold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3.5">
             Bonuslaryň taryhy ({monthLabel()})
           </Text>
 
@@ -211,7 +211,7 @@ export function DeliveryBonusesView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13.5px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -230,7 +230,7 @@ export function DeliveryBonusesView() {
               className="rounded-[12px] border border-slate-border bg-white overflow-hidden"
               style={{ minWidth: 560, width: "100%" }}
             >
-              <View className="flex-row items-center bg-[#F8FAFC] border-b border-slate-border px-4 py-3">
+              <View className="crm-row flex-row items-center bg-[#F8FAFC] border-b border-slate-border px-4 py-3">
                 <Text className="w-[130px] text-[12.5px] font-semibold text-slate-600">
                   Sene / Sargyt
                 </Text>
@@ -253,22 +253,22 @@ export function DeliveryBonusesView() {
                 visibleRows.map((row, idx) => (
                   <View
                     key={row.id}
-                    className={`flex-row items-center px-4 py-3.5 ${
+                    className={`crm-row flex-row items-center px-4 py-3.5 ${
                       idx < visibleRows.length - 1
                         ? "border-b border-slate-100"
                         : ""
                     }`}
                   >
-                    <Text className="w-[130px] text-[13px] font-medium text-slate-ink">
+                    <Text className="w-[130px] text-[14px] font-medium text-slate-ink">
                       {row.dateCode}
                     </Text>
                     <Text
-                      className="flex-1 text-[13px] text-slate-ink pr-2"
+                      className="flex-1 text-[14px] text-slate-ink pr-2"
                       numberOfLines={2}
                     >
                       {row.reason}
                     </Text>
-                    <Text className="w-[96px] text-[13.5px] font-bold text-[#15803D] text-right pr-3">
+                    <Text className="w-[96px] text-[14px] font-bold text-[#15803D] text-right pr-3">
                       +{formatTmt(row.amountTmt)}
                     </Text>
                     <View className="w-[104px] items-center">
@@ -320,12 +320,12 @@ export function DeliveryBonusesView() {
           style={isWide ? { flex: 38 } : undefined}
         >
           <View className="gap-4">
-            <Text className="text-[17px] font-bold text-slate-ink pb-3 border-b border-slate-border">
+            <Text className="text-[16px] font-bold text-slate-ink pb-3 border-b border-slate-border">
               Aýlyk bonus maksady & Kadalary
             </Text>
 
             <View className="gap-2.5">
-              <Text className="text-[13.5px] font-bold text-slate-ink">
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {data.goal.title}
               </Text>
               <View className="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
@@ -350,10 +350,10 @@ export function DeliveryBonusesView() {
               <View className="gap-2">
                 {data.rules.map((rule) => (
                   <View key={rule} className="flex-row items-start gap-2">
-                    <Text className="text-[13px] font-bold text-slate-500">
+                    <Text className="text-[14px] font-bold text-slate-500">
                       •
                     </Text>
-                    <Text className="text-[13px] text-slate-600 flex-1">
+                    <Text className="text-[14px] text-slate-600 flex-1">
                       {rule}
                     </Text>
                   </View>
@@ -366,7 +366,7 @@ export function DeliveryBonusesView() {
             <Pressable
               onPress={handleExportPdf}
               disabled={exportPdfMutation.isPending}
-              className={`flex-1 min-w-[165px] min-h-[40px] px-3 py-2 rounded-[9px] bg-brand items-center justify-center ${
+              className={`flex-1 min-w-[165px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] bg-brand items-center justify-center ${
                 exportPdfMutation.isPending ? "opacity-60" : "active:opacity-90"
               }`}
             >
@@ -382,7 +382,7 @@ export function DeliveryBonusesView() {
 
             <Pressable
               onPress={() => setQuestionModalOpen(true)}
-              className="flex-1 min-w-[145px] min-h-[40px] px-3 py-2 rounded-[9px] border border-brand bg-white items-center justify-center active:bg-[#FEF2F2]"
+              className="flex-1 min-w-[145px] min-h-[44px] lg:min-h-[36px] px-3 py-2 rounded-[9px] border border-brand bg-white items-center justify-center active:bg-[#FEF2F2]"
             >
               <Text
                 className="text-[12.5px] font-semibold text-brand"
@@ -410,7 +410,7 @@ export function DeliveryBonusesView() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="border border-slate-border rounded-[10px] p-3 text-[13.5px] text-slate-ink bg-[#F8FAFC] min-h-[100px]"
+            className="border border-slate-border rounded-[10px] p-3 text-[14px] text-slate-ink bg-[#F8FAFC] min-h-[100px]"
           />
           <Button
             label="Soragy ugrat"

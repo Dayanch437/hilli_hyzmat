@@ -109,7 +109,7 @@ function renderOrderStatusPill(
 
 export function LogisticsOrdersView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -256,7 +256,7 @@ export function LogisticsOrdersView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -267,10 +267,10 @@ export function LogisticsOrdersView() {
               Daşary ýurt sargytlary
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Daşary Ýurt Sargytlary we Üpjünçiler
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Türkiýe, Hytaý we beýleki zawodlara berlen sargytlar, önümçilik
             ýagdaýy, ýükleme seneleri we konteýner yzarlaýyşy.
           </Text>
@@ -292,7 +292,7 @@ export function LogisticsOrdersView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Package size={16} color="#991B1B" />
@@ -300,7 +300,7 @@ export function LogisticsOrdersView() {
               Aktiw sargytlar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.activeOrdersCount} sargyt
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -315,7 +315,7 @@ export function LogisticsOrdersView() {
               Önümçilikde (Zawodda)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.inProductionCount} sargyt
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -330,7 +330,7 @@ export function LogisticsOrdersView() {
               Ýolda / Konteýnerde
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.inTransitContainers} konteýner
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -345,7 +345,7 @@ export function LogisticsOrdersView() {
               Jemi sargyt bahasy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.totalOrdersValueUsd)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -355,7 +355,7 @@ export function LogisticsOrdersView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 64% / Right 36%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card: Foreign Orders Table */}
         <Card
           className={
@@ -389,7 +389,7 @@ export function LogisticsOrdersView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-[#991B1B]"
                           : "font-medium text-slate-muted"
@@ -404,14 +404,14 @@ export function LogisticsOrdersView() {
 
             {/* Search + Country Dropdown */}
             <View className="mt-3.5 flex-row flex-wrap items-center gap-2.5 z-20">
-              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
                 <Search size={15} color="#94A3B8" />
                 <TextInput
                   value={localSearch}
                   onChangeText={setLocalSearch}
                   placeholder="Sargyt #, zawod, ýurt ýa-da konteýner boýunça gözleg..."
                   placeholderTextColor="#94A3B8"
-                  className="flex-1 text-[13px] text-slate-ink outline-none"
+                  className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                 />
               </View>
 
@@ -419,9 +419,9 @@ export function LogisticsOrdersView() {
                 <Pressable
                   onPress={() => setCountryMenuOpen((prev) => !prev)}
                   accessibilityRole="button"
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {countryFilter === "all" ? "Ähli ýurtlar" : countryFilter}
                   </Text>
                   <ChevronDown size={15} color="#64748B" />
@@ -517,7 +517,7 @@ export function LogisticsOrdersView() {
                       key={order.id}
                       onPress={() => setSelectedId(order.id)}
                       accessibilityRole="button"
-                      className={`flex-row items-center px-5 py-3.5 ${
+                      className={`crm-row flex-row items-center px-5 py-3.5 ${
                         idx < filteredItems.length - 1
                           ? "border-b border-[#E2E8F0]"
                           : ""
@@ -529,7 +529,7 @@ export function LogisticsOrdersView() {
                       }
                     >
                       <View className="w-[155px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {order.orderCode}
                         </Text>
                         <Text
@@ -541,25 +541,25 @@ export function LogisticsOrdersView() {
                       </View>
 
                       <View className="flex-1 min-w-[130px] pr-2">
-                        <Text className="text-[13px] font-medium text-slate-ink">
+                        <Text className="text-[14px] font-medium text-slate-ink">
                           {order.country} • {order.transportLabel}
                         </Text>
                       </View>
 
                       <View className="w-[90px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {order.qty} toplum
                         </Text>
                       </View>
 
                       <View className="w-[90px] pr-2">
-                        <Text className="text-[13px] font-semibold text-slate-ink">
+                        <Text className="text-[14px] font-semibold text-slate-ink">
                           {formatUsdSpaced(order.totalUsd)}
                         </Text>
                       </View>
 
                       <View className="w-[100px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {order.etaShort}
                         </Text>
                       </View>
@@ -579,13 +579,13 @@ export function LogisticsOrdersView() {
         </Card>
 
         {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-4" : "gap-4"}`}>
           {/* Card 1: Selected Order Detail + 4-Step Stepper */}
           {selectedOrder ? (
             <Card className="rounded-[12px] gap-4">
               <View className="gap-1">
                 <View className="flex-row items-center justify-between gap-2 flex-wrap">
-                  <Text className="text-[15.5px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     Saýlanan Sargyt — {selectedOrder.orderCode}
                   </Text>
                   {renderOrderStatusPill(
@@ -735,7 +735,7 @@ export function LogisticsOrdersView() {
 
           {/* Card 2: Quick Import Order Form */}
           <Card className="rounded-[12px] gap-3.5">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Çalt Import Sargydy Goşmak
             </Text>
 
@@ -750,10 +750,10 @@ export function LogisticsOrdersView() {
                   setQuickTransportOpen(false);
                 }}
                 accessibilityRole="button"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
               >
                 <Text
-                  className="text-[13px] font-medium text-slate-ink flex-1 pr-2"
+                  className="text-[14px] font-medium text-slate-ink flex-1 pr-2"
                   numberOfLines={1}
                 >
                   {QUICK_SUPPLIERS[quickSupplierIdx].label}
@@ -799,7 +799,7 @@ export function LogisticsOrdersView() {
                   value={quickQtyText}
                   onChangeText={setQuickQtyText}
                   placeholder="30 toplum"
-                  className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                  className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
                 />
               </View>
 
@@ -813,10 +813,10 @@ export function LogisticsOrdersView() {
                     setQuickSupplierOpen(false);
                   }}
                   accessibilityRole="button"
-                  className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
+                  className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
                 >
                   <Text
-                    className="text-[13px] font-medium text-slate-ink flex-1 pr-1"
+                    className="text-[14px] font-medium text-slate-ink flex-1 pr-1"
                     numberOfLines={1}
                   >
                     {TRANSPORT_OPTIONS[quickTransportIdx]}
@@ -908,7 +908,7 @@ export function LogisticsOrdersView() {
                 value={modalQty}
                 onChangeText={setModalQty}
                 keyboardType="numeric"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
             <View className="flex-1 gap-1.5">
@@ -919,7 +919,7 @@ export function LogisticsOrdersView() {
                 value={modalTotalUsd}
                 onChangeText={setModalTotalUsd}
                 keyboardType="numeric"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
           </View>
@@ -959,7 +959,7 @@ export function LogisticsOrdersView() {
                 value={modalEta}
                 onChangeText={setModalEta}
                 placeholder="24 Ýanwar"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
               />
             </View>
           </View>
@@ -993,7 +993,7 @@ export function LogisticsOrdersView() {
         {selectedOrder ? (
           <View className="gap-3.5">
             <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-1.5">
-              <Text className="text-[13.5px] font-bold text-slate-ink">
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {selectedOrder.supplierContactName}
               </Text>
               <Text className="text-[12.5px] text-slate-600">

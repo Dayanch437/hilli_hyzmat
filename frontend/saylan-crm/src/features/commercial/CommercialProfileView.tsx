@@ -28,7 +28,7 @@ import { useUiStore } from "@/store/uiStore";
 
 export function CommercialProfileView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
   const showToast = useUiStore((s) => s.showToast);
 
   const { data, isLoading, refetch } = useCommercialProfileQuery();
@@ -88,7 +88,7 @@ export function CommercialProfileView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -99,10 +99,10 @@ export function CommercialProfileView() {
               Şahsy Profil
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil — {identity.fullName}
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Kommersiýa direktorynyň şahsy maglumatlary, wezipe derejesi, zähmet
             şertnamasy we ulgamdaky aktiwlik taryhy.
           </Text>
@@ -122,11 +122,11 @@ export function CommercialProfileView() {
           <Card key={c.label} className="flex-1 min-w-[210px] rounded-[12px]">
             <View className="flex-row items-center gap-2">
               {c.icon}
-              <Text className="text-[13px] font-medium text-slate-600">
+              <Text className="text-[14px] font-medium text-slate-600">
                 {c.label}
               </Text>
             </View>
-            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
               {c.value}
             </Text>
             <Text className="text-[12px] text-slate-muted mt-1">{c.sub}</Text>
@@ -135,7 +135,7 @@ export function CommercialProfileView() {
       </View>
 
       {/* Main: 64 / 36 */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card */}
         <Card className={isWide ? "flex-[64] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink pb-3 border-b border-[#E2E8F0]">
@@ -187,7 +187,7 @@ export function CommercialProfileView() {
 
           {/* Documents */}
           <View className="mt-4 pt-4 border-t border-[#E2E8F0]">
-            <Text className="text-[13.5px] font-bold text-slate-ink mb-2.5">
+            <Text className="text-[14px] font-bold text-slate-ink mb-2.5">
               Zähmet we Jogapkärçilik Resminamalary ({documents.length})
             </Text>
             <View className="gap-2">
@@ -209,10 +209,10 @@ export function CommercialProfileView() {
         </Card>
 
         {/* Right Column */}
-        <View className={isWide ? "flex-[36] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Activity & Devices */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink pb-3 border-b border-[#E2E8F0]">
+            <Text className="text-[16px] font-bold text-slate-ink pb-3 border-b border-[#E2E8F0]">
               Ulgamdaky Aktiwlik we Enjamlar
             </Text>
             <View className="mt-3.5 gap-3">
@@ -250,7 +250,7 @@ export function CommercialProfileView() {
 
           {/* Recent Commercial Activity */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Soňky Kommersiýa Amallary (Aktiwlik taryhy)
             </Text>
             <View className="mt-3.5">
@@ -298,7 +298,7 @@ export function CommercialProfileView() {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
           <View>
@@ -310,7 +310,7 @@ export function CommercialProfileView() {
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
           <Text className="text-[11.5px] text-slate-muted">

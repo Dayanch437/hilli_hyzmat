@@ -140,7 +140,7 @@ export function CashierChecklistView() {
   };
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <Grid>
         <GridItem mobile={2} tablet={4} desktop={3}>
           <KpiCard
@@ -155,14 +155,14 @@ export function CashierChecklistView() {
           <Card className="w-full">
             <View className="flex-row items-start justify-between gap-2">
               <Text
-                className="text-[13px] font-medium text-slate-600 flex-1"
+                className="text-[14px] font-medium text-slate-600 flex-1"
                 numberOfLines={1}
               >
                 Kassa açylyş barlagy
               </Text>
               <History size={18} color="#64748B" />
             </View>
-            <Text className="text-[24px] font-bold text-[#10B981] mt-2 tracking-tight">
+            <Text className="text-[20px] font-bold text-[#10B981] mt-2 tracking-tight">
               {summary.opening_status}
             </Text>
             <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
@@ -190,9 +190,9 @@ export function CashierChecklistView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col xl:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col xl:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full xl:flex-[60]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3">
             Gündelik kassa barlag sanawy (Check-list)
           </Text>
 
@@ -225,7 +225,7 @@ export function CashierChecklistView() {
                   onPress={() => setSelectedId(task.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
-                  className={`rounded-[12px] px-4 py-3.5 border flex-row items-center justify-between gap-3 ${
+                  className={`rounded-[12px] px-4 py-1.5 min-h-[44px] lg:min-h-[36px] border flex-row items-center justify-between gap-3 ${
                     isSelected
                       ? "border-[#FCA5A5] bg-[#FDF2F2]"
                       : "border-slate-border bg-white active:bg-slate-50"
@@ -242,7 +242,7 @@ export function CashierChecklistView() {
                       {isDone ? <Check size={12} color="#FFFFFF" /> : null}
                     </View>
                     <View className="flex-1">
-                      <Text className="text-[13.5px] font-semibold text-slate-ink leading-snug">
+                      <Text className="text-[14px] font-semibold text-slate-ink leading-snug">
                         {task.title}
                       </Text>
                       <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -264,7 +264,7 @@ export function CashierChecklistView() {
         </Card>
 
         <Card className="w-full xl:flex-[40]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3.5">
             Check-list jikme-jikligi & Amallar
           </Text>
 
@@ -276,7 +276,7 @@ export function CashierChecklistView() {
           ) : (
             <View>
               <View className="flex-row items-center justify-between gap-2 flex-wrap mb-2">
-                <Text className="text-[15px] font-bold text-slate-ink flex-1">
+                <Text className="text-[16px] font-bold text-slate-ink flex-1">
                   {selectedTask.shortTitle}
                 </Text>
                 {selectedTask.status === "Tamamlandy" ? (
@@ -323,7 +323,7 @@ export function CashierChecklistView() {
                       {step.completed ? <Check size={11} color="#FFFFFF" /> : null}
                     </View>
                     <Text
-                      className={`text-[13px] flex-1 ${
+                      className={`text-[14px] flex-1 ${
                         step.completed
                           ? "text-slate-muted line-through"
                           : "text-slate-ink"
@@ -364,7 +364,7 @@ export function CashierChecklistView() {
                   <>
                     <View className="flex-row items-center gap-2">
                       <Camera size={16} color="#475569" />
-                      <Text className="text-[13px] font-semibold text-slate-ink">
+                      <Text className="text-[14px] font-semibold text-slate-ink">
                         Kassa hasabaty / seýf fotosyny ýükle
                       </Text>
                     </View>
@@ -375,7 +375,7 @@ export function CashierChecklistView() {
                 )}
               </Pressable>
 
-              <Text className="text-[13px] font-semibold text-slate-ink mt-4 mb-1.5">
+              <Text className="text-[14px] font-semibold text-slate-ink mt-4 mb-1.5">
                 Kassir bellikleri:
               </Text>
               <TextInput
@@ -385,7 +385,7 @@ export function CashierChecklistView() {
                 placeholderTextColor="#94A3B8"
                 multiline
                 numberOfLines={2}
-                className="border border-slate-border bg-white rounded-[10px] px-3 py-2.5 min-h-[54px] text-[13px] text-slate-ink outline-none"
+                className="border border-slate-border bg-white rounded-[10px] px-3 py-2.5 min-h-[54px] text-[14px] text-slate-ink outline-none"
               />
 
               <View className="flex-row flex-wrap gap-2.5 mt-4">

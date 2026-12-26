@@ -80,7 +80,7 @@ function renderLoadingStatusBadge(status: WarehouseLoadingStatus) {
 
 export function WarehouseLoadingView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -215,7 +215,7 @@ export function WarehouseLoadingView() {
     "Ähli ulaglar";
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -226,10 +226,10 @@ export function WarehouseLoadingView() {
               Sargyt ýüklemek
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Sargyt Ýüklemek we Eltip Berişe Taýýarlyk
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Tassyklanan sargytlary toplamak, ýükleme barlagy, nakladnoý
             taýýarlamak we eltip berijilere tabşyrmak.
           </Text>
@@ -251,15 +251,15 @@ export function WarehouseLoadingView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Package size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ýüklenmeli sargytlar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingOrders} sargyt
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -270,11 +270,11 @@ export function WarehouseLoadingView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <PackageCheck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Taýýarlanan (Gaplanan)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.packedOrders} sargyt
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -285,11 +285,11 @@ export function WarehouseLoadingView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Truck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ýüklenen (Şu gün)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.loadedToday} sargyt
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -300,11 +300,11 @@ export function WarehouseLoadingView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Truck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Birikdirilen ulaglar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.assignedVehicles} ulag
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -314,7 +314,7 @@ export function WarehouseLoadingView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 54% / Right 46%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-half ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (54%): Selectable Order Cards */}
         <Card className={isWide ? "flex-[54] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -335,7 +335,7 @@ export function WarehouseLoadingView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -350,14 +350,14 @@ export function WarehouseLoadingView() {
 
           {/* Search + Vehicle Dropdown */}
           <View className="flex-row items-center gap-3 mt-4 z-20">
-            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Sargyt #, müşderi, eltip beriji ýa-da SKU boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -365,9 +365,9 @@ export function WarehouseLoadingView() {
               <Pressable
                 onPress={() => setVehicleMenuOpen((p) => !p)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
               >
-                <Text className="text-[13px] font-medium text-slate-700">
+                <Text className="text-[14px] font-medium text-slate-700">
                   {currentVehicleLabel}
                 </Text>
                 <ChevronDown size={14} color="#64748B" />
@@ -426,7 +426,7 @@ export function WarehouseLoadingView() {
                     }`}
                   >
                     <View className="flex-row items-start justify-between gap-2">
-                      <Text className="text-[13.5px] font-bold text-slate-ink flex-1">
+                      <Text className="text-[14px] font-bold text-slate-ink flex-1">
                         {order.title}
                       </Text>
                       {renderLoadingStatusBadge(order.status)}
@@ -469,7 +469,7 @@ export function WarehouseLoadingView() {
                   <Text className="w-[110px] text-[12.5px] text-slate-muted">
                     Müşderi
                   </Text>
-                  <Text className="flex-1 text-[13px] font-semibold text-slate-ink">
+                  <Text className="flex-1 text-[14px] font-semibold text-slate-ink">
                     {selectedOrder.customerLabel}
                   </Text>
                 </View>
@@ -478,7 +478,7 @@ export function WarehouseLoadingView() {
                   <Text className="w-[110px] text-[12.5px] text-slate-muted">
                     Salgy
                   </Text>
-                  <Text className="flex-1 text-[13px] text-slate-ink">
+                  <Text className="flex-1 text-[14px] text-slate-ink">
                     {selectedOrder.address}
                   </Text>
                 </View>
@@ -487,7 +487,7 @@ export function WarehouseLoadingView() {
                   <Text className="w-[110px] text-[12.5px] text-slate-muted">
                     Ulag / Eltip beriji
                   </Text>
-                  <Text className="flex-1 text-[13px] font-medium text-slate-ink">
+                  <Text className="flex-1 text-[14px] font-medium text-slate-ink">
                     {selectedOrder.driverName} • {selectedOrder.vehicleLabel}
                   </Text>
                 </View>
@@ -496,7 +496,7 @@ export function WarehouseLoadingView() {
                   <Text className="w-[110px] text-[12.5px] text-slate-muted">
                     Sklad ýeri
                   </Text>
-                  <Text className="flex-1 text-[13px] font-medium text-slate-ink">
+                  <Text className="flex-1 text-[14px] font-medium text-slate-ink">
                     {selectedOrder.shelfDetail}
                   </Text>
                 </View>
@@ -505,7 +505,7 @@ export function WarehouseLoadingView() {
                   <Text className="w-[110px] text-[12.5px] text-slate-muted">
                     Töleg ýagdaýy
                   </Text>
-                  <Text className="flex-1 text-[13px] font-semibold text-[#15803D]">
+                  <Text className="flex-1 text-[14px] font-semibold text-[#15803D]">
                     {selectedOrder.paymentStatusText}
                   </Text>
                 </View>
@@ -541,7 +541,7 @@ export function WarehouseLoadingView() {
                         {item.checked && <Check size={13} color="#FFFFFF" />}
                       </View>
                       <Text
-                        className={`text-[13px] flex-1 ${
+                        className={`text-[14px] flex-1 ${
                           item.checked
                             ? "font-medium text-slate-ink"
                             : "text-slate-600"
@@ -612,7 +612,7 @@ export function WarehouseLoadingView() {
         <View className="gap-4">
           <View className="items-center py-4 rounded-[12px] bg-[#F8FAFC] border border-dashed border-[#CBD5E1] gap-2">
             <ScanBarcode size={42} color="#991B1B" />
-            <Text className="text-[13px] text-slate-600">
+            <Text className="text-[14px] text-slate-600">
               Mysal: #1024, #1025 ýa-da SKU-402
             </Text>
           </View>
@@ -621,7 +621,7 @@ export function WarehouseLoadingView() {
             onChangeText={setScanCode}
             placeholder="Sargyt # ýa-da SKU giriziň..."
             placeholderTextColor="#94A3B8"
-            className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+            className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
           />
           <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button

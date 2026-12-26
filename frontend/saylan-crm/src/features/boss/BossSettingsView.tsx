@@ -67,7 +67,7 @@ function SwitchRow({
       >
         <View className="w-4 h-4 rounded-full bg-white shadow-sm" />
       </View>
-      <Text className="text-[13px] text-slate-700 flex-1">{label}</Text>
+      <Text className="text-[14px] text-slate-700 flex-1">{label}</Text>
     </Pressable>
   );
 }
@@ -136,7 +136,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
   };
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-col sm:flex-row sm:items-end justify-between gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -146,10 +146,10 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               Ulgam we Integrasiýa Sazlamalary
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Ulgam Sazlamalary
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
+          <Text className="text-[14px] text-slate-muted mt-1">
             Dükanyň maglumatlary, iş tertibi, Logo Tiger, WhatsApp, GPS we AI Jarvis sazlamalary.
           </Text>
         </View>
@@ -172,8 +172,8 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
         />
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
-        <View className="w-full lg:flex-1 gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-start">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-3.5">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Dükanyň maglumatlary we Iş tertibi
@@ -186,7 +186,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               <TextInput
                 value={storeName}
                 onChangeText={setStoreName}
-                className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
               />
             </View>
 
@@ -197,7 +197,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               <TextInput
                 value={addressPhone}
                 onChangeText={setAddressPhone}
-                className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
               />
             </View>
 
@@ -211,11 +211,11 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                     setOpenMenu((m) => (m === "hours" ? null : "hours"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
                 >
                   <View className="flex-row items-center gap-1.5">
                     <Clock size={14} color="#64748B" />
-                    <Text className="text-[13px] text-slate-ink">
+                    <Text className="text-[14px] text-slate-ink">
                       {workHours}
                     </Text>
                   </View>
@@ -258,9 +258,9 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                     setOpenMenu((m) => (m === "grace" ? null : "grace"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
                 >
-                  <Text className="text-[13px] text-slate-ink">{graceLimit}</Text>
+                  <Text className="text-[14px] text-slate-ink">{graceLimit}</Text>
                   <ChevronDown size={14} color="#64748B" />
                 </Pressable>
                 {openMenu === "grace" && (
@@ -301,9 +301,9 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                   setOpenMenu((m) => (m === "lang" ? null : "lang"))
                 }
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
-                <Text className="text-[13px] text-slate-ink">{aiLang}</Text>
+                <Text className="text-[14px] text-slate-ink">{aiLang}</Text>
                 <ChevronDown size={14} color="#64748B" />
               </Pressable>
               {openMenu === "lang" && (
@@ -362,7 +362,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
           </Card>
         </View>
 
-        <View className="w-full lg:flex-1 gap-5">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-1">
             <Text className="text-[16px] font-semibold text-slate-ink mb-2">
               Integrasiýalar (Logo Tiger, Messenjer & AI)
@@ -371,14 +371,14 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             {integrations.map((item, idx) => (
               <View
                 key={item.id}
-                className={`flex-row items-center justify-between gap-2 py-3.5 ${
+                className={`crm-row flex-row items-center justify-between gap-2 py-3.5 ${
                   idx < integrations.length - 1 ? "border-b border-slate-100" : ""
                 }`}
               >
                 <View className="flex-row items-center gap-3 flex-1">
                   {INTEGRATION_ICONS[item.id] ?? <Cloud size={18} color="#475569" />}
                   <Text
-                    className="text-[13px] font-medium text-slate-ink flex-1"
+                    className="text-[14px] font-medium text-slate-ink flex-1"
                     numberOfLines={1}
                   >
                     {item.title}
@@ -415,7 +415,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             <View className="flex-row items-center justify-between gap-2 pt-1">
               <View className="flex-row items-center gap-2.5 flex-1">
                 <Shield size={17} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   Rollar we Ygtyýarnamalar (RBAC)
                 </Text>
               </View>
@@ -433,7 +433,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
             <View className="flex-row items-center justify-between gap-2">
               <View className="flex-row items-center gap-2.5 flex-1">
                 <Lock size={17} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   Başlyk giriş paroly
                 </Text>
               </View>
@@ -458,7 +458,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
                 )
               }
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-slate-border bg-slate-canvas active:bg-slate-100 rounded-[8px] min-h-[42px] px-3 mt-1"
+              className="flex-row items-center justify-center gap-2 border border-slate-border bg-slate-canvas active:bg-slate-100 rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3 mt-1"
             >
               <Download size={15} color="#475569" />
               <Text className="text-[12px] font-semibold text-slate-ink">
@@ -476,7 +476,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
         onClose={() => setActiveIntegration(null)}
       >
         <View className="gap-3.5">
-          <Text className="text-[13px] text-slate-600 leading-5">
+          <Text className="text-[14px] text-slate-600 leading-5">
             Ýagdaýy: {activeIntegration?.statusLabel}. API açarlary serwerde saklanýar.
           </Text>
           <Button

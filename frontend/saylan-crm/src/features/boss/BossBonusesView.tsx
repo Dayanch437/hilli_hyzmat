@@ -118,7 +118,7 @@ export function BossBonusesView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Bonuslar</Text>
@@ -127,23 +127,23 @@ export function BossBonusesView() {
             Işgärleriň Bonuslary & Sylaglar
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Işgär Bonuslary we Sylaglar
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-1">
+        <Text className="text-[14px] text-slate-muted mt-1">
           Işgärleriň aýlyk satuw, tabşyryk we gatnaşyk görkezijilerine görä hasaplanýan bonuslary we goşmaça sylaglary.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi berlen bonuslar
             </Text>
             <Wallet size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {formatTmt(totalBonusTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -153,12 +153,12 @@ export function BossBonusesView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Iň ýokary bonus
             </Text>
             <Award size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {formatTmt(topBonusRow?.bonusTmt ?? 0)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -168,12 +168,12 @@ export function BossBonusesView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               KPI meýilnamasy
             </Text>
             <Target size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {data.planPercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -183,12 +183,12 @@ export function BossBonusesView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Bonus alan işgärler
             </Text>
             <Users size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {rows.filter((r) => r.bonusTmt > 0).length} / {rows.length}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -197,9 +197,9 @@ export function BossBonusesView() {
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[68]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3.5">
             Işgärleriň aýlyk bonus hasabaty ({period})
           </Text>
 
@@ -210,7 +210,7 @@ export function BossBonusesView() {
                   setOpenMenu((m) => (m === "period" ? null : "period"))
                 }
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-10 bg-white"
+                className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Calendar size={14} color="#64748B" />
                 <Text className="text-[12px] font-medium text-slate-ink">
@@ -241,21 +241,21 @@ export function BossBonusesView() {
               )}
             </View>
 
-            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-10 flex-1 min-w-[180px]">
+            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[180px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchText}
                 onChangeText={setSearchText}
                 placeholder="Işgär boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
             <Pressable
               onPress={handleGrantBonus}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 border border-brand/40 bg-white active:bg-brand-light rounded-[10px] px-3.5 h-10"
+              className="flex-row items-center gap-1.5 border border-brand/40 bg-white active:bg-brand-light rounded-[10px] px-3.5 h-11 lg:h-9"
             >
               <Plus size={14} color="#991B1B" />
               <Text className="text-[12px] font-semibold text-brand">
@@ -325,7 +325,7 @@ export function BossBonusesView() {
                 filteredRows.map((row) => (
                   <View
                     key={row.id}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
                     <View className="w-[130px] flex-row items-center gap-2 pr-2">
                       <Avatar name={row.name} size="sm" />
@@ -382,12 +382,12 @@ export function BossBonusesView() {
         </Card>
 
         <Card className="w-full lg:flex-[32] gap-4">
-          <Text className="text-[17px] font-semibold text-slate-ink">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Bonus Düzgünleri & Tiz Sylag
           </Text>
 
           <View className="gap-1.5">
-            <Text className="text-[13px] font-semibold text-slate-ink mb-1">
+            <Text className="text-[14px] font-semibold text-slate-ink mb-1">
               Bonus düzgünleri (Aýlyk)
             </Text>
             {data.rules.map((rule) => (
@@ -401,7 +401,7 @@ export function BossBonusesView() {
           </View>
 
           <View className="gap-3 pt-3 border-t border-slate-100">
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               + Tiz sylag / Bonus goşmak
             </Text>
 
@@ -412,7 +412,7 @@ export function BossBonusesView() {
               <Pressable
                 onPress={() => setOpenMenu((m) => (m === "emp" ? null : "emp"))}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Text className="text-[12px] font-medium text-slate-ink">
                   {selectedEmployee
@@ -460,7 +460,7 @@ export function BossBonusesView() {
                   keyboardType="numeric"
                   placeholder="500"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-border rounded-[8px] px-3 h-10 text-[12px] font-semibold text-slate-ink bg-white outline-none"
+                  className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[12px] font-semibold text-slate-ink bg-white outline-none"
                 />
               </View>
 
@@ -473,7 +473,7 @@ export function BossBonusesView() {
                     setOpenMenu((m) => (m === "reason" ? null : "reason"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-2.5 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-2.5 h-11 lg:h-9 bg-white"
                 >
                   <Text
                     className="text-[12px] text-slate-ink flex-1"
@@ -531,7 +531,7 @@ export function BossBonusesView() {
                 )
               }
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[40px] px-3"
+              className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
             >
               <FileSpreadsheet size={14} color="#991B1B" />
               <Text className="text-[12px] font-semibold text-brand">

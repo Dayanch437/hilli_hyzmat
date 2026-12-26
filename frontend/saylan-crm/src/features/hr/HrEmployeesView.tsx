@@ -71,7 +71,7 @@ function renderEmpStatus(status: HrEmployeeStatus) {
 
 export function HrEmployeesView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -246,7 +246,7 @@ export function HrEmployeesView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -257,10 +257,10 @@ export function HrEmployeesView() {
               Işgärler bazasy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Işgärler Bazasy we Şahsy Işler (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Ähli işgärleriň şahsy maglumatlary, zähmet şertnamalary,
             resminamalary we wezipe taryhy.
           </Text>
@@ -283,15 +283,15 @@ export function HrEmployeesView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi işgärler
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.totalEmployees} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -303,11 +303,11 @@ export function HrEmployeesView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <FileCheck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Doly resminamalar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.completeDocsCount} / {kpi.totalEmployees}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -318,11 +318,11 @@ export function HrEmployeesView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Clock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Synag möhletinde
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.probationCount} işgär
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -333,11 +333,11 @@ export function HrEmployeesView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Calendar size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ortaça iş stažy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             {kpi.avgTenureYears}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -348,7 +348,7 @@ export function HrEmployeesView() {
 
       {/* Main Split: 64% Table / 36% Selected Employee Dossier */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         <Card
@@ -364,7 +364,7 @@ export function HrEmployeesView() {
             showsHorizontalScrollIndicator={false}
             className="border-b border-slate-border mb-3"
           >
-            <View className="flex-row items-center gap-5">
+            <View className="flex-row items-center gap-3 lg:gap-4">
               {tabs.map((tab) => {
                 const isActive = tab.key === activeTab;
                 return (
@@ -376,7 +376,7 @@ export function HrEmployeesView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-brand"
                           : "font-medium text-slate-muted"
@@ -397,7 +397,7 @@ export function HrEmployeesView() {
               onChangeText={setLocalSearch}
               placeholder="Işgär ady, ID, pasport ýa-da telefon boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 text-[13px] text-slate-ink"
+              className="flex-1 min-w-0 text-[14px] text-slate-ink"
             />
           </View>
 
@@ -435,7 +435,7 @@ export function HrEmployeesView() {
                     <Pressable
                       key={emp.id}
                       onPress={() => setSelectedId(emp.id)}
-                      className={`flex-row items-center px-3 py-3 border-b border-slate-100 ${
+                      className={`crm-row flex-row items-center px-3 py-3 border-b border-slate-100 ${
                         isSelected
                           ? "bg-[#FEF2F2]/75 border-l-4 border-l-brand"
                           : "bg-transparent active:bg-slate-50"
@@ -445,7 +445,7 @@ export function HrEmployeesView() {
                         <Avatar name={emp.fullName} size="sm" />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {emp.fullName}
@@ -456,7 +456,7 @@ export function HrEmployeesView() {
                         </View>
                       </View>
                       <Text
-                        className="flex-[1.1] text-[13px] text-slate-700 pr-2"
+                        className="flex-[1.1] text-[14px] text-slate-700 pr-2"
                         numberOfLines={1}
                       >
                         {emp.roleTitle}
@@ -499,7 +499,7 @@ export function HrEmployeesView() {
                 <Avatar name={selectedEmployee.fullName} size="lg" accent />
                 <View className="flex-1">
                   <View className="flex-row flex-wrap items-center gap-2">
-                    <Text className="text-[15px] font-bold text-slate-ink">
+                    <Text className="text-[16px] font-bold text-slate-ink">
                       {selectedEmployee.fullName}
                     </Text>
                     <View className="px-2 py-0.5 rounded-full bg-[#FEE2E2]">
@@ -529,7 +529,7 @@ export function HrEmployeesView() {
                     <Text className="text-[12.5px] text-slate-muted">
                       {label}
                     </Text>
-                    <Text className="text-[13px] font-semibold text-slate-ink">
+                    <Text className="text-[14px] font-semibold text-slate-ink">
                       {val}
                     </Text>
                   </View>
@@ -537,7 +537,7 @@ export function HrEmployeesView() {
               </View>
 
               <View className="pt-3 border-t border-slate-100 gap-2">
-                <Text className="text-[13px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   Ýüklenen resminamalar ({selectedEmployee.documents.length})
                 </Text>
                 {selectedEmployee.documents.map((doc) => (
@@ -547,7 +547,7 @@ export function HrEmployeesView() {
                     className="flex-row items-center gap-2 py-1 active:opacity-75"
                   >
                     <FileText size={14} color="#64748B" />
-                    <Text className="text-[13px] text-slate-700">{doc}</Text>
+                    <Text className="text-[14px] text-slate-700">{doc}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -592,26 +592,26 @@ export function HrEmployeesView() {
             value={newName}
             onChangeText={setNewName}
             placeholder="Doly ady (Mysal: Kemal Orazow)"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={newRole}
             onChangeText={setNewRole}
             placeholder="Wezipe"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <View className="flex-row gap-3">
             <TextInput
               value={newPhone}
               onChangeText={setNewPhone}
               placeholder="Telefon"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
             <TextInput
               value={newPassport}
               onChangeText={setNewPassport}
               placeholder="Pasport"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
           </View>
           <View className="flex-row flex-wrap gap-2">
@@ -681,33 +681,33 @@ export function HrEmployeesView() {
             value={editName}
             onChangeText={setEditName}
             placeholder="Doly ady"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <TextInput
             value={editRole}
             onChangeText={setEditRole}
             placeholder="Wezipe"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <View className="flex-row gap-3">
             <TextInput
               value={editPhone}
               onChangeText={setEditPhone}
               placeholder="Telefon"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
             <TextInput
               value={editPassport}
               onChangeText={setEditPassport}
               placeholder="Pasport"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
           </View>
           <TextInput
             value={editBirthDate}
             onChangeText={setEditBirthDate}
             placeholder="Doglan senesi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <View className="flex-row gap-2">
             {(["Aktiw", "Synagda", "Rugsatda"] as HrEmployeeStatus[]).map(
@@ -753,27 +753,27 @@ export function HrEmployeesView() {
             value={orderType}
             onChangeText={setOrderType}
             placeholder="Buýruk görnüşi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <View className="flex-row gap-3">
             <TextInput
               value={orderDuration}
               onChangeText={setOrderDuration}
               placeholder="Möhleti (3 gün)"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
             <TextInput
               value={orderPeriod}
               onChangeText={setOrderPeriod}
               placeholder="Döwri"
-              className="flex-1 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[14px]"
             />
           </View>
           <TextInput
             value={orderReason}
             onChangeText={setOrderReason}
             placeholder="Sebäbi"
-            className="px-3 py-2.5 rounded-[10px] border border-slate-border bg-white text-[13.5px]"
+            className="px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white text-[14px]"
           />
           <Button
             label="Buýrugy resmileşdir"

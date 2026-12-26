@@ -70,7 +70,7 @@ function GreenCheckbox({
       >
         {checked ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
       </View>
-      <Text className="text-[13px] text-slate-700 flex-1 leading-snug">
+      <Text className="text-[14px] text-slate-700 flex-1 leading-snug">
         {label}
       </Text>
     </Pressable>
@@ -79,7 +79,7 @@ function GreenCheckbox({
 
 export function DeliverySettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -232,16 +232,16 @@ export function DeliverySettingsView() {
   }
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
+    <View className="gap-3 lg:gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               GPS & Nawigasiýa
             </Text>
             <Navigation size={18} color="#475569" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {liveGpsTracking ? "Aktiw (Takyk)" : "Wagtlaýyn öçük"}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -251,12 +251,12 @@ export function DeliverySettingsView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Foto subutnama hili
             </Text>
             <Camera size={18} color="#475569" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {imageQuality.startsWith("Ýokary") ? "Ýokary (HD)" : "Ortaça"}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -266,12 +266,12 @@ export function DeliverySettingsView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Ulag telemetriýasy
             </Text>
             <Truck size={18} color="#475569" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             Toyota HiAce
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -281,12 +281,12 @@ export function DeliverySettingsView() {
 
         <Card className="flex-1 min-w-[215px] rounded-[12px]">
           <View className="flex-row items-start justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-ink flex-1">
+            <Text className="text-[14px] font-medium text-slate-ink flex-1">
               Howpsuzlyk
             </Text>
             <ShieldCheck size={18} color="#475569" />
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {twoFactorEnabled ? "2FA Aktiw" : "2FA Öçük"}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -296,10 +296,10 @@ export function DeliverySettingsView() {
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-half gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
-        <View className="gap-5" style={isWide ? { flex: 52 } : undefined}>
+        <View className="gap-3 lg:gap-4" style={isWide ? { flex: 52 } : undefined}>
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center gap-2.5 pb-3 border-b border-slate-border">
               <View className="w-8 h-8 rounded-[8px] bg-[#FEF2F2] items-center justify-center">
@@ -323,9 +323,9 @@ export function DeliverySettingsView() {
                 onPress={() =>
                   setOpenSelect((prev) => (prev === "navApp" ? null : "navApp"))
                 }
-                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-2.5 bg-[#F8FAFC]"
+                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] bg-[#F8FAFC]"
               >
-                <Text className="text-[13.5px] text-slate-ink">
+                <Text className="text-[14px] text-slate-ink">
                   {defaultNavApp}
                 </Text>
                 <ChevronDown size={16} color="#64748B" />
@@ -344,7 +344,7 @@ export function DeliverySettingsView() {
                       }`}
                     >
                       <Text
-                        className={`text-[13px] ${
+                        className={`text-[14px] ${
                           defaultNavApp === opt
                             ? "font-semibold text-brand"
                             : "text-slate-ink"
@@ -371,9 +371,9 @@ export function DeliverySettingsView() {
                     prev === "routeMode" ? null : "routeMode"
                   )
                 }
-                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-2.5 bg-[#F8FAFC]"
+                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] bg-[#F8FAFC]"
               >
-                <Text className="text-[13.5px] text-slate-ink">{routeMode}</Text>
+                <Text className="text-[14px] text-slate-ink">{routeMode}</Text>
                 <ChevronDown size={16} color="#64748B" />
               </Pressable>
               {openSelect === "routeMode" ? (
@@ -390,7 +390,7 @@ export function DeliverySettingsView() {
                       }`}
                     >
                       <Text
-                        className={`text-[13px] ${
+                        className={`text-[14px] ${
                           routeMode === opt
                             ? "font-semibold text-brand"
                             : "text-slate-ink"
@@ -456,9 +456,9 @@ export function DeliverySettingsView() {
                     prev === "imageQuality" ? null : "imageQuality"
                   )
                 }
-                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-2.5 bg-[#F8FAFC]"
+                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] bg-[#F8FAFC]"
               >
-                <Text className="text-[13.5px] text-slate-ink">
+                <Text className="text-[14px] text-slate-ink">
                   {imageQuality}
                 </Text>
                 <ChevronDown size={16} color="#64748B" />
@@ -477,7 +477,7 @@ export function DeliverySettingsView() {
                       }`}
                     >
                       <Text
-                        className={`text-[13px] ${
+                        className={`text-[14px] ${
                           imageQuality === opt
                             ? "font-semibold text-brand"
                             : "text-slate-ink"
@@ -519,7 +519,7 @@ export function DeliverySettingsView() {
           </Card>
         </View>
 
-        <View className="gap-5" style={isWide ? { flex: 48 } : undefined}>
+        <View className="gap-3 lg:gap-4" style={isWide ? { flex: 48 } : undefined}>
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-center gap-2.5 pb-3 border-b border-slate-border">
               <View className="w-8 h-8 rounded-[8px] bg-[#FEF2F2] items-center justify-center">
@@ -576,7 +576,7 @@ export function DeliverySettingsView() {
 
             <View className="flex-row items-center justify-between bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3.5 py-3">
               <View className="flex-1 pr-3">
-                <Text className="text-[13.5px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   Iki basgançakly gorag (2FA / SMS)
                 </Text>
                 <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -602,7 +602,7 @@ export function DeliverySettingsView() {
                   placeholder="••••••••"
                   placeholderTextColor="#94A3B8"
                   secureTextEntry
-                  className="border border-slate-border rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                  className="border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
                 />
               </View>
 
@@ -616,7 +616,7 @@ export function DeliverySettingsView() {
                   placeholder="Azyndan 6 nyşan"
                   placeholderTextColor="#94A3B8"
                   secureTextEntry
-                  className="border border-slate-border rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                  className="border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
                 />
               </View>
 
@@ -635,10 +635,10 @@ export function DeliverySettingsView() {
 
             <Pressable
               onPress={() => router.push("/delivery/profile" as never)}
-              className="flex-row items-center justify-between bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3.5 py-3 active:bg-slate-100"
+              className="flex-row items-center justify-between bg-[#F8FAFC] border border-slate-border rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] active:bg-slate-100"
             >
               <View>
-                <Text className="text-[13.5px] font-semibold text-slate-ink">
+                <Text className="text-[14px] font-semibold text-slate-ink">
                   Şahsy profili redaktirle
                 </Text>
                 <Text className="text-[12px] text-slate-muted">
@@ -652,16 +652,16 @@ export function DeliverySettingsView() {
       </View>
 
       <Card className="rounded-[12px] flex-row items-center justify-between flex-wrap gap-3">
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Üýtgeşmeler diňe Serdar N. (Eltip beriji / Ussa) hasaby üçin saklanýar.
         </Text>
         <View className="flex-row flex-wrap items-center gap-2.5">
           <Pressable
             onPress={handleResetDefaults}
-            className="flex-row items-center gap-1.5 px-4 py-2.5 rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
+            className="flex-row items-center gap-1.5 px-4 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-white active:bg-slate-50"
           >
             <RotateCcw size={14} color="#475569" />
-            <Text className="text-[13px] font-medium text-slate-ink">
+            <Text className="text-[14px] font-medium text-slate-ink">
               Başlangyç ýagdaýa gaýtar
             </Text>
           </Pressable>
@@ -669,14 +669,14 @@ export function DeliverySettingsView() {
           <Pressable
             onPress={handleSaveSettings}
             disabled={updateSettingsMutation.isPending}
-            className={`flex-row items-center gap-1.5 px-5 py-2.5 rounded-[10px] bg-brand ${
+            className={`flex-row items-center gap-1.5 px-5 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] bg-brand ${
               updateSettingsMutation.isPending
                 ? "opacity-60"
                 : "active:opacity-90"
             }`}
           >
             <Save size={15} color="#FFFFFF" />
-            <Text className="text-[13px] font-semibold text-white">
+            <Text className="text-[14px] font-semibold text-white">
               {updateSettingsMutation.isPending
                 ? "Saklanýar..."
                 : "Sazlamalary ýatda sakla"}

@@ -198,26 +198,26 @@ export function SellerSalesView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1">
           <Pressable
             onPress={() => router.push("/seller/dashboard" as never)}
             accessibilityRole="link"
           >
-            <Text className="text-[13px] font-medium text-slate-muted">
+            <Text className="text-[14px] font-medium text-slate-muted">
               Esasy
             </Text>
           </Pressable>
           <ChevronRight size={14} color="#94A3B8" />
-          <Text className="text-[13px] font-semibold text-slate-ink">
+          <Text className="text-[14px] font-semibold text-slate-ink">
             Satuwlar & Zakazlar
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Satuwlar we Zakazlar (Meniň söwdalarym)
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-0.5">
+        <Text className="text-[14px] text-slate-muted mt-0.5">
           Täze söwda/zakaz hasaba almak, sargytlaryň ýagdaýyny yzarlamak we kassire geçirmek.
         </Text>
       </View>
@@ -257,9 +257,9 @@ export function SellerSalesView() {
         </GridItem>
       </Grid>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[1.38]">
-          <Text className="text-[18px] font-bold text-slate-ink mb-3">
+          <Text className="text-[16px] font-bold text-slate-ink mb-3">
             Söwdalaryň we Zakazlaryň sanawy (Arhiw)
           </Text>
 
@@ -290,7 +290,7 @@ export function SellerSalesView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       active
                         ? "font-bold text-brand"
                         : "font-medium text-slate-muted"
@@ -304,14 +304,14 @@ export function SellerSalesView() {
           </View>
 
           <View className="flex-row flex-wrap items-center gap-2 mb-4">
-            <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas">
+            <View className="flex-1 min-w-[190px] flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-slate-canvas">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Sargyt # ýa-da müşderi boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
             {(["Nagt", "Karta", "Garaşaryna"] as PaymentFilter[]).map((pm) => {
@@ -322,7 +322,7 @@ export function SellerSalesView() {
                   onPress={() =>
                     setPaymentFilter((prev) => (prev === pm ? null : pm))
                   }
-                  className={`px-3 h-9 rounded-[8px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[8px] border items-center justify-center ${
                     active
                       ? "bg-brand-light border-brand"
                       : "bg-white border-slate-border active:bg-slate-50"
@@ -342,7 +342,7 @@ export function SellerSalesView() {
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View className="min-w-[660px] flex-1">
-              <View className="flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
+              <View className="crm-row flex-row items-center bg-slate-canvas px-3 py-2.5 rounded-t-[8px] border-b border-slate-border">
                 <Text className="w-[62px] text-[12px] font-semibold text-slate-600">
                   Sargyt #
                 </Text>
@@ -375,20 +375,20 @@ export function SellerSalesView() {
                 filteredItems.map((row) => (
                   <View
                     key={row.id}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
-                    <Text className="w-[62px] text-[13px] font-bold text-slate-ink">
+                    <Text className="w-[62px] text-[14px] font-bold text-slate-ink">
                       {row.code}
                     </Text>
                     <Text
-                      className="w-[138px] text-[13px] font-medium text-slate-ink pr-2"
+                      className="w-[138px] text-[14px] font-medium text-slate-ink pr-2"
                       numberOfLines={2}
                     >
                       {row.productName}
                     </Text>
                     <View className="w-[122px] pr-2">
                       <Text
-                        className="text-[13px] font-semibold text-slate-ink"
+                        className="text-[14px] font-semibold text-slate-ink"
                         numberOfLines={1}
                       >
                         {row.customerName}
@@ -400,7 +400,7 @@ export function SellerSalesView() {
                         {row.customerPhone}
                       </Text>
                     </View>
-                    <Text className="w-[74px] text-[13px] font-bold text-slate-ink">
+                    <Text className="w-[74px] text-[14px] font-bold text-slate-ink">
                       {formatTmt(row.amountTmt)}
                     </Text>
                     <Text className="w-[74px] text-[12px] text-slate-600">
@@ -423,7 +423,7 @@ export function SellerSalesView() {
         </Card>
 
         <Card className="w-full lg:flex-1">
-          <Text className="text-[18px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             + Täze söwda hasaba almak
           </Text>
           <Text className="text-[12px] text-slate-muted mt-0.5 mb-4">
@@ -508,7 +508,7 @@ export function SellerSalesView() {
                     onChangeText={onChange}
                     placeholder="Kakageldi Orazow"
                     placeholderTextColor="#94A3B8"
-                    className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 )}
               />
@@ -533,7 +533,7 @@ export function SellerSalesView() {
                     placeholder="+993 65 77-88-99"
                     placeholderTextColor="#94A3B8"
                     keyboardType="phone-pad"
-                    className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 )}
               />
@@ -553,10 +553,10 @@ export function SellerSalesView() {
                   setOpenDropdown((d) => (d === "product" ? null : "product"))
                 }
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white active:bg-slate-50"
+                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 bg-white active:bg-slate-50"
               >
                 <Text
-                  className="text-[13px] font-medium text-slate-ink flex-1 pr-2"
+                  className="text-[14px] font-medium text-slate-ink flex-1 pr-2"
                   numberOfLines={1}
                 >
                   {selectedProduct
@@ -577,7 +577,7 @@ export function SellerSalesView() {
                           setValue("itemId", item.id);
                           setOpenDropdown(null);
                         }}
-                        className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
+                        className={`crm-row px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
                           active ? "bg-brand-light" : "active:bg-slate-50"
                         }`}
                       >
@@ -613,9 +613,9 @@ export function SellerSalesView() {
                     )
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white active:bg-slate-50"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 bg-white active:bg-slate-50"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {watchedQuantity} sany
                   </Text>
                   <ChevronDown size={16} color="#64748B" />
@@ -659,9 +659,9 @@ export function SellerSalesView() {
                     setOpenDropdown((d) => (d === "payment" ? null : "payment"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white active:bg-slate-50"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 bg-white active:bg-slate-50"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {selectedPaymentLabel}
                   </Text>
                   <ChevronDown size={16} color="#64748B" />
@@ -710,7 +710,7 @@ export function SellerSalesView() {
                     onChangeText={onChange}
                     placeholder="Mysal: 30-njy mkr, 12-nji jaý, 4-nji gat"
                     placeholderTextColor="#94A3B8"
-                    className="border border-slate-border rounded-[10px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 )}
               />
@@ -732,7 +732,7 @@ export function SellerSalesView() {
                     textAlignVertical="top"
                     placeholder="Gurnama wagty ýa-da goşmaça bellik..."
                     placeholderTextColor="#94A3B8"
-                    className="border border-slate-border rounded-[10px] p-3 min-h-[68px] text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[10px] p-3 min-h-[68px] text-[14px] text-slate-ink bg-white outline-none"
                   />
                 )}
               />
@@ -756,7 +756,7 @@ export function SellerSalesView() {
                   createSaleMutation.isPending || quickLeadMutation.isPending
                 }
                 accessibilityRole="button"
-                className="flex-row items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
+                className="flex-row items-center justify-center gap-2 min-h-[44px] lg:min-h-[36px] px-4 py-2.5 rounded-[10px] bg-[#ECFDF5] border border-[#86EFAC] active:bg-[#DCFCE7]"
               >
                 <MessageCircle size={16} color="#16A34A" />
                 <Text className="text-[14px] font-semibold text-[#15803D]">

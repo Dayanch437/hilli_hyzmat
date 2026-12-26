@@ -80,7 +80,7 @@ function renderCustomsStatusPill(
 
 export function LogisticsCustomsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -205,7 +205,7 @@ export function LogisticsCustomsView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -216,10 +216,10 @@ export function LogisticsCustomsView() {
               Gümrük & Çykdajylar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Gümrük Resmileşdirişi we Import Çykdajylary
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Import ýükleriň gümrük tölegleri, paçlar, deklarasiýalar,
             ulag-logistika çykdajylary we goşmaça harajatlar hasaby.
           </Text>
@@ -241,7 +241,7 @@ export function LogisticsCustomsView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ShieldCheck size={16} color="#991B1B" />
@@ -249,7 +249,7 @@ export function LogisticsCustomsView() {
               Gümrükde ýükler
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.inCustomsCount} partiýa
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -264,7 +264,7 @@ export function LogisticsCustomsView() {
               Jemi çykdajy (Dekabr)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.totalExpensesUsd)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -279,7 +279,7 @@ export function LogisticsCustomsView() {
               Tölenen gümrük paçlary
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.paidDutyUsd)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -294,7 +294,7 @@ export function LogisticsCustomsView() {
               Ulag & Logistika
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.transportLogisticsUsd)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -304,7 +304,7 @@ export function LogisticsCustomsView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 64% / Right 36%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card: Customs Declarations & Expense Ledger */}
         <Card
           className={
@@ -338,7 +338,7 @@ export function LogisticsCustomsView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-[#991B1B]"
                           : "font-medium text-slate-muted"
@@ -353,14 +353,14 @@ export function LogisticsCustomsView() {
 
             {/* Search + Batch Filter Dropdown */}
             <View className="mt-3.5 flex-row flex-wrap items-center gap-2.5 z-20">
-              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
                 <Search size={15} color="#94A3B8" />
                 <TextInput
                   value={localSearch}
                   onChangeText={setLocalSearch}
                   placeholder="Deklarasiýa #, invoice, TIR ýa-da çykdajy görnüşi..."
                   placeholderTextColor="#94A3B8"
-                  className="flex-1 text-[13px] text-slate-ink outline-none"
+                  className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                 />
               </View>
 
@@ -368,9 +368,9 @@ export function LogisticsCustomsView() {
                 <Pressable
                   onPress={() => setBatchFilterOpen((prev) => !prev)}
                   accessibilityRole="button"
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {batchFilter === "all"
                       ? "Ähli partiýalar"
                       : batchOptions.find((b) => b.id === batchFilter)?.label ??
@@ -475,7 +475,7 @@ export function LogisticsCustomsView() {
                         if (rec.invoiceNo) setQuickRecordId(rec.id);
                       }}
                       accessibilityRole="button"
-                      className={`flex-row items-center px-5 py-3.5 ${
+                      className={`crm-row flex-row items-center px-5 py-3.5 ${
                         idx < filteredItems.length - 1
                           ? "border-b border-[#E2E8F0]"
                           : ""
@@ -487,7 +487,7 @@ export function LogisticsCustomsView() {
                       }
                     >
                       <View className="w-[140px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {rec.declarationNo}
                         </Text>
                         {rec.invoiceNo ? (
@@ -499,7 +499,7 @@ export function LogisticsCustomsView() {
 
                       <View className="flex-1 min-w-[140px] pr-2">
                         <Text
-                          className="text-[13px] font-medium text-slate-ink"
+                          className="text-[14px] font-medium text-slate-ink"
                           numberOfLines={2}
                         >
                           {rec.transportLabel
@@ -509,7 +509,7 @@ export function LogisticsCustomsView() {
                       </View>
 
                       <View className="w-[80px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {rec.customsDutyUsd !== null
                             ? formatUsdSpaced(rec.customsDutyUsd)
                             : "—"}
@@ -517,19 +517,19 @@ export function LogisticsCustomsView() {
                       </View>
 
                       <View className="w-[80px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {formatUsdSpaced(rec.transportUsd)}
                         </Text>
                       </View>
 
                       <View className="w-[85px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {formatUsdSpaced(rec.extraFeesUsd)}
                         </Text>
                       </View>
 
                       <View className="w-[85px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {formatUsdSpaced(rec.totalUsd)}
                         </Text>
                       </View>
@@ -549,12 +549,12 @@ export function LogisticsCustomsView() {
         </Card>
 
         {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-4" : "gap-4"}`}>
           {/* Card 1: Expense Breakdown & Payment Confirmation */}
           {selectedRecord ? (
             <Card className="rounded-[12px] gap-4">
               <View className="flex-row items-start justify-between gap-2">
-                <Text className="text-[15.5px] font-bold text-slate-ink flex-1 leading-snug">
+                <Text className="text-[16px] font-bold text-slate-ink flex-1 leading-snug">
                   Çykdajy Jikme-jikligi —{" "}
                   {selectedRecord.invoiceNo || selectedRecord.declarationNo}
                 </Text>
@@ -622,7 +622,7 @@ export function LogisticsCustomsView() {
                   <Text className="text-[12.5px] font-medium text-slate-muted">
                     Jemi çykdajy
                   </Text>
-                  <Text className="text-[13px] font-bold text-slate-ink text-right">
+                  <Text className="text-[14px] font-bold text-slate-ink text-right">
                     {formatUsdSpaced(selectedRecord.totalUsd)} (
                     {formatTmtSpaced(selectedRecord.totalTmt)})
                   </Text>
@@ -660,7 +660,7 @@ export function LogisticsCustomsView() {
 
           {/* Card 2: Quick Add Expense */}
           <Card className="rounded-[12px] gap-3.5">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Täze Çykdajy Goşmak
             </Text>
 
@@ -675,7 +675,7 @@ export function LogisticsCustomsView() {
                   setQuickCategoryOpen(false);
                 }}
                 accessibilityRole="button"
-                className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
+                className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
               >
                 <Text
                   className="text-[12.5px] font-medium text-slate-ink flex-1 pr-2"
@@ -726,7 +726,7 @@ export function LogisticsCustomsView() {
                     setQuickBatchOpen(false);
                   }}
                   accessibilityRole="button"
-                  className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
+                  className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
                 >
                   <Text
                     className="text-[12.5px] font-medium text-slate-ink flex-1 pr-1"
@@ -746,7 +746,7 @@ export function LogisticsCustomsView() {
                   value={quickAmountText}
                   onChangeText={setQuickAmountText}
                   placeholder="$340"
-                  className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] font-medium text-slate-ink"
+                  className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] font-medium text-slate-ink"
                 />
               </View>
             </View>
@@ -859,7 +859,7 @@ export function LogisticsCustomsView() {
               value={quickAmountText}
               onChangeText={setQuickAmountText}
               placeholder="$340"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+              className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
             />
           </View>
 
@@ -892,14 +892,14 @@ export function LogisticsCustomsView() {
         {selectedRecord ? (
           <View className="gap-3.5">
             <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-1.5">
-              <Text className="text-[13.5px] font-bold text-slate-ink">
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {selectedRecord.supplierFull} {selectedRecord.invoiceNo}
               </Text>
               <Text className="text-[12.5px] text-slate-600">
                 Deklarasiýa: {selectedRecord.declarationNo} | Ulag:{" "}
                 {selectedRecord.driverLabel}
               </Text>
-              <Text className="text-[13px] font-bold text-[#991B1B]">
+              <Text className="text-[14px] font-bold text-[#991B1B]">
                 Jemi: {formatUsdSpaced(selectedRecord.totalUsd)} (
                 {formatTmtSpaced(selectedRecord.totalTmt)})
               </Text>

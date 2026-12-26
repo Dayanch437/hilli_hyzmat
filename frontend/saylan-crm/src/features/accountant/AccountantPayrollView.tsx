@@ -41,7 +41,7 @@ type PayrollPillFilter = "salary" | "bonus" | "advance" | null;
 
 export function AccountantPayrollView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1120;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
@@ -150,7 +150,7 @@ export function AccountantPayrollView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="gap-1">
         <View className="flex-row items-center gap-1.5">
           <Text className="text-[12px] font-medium text-slate-muted">Esasy</Text>
@@ -159,30 +159,30 @@ export function AccountantPayrollView() {
             Aýlyk &amp; Bonuslar
           </Text>
         </View>
-        <Text className="text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
+        <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink tracking-tight mt-0.5">
           Işgär Aýlyklary we Bonus Hasaplaşygy
         </Text>
-        <Text className="text-[13px] text-slate-muted">
+        <Text className="text-[14px] text-slate-muted">
           Kompaniýanyň işgärleriniň aýlyk zähmet haky, gazanylan şahsy
           bonuslary, awanslar, kesilmeler we töleg hasabatlary.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Aýlyk zähmet haky (Jemi)
             </Text>
             <Users size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.total_salary_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             {monthLabel()} • {kpi.employees_count} işgär
           </Text>
         </Card>
@@ -190,17 +190,17 @@ export function AccountantPayrollView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Jemi bonuslar (Şu aý)
             </Text>
             <Award size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.total_bonus_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Satyjylar, kassa, eltip berijiler
           </Text>
         </Card>
@@ -208,17 +208,17 @@ export function AccountantPayrollView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Awanslar &amp; Tölenen
             </Text>
             <Wallet size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.total_advance_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Aý ortasy berlen awanslar
           </Text>
         </Card>
@@ -226,24 +226,24 @@ export function AccountantPayrollView() {
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
-              numberOfLines={1}
+              className="text-[14px] font-semibold text-slate-700 flex-1"
+              numberOfLines={2}
             >
               Tölener ýaly galyndy
             </Text>
             <CreditCard size={18} color="#64748B" />
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.net_remaining_tmt)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={1}>
+          <Text className="text-[12px] text-slate-muted mt-2" numberOfLines={2}>
             Net hasaplaşyk (Aý ahyry)
           </Text>
         </Card>
       </View>
 
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{
           flexDirection: isWide ? "row" : "column",
           alignItems: "flex-start",
@@ -276,7 +276,7 @@ export function AccountantPayrollView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-500"
@@ -290,14 +290,14 @@ export function AccountantPayrollView() {
           </ScrollView>
 
           <View className="flex-row flex-wrap items-center gap-2 mt-4">
-            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-9 flex-1 min-w-[185px]">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[185px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Işgär ady, wezipe ýa-da ID boýunça g..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
@@ -319,7 +319,7 @@ export function AccountantPayrollView() {
                   }
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  className={`px-3 h-9 rounded-[10px] border items-center justify-center ${
+                  className={`px-3 h-11 lg:h-9 rounded-[10px] border items-center justify-center ${
                     selected
                       ? "bg-[#FEF2F2] border-[#991B1B]"
                       : "bg-white border-slate-200 active:bg-slate-50"
@@ -339,7 +339,7 @@ export function AccountantPayrollView() {
             <Pressable
               onPress={handleExportTable}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 px-3 h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
+              className="flex-row items-center gap-1.5 px-3 h-11 lg:h-9 rounded-[10px] bg-white border border-slate-200 active:bg-slate-50"
             >
               <Download size={14} color="#334155" />
               <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -392,14 +392,14 @@ export function AccountantPayrollView() {
                   return (
                     <View
                       key={emp.id}
-                      className={`flex-row items-center px-3.5 py-3 bg-white ${
+                      className={`crm-row flex-row items-center px-3.5 py-3 bg-white ${
                         idx < filteredEmployees.length - 1
                           ? "border-b border-slate-100"
                           : ""
                       }`}
                     >
                       <View className="flex-[1.55] pr-2">
-                        <Text className="text-[13px] font-semibold text-slate-ink leading-snug">
+                        <Text className="text-[14px] font-semibold text-slate-ink leading-snug">
                           {emp.fullName}
                         </Text>
                         <Text className="text-[11.5px] text-slate-500 mt-0.5">
@@ -448,7 +448,7 @@ export function AccountantPayrollView() {
                       </View>
 
                       <View className="w-[100px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {formatTmt(emp.netPayTmt)}
                         </Text>
                       </View>
@@ -480,11 +480,11 @@ export function AccountantPayrollView() {
         </Card>
 
         <View
-          className="w-full gap-4"
+          className="crm-stack w-full gap-4"
           style={isWide ? { flex: 1, minWidth: 315 } : undefined}
         >
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Zähmet haky we Bonus Tassyklama (Dekabr)
             </Text>
             <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -493,34 +493,34 @@ export function AccountantPayrollView() {
 
             <View className="gap-2.5 mt-3.5">
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   Jemi işgär sany
                 </Text>
-                <Text className="text-[13px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   {kpi.employees_count} adam
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   Jemi tarif aýlyk
                 </Text>
-                <Text className="text-[13px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   {formatTmt(kpi.total_salary_tmt)}
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   Jemi tassyklanan bonuslar
                 </Text>
-                <Text className="text-[13px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   {formatTmt(kpi.total_bonus_tmt)}
                 </Text>
               </View>
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] text-slate-600">
+                <Text className="text-[14px] text-slate-600">
                   Berlen awanslar / kesilmeler
                 </Text>
-                <Text className="text-[13px] font-bold text-slate-ink">
+                <Text className="text-[14px] font-bold text-slate-ink">
                   -{formatTmt(kpi.total_advance_tmt)}
                 </Text>
               </View>
@@ -530,7 +530,7 @@ export function AccountantPayrollView() {
               <Text className="text-[14px] font-bold text-slate-ink">
                 Jemi tölener ýaly (Net)
               </Text>
-              <Text className="text-[15px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 {formatTmt(kpi.net_remaining_tmt)}
               </Text>
             </View>
@@ -562,10 +562,10 @@ export function AccountantPayrollView() {
               <Pressable
                 onPress={handleWhatsAppReport}
                 accessibilityRole="button"
-                className="flex-row items-center justify-center gap-2 bg-[#16A34A] active:bg-[#15803D] rounded-[12px] min-h-[42px] px-4"
+                className="flex-row items-center justify-center gap-2 bg-[#16A34A] active:bg-[#15803D] rounded-[12px] min-h-[44px] lg:min-h-[36px] px-4"
               >
                 <MessageCircle size={16} color="#FFFFFF" />
-                <Text className="text-[13px] font-semibold text-white">
+                <Text className="text-[14px] font-semibold text-white">
                   WhatsApp arkaly hasabat ugrat
                 </Text>
               </Pressable>
@@ -573,14 +573,14 @@ export function AccountantPayrollView() {
           </Card>
 
           <Card>
-            <Text className="text-[15.5px] font-bold text-slate-ink mb-2.5">
+            <Text className="text-[16px] font-bold text-slate-ink mb-2.5">
               Awans we Bonus bermek düzgünleri
             </Text>
 
             <View className="gap-2">
               {rules.map((rule, i) => (
                 <View key={i} className="flex-row items-start gap-2">
-                  <Text className="text-[13px] text-slate-400">•</Text>
+                  <Text className="text-[14px] text-slate-400">•</Text>
                   <Text className="text-[12.5px] text-slate-700 flex-1 leading-snug">
                     {rule}
                   </Text>
@@ -623,13 +623,13 @@ export function AccountantPayrollView() {
                   <Pressable
                     key={emp.id}
                     onPress={() => setSelectedEmployeeId(emp.id)}
-                    className={`px-3 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
+                    className={`crm-row px-3 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
                       selected ? "bg-[#FEF2F2]" : "bg-white"
                     }`}
                   >
                     <View>
                       <Text
-                        className={`text-[13px] ${
+                        className={`text-[14px] ${
                           selected
                             ? "font-semibold text-[#991B1B]"
                             : "text-slate-ink"
@@ -660,7 +660,7 @@ export function AccountantPayrollView() {
               keyboardType="numeric"
               placeholder="Mysal: 1000"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -673,7 +673,7 @@ export function AccountantPayrollView() {
               onChangeText={setAdvanceReason}
               placeholder="Aý ortasy awans tölegi"
               placeholderTextColor="#94A3B8"
-              className="border border-slate-200 rounded-[10px] px-3.5 py-2.5 text-[13.5px] text-slate-ink bg-white"
+              className="border border-slate-200 rounded-[10px] px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-white"
             />
           </View>
 

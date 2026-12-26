@@ -71,7 +71,7 @@ function renderStaffStatusBadge(status: CommercialStaffStatus) {
 
 export function CommercialDashboardView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -210,7 +210,7 @@ export function CommercialDashboardView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -220,10 +220,10 @@ export function CommercialDashboardView() {
               Kommersiýa Direktory
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Kommersiýa Direktory — Esasy Panel
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Satyjylaryň dolandyryşy, Logo Tiger operatorynyň gözegçiligi, satuw
             meýilnamasy we bahalar syýasaty.
           </Text>
@@ -244,15 +244,15 @@ export function CommercialDashboardView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aýlyk satuw (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmtSpaced(kpi.monthlySalesTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -264,11 +264,11 @@ export function CommercialDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Satyjylar topary
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.activeSellersCount} / {kpi.totalSellersCount} işde
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -279,11 +279,11 @@ export function CommercialDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Database size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Logo Tiger Operatory
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             Aktiw • {kpi.logoTigerActivePercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -295,11 +295,11 @@ export function CommercialDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertTriangle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Tassyklama soraglary
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingApprovalsCount} sorag
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -308,7 +308,7 @@ export function CommercialDashboardView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Satyjylar we Logo Tiger Operatorynyň Gözegçiligi
@@ -327,7 +327,7 @@ export function CommercialDashboardView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -340,14 +340,14 @@ export function CommercialDashboardView() {
             })}
           </View>
 
-          <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10 mt-4">
+          <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 mt-4">
             <Search size={15} color="#94A3B8" />
             <TextInput
               value={localSearch}
               onChangeText={setLocalSearch}
               placeholder="Işgär, sargyt #, faktura ýa-da müşderi boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 ml-2 text-[13px] text-slate-ink"
+              className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
             />
           </View>
 
@@ -390,13 +390,13 @@ export function CommercialDashboardView() {
                   filteredStaff.map((member) => (
                     <View
                       key={member.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="flex-1 min-w-[175px] flex-row items-center gap-2.5 pr-2">
                         <Avatar name={member.name} size="md" />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {member.name}
@@ -480,10 +480,10 @@ export function CommercialDashboardView() {
                   filteredOrders.map((order) => (
                     <View
                       key={order.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="w-[88px]">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {order.orderCode}
                         </Text>
                         <Text className="text-[11px] text-slate-muted">
@@ -491,7 +491,7 @@ export function CommercialDashboardView() {
                         </Text>
                       </View>
                       <Text
-                        className="flex-1 min-w-[160px] text-[13px] font-semibold text-slate-ink pr-2"
+                        className="flex-1 min-w-[160px] text-[14px] font-semibold text-slate-ink pr-2"
                         numberOfLines={1}
                       >
                         {order.customerName}
@@ -539,9 +539,9 @@ export function CommercialDashboardView() {
           )}
         </Card>
 
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Tassyklama Garaşýan Soraglar ({approvals.length})
             </Text>
 
@@ -563,7 +563,7 @@ export function CommercialDashboardView() {
                         : ""
                     }
                   >
-                    <Text className="text-[13px] font-medium text-slate-ink leading-[18px]">
+                    <Text className="text-[14px] font-medium text-slate-ink leading-[18px]">
                       {item.title}
                     </Text>
 
@@ -614,7 +614,7 @@ export function CommercialDashboardView() {
           </Card>
 
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Logo Tiger & Kommersiýa Amallary
             </Text>
 
@@ -696,7 +696,7 @@ export function CommercialDashboardView() {
               onChangeText={setDirectiveTitle}
               placeholder="Mysal: şu aý üçin VIP müşderi meýilnamasy"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -710,7 +710,7 @@ export function CommercialDashboardView() {
               keyboardType="numeric"
               placeholder="125000"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -725,7 +725,7 @@ export function CommercialDashboardView() {
               numberOfLines={3}
               placeholder="Tabşyryk boýunça jikme-jik düşündiriş..."
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[76px]"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-slate-ink bg-white min-h-[76px]"
             />
           </View>
 
@@ -757,7 +757,7 @@ export function CommercialDashboardView() {
         {inspectApproval ? (
           <View className="gap-4">
             <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-1.5">
-              <Text className="text-[13.5px] font-bold text-slate-ink">
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {inspectApproval.title}
               </Text>
               <Text className="text-[12.5px] text-slate-600 leading-[18px]">
@@ -778,9 +778,9 @@ export function CommercialDashboardView() {
               <Pressable
                 onPress={() => handleApprove(inspectApproval)}
                 disabled={approveMutation.isPending}
-                className="px-4 py-2.5 rounded-[8px] bg-[#16A34A] justify-center"
+                className="px-4 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] bg-[#16A34A] justify-center"
               >
-                <Text className="text-[13px] font-semibold text-white">
+                <Text className="text-[14px] font-semibold text-white">
                   Tassykla
                 </Text>
               </Pressable>
