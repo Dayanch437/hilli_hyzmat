@@ -127,7 +127,7 @@ const RECONNECT_DELAYS_MS = [2_000, 5_000, 10_000, 30_000];
 export function connectChatWebSocket(
   token: string | null,
   onEvent: (event: ChatWsEvent) => void,
-  onReconnect?: () => void
+  onStatus?: (connected: boolean) => void
 ): () => void {
   const url = getChatWebSocketUrl(token);
   if (!url || typeof WebSocket === "undefined") {
@@ -138,7 +138,6 @@ export function connectChatWebSocket(
   let ws: WebSocket | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let attempt = 0;
-  let hasConnectedOnce = false;
 
   const scheduleReconnect = () => {
     if (closed) return;
@@ -155,10 +154,7 @@ export function connectChatWebSocket(
       ws.onopen = () => {
         if (closed) return;
         attempt = 0;
-        if (hasConnectedOnce) {
-          onReconnect?.();
-        }
-        hasConnectedOnce = true;
+        onStatus?.(true);
       };
       ws.onmessage = (evt) => {
         if (closed) return;
@@ -176,6 +172,7 @@ export function connectChatWebSocket(
       };
       ws.onclose = (evt) => {
         if (closed) return;
+        onStatus?.(false);
         // 4401 means session ended / token revoked — stop reconnecting
         if (evt.code === 4401) return;
         scheduleReconnect();
@@ -190,6 +187,7 @@ export function connectChatWebSocket(
   return () => {
     closed = true;
     if (retryTimer) clearTimeout(retryTimer);
+    onStatus?.(false);
     try {
       ws?.close();
     } catch {
