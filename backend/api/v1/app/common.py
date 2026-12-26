@@ -27,6 +27,14 @@ def money(value) -> int | float:
     return int(number) if number.is_integer() else number
 
 
+def tmt(value) -> str:
+    return f"{round(float(value)):,}".replace(",", " ") + " TMT"
+
+
+def percent(part, total) -> float:
+    return round(100 * float(part) / float(total), 1) if total else 0
+
+
 COSTED_ENOUGH = 0.9
 
 
@@ -75,7 +83,11 @@ class AppView(APIView):
                  "code": "order_state"},
                 status=status.HTTP_409_CONFLICT,
             )
-        return super().handle_exception(exc)
+        response = super().handle_exception(exc)
+        if response.status_code == status.HTTP_409_CONFLICT and isinstance(response.data, dict):
+            # The app reads the reason of a refusal from `code`
+            response.data.setdefault("code", getattr(exc, "default_code", "conflict"))
+        return response
 
 
 class NotAvailable(APIException):

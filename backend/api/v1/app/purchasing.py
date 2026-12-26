@@ -38,7 +38,7 @@ from users.phones import format_phone, normalize_phone
 from .auth import display_name
 from .chat import send_direct, send_to_bosses
 from .checks import tiger_latency_ms
-from .common import AppView, PanelAccess, UnavailableView, money, short_time
+from .common import AppView, PanelAccess, UnavailableView, money, short_time, tmt
 from .directives import create_directive, panel_title
 from .notifications import Kind, notify, people_with
 from .seller import start_of_day, start_of_month
@@ -51,6 +51,7 @@ ORDER_VIEW = {
     # status: (label, tone, pipeline step, list tab)
     OrderStatus.DRAFT: ("Baha barlagda", "yellow", 2, "approval"),
     OrderStatus.WAITING: ("Başlyk tassyk.", "yellow", 3, "approval"),
+    OrderStatus.DIRECTOR: ("Tassyklandy", "yellow", 3, "approval"),
     OrderStatus.APPROVED: ("Ýolda", "blue", 4, "in_transit"),
     OrderStatus.ARRIVED: ("✓ Sklada geldi", "green", 4, "arrived"),
 }
@@ -68,11 +69,7 @@ class WrongStep(APIException):
     """The order, invoice or act is not at the point this action needs."""
 
     status_code = status.HTTP_409_CONFLICT
-    default_code = "purchase_state"
-
-
-def tmt(value) -> str:
-    return f"{round(float(value)):,}".replace(",", " ") + " TMT"
+    default_code = "order_state"
 
 
 def by_code(prefix: str, text: str) -> Q:
@@ -145,18 +142,28 @@ def saved_money(order: PurchaseOrder) -> Decimal:
     return max(max(totals) - order.total, Decimal(0)) if len(totals) > 1 else Decimal(0)
 
 
-def approval_text(order: PurchaseOrder, limit: Decimal) -> str:
+def approval_text(order: PurchaseOrder) -> str:
     if order.status in DONE:
-        if order.approved_by:
-            return f"Tassyklady: {display_name(order.approved_by)}"
-        return "Çägiň içinde: tassyklama gerek däl"
+        by = order.accepted_by or order.approved_by
+        return f"Tassyklady: {display_name(by)}" if by else "Tassyklandy"
     if order.status == OrderStatus.WAITING:
         return "Başlygyň tassyklamasyna garaşýar"
-    if order.decision_note:
-        return f"Başlyk yzyna gaýtardy: {order.decision_note}"
-    if order.total > limit:
-        return f">{tmt(limit)}: Başlyk tassyklamaly"
-    return "Tassyklama iberilmedi"
+    if order.status == OrderStatus.DIRECTOR:
+        return "Kommersiýa direktoryna garaşýar"
+    if order.sent_back == "boss_rejected":
+        return f"Başlyk ret etdi: {order.decision_note}"
+    if order.sent_back:
+        return f"Direktor yzyna gaýtardy: {order.decision_note}"
+    return "Başlyga iberilmedi"
+
+
+def approval_stage(order: PurchaseOrder) -> str | None:
+    """The app's name for where the order is between Baslyk and the director."""
+    if order.status == OrderStatus.DRAFT:
+        return order.sent_back or None
+    return {
+        OrderStatus.WAITING: "boss_pending", OrderStatus.DIRECTOR: "commercial_pending",
+    }.get(order.status, "accepted")
 
 
 def order_payload(order: PurchaseOrder, rules: PurchaseSettings, phones: dict) -> dict:
@@ -170,11 +177,11 @@ def order_payload(order: PurchaseOrder, rules: PurchaseSettings, phones: dict) -
         tabs.append("requests")
     if order.status == OrderStatus.DRAFT:
         tabs.append("quotes")
-    if order.status == OrderStatus.WAITING or any(
+    if order.status in (OrderStatus.WAITING, OrderStatus.DIRECTOR) or any(
         p.stage in (Stage.BOSS, Stage.ACCOUNTANT) for p in order.payments.all()
     ):
         tabs.append("payments")
-    return {
+    payload = {
         "id": order.code,
         "poCode": f"#{order.code}",
         "orderDate": timezone.localtime(order.created_at).strftime("%d.%m.%Y"),
@@ -195,13 +202,22 @@ def order_payload(order: PurchaseOrder, rules: PurchaseSettings, phones: dict) -
         "priceComparisonText": f"{len(quotes)} / {rules.min_quotes} teklip"
         + (f", {tmt(saved)} tygşytlandy" if saved else ""),
         "paymentMethodLabel": order.payment_method,
-        "approvalStatusLabel": approval_text(order, rules.max_order_limit),
+        "approvalStatusLabel": approval_text(order),
         "approvalSubmitted": order.status != OrderStatus.DRAFT,
         "whatsappSent": False,
         "tabCategories": tabs,
         "orderListTab": tab,
         "quotes": quotes,
     }
+    if stage := approval_stage(order):
+        payload["approvalStage"] = stage
+        payload["approvalNote"] = order.decision_note
+        payload["approvalChangedLabel"] = changed_text(order)
+    return payload
+
+
+def changed_text(order: PurchaseOrder) -> str:
+    return short_time(order.decided_at or order.submitted_at)
 
 
 def one_order(order: PurchaseOrder) -> dict:
@@ -257,7 +273,7 @@ class OrdersView(PurchasingView):
         rules, phones, rows = PurchaseSettings.current(), supplier_phones(), list(orders()[:LISTED])
         payloads = [order_payload(o, rules, phones) for o in rows]
         tab = lambda name: [p for p in payloads if p["orderListTab"] == name]
-        waiting = [o for o in rows if o.status == OrderStatus.WAITING]
+        waiting = [o for o in rows if o.status in (OrderStatus.WAITING, OrderStatus.DIRECTOR)]
         month = [o for o in rows if o.created_at >= start_of_month()]
         shown, query = payloads, request.query_params
         if (wanted := query.get("status")) and wanted != "all":
@@ -367,37 +383,34 @@ class QuotesView(PurchasingView):
 
 @extend_schema(tags=["App: Purchasing"], responses={200: OpenApiTypes.OBJECT})
 class SubmitView(PurchasingView):
-    """Within the limit the order is approved at once; above it only Baslyk can approve."""
+    """Every order goes to Baslyk first and then to the commercial director."""
 
     @extend_schema(request=None)
     @transaction.atomic
     def post(self, request, pk: str):
-        order, rules = lock(PurchaseOrder, pk), PurchaseSettings.current()
+        order = lock(PurchaseOrder, pk)
         if order.status != OrderStatus.DRAFT:
             raise WrongStep(f"#{order.code} eýýäm iberildi.")
         if not order.supplier_name or not order.total:
             raise WrongStep("Ilki üpjünçini we bahany giriziň.")
-        now = timezone.now()
-        order.submitted_at, order.decision_note = now, ""
-        if order.total > rules.max_order_limit:
-            order.status = OrderStatus.WAITING
-            send_to_bosses(
-                request.user,
-                f"#{order.code} satyn alyş sargydy tassyklamaňyza garaşýar: {order.material}, "
-                f"{order.supplier_name}, {tmt(order.total)} ({order.quotes.count()} teklip).",
-            )
-            message = f"#{order.code} Başlyga iberildi"
-        else:
-            order.status, order.approved_at = OrderStatus.APPROVED, now
-            message = f"#{order.code} {tmt(rules.max_order_limit)} çäginiň içinde: tassyklandy"
+        order.submitted_at, order.decided_at = timezone.now(), None
+        order.decision_note = order.sent_back = ""
+        order.approved_at = order.approved_by = order.accepted_by = None
+        order.status = OrderStatus.WAITING
         order.save()
+        send_to_bosses(
+            request.user,
+            f"#{order.code} satyn alyş sargydy tassyklamaňyza garaşýar: {order.material}, "
+            f"{order.supplier_name}, {tmt(order.total)} ({order.quotes.count()} teklip).",
+        )
+        message = f"#{order.code} Başlyga iberildi"
         return Response(
             {
                 "success": True,
                 "message": message,
                 "orderId": order.code,
                 "status": ORDER_VIEW[order.status][0],
-                "approvalStatusLabel": approval_text(order, rules.max_order_limit),
+                "approvalStatusLabel": approval_text(order),
             }
         )
 
@@ -1423,21 +1436,13 @@ class ReasonInput(serializers.Serializer):
 
 @extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})
 class BossPurchasesView(AppView):
-    """What waits for Baslyk: orders above the limit and invoices above their order."""
+    """Supplier invoices above their order. The orders themselves are in boss/purchase-orders."""
 
     permission_classes = (IsBaslyk,)
 
     def get(self, request):
-        rules, phones = PurchaseSettings.current(), supplier_phones()
-        waiting = orders().filter(status=OrderStatus.WAITING).order_by("submitted_at")
         bills = payments().filter(stage=Stage.BOSS).order_by("created_at")
-        return Response(
-            {
-                "maxOrderLimitTmt": money(rules.max_order_limit),
-                "orders": [order_payload(o, rules, phones) for o in waiting],
-                "payments": [payment_payload(p) for p in bills],
-            }
-        )
+        return Response({"payments": [payment_payload(p) for p in bills]})
 
 
 def tell_author(author: Staff, person: Staff, text: str) -> None:
@@ -1445,37 +1450,148 @@ def tell_author(author: Staff, person: Staff, text: str) -> None:
         create_directive(author, [person], display_name(person), panel_title(person), text)
 
 
-@extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})
-class BossOrderView(AppView):
-    """`approve`, or `return` with a reason: purchasing may then change it and send it again."""
+def approval_item(order: PurchaseOrder, phones: dict) -> dict:
+    """The app's `PurchaseApprovalItem`."""
+    requests = list(order.requests.all())
+    asked, quotes = (requests[0] if requests else order).created_by, quote_rows(order)
+    return {
+        "id": order.code,
+        "poCode": f"#{order.code}",
+        "orderDate": timezone.localtime(order.created_at).strftime("%d.%m.%Y"),
+        "requestCode": " + ".join(f"#{r.code}" for r in requests),
+        "materialName": order.material,
+        "quantityText": order.quantity_text,
+        "supplierName": order.supplier_name,
+        "supplierPhone": format_phone(phones.get(order.supplier_name, "")),
+        "totalPriceTmt": money(order.total),
+        "paymentMethodLabel": order.payment_method,
+        "requestedBy": f"{display_name(asked)} ({panel_title(asked)})",
+        "expectedDeliveryText": next((q["deliveryDays"] for q in quotes if q["isRecommended"]), ""),
+        "quotes": quotes,
+        "stage": approval_stage(order),
+        "note": order.decision_note,
+        "changedLabel": changed_text(order),
+    }
 
-    permission_classes = (IsBaslyk,)
 
-    @extend_schema(request=PurchaseNoteInput)
-    @transaction.atomic
-    def post(self, request, pk: str, action: str):
-        if action not in ("approve", "return"):
-            raise Http404
-        approve = action == "approve"
-        note = self.read(PurchaseNoteInput if approve else ReasonInput)["note"]
-        order = lock(PurchaseOrder, pk)
-        if order.status != OrderStatus.WAITING:
-            raise WrongStep(f"#{order.code} Başlykda garaşmaýar.")
-        order.decision_note = note
-        if approve:
-            order.status = OrderStatus.APPROVED
-            order.approved_at, order.approved_by = timezone.now(), request.user
-        else:
-            order.status, order.submitted_at = OrderStatus.DRAFT, None
-            tell_author(request.user, order.created_by, f"#{order.code} yzyna gaýtaryldy: {note}")
-        order.save()
+class DecisionInput(serializers.Serializer):
+    decision = serializers.CharField()
+    reason = serializers.CharField(max_length=2000, required=False, allow_blank=True)
+
+
+class ApprovalsBase(AppView):
+    """`waits` is the status this person decides on; `yes` and `no` are the app's words."""
+
+    waits = yes = no = ""
+
+    def visible(self):
+        raise NotImplementedError
+
+    def get(self, request):
+        phones = supplier_phones()
+        rows = sorted(
+            self.visible()[:LISTED], key=lambda o: o.status != self.waits
+        )  # what waits comes first, otherwise the newest
         return Response(
             {
-                "success": True,
-                "message": f"#{order.code} " + ("tassyklandy" if approve else "yzyna gaýtaryldy"),
-                "order": one_order(order),
+                "pendingCount": sum(o.status == self.waits for o in rows),
+                "items": [approval_item(o, phones) for o in rows],
             }
         )
+
+
+class BossApprovals(ApprovalsBase):
+    permission_classes = (IsBaslyk,)
+    waits, yes, no = OrderStatus.WAITING, "approve", "reject"
+
+    def visible(self):
+        return orders().exclude(status=OrderStatus.DRAFT, sent_back="")
+
+    def accept(self, order: PurchaseOrder, staff: Staff) -> str:
+        order.status = OrderStatus.DIRECTOR
+        order.approved_at, order.approved_by = order.decided_at, staff
+        notify(
+            people_with(Panel.KOMMERSIYA_DIR, staff),
+            Kind.APPROVAL,
+            f"Satyn alyş sargydy #{order.code}",
+            f"Başlyk tassyklady: {order.material}, {tmt(order.total)}",
+            order.code,
+        )
+        return "tassyklandy we kommersiýa direktoryna geçdi"
+
+    def refuse(self, order: PurchaseOrder) -> str:
+        order.sent_back = "boss_rejected"
+        return "ret edildi"
+
+
+class DirectorApprovals(ApprovalsBase):
+    permission_classes = (PanelAccess,)
+    panel = Panel.KOMMERSIYA_DIR
+    waits, yes, no = OrderStatus.DIRECTOR, "accept", "return"
+
+    def visible(self):
+        return orders().filter(
+            Q(status__in=(OrderStatus.DIRECTOR, *DONE)) | Q(sent_back="commercial_returned")
+        )
+
+    def accept(self, order: PurchaseOrder, staff: Staff) -> str:
+        order.status, order.accepted_by = OrderStatus.APPROVED, staff
+        tell = [order.created_by] if order.created_by_id != staff.pk else []
+        notify(
+            tell, Kind.APPROVAL, f"#{order.code} tassyklandy",
+            f"{order.material}: üpjünçä sargyt edip bilersiňiz", order.code,
+        )
+        return "işe alyndy"
+
+    def refuse(self, order: PurchaseOrder) -> str:
+        order.sent_back = "commercial_returned"
+        return "yzyna gaýtaryldy"
+
+
+@extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})
+class BossOrdersView(BossApprovals):
+    """Every order that was ever sent; `pendingCount` counts those waiting for Baslyk."""
+
+
+@extend_schema(tags=["App: Commercial"], responses={200: OpenApiTypes.OBJECT})
+class DirectorOrdersView(DirectorApprovals):
+    """Orders Baslyk has approved. Baslyk may also decide here when there is no director."""
+
+
+class DecideMixin:
+    http_method_names = ["post", "options"]
+
+    @extend_schema(request=DecisionInput)
+    @transaction.atomic
+    def post(self, request, pk: str):
+        data = self.read(DecisionInput)
+        decision, reason = data["decision"], (data.get("reason") or "").strip()
+        if decision not in (self.yes, self.no):
+            raise serializers.ValidationError({"decision": f"{self.yes} ýa-da {self.no}."})
+        if decision == self.no and not reason:
+            raise serializers.ValidationError({"reason": "Sebäbini ýazyň."})
+        order = lock(PurchaseOrder, pk)
+        if order.status != self.waits:
+            raise WrongStep(f"#{order.code} eýýäm çözüldi: {approval_text(order)}.")
+        order.decided_at, order.decision_note = timezone.now(), reason
+        if decision == self.yes:
+            result = self.accept(order, request.user)
+        else:
+            order.status = OrderStatus.DRAFT
+            result = self.refuse(order)
+            tell_author(request.user, order.created_by, f"#{order.code} {result}: {reason}")
+        order.save()
+        return Response({"success": True, "message": f"#{order.code} {result}"})
+
+
+@extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})
+class BossDecisionView(DecideMixin, BossApprovals):
+    """`{"decision": "approve" | "reject", "reason"}`"""
+
+
+@extend_schema(tags=["App: Commercial"], responses={200: OpenApiTypes.OBJECT})
+class DirectorDecisionView(DecideMixin, DirectorApprovals):
+    """`{"decision": "accept" | "return", "reason"}`"""
 
 
 @extend_schema(tags=["App: Başlyk"], responses={200: OpenApiTypes.OBJECT})

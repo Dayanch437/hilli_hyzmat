@@ -34,6 +34,7 @@ class OrderBase(AppBase):
             ("api.v1.app.seller.get_product", {"side_effect": products.get}),
             ("api.v1.app.seller.get_products", {"return_value": [SOFA, CHAIR]}),
             ("api.v1.app.warehouse.get_products", {"return_value": [SOFA, CHAIR]}),
+            ("api.v1.app.sellers.get_sales_by_seller", {"return_value": []}),
         ):
             patcher = patch(target, **value)
             patcher.start()

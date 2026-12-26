@@ -15,6 +15,7 @@ from users.enums import Panel
 from users.models import Staff
 
 from .auth import display_name
+from .common import percent
 from .orders import PAID_STATUSES
 
 MONTHS = (
@@ -82,8 +83,17 @@ class Seller:
         return str(self.staff.pk) if self.staff else self.key
 
     @property
+    def keys(self) -> list[str]:
+        """Records made before the person was linked to Tiger carry the staff key."""
+        return list(dict.fromkeys([self.key, *([f"s{self.staff.pk}"] if self.staff else [])]))
+
+    @property
     def percent(self) -> float:
-        return round(100 * self.achieved / self.plan, 1) if self.plan else 0
+        return round(self.exact_percent, 1)
+
+    @property
+    def exact_percent(self) -> float:
+        return 100 * self.achieved / self.plan if self.plan else 0
 
 
 def list_sellers(month: date) -> list[Seller]:
@@ -140,6 +150,12 @@ def list_sellers(month: date) -> list[Seller]:
         plan = plans.get(seller.key) or (seller.staff and plans.get(f"s{seller.staff.pk}"))
         seller.plan = float(plan or 0)
     return sorted(sellers, key=lambda s: (-s.achieved, s.name))
+
+
+def plan_done(sellers: list[Seller]) -> float:
+    """Only sellers with a plan count: others' sales would make it look fulfilled."""
+    planned = [s for s in sellers if s.plan]
+    return percent(sum(s.achieved for s in planned), sum(s.plan for s in planned))
 
 
 def sold_today() -> dict[str, tuple[int, float]]:

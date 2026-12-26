@@ -106,13 +106,22 @@ Do not switch off whole roles while others are testing: it logs out everyone wit
 ## Part 9. Purchasing, `test_upjuncilik`
 
 - [ ] As `test_skladcy`, ask for a material: `POST /procurement/requests`. It appears on the purchasing page.
-- [ ] Turn it into an order and send it. Below 50 000 TMT it is approved at once.
-- [ ] An order above 50 000 TMT waits. As `test_baslyk`: `POST /boss/purchases/{id}/approve`.
+- [ ] Turn it into an order and send it. It waits for Başlyk, whatever the amount.
+- [ ] As `test_baslyk`, approve it on `/boss/approvals`. As `test_kommersiya`, accept it. Only then is it "Ýolda".
+- [ ] Refuse another order without a reason: it is not possible. With a reason the order goes back to purchasing.
 - [ ] Changing the limit in settings answers `403`. This is correct: only Başlyk may do it.
 - [ ] Add an invoice. As `test_buhgalter`: `POST /accountant/purchase-payments/{id}/pay`.
 - [ ] Create a receiving act and confirm it. As `test_operator`, the goods are in `GET /crm/tiger-queue/movements/`.
 
-## Part 10. Chat, two accounts
+## Part 10. Başlyk's pages, `test_baslyk`
+
+- [ ] `/boss/bonuses`: set "plan 100%: 2%" and save. A seller whose plan is reached gets 2% of the month's sales, and the seller sees the same amount.
+- [ ] Give a bonus by hand. The person gets a notification and sees it on their bonus page.
+- [ ] `/boss/sales-archive` and `/boss/monthly-report` show Logo Tiger's figures.
+- [ ] `/boss/settings`: "Backup now" answers with a time. The Logo Tiger test answers in milliseconds.
+- [ ] As `test_kassir`, close the shift with a wrong amount: a reason is required, and Başlyk gets a notification.
+
+## Part 11. Chat, two accounts
 
 - [ ] Send a message in `# Umumy`. The other person sees it, with an unread count.
 - [ ] Send a direct message. A third account cannot see it.

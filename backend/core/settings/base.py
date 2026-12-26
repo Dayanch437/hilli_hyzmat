@@ -169,6 +169,10 @@ SIMPLE_JWT = {
 # The Saýlan app has no token refresh, so its login lasts a full working day
 APP_TOKEN_LIFETIME = timedelta(hours=12)
 
+# "Backup now" of Baslyk: a command that ends when the dump is ready, and where dumps are kept
+BACKUP_COMMAND = os.environ.get("BACKUP_COMMAND", "")
+BACKUP_FOLDER = os.environ.get("BACKUP_FOLDER", "")
+
 LOGO_TIGER = {
     "HOST": os.environ.get("TIGER_DB_HOST", "127.0.0.1"),
     "PORT": int(os.environ.get("TIGER_DB_PORT", "1433")),

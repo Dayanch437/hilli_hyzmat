@@ -48,9 +48,10 @@ from users.models import Staff
 from users.phones import format_phone, normalize_phone
 
 from .auth import display_name
+from .bonuses import MonthBonuses
 from .chat import send_to_bosses
 from .checks import tiger_latency_ms
-from .common import AppView, PanelAccess, gross_profit, money, short_time
+from .common import AppView, PanelAccess, gross_profit, money, percent, short_time, tmt
 from .directives import create_directive, panel_title
 from .discounts import (
     DIRECTOR_LIMIT,
@@ -68,6 +69,7 @@ from .sellers import (
     list_sellers,
     month_days,
     month_label,
+    plan_done,
     read_month,
     recent_months,
     set_plan,
@@ -90,14 +92,6 @@ CUSTOMER_ROWS = 500
 DOCUMENTS = 100
 IN_TIGER, NOT_IN_TIGER = "Geçirildi", "Garaşýar"
 SPECIAL_KINDS = (CustomerKind.VIP, CustomerKind.CORPORATE)
-
-
-def tmt(value) -> str:
-    return f"{round(float(value)):,}".replace(",", " ") + " TMT"
-
-
-def percent(part, total) -> float:
-    return round(100 * float(part) / float(total), 1) if total else 0
 
 
 def change(now: float, before: float) -> str:
@@ -127,6 +121,16 @@ class PriceDecisionView(CommercialView):
 
 def month_sales(month) -> dict:
     return get_sales_dashboard(*month_days(month))["summary"]
+
+
+def sales_before(month) -> float:
+    """Sales of the month before; for the current month only its same days."""
+    since, until = month_days(month)
+    last = month - timedelta(days=1)
+    start, end = month_days(last.replace(day=1))
+    if month == this_month():
+        end = min(end, f"{start[:8]}{until[8:]}")
+    return get_sales_dashboard(start, end)["summary"]["net_revenue"]
 
 
 def order_payload(order: Order) -> dict:
@@ -294,12 +298,6 @@ def entered_by(since) -> dict[int, int]:
         for row in rows:
             counts[row["tiger_entered_by"]] = counts.get(row["tiger_entered_by"], 0) + row["n"]
     return counts
-
-
-def plan_done(sellers: list[Seller]) -> float:
-    """Only sellers with a plan count: others' sales would make it look fulfilled."""
-    planned = [s for s in sellers if s.plan]
-    return percent(sum(s.achieved for s in planned), sum(s.plan for s in planned))
 
 
 def average_plan(sellers: list[Seller]) -> float:
@@ -547,7 +545,7 @@ def directive_rows(sellers: list[Seller]) -> list[dict]:
     return rows
 
 
-def seller_payload(seller: Seller) -> dict:
+def seller_payload(seller: Seller, bonus: float) -> dict:
     behind = seller.plan and seller.percent < GOOD
     leading = seller.plan and seller.percent >= LEADING
     return {
@@ -565,7 +563,7 @@ def seller_payload(seller: Seller) -> dict:
         "ordersCount": seller.orders,
         "averageCheckTmt": round(seller.achieved / seller.orders) if seller.orders else 0,
         "kpiPercent": seller.percent,
-        "bonusTmt": 0,  # no bonus rules yet
+        "bonusTmt": money(bonus),
         "status": "Öňdebaryjy" if leading else "Pes KPI" if behind
         else "Ýokary" if seller.plan else "Meýilnama ýok",
     }
@@ -592,6 +590,8 @@ class SellersView(CommercialView):
         sellers, sales = list_sellers(month), month_sales(month)
         total, plan = sales["net_revenue"], sum(s.plan for s in sellers)
         special = special_sales(get_customers(*month_days(month)), tagged_customers())
+        bonuses = MonthBonuses(month)
+        earned = {s.key: bonuses.of_seller(s).total for s in sellers}
         top = sellers[0] if sellers and sellers[0].achieved else None
         return Response(
             {
@@ -611,9 +611,9 @@ class SellersView(CommercialView):
                     "topSellerShortName": short_name(top.name) if top else "",
                     "topSellerAmountTmt": money(top.achieved) if top else 0,
                     "topSellerPercent": top.percent if top else 0,
-                    "totalBonusTmt": 0,
+                    "totalBonusTmt": money(sum(earned.values())),
                 },
-                "sellers": [seller_payload(s) for s in sellers],
+                "sellers": [seller_payload(s, earned[s.key]) for s in sellers],
                 "directives": directive_rows(sellers),
                 "channelSummary": {
                     "showroomTmt": money(total - special),
@@ -1168,6 +1168,7 @@ class ReportsView(CommercialView):
         earned = (earned or 0) if self.sees_profit else 0
         average = average_plan(sellers)
         entered = percent(tiger["entered"], tiger["count"]) if tiger["count"] else 100
+        bonuses = MonthBonuses(month)
         return Response(
             {
                 "period": f"{month:%Y-%m}",
@@ -1217,7 +1218,8 @@ class ReportsView(CommercialView):
                 "sellerBreakdown": [
                     {
                         "id": s.id, "name": s.name, "ordersCount": s.orders,
-                        "salesTmt": money(s.achieved), "kpiPercent": s.percent, "bonusTmt": 0,
+                        "salesTmt": money(s.achieved), "kpiPercent": s.percent,
+                        "bonusTmt": money(bonuses.of_seller(s).total),
                     }
                     for s in sellers
                 ],
@@ -1233,13 +1235,7 @@ class ReportsView(CommercialView):
 
     @staticmethod
     def compared(month, total: float) -> str:
-        """Against the same days of the month before."""
-        since, until = month_days(month)
-        last = month - timedelta(days=1)
-        start, end = month_days(last.replace(day=1))
-        if month == this_month():
-            end = min(end, f"{start[:8]}{until[8:]}")
-        return change(total, get_sales_dashboard(start, end)["summary"]["net_revenue"])
+        return change(total, sales_before(month))
 
     def category(self, index: int, row: dict) -> dict:
         earned = gross_profit(row["net_revenue"], row["total_cost"], row["costed_revenue"])

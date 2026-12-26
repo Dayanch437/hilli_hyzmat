@@ -32,11 +32,13 @@ from users.models import Staff
 from users.phones import format_phone
 
 from .auth import display_name
+from .bonuses import MonthBonuses, staff_bonuses
 from .chat import send_to_bosses
 from .checks import tiger_latency_ms
 from .common import AppView, NotAvailable, PanelAccess, gross_profit, money, short_time
 from .orders import PAID_STATUSES, product_label
 from .seller import start_of_month
+from .sellers import list_sellers, this_month
 
 Kind = FinanceEntry.Kind
 PAYROLL = "Işgär tölegleri"
@@ -483,6 +485,10 @@ class SalesRevenueView(AccountantView):
             for d in documents
         ]
         items = waiting + confirmed
+        bonuses = MonthBonuses(this_month())
+        bonus_by_code = {
+            s.code: bonuses.of_seller(s).total for s in list_sellers(this_month())
+        }
         sellers = [
             {
                 "id": s["code"],
@@ -490,7 +496,7 @@ class SalesRevenueView(AccountantView):
                 "roleLabel": "Satyjy",
                 "totalTmt": money(s["net_revenue"]),
                 "ordersCount": s["invoice_count"],
-                "bonusTmt": 0,
+                "bonusTmt": money(bonus_by_code.get(s["code"], 0)),
             }
             for s in report["by_salesperson"]
         ]
@@ -676,6 +682,8 @@ def payroll_rows() -> list[dict]:
     """
     This month's salary accounts from Tiger. `advance` is everything paid out this month,
     so the amount left can be negative until the month's salary has been added in Tiger.
+    The bonus is the app's own figure and is not part of the amount left: Tiger does not
+    know it until the accountant adds it there.
     """
     people = {
         s.tiger_account_code: s
@@ -684,7 +692,7 @@ def payroll_rows() -> list[dict]:
     asked: dict[str, Decimal] = {}
     for entry in waiting_entries(Kind.ADVANCE):
         asked[entry.staff_account] = asked.get(entry.staff_account, Decimal(0)) + entry.amount
-    rows = []
+    rows, bonuses = [], staff_bonuses(this_month())
     for row in get_payroll(*month_range()):
         staff = people.get(row["account_code"])
         panels = staff.get_panels() if staff else []
@@ -698,7 +706,7 @@ def payroll_rows() -> list[dict]:
                 "employeeCode": row["account_code"],
                 "department": department,
                 "baseSalaryTmt": money(row["accrued"]),
-                "bonusTmt": 0,
+                "bonusTmt": money(bonuses.get(staff.pk, 0)) if staff else 0,
                 "advanceTmt": money(row["paid"]),
                 "netPayTmt": money(left),
                 "status": "Tölenen" if row["accrued"] and left <= 0 else WAITING,
@@ -719,7 +727,7 @@ class PayrollListView(PayrollView):
                 "kpi": {
                     "total_salary_tmt": total("baseSalaryTmt"),
                     "employees_count": len(rows),
-                    "total_bonus_tmt": 0,
+                    "total_bonus_tmt": total("bonusTmt"),
                     "total_advance_tmt": total("advanceTmt"),
                     "net_remaining_tmt": total("netPayTmt"),
                 },

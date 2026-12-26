@@ -17,7 +17,7 @@ from users.enums import AccessKey, Panel
 from .auth import display_name
 from .common import AppView, PanelAccess, money, short_time
 from .checks import tiger_latency_ms
-from .notifications import Kind, notify, people_with
+from .notifications import Kind, bosses, bosses_who_want, notify, people_with
 from .orders import PAID_STATUSES, PEOPLE, SALE_METHODS, get_order, product_label, sale_payload
 from .seller import start_of_day
 
@@ -346,6 +346,11 @@ class ZReportView(CashierView):
                         "cashTmt": money(report.cash),
                         "cardTmt": money(report.terminal + report.online),
                         "status": "Ýapyldy",
+                        "countedCashTmt": None
+                        if report.counted_cash is None
+                        else money(report.counted_cash),
+                        "differenceTmt": money(report.difference),
+                        "differenceReason": report.difference_reason,
                     }
                     for report in reports[:60]
                 ],
@@ -353,13 +358,23 @@ class ZReportView(CashierView):
         )
 
 
+class CloseInput(serializers.Serializer):
+    """The app also sends `difference_tmt`; the server counts it itself."""
+
+    actual_cash_tmt = serializers.DecimalField(
+        max_digits=14, decimal_places=2, min_value=0, required=False, allow_null=True
+    )
+    difference_reason = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+
 @extend_schema(tags=["App: Cashier"], responses={201: OpenApiTypes.OBJECT})
 class CloseZReportView(CashierView):
     """Closes the cashier's own shift. Waiting payments stay for the next one."""
 
-    @extend_schema(request=None)
+    @extend_schema(request=CloseInput)
     @transaction.atomic
     def post(self, request):
+        data = self.read(CloseInput)
         mine = Order.objects.filter(
             cashier=request.user, z_report=None, status__in=PAID_STATUSES
         ).order_by()
@@ -368,7 +383,16 @@ class CloseZReportView(CashierView):
             raise serializers.ValidationError({"detail": "Ýapmak üçin açyk amal ýok."})
         orders = Order.objects.filter(pk__in=ids)
         totals = shift_totals(orders)
+        counted, reason = data.get("actual_cash_tmt"), data.get("difference_reason", "").strip()
+        # The opening balance is always 0, so the drawer should hold the cash payments
+        difference = 0 if counted is None else counted - (totals["cash"] or 0)
+        if difference and not reason:
+            raise serializers.ValidationError(
+                {"difference_reason": f"Tapawut {money(difference)} TMT: sebäbini ýazyň."}
+            )
         report = ZReport.objects.create(
+            counted_cash=counted,
+            difference_reason=reason if difference else "",
             cashier=request.user,
             cash=totals["cash"],
             terminal=totals["terminal"],
@@ -376,6 +400,22 @@ class CloseZReportView(CashierView):
             receipts_count=totals["count"],
         )
         orders.update(z_report=report)
+        if difference:
+            notify(
+                bosses(request.user),
+                Kind.APPROVAL,
+                f"Kassada tapawut: {money(difference)} TMT",
+                f"{display_name(request.user)}, Z-{report.pk}. Sebäbi: {reason}",
+                f"Z-{report.pk}",
+            )
+        else:
+            notify(
+                bosses_who_want("notifCashier", request.user),
+                Kind.ORDER,
+                f"Kassa ýapyldy: {money(report.total)} TMT",
+                f"{display_name(request.user)}, Z-{report.pk}, {report.receipts_count} çek",
+                f"Z-{report.pk}",
+            )
         return Response(
             {
                 "success": True,
@@ -383,6 +423,8 @@ class CloseZReportView(CashierView):
                 "total_tmt": money(report.total),
                 "receipts_count": report.receipts_count,
                 "archived_at": report.closed_at.isoformat(),
+                "actual_cash_tmt": None if counted is None else money(counted),
+                "difference_tmt": money(difference),
             },
             status=status.HTTP_201_CREATED,
         )

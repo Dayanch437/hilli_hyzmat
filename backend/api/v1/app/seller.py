@@ -27,8 +27,9 @@ from users.enums import AccessKey, Panel
 from users.phones import format_phone, normalize_phone
 
 from .auth import display_name
+from .bonuses import own_bonus_or_none
 from .common import AppView, PanelAccess, money, short_time
-from .notifications import Kind, notify, people_with
+from .notifications import Kind, bosses_who_want, notify, people_with
 from .orders import PAID_STATUSES, discounted, product_label, reserved_stock
 from .sellers import daily_plan
 
@@ -216,7 +217,7 @@ def create_sale(
         discount.order = order
         discount.save(update_fields=["order"])
     notify(
-        people_with(Panel.KASSIR, seller),
+        people_with(Panel.KASSIR, seller) + bosses_who_want("notifOrders", seller),
         Kind.ORDER,
         f"Täze satuw {order.code}",
         f"{product_label(order)}, {money(order.amount)} TMT. Satyjy: {display_name(seller)}",
@@ -269,6 +270,7 @@ class DashboardView(SellerView):
         pending = TaskProgress.objects.filter(
             staff=me, task__is_directive=True, task__is_deleted=False
         ).exclude(status=Status.COMPLETED).exclude(task__status__in=(Status.COMPLETED, Status.CANCELLED))
+        own = own_bonus_or_none(me)
         return Response(
             {
                 "sales_today": money(sold["total"]),
@@ -278,9 +280,10 @@ class DashboardView(SellerView):
                 "bought_count": sold["orders"],
                 "inquiry_count": seen["inquiries"],
                 "plan_tmt": daily_plan(me),
-                # No bonus rules exist yet
-                "bonus_earned": 0,
-                "bonus_today_tmt": 0,
+                # 0 and `bonus_missing` while Tiger is down; the rest of this page does not need Tiger
+                "bonus_earned": money(own[0].total) if own else 0,
+                "bonus_today_tmt": money(own[2]) if own else 0,
+                "bonus_missing": own is None,
             }
         )
 

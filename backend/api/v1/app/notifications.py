@@ -15,6 +15,8 @@ from .common import AppView, short_time
 
 Kind = Notification.Kind
 LISTED = 50
+BOSS_PAGE = "BOSS.profile"
+BOSS_SWITCHES = {"notifOrders": False, "notifCashier": True}
 
 
 def people_with(panel: str, author: Staff | None = None) -> list[Staff]:
@@ -28,6 +30,16 @@ def people_with(panel: str, author: Staff | None = None) -> list[Staff]:
 def bosses(author: Staff | None = None) -> list[Staff]:
     people = Staff.objects.filter(is_active=True).prefetch_related("roles")
     return [p for p in people if p.is_baslyk and (author is None or p.pk != author.pk)]
+
+
+def bosses_who_want(switch: str, author: Staff | None = None) -> list[Staff]:
+    """Baslyk chooses on the profile page what to be told about."""
+    return [p for p in bosses(author) if boss_switches(p)[switch]]
+
+
+def boss_switches(staff: Staff) -> dict[str, bool]:
+    saved = (staff.app_data or {}).get(BOSS_PAGE) or {}
+    return {key: saved.get(key, default) is True for key, default in BOSS_SWITCHES.items()}
 
 
 def notify(people, kind: str, title: str, body: str = "", target="") -> None:

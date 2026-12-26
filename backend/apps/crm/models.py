@@ -137,6 +137,9 @@ class ZReport(models.Model):
     terminal = models.DecimalField(max_digits=14, decimal_places=2)
     online = models.DecimalField(max_digits=14, decimal_places=2)
     receipts_count = models.PositiveIntegerField()
+    # What the cashier counted in the drawer; empty for reports closed before this existed
+    counted_cash = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    difference_reason = models.TextField(blank=True)
 
     class Meta:
         ordering = ["-closed_at"]
@@ -144,6 +147,11 @@ class ZReport(models.Model):
     @property
     def total(self):
         return self.cash + self.terminal + self.online
+
+    @property
+    def difference(self):
+        """Counted minus expected: negative when money is missing."""
+        return 0 if self.counted_cash is None else self.counted_cash - self.cash
 
     def __str__(self):
         return f"Z-{self.pk} {self.cashier}"
@@ -626,6 +634,64 @@ class SalesTarget(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["month", "seller_key"], name="one_target_per_month")
         ]
+
+
+class BonusRule(models.Model):
+    """
+    Baslyk's sales bonus tiers, valid from `from_month` until a newer rule. Old rules stay,
+    so past months keep the one they had.
+    """
+
+    # [{"minPlanPercent": 100, "ratePercent": 2}], highest plan first; empty means no bonus
+    tiers = models.JSONField(default=list, blank=True)
+    from_month = models.DateField()
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-from_month", "-id"]
+
+
+class BonusApproval(models.Model):
+    """Freezes one person's sales bonus: later sales, returns or rules do not change it."""
+
+    month = models.DateField()
+    staff_key = models.CharField(max_length=20)  # as SalesTarget.seller_key
+    sales = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    plan_percent = models.FloatField(default=0)
+    amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["month", "staff_key"], name="one_bonus_approval")
+        ]
+
+
+class BonusAward(models.Model):
+    """An extra bonus Baslyk gave by hand."""
+
+    month = models.DateField()
+    staff_key = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    reason = models.CharField(max_length=500)
+    given_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["month", "staff_key"])]
+
+
+class CompanySettings(models.Model):
+    """One row for the whole company, edited by Baslyk."""
+
+    values = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Customer(TigerEntry):
