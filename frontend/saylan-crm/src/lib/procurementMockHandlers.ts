@@ -32,6 +32,8 @@ import {
   ProcurementSuppliersResponse,
   RemindApproversResponse,
   SendOrderWhatsappResponse,
+  SendProcurementChatPayload,
+  SendProcurementChatResponse,
   SendRfqPayload,
   SendRfqResponse,
   SubmitProcurementApprovalResponse,
@@ -39,6 +41,8 @@ import {
   TestProcurementIntegrationsResponse,
   UpdateOrderQuotesPayload,
   UpdateOrderQuotesResponse,
+  UpdateProcurementPasswordPayload,
+  UpdateProcurementPasswordResponse,
   UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
   UploadPaymentInvoicePayload,
@@ -2127,6 +2131,40 @@ export function resolveProcurementMockResponse(
         success: true,
         message: `${target?.actCode || actId} üçin tapawut akty döredildi we üpjünçä ugradyldy`,
         item: target ? { ...target } : mockProcurementReceiving[0],
+      },
+      201
+    );
+  }
+
+  if (method === "POST" && path === "/procurement/profile/password") {
+    const body = parseBody<UpdateProcurementPasswordPayload>(config.data);
+    if (!body.currentPassword?.trim() || (body.newPassword?.trim().length ?? 0) < 6) {
+      return buildOkResponse<UpdateProcurementPasswordResponse>(
+        config,
+        {
+          success: false,
+          message: "Täze parol azyndan 6 simwoldan ybarat bolmaly",
+        },
+        400
+      );
+    }
+    return buildOkResponse<UpdateProcurementPasswordResponse>(config, {
+      success: true,
+      message: "Guwanç M. üçin giriş paroly üstünlikli täzelendi",
+    });
+  }
+
+  if (method === "POST" && path === "/procurement/chat/send") {
+    const body = parseBody<SendProcurementChatPayload>(config.data);
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    return buildOkResponse<SendProcurementChatResponse>(
+      config,
+      {
+        success: true,
+        message: `${body.recipientName} üçin habar ugradyldy (${hh}:${mm})`,
+        sentAt: `${hh}:${mm}`,
       },
       201
     );

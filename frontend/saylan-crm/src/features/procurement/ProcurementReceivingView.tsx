@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  ChevronDown,
   Download,
   FileSpreadsheet,
   Package,
@@ -26,13 +25,21 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import {
+  CompactFilterDropdown,
+  DocumentPreviewData,
+  DocumentPreviewModal,
+  QuickChatModal,
+  QuickChatTarget,
+} from "@/features/procurement/ProcurementActionModals";
 import {
   useConfirmHandoverMutation,
   useCreateDiscrepancyActMutation,
   useCreateReceivingActMutation,
   useProcurementReceivingQuery,
+  useSendProcurementChatMutation,
 } from "@/hooks/useProcurementQueries";
 import { useUiStore } from "@/store/uiStore";
 import {
@@ -45,28 +52,31 @@ function renderStatusPill(
   label: string,
   tone: "yellow" | "green" | "red"
 ) {
+  const cleanLabel = label.replace(/^[✓⚠]\s*/, "");
   if (tone === "green") {
     return (
-      <View className="px-2.5 py-1 rounded-[6px] bg-[#DCFCE7]">
-        <Text className="text-[11.5px] font-semibold text-[#15803D]">
-          {label}
+      <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#DCFCE7]">
+        <Check size={11} color="#15803D" />
+        <Text className="text-[11px] font-semibold text-[#15803D]">
+          {cleanLabel}
         </Text>
       </View>
     );
   }
   if (tone === "red") {
     return (
-      <View className="px-2.5 py-1 rounded-[6px] bg-[#FEE2E2]">
-        <Text className="text-[11.5px] font-semibold text-[#B91C1C]">
-          {label}
+      <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#FEE2E2]">
+        <AlertTriangle size={11} color="#B91C1C" />
+        <Text className="text-[11px] font-semibold text-[#B91C1C]">
+          {cleanLabel}
         </Text>
       </View>
     );
   }
   return (
-    <View className="px-2.5 py-1 rounded-[6px] bg-[#FEF3C7]">
-      <Text className="text-[11.5px] font-semibold text-[#B45309]">
-        {label}
+    <View className="px-2 py-0.5 rounded-[6px] bg-[#FEF3C7]">
+      <Text className="text-[11px] font-semibold text-[#B45309]">
+        {cleanLabel}
       </Text>
     </View>
   );
@@ -75,6 +85,7 @@ function renderStatusPill(
 export function ProcurementReceivingView() {
   const { width } = useWindowDimensions();
   const isWide = width >= 1080;
+  const isTablet = width >= 768 && width < 1080;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -85,31 +96,34 @@ export function ProcurementReceivingView() {
   const [localSearch, setLocalSearch] = useState("");
   const [selectedActId, setSelectedActId] = useState<string>("ACT-2026-084");
 
-  // New Receiving Act modal state
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newPoCode, setNewPoCode] = useState("#PO-2026-109");
   const [newSupplier, setNewSupplier] = useState("MDF-Turkmen HJ");
   const [newProduct, setNewProduct] = useState("");
+  const [newProductError, setNewProductError] = useState("");
   const [newQty, setNewQty] = useState("60 list");
   const [newWarehouse, setNewWarehouse] = useState("Baş Sklad");
   const [newQualityNote, setNewQualityNote] = useState(
     "Hil barlagy: Şikes ýok, gowy"
   );
 
-  // Discrepancy Act modal state
   const [discrepancyModalOpen, setDiscrepancyModalOpen] = useState(false);
   const [discQtyText, setDiscQtyText] = useState("2 sany kem");
   const [discReason, setDiscReason] =
     useState<CreateDiscrepancyActPayload["reasonType"]>("Kem geldi");
   const [discNotes, setDiscNotes] = useState("");
 
-  const { data, isLoading } = useProcurementReceivingQuery({
+  const [previewDoc, setPreviewDoc] = useState<DocumentPreviewData | null>(null);
+  const [chatTarget, setChatTarget] = useState<QuickChatTarget | null>(null);
+
+  const { data, isLoading, isError, refetch } = useProcurementReceivingQuery({
     status: activeTab,
     warehouse: warehouseFilter,
   });
   const createActMutation = useCreateReceivingActMutation();
   const confirmHandoverMutation = useConfirmHandoverMutation();
   const discrepancyMutation = useCreateDiscrepancyActMutation();
+  const sendChatMutation = useSendProcurementChatMutation();
 
   const effectiveSearch = (localSearch || globalSearch).trim().toLowerCase();
 
@@ -136,6 +150,21 @@ export function ProcurementReceivingView() {
       items[0]
     );
   }, [data?.items, filteredItems, selectedActId]);
+
+  const openActPreview = (item: ProcurementReceivingItem) => {
+    setPreviewDoc({
+      title: `Kabul Ediş Akty ${item.actCode}`,
+      fileName: item.attachmentFileName,
+      meta: `${item.poCode} | ${item.receivedAtLabel}`,
+      lines: [
+        { label: "Üpjünçi", value: item.supplierName },
+        { label: "Sklad", value: item.warehouseFullLabel.replace(" — ", ": ") },
+        { label: "Haryt", value: item.productFull },
+        { label: "Barlanylan mukdar", value: item.verifiedQtyDetail },
+        { label: "Kabul ýagdaýy", value: item.conditionText.replace(/^[✓⚠]\s*/, "") },
+      ],
+    });
+  };
 
   const handleExportExcel = () => {
     if (Platform.OS === "web" && typeof document !== "undefined" && data) {
@@ -187,9 +216,10 @@ export function ProcurementReceivingView() {
 
   const handleCreateAct = async () => {
     if (!newProduct.trim()) {
-      showToast("Gelen harydyň adyny giriziň", "error");
+      setNewProductError("Gelen harydyň adyny giriziň");
       return;
     }
+    setNewProductError("");
     try {
       const res = await createActMutation.mutateAsync({
         poCode: newPoCode,
@@ -227,15 +257,31 @@ export function ProcurementReceivingView() {
     }
   };
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
-      <View className="py-12">
+      <View className="py-10">
         <LoadingState label="Kabul ediş we sklad maglumatlary ýüklenýär..." />
       </View>
     );
   }
 
+  if (isError || !data) {
+    return (
+      <View className="py-10">
+        <ErrorState
+          message="Kabul ediş we sklad maglumatlaryny ýükläp bolmady."
+          onRetry={() => refetch()}
+        />
+      </View>
+    );
+  }
+
   const { kpi, tabCounts, warehouses } = data;
+  const kpiCardWidth = isWide
+    ? "flex-1 min-w-[200px]"
+    : isTablet
+    ? "w-[48.5%]"
+    : "w-full";
 
   const tabs: { key: ProcurementReceivingTab; label: string; count: number }[] =
     [
@@ -250,114 +296,115 @@ export function ProcurementReceivingView() {
     ];
 
   return (
-    <View className="gap-5">
-      {/* Header */}
-      <View className="flex-row flex-wrap items-start justify-between gap-4">
-        <View className="gap-1 flex-1 min-w-[260px]">
+    <View className="gap-3.5">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
-            <Text className="text-[12px] text-slate-muted">Esasy</Text>
-            <Text className="text-[12px] text-slate-400">›</Text>
-            <Text className="text-[12px] font-medium text-slate-600">
+            <Text className="text-[12px] text-slate-600">Esasy</Text>
+            <Text className="text-[12px] text-slate-500">›</Text>
+            <Text className="text-[12px] font-medium text-slate-700">
               Kabul ediş & Sklad
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text
+            className={`${
+              isWide ? "text-[21px]" : "text-[18px]"
+            } font-bold text-slate-ink tracking-tight`}
+          >
             Satyn Alnan Harytlary Kabul Ediş we Sklad
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
-            Üpjünçilerden gelen mebel, material we furnituralary kabul etmek,
-            hakyky mukdary barlamak we Sklada (Myrat B.) tabşyrmak.
+          <Text className="text-[12.5px] text-slate-600">
+            Üpjünçilerden gelen harytlary kabul etmek, mukdary barlamak we Sklada
+            (Myrat B.) tabşyrmak.
           </Text>
         </View>
 
-        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2">
           <Button
             label="Kabul ediş hasabaty (Excel)"
             variant="secondary"
+            size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
           <Button
             label="Täze kabul ediş (Akt)"
-            icon={<Plus size={16} color="#FFFFFF" />}
+            size="sm"
+            icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setCreateModalOpen(true)}
           />
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+      <View className="flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Package size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Package size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Kabul edilen ýükler
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.receivedBatchesCount} partiýa
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.receivedBatchesSub}
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Truck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Truck size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Kabul edilýän (Şu gün)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.receivingTodayCount} sargyt
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.receivingTodaySub}
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Scale size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Scale size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Swerka & Takyklyk
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.accuracyHeadline}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.accuracySub}
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Warehouse size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Warehouse size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Sklad statusy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
-            {kpi.warehouseTitle}
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
+            {kpi.warehouseTitle.replace(" — ", ": ")}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.warehouseSub}
           </Text>
         </Card>
       </View>
 
-      {/* Main Content: Left 64% / Right 36% */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
-        {/* Left Card: Receiving List */}
-        <Card className={isWide ? "flex-[64] rounded-[12px]" : "rounded-[12px]"}>
-          <Text className="text-[16px] font-bold text-slate-ink">
+      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+        <Card className={isWide ? "flex-[64] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
+          <Text className="text-[15px] font-bold text-slate-ink">
             Kabul Edilýän we Kabul Edilen Harytlar
           </Text>
 
-          {/* Underline Tabs */}
-          <View className="flex-row flex-wrap gap-5 border-b border-[#E2E8F0] mt-3">
+          <View className="flex-row flex-wrap gap-4 border-b border-[#E2E8F0] mt-2">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -365,15 +412,16 @@ export function ProcurementReceivingView() {
                   key={tab.key}
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
-                  className={`pb-2.5 border-b-2 ${
+                  accessibilityState={{ selected: isActive }}
+                  className={`min-h-[40px] justify-center border-b-2 ${
                     isActive ? "border-[#991B1B]" : "border-transparent"
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[12.5px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
-                        : "font-medium text-slate-muted"
+                        : "font-medium text-slate-600"
                     }`}
                   >
                     {tab.label} ({tab.count})
@@ -383,100 +431,75 @@ export function ProcurementReceivingView() {
             })}
           </View>
 
-          {/* Search + Warehouse Dropdown */}
-          <View className="flex-row flex-wrap items-start gap-2.5 mt-4">
-            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
-              <Search size={15} color="#94A3B8" />
+          <View className="flex-row flex-wrap items-start gap-2.5 mt-3">
+            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]">
+              <Search size={15} color="#64748B" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Sargyt #PO, kabul ediş #ACT, üpjünçi ýa-da haryt boýunça gözleg..."
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#64748B"
                 className="flex-1 ml-2 text-[13px] text-slate-ink"
               />
             </View>
 
-            <View className="w-[155px]">
-              <Pressable
-                onPress={() => setWarehouseDropdownOpen((p) => !p)}
-                accessibilityRole="button"
-                className="flex-row items-center justify-between bg-white border border-[#E2E8F0] rounded-[10px] px-3 h-10"
-              >
-                <Text
-                  className="text-[12.5px] font-medium text-slate-700 flex-1 pr-1"
-                  numberOfLines={1}
-                >
-                  {warehouseFilter === "all" ? "Ähli skladlar" : warehouseFilter}
-                </Text>
-                <ChevronDown size={14} color="#64748B" />
-              </Pressable>
-
-              {warehouseDropdownOpen && (
-                <View className="mt-1 bg-white border border-[#CBD5E1] rounded-[10px] overflow-hidden">
-                  {["all", ...warehouses].map((w, idx, arr) => {
-                    const active = warehouseFilter === w;
-                    return (
-                      <Pressable
-                        key={w}
-                        onPress={() => {
-                          setWarehouseFilter(w);
-                          setWarehouseDropdownOpen(false);
-                        }}
-                        className={`px-3 py-2 flex-row items-center justify-between ${
-                          idx < arr.length - 1 ? "border-b border-[#F1F5F9]" : ""
-                        } ${active ? "bg-[#FEF2F2]" : "bg-white"}`}
-                      >
-                        <Text
-                          className={`text-[12px] ${
-                            active
-                              ? "font-semibold text-[#991B1B]"
-                              : "text-slate-700"
-                          }`}
-                        >
-                          {w === "all" ? "Ähli skladlar" : w}
-                        </Text>
-                        {active && <Check size={13} color="#991B1B" />}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
+            <CompactFilterDropdown
+              valueLabel={
+                warehouseFilter === "all" ? "Ähli skladlar" : warehouseFilter
+              }
+              options={[
+                { value: "all", label: "Ähli skladlar" },
+                ...warehouses.map((w) => ({ value: w, label: w })),
+              ]}
+              activeValue={warehouseFilter}
+              isOpen={warehouseDropdownOpen}
+              onToggle={() => setWarehouseDropdownOpen((p) => !p)}
+              onSelect={(v) => {
+                setWarehouseFilter(v);
+                setWarehouseDropdownOpen(false);
+              }}
+              accessibilityLabel="Sklad boýunça süzgüç"
+            />
           </View>
 
-          {/* Selectable Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-4"
+            className="mt-3"
           >
-            <View className="min-w-[680px] flex-1">
-              <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2.5">
-                <Text className="w-[120px] text-[12px] font-semibold text-slate-600">
+            <View className="min-w-[640px] flex-1">
+              <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2">
+                <Text className="w-[116px] text-[12px] font-semibold text-slate-600">
                   Kabul ediş / Sargyt
                 </Text>
-                <Text className="flex-1 min-w-[165px] text-[12px] font-semibold text-slate-600">
+                <Text className="flex-1 min-w-[160px] text-[12px] font-semibold text-slate-600">
                   Üpjünçi & Haryt
                 </Text>
-                <Text className="w-[105px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
                   Gelen mukdar
                 </Text>
-                <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[96px] text-[12px] font-semibold text-slate-600">
                   Skladçy
                 </Text>
-                <Text className="w-[96px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[90px] text-[12px] font-semibold text-slate-600">
                   Sene / Sagt
                 </Text>
-                <Text className="w-[116px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[114px] text-[12px] font-semibold text-slate-600">
                   Status
                 </Text>
               </View>
 
               {filteredItems.length === 0 ? (
-                <View className="py-8">
+                <View className="py-6">
                   <EmptyState
                     title="Kabul ediş tapylmady"
                     description="Saýlanan filtr ýa-da gözleg boýunça kabul ediş akty ýok."
+                    actionLabel="Filtrleri arassala"
+                    onAction={() => {
+                      setLocalSearch("");
+                      setWarehouseFilter("all");
+                      setActiveTab("all");
+                    }}
                   />
                 </View>
               ) : (
@@ -487,7 +510,9 @@ export function ProcurementReceivingView() {
                       key={item.id}
                       onPress={() => setSelectedActId(item.id)}
                       accessibilityRole="button"
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5 relative ${
+                      accessibilityLabel={`${item.actCode} ${item.supplierName}`}
+                      accessibilityState={{ selected: isSelected }}
+                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[48px] relative ${
                         isSelected ? "bg-[#FEF2F2]" : "bg-white"
                       }`}
                     >
@@ -495,48 +520,48 @@ export function ProcurementReceivingView() {
                         <View className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#991B1B]" />
                       )}
 
-                      <View className="w-[120px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                      <View className="w-[116px] pr-2">
+                        <Text className="text-[12.5px] font-bold text-slate-ink">
                           {item.actCode}
                         </Text>
-                        <Text className="text-[11.5px] text-slate-muted mt-0.5">
+                        <Text className="text-[11px] text-slate-600">
                           {item.poCode}
                         </Text>
                       </View>
 
-                      <View className="flex-1 min-w-[165px] pr-2">
+                      <View className="flex-1 min-w-[160px] pr-2">
                         <Text
-                          className="text-[13px] font-semibold text-slate-ink"
+                          className="text-[12.5px] font-semibold text-slate-ink"
                           numberOfLines={1}
                         >
                           {item.supplierName}
                         </Text>
                         <Text
-                          className="text-[11.5px] text-slate-muted mt-0.5"
+                          className="text-[11px] text-slate-600"
                           numberOfLines={1}
                         >
                           {item.productShort}
                         </Text>
                       </View>
 
-                      <Text className="w-[105px] pr-2 text-[12.5px] font-medium text-slate-ink">
+                      <Text className="w-[100px] pr-2 text-[12px] font-medium text-slate-ink">
                         {item.receivedQtyText}
                       </Text>
 
-                      <View className="w-[100px] pr-2">
-                        <Text className="text-[12.5px] font-medium text-slate-ink">
+                      <View className="w-[96px] pr-2">
+                        <Text className="text-[12px] font-medium text-slate-ink">
                           {item.warehouseKeeperName}
                         </Text>
-                        <Text className="text-[11px] text-slate-muted">
+                        <Text className="text-[11px] text-slate-600">
                           ({item.warehouseShortLabel})
                         </Text>
                       </View>
 
-                      <Text className="w-[96px] text-[12px] text-slate-700">
+                      <Text className="w-[90px] text-[11.5px] text-slate-700">
                         {item.receivedAtLabel}
                       </Text>
 
-                      <View className="w-[116px] items-start">
+                      <View className="w-[114px] items-start">
                         {renderStatusPill(item.statusLabel, item.statusTone)}
                       </View>
                     </Pressable>
@@ -547,14 +572,12 @@ export function ProcurementReceivingView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-5" : "gap-5"}>
-          {/* Card 1: Receiving Act Details */}
+        <View className={isWide ? "flex-[36] gap-3.5" : "gap-3.5"}>
           {selectedItem && (
-            <Card className="rounded-[12px]">
+            <Card className="rounded-[12px] p-4">
               <View className="flex-row items-start justify-between gap-2">
-                <Text className="text-[15.5px] font-bold text-slate-ink flex-1">
-                  Kabul Ediş Jikme-jikligi — {selectedItem.actCode}
+                <Text className="text-[15px] font-bold text-slate-ink flex-1">
+                  Kabul Ediş Jikme-jikligi: {selectedItem.actCode}
                 </Text>
                 {renderStatusPill(
                   selectedItem.statusLabel,
@@ -562,79 +585,79 @@ export function ProcurementReceivingView() {
                 )}
               </View>
 
-              <View className="gap-2.5 mt-3.5">
+              <View className="gap-1.5 mt-2.5">
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Sargyt / Üpjünçi:
                   </Text>
-                  <Text className="text-[12.5px] font-medium text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] font-medium text-slate-ink text-right flex-1">
                     {selectedItem.poCode} • {selectedItem.supplierName}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">Sklad:</Text>
-                  <Text className="text-[12.5px] font-medium text-slate-ink text-right flex-1">
-                    {selectedItem.warehouseFullLabel}
+                  <Text className="text-[12px] text-slate-600">Sklad:</Text>
+                  <Text className="text-[12px] font-medium text-slate-ink text-right flex-1">
+                    {selectedItem.warehouseFullLabel.replace(" — ", ": ")}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Gelen haryt:
                   </Text>
-                  <Text className="text-[12.5px] font-medium text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] font-medium text-slate-ink text-right flex-1">
                     {selectedItem.productFull}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Barlanylan mukdar:
                   </Text>
-                  <Text className="text-[12.5px] font-semibold text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] font-semibold text-slate-ink text-right flex-1">
                     {selectedItem.verifiedQtyDetail}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Kabul ýagdaýy:
                   </Text>
-                  <Text
-                    className={`text-[12.5px] font-semibold text-right flex-1 ${
-                      selectedItem.conditionOk
-                        ? "text-[#15803D]"
-                        : "text-[#B91C1C]"
-                    }`}
-                  >
-                    {selectedItem.conditionText}
-                  </Text>
+                  <View className="flex-row items-center justify-end gap-1 flex-1">
+                    {selectedItem.conditionOk ? (
+                      <Check size={12} color="#15803D" />
+                    ) : (
+                      <AlertTriangle size={12} color="#B91C1C" />
+                    )}
+                    <Text
+                      className={`text-[12px] font-semibold text-right ${
+                        selectedItem.conditionOk
+                          ? "text-[#15803D]"
+                          : "text-[#B91C1C]"
+                      }`}
+                    >
+                      {selectedItem.conditionText.replace(/^[✓⚠]\s*/, "")}
+                    </Text>
+                  </View>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
-                    Resminama:
-                  </Text>
-                  <Text className="text-[12.5px] font-medium text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] text-slate-600">Resminama:</Text>
+                  <Text className="text-[12px] font-medium text-slate-ink text-right flex-1">
                     {selectedItem.documentStatusText}
                   </Text>
                 </View>
               </View>
 
-              {/* Downloadable PDF attachment */}
               <Pressable
-                onPress={() =>
-                  showToast(
-                    `${selectedItem.attachmentFileName} göçürilip alyndy`,
-                    "success"
-                  )
-                }
+                onPress={() => openActPreview(selectedItem)}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 py-2.5 mt-3.5"
+                accessibilityLabel={`${selectedItem.attachmentFileName} açmak`}
+                className="flex-row items-center justify-between bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] mt-3"
               >
                 <View className="flex-row items-center gap-2 flex-1 pr-2">
-                  <Paperclip size={14} color="#64748B" />
+                  <Paperclip size={14} color="#475569" />
                   <Text
                     className="text-[12px] font-medium text-slate-700 flex-1"
                     numberOfLines={1}
@@ -643,15 +666,14 @@ export function ProcurementReceivingView() {
                     {selectedItem.attachmentSizeText}
                   </Text>
                 </View>
-                <Download size={15} color="#64748B" />
+                <Download size={15} color="#475569" />
               </Pressable>
 
-              {/* Action Buttons */}
-              <View className="gap-2.5 mt-4">
+              <View className="gap-2 mt-3">
                 <Button
                   label={
                     selectedItem.handoverConfirmed
-                      ? "Sklada kabul edildi (Logo Tiger ✓)"
+                      ? "Sklada kabul edildi (Logo Tiger)"
                       : "Sklada kabul edişi tassyklap gutar"
                   }
                   icon={<Check size={15} color="#FFFFFF" />}
@@ -667,25 +689,21 @@ export function ProcurementReceivingView() {
                       label="Kabul akty (PDF)"
                       variant="secondary"
                       size="sm"
-                      onPress={() =>
-                        showToast(
-                          `${selectedItem.attachmentFileName} PDF görnüşinde açyldy`,
-                          "success"
-                        )
-                      }
+                      onPress={() => openActPreview(selectedItem)}
                       fullWidth
                     />
                   </View>
                   <View className="flex-1">
                     <Button
-                      label="Skladçy Myrat B. bilen habarlaş"
+                      label="Skladçy Myrat B."
                       variant="secondary"
                       size="sm"
                       onPress={() =>
-                        showToast(
-                          "Işgärler çatynda Skladçy Myrat B. (01 Baş Sklad) bilen habarlaşma açyldy",
-                          "info"
-                        )
+                        setChatTarget({
+                          recipientName: selectedItem.warehouseKeeperName,
+                          recipientRole: selectedItem.warehouseShortLabel,
+                          contextRef: selectedItem.actCode,
+                        })
                       }
                       fullWidth
                     />
@@ -695,20 +713,19 @@ export function ProcurementReceivingView() {
             </Card>
           )}
 
-          {/* Card 2: Reconciliation & Discrepancy Account */}
           {selectedItem && (
-            <Card className="rounded-[12px]">
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Card className="rounded-[12px] p-4">
+              <Text className="text-[15px] font-bold text-slate-ink">
                 Swerka we Tapawut Hasaby
               </Text>
 
-              <View className="gap-2.5 mt-3">
+              <View className="gap-2 mt-2.5">
                 <View className="flex-row items-center gap-2">
                   <CheckCircle2
                     size={15}
                     color={selectedItem.conditionOk ? "#475569" : "#B91C1C"}
                   />
-                  <Text className="text-[12.5px] font-medium text-slate-700 flex-1">
+                  <Text className="text-[12px] font-medium text-slate-700 flex-1">
                     {selectedItem.qtyCheckSummary}
                   </Text>
                 </View>
@@ -718,13 +735,13 @@ export function ProcurementReceivingView() {
                     size={15}
                     color={selectedItem.conditionOk ? "#475569" : "#D97706"}
                   />
-                  <Text className="text-[12.5px] font-medium text-slate-700 flex-1">
+                  <Text className="text-[12px] font-medium text-slate-700 flex-1">
                     {selectedItem.qualityCheckSummary}
                   </Text>
                 </View>
               </View>
 
-              <View className="mt-4">
+              <View className="mt-3">
                 <Button
                   label="Tapawut ýüze çyksa akty döret"
                   variant="secondary"
@@ -738,14 +755,44 @@ export function ProcurementReceivingView() {
         </View>
       </View>
 
-      {/* New Receiving Act Modal */}
+      <DocumentPreviewModal
+        doc={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+        onDownloaded={(fileName) =>
+          showToast(`${fileName} göçürilip alyndy`, "success")
+        }
+      />
+
+      <QuickChatModal
+        target={chatTarget}
+        sending={sendChatMutation.isPending}
+        onClose={() => setChatTarget(null)}
+        onSend={async (msg) => {
+          if (!chatTarget) return;
+          try {
+            const res = await sendChatMutation.mutateAsync({
+              recipientName: chatTarget.recipientName,
+              contextRef: chatTarget.contextRef,
+              message: msg,
+            });
+            setChatTarget(null);
+            showToast(res.message, "success");
+          } catch {
+            showToast("Habary ibermek başartmady", "error");
+          }
+        }}
+      />
+
       <ModalSheet
         visible={createModalOpen}
         title="Täze kabul ediş (Akt #ACT)"
         subtitle="Üpjünçiden gelen partiýany bellige alyň we sklada tabşyryň"
-        onClose={() => setCreateModalOpen(false)}
+        onClose={() => {
+          setNewProductError("");
+          setCreateModalOpen(false);
+        }}
       >
-        <View className="gap-3.5">
+        <View className="gap-3">
           <View className="flex-row gap-3">
             <View className="flex-1 gap-1">
               <Text className="text-[12.5px] font-medium text-slate-700">
@@ -754,7 +801,7 @@ export function ProcurementReceivingView() {
               <TextInput
                 value={newPoCode}
                 onChangeText={setNewPoCode}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -764,7 +811,7 @@ export function ProcurementReceivingView() {
               <TextInput
                 value={newQty}
                 onChangeText={setNewQty}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -776,7 +823,7 @@ export function ProcurementReceivingView() {
             <TextInput
               value={newSupplier}
               onChangeText={setNewSupplier}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -786,11 +833,21 @@ export function ProcurementReceivingView() {
             </Text>
             <TextInput
               value={newProduct}
-              onChangeText={setNewProduct}
+              onChangeText={(v) => {
+                setNewProduct(v);
+                if (newProductError) setNewProductError("");
+              }}
               placeholder="Mysal: MDF 18mm & Furnitura"
-              placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              placeholderTextColor="#64748B"
+              className={`border rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+                newProductError ? "border-[#DC2626]" : "border-[#CBD5E1]"
+              }`}
             />
+            {newProductError ? (
+              <Text className="text-[12px] font-medium text-[#B91C1C]">
+                {newProductError}
+              </Text>
+            ) : null}
           </View>
 
           <View className="gap-1">
@@ -804,15 +861,17 @@ export function ProcurementReceivingView() {
                   <Pressable
                     key={w}
                     onPress={() => setNewWarehouse(w)}
-                    className={`flex-1 py-2 rounded-[10px] border items-center ${
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
                       active
                         ? "bg-[#FEF2F2] border-[#991B1B]"
-                        : "bg-[#F8FAFC] border-[#E2E8F0]"
+                        : "bg-[#F8FAFC] border-[#CBD5E1]"
                     }`}
                   >
                     <Text
                       className={`text-[12.5px] font-semibold ${
-                        active ? "text-[#991B1B]" : "text-slate-600"
+                        active ? "text-[#991B1B]" : "text-slate-700"
                       }`}
                     >
                       {w}
@@ -830,16 +889,19 @@ export function ProcurementReceivingView() {
             <TextInput
               value={newQualityNote}
               onChangeText={setNewQualityNote}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
-          <View className="flex-row gap-2.5 mt-2">
+          <View className="flex-row gap-2.5 mt-1">
             <View className="flex-1">
               <Button
                 label="Ýatyr"
                 variant="secondary"
-                onPress={() => setCreateModalOpen(false)}
+                onPress={() => {
+                  setNewProductError("");
+                  setCreateModalOpen(false);
+                }}
                 fullWidth
               />
             </View>
@@ -855,14 +917,13 @@ export function ProcurementReceivingView() {
         </View>
       </ModalSheet>
 
-      {/* Discrepancy Act Modal */}
       <ModalSheet
         visible={discrepancyModalOpen && Boolean(selectedItem)}
-        title={`Tapawut Akty — ${selectedItem?.actCode ?? ""}`}
+        title={`Tapawut Akty: ${selectedItem?.actCode ?? ""}`}
         subtitle={`${selectedItem?.poCode ?? ""} • ${selectedItem?.supplierName ?? ""}`}
         onClose={() => setDiscrepancyModalOpen(false)}
       >
-        <View className="gap-3.5">
+        <View className="gap-3">
           <View className="gap-1">
             <Text className="text-[12.5px] font-medium text-slate-700">
               Tapawut görnüşi
@@ -880,15 +941,17 @@ export function ProcurementReceivingView() {
                   <Pressable
                     key={r}
                     onPress={() => setDiscReason(r)}
-                    className={`flex-1 py-2 rounded-[10px] border items-center ${
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
                       active
                         ? "bg-[#FEF2F2] border-[#991B1B]"
-                        : "bg-[#F8FAFC] border-[#E2E8F0]"
+                        : "bg-[#F8FAFC] border-[#CBD5E1]"
                     }`}
                   >
                     <Text
                       className={`text-[11.5px] font-semibold ${
-                        active ? "text-[#991B1B]" : "text-slate-600"
+                        active ? "text-[#991B1B]" : "text-slate-700"
                       }`}
                     >
                       {r}
@@ -906,7 +969,7 @@ export function ProcurementReceivingView() {
             <TextInput
               value={discQtyText}
               onChangeText={setDiscQtyText}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -918,12 +981,12 @@ export function ProcurementReceivingView() {
               value={discNotes}
               onChangeText={setDiscNotes}
               placeholder="Gaplama ýa-da haryt tapawudy barada jikme-jik ýazyň..."
-              placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              placeholderTextColor="#64748B"
+              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
-          <View className="flex-row gap-2.5 mt-2">
+          <View className="flex-row gap-2.5 mt-1">
             <View className="flex-1">
               <Button
                 label="Ýatyr"

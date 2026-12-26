@@ -559,3 +559,25 @@ export interface CreateDiscrepancyActResponse {
   item: ProcurementReceivingItem;
 }
 
+export interface UpdateProcurementPasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface UpdateProcurementPasswordResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface SendProcurementChatPayload {
+  recipientName: string;
+  contextRef: string;
+  message: string;
+}
+
+export interface SendProcurementChatResponse {
+  success: boolean;
+  message: string;
+  sentAt: string;
+}
+

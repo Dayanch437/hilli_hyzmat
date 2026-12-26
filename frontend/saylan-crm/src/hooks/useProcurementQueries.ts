@@ -30,6 +30,8 @@ import {
   RemindApproversResponse,
   RevokeOtherSessionsResponse,
   SendOrderWhatsappResponse,
+  SendProcurementChatPayload,
+  SendProcurementChatResponse,
   SendRfqPayload,
   SendRfqResponse,
   SubmitProcurementApprovalResponse,
@@ -37,6 +39,8 @@ import {
   TestProcurementIntegrationsResponse,
   UpdateOrderQuotesPayload,
   UpdateOrderQuotesResponse,
+  UpdateProcurementPasswordPayload,
+  UpdateProcurementPasswordResponse,
   UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
   UploadPaymentInvoicePayload,
@@ -536,6 +540,31 @@ export function useCreateDiscrepancyActMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["procurement-receiving"] });
+    },
+  });
+}
+
+export function useUpdateProcurementPasswordMutation() {
+  return useMutation({
+    mutationFn: async (payload: UpdateProcurementPasswordPayload) => {
+      const { data } =
+        await apiClient.post<UpdateProcurementPasswordResponse>(
+          "/procurement/profile/password",
+          payload
+        );
+      return data;
+    },
+  });
+}
+
+export function useSendProcurementChatMutation() {
+  return useMutation({
+    mutationFn: async (payload: SendProcurementChatPayload) => {
+      const { data } = await apiClient.post<SendProcurementChatResponse>(
+        "/procurement/chat/send",
+        payload
+      );
+      return data;
     },
   });
 }

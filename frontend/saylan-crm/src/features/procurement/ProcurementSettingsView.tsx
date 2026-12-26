@@ -20,10 +20,11 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useProcurementSettingsQuery,
   useTestProcurementIntegrationsMutation,
+  useUpdateProcurementPasswordMutation,
   useUpdateProcurementSettingsMutation,
 } from "@/hooks/useProcurementQueries";
 import { useUiStore } from "@/store/uiStore";
@@ -102,15 +103,19 @@ function GreenToggle({
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value }}
-      className={`w-11 h-6 rounded-full p-0.5 justify-center ${
-        value ? "bg-[#10B981]" : "bg-[#CBD5E1]"
-      }`}
+      className="min-w-[44px] min-h-[44px] items-end justify-center"
     >
       <View
-        className={`w-5 h-5 rounded-full bg-white ${
-          value ? "self-end" : "self-start"
+        className={`w-11 h-6 rounded-full p-0.5 justify-center ${
+          value ? "bg-[#10B981]" : "bg-[#94A3B8]"
         }`}
-      />
+      >
+        <View
+          className={`w-5 h-5 rounded-full bg-white ${
+            value ? "self-end" : "self-start"
+          }`}
+        />
+      </View>
     </Pressable>
   );
 }
@@ -133,56 +138,56 @@ function SettingsDropdownRow<T extends string | number>({
   const current = options.find((o) => o.value === value) ?? options[0];
 
   return (
-    <View className="gap-1.5">
-      <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <Text className="text-[13px] text-slate-700 min-w-[170px] flex-[4]">
-          {label}
-        </Text>
-        <View className="flex-[6] min-w-[240px]">
-          <Pressable
-            onPress={onToggleOpen}
-            accessibilityRole="button"
-            className="flex-row items-center justify-between bg-white border border-[#E2E8F0] rounded-[10px] px-3.5 h-10"
+    <View className="flex-row flex-wrap items-center justify-between gap-2">
+      <Text className="text-[12.5px] text-slate-700 min-w-[160px] flex-[4]">
+        {label}
+      </Text>
+      <View className="flex-[6] min-w-[210px]">
+        <Pressable
+          onPress={onToggleOpen}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ expanded: isOpen }}
+          className="flex-row items-center justify-between bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]"
+        >
+          <Text
+            className="text-[12.5px] text-slate-ink flex-1 pr-2"
+            numberOfLines={1}
           >
-            <Text
-              className="text-[13px] text-slate-ink flex-1 pr-2"
-              numberOfLines={1}
-            >
-              {current.label}
-            </Text>
-            <ChevronDown size={15} color="#64748B" />
-          </Pressable>
+            {current.label}
+          </Text>
+          <ChevronDown size={15} color="#475569" />
+        </Pressable>
 
-          {isOpen && (
-            <View className="mt-1 bg-white border border-[#CBD5E1] rounded-[10px] overflow-hidden">
-              {options.map((opt, idx) => {
-                const selected = opt.value === value;
-                return (
-                  <Pressable
-                    key={String(opt.value)}
-                    onPress={() => onSelect(opt.value)}
-                    className={`flex-row items-center justify-between px-3.5 py-2.5 ${
-                      idx < options.length - 1
-                        ? "border-b border-[#F1F5F9]"
-                        : ""
-                    } ${selected ? "bg-[#FEF2F2]" : "bg-white"}`}
+        {isOpen && (
+          <View className="mt-1 bg-white border border-[#CBD5E1] rounded-[10px] overflow-hidden">
+            {options.map((opt, idx) => {
+              const selected = opt.value === value;
+              return (
+                <Pressable
+                  key={String(opt.value)}
+                  onPress={() => onSelect(opt.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  className={`flex-row items-center justify-between px-3 min-h-[40px] ${
+                    idx < options.length - 1 ? "border-b border-[#F1F5F9]" : ""
+                  } ${selected ? "bg-[#FEF2F2]" : "bg-white"}`}
+                >
+                  <Text
+                    className={`text-[12px] flex-1 pr-2 ${
+                      selected
+                        ? "font-semibold text-[#991B1B]"
+                        : "text-slate-700"
+                    }`}
                   >
-                    <Text
-                      className={`text-[12.5px] flex-1 pr-2 ${
-                        selected
-                          ? "font-semibold text-[#991B1B]"
-                          : "text-slate-700"
-                      }`}
-                    >
-                      {opt.label}
-                    </Text>
-                    {selected && <Check size={14} color="#991B1B" />}
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
+                    {opt.label}
+                  </Text>
+                  {selected && <Check size={14} color="#991B1B" />}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -191,23 +196,24 @@ function SettingsDropdownRow<T extends string | number>({
 export function ProcurementSettingsView() {
   const { width } = useWindowDimensions();
   const isWide = width >= 1080;
+  const isTablet = width >= 768 && width < 1080;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useProcurementSettingsQuery();
+  const { data, isLoading, isError, refetch } = useProcurementSettingsQuery();
   const updateSettingsMutation = useUpdateProcurementSettingsMutation();
   const testIntegrationsMutation = useTestProcurementIntegrationsMutation();
+  const updatePasswordMutation = useUpdateProcurementPasswordMutation();
 
   const [form, setForm] = useState<ProcurementSettingsData | null>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
-  // Password form state
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
 
-  // Integration check state
   const [integrationResult, setIntegrationResult] = useState<{
     erpStatus: string;
     warehouseStatus: string;
@@ -233,21 +239,33 @@ export function ProcurementSettingsView() {
     }
   };
 
-  const handleUpdatePassword = () => {
-    const cleanNew = newPassword.replace(/•/g, "").trim();
+  const handleUpdatePassword = async () => {
     if (!currentPassword.trim()) {
-      showToast("Häzirki parolyňyzy giriziň", "error");
+      setPasswordError("Häzirki parolyňyzy giriziň");
       return;
     }
-    if (cleanNew.length > 0 && cleanNew.length < 4) {
-      showToast("Täze parol azyndan 4 simwoldan ybarat bolmaly", "error");
+    if (newPassword.trim().length < 6) {
+      setPasswordError("Täze parol azyndan 6 simwoldan ybarat bolmaly");
       return;
     }
-    showToast("Guwanç M. üçin giriş paroly üstünlikli täzelendi", "success");
-    setCurrentPassword("••••••••••••");
-    setNewPassword("••••••••••••");
-    setShowCurrentPw(false);
-    setShowNewPw(false);
+    setPasswordError("");
+    try {
+      const res = await updatePasswordMutation.mutateAsync({
+        currentPassword: currentPassword.trim(),
+        newPassword: newPassword.trim(),
+      });
+      if (!res.success) {
+        setPasswordError(res.message);
+        return;
+      }
+      showToast(res.message, "success");
+      setCurrentPassword("");
+      setNewPassword("");
+      setShowCurrentPw(false);
+      setShowNewPw(false);
+    } catch {
+      setPasswordError("Paroly täzelemekde näsazlyk ýüze çykdy");
+    }
   };
 
   const handleTestIntegrations = async () => {
@@ -265,119 +283,134 @@ export function ProcurementSettingsView() {
     }
   };
 
-  if (isLoading || !form) {
+  if (isLoading) {
     return (
-      <View className="py-12">
+      <View className="py-10">
         <LoadingState label="Üpjünçilik sazlamalary ýüklenýär..." />
       </View>
     );
   }
 
+  if (isError || !form) {
+    return (
+      <View className="py-10">
+        <ErrorState
+          message="Üpjünçilik sazlamalaryny ýükläp bolmady."
+          onRetry={() => refetch()}
+        />
+      </View>
+    );
+  }
+
+  const kpiCardWidth = isWide
+    ? "flex-1 min-w-[200px]"
+    : isTablet
+    ? "w-[48.5%]"
+    : "w-full";
+
   return (
-    <View className="gap-5">
-      {/* Header */}
-      <View className="flex-row flex-wrap items-start justify-between gap-4">
-        <View className="gap-1 flex-1 min-w-[260px]">
+    <View className="gap-3.5">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
-            <Text className="text-[12px] text-slate-muted">Esasy</Text>
-            <Text className="text-[12px] text-slate-400">›</Text>
-            <Text className="text-[12px] font-medium text-slate-600">
+            <Text className="text-[12px] text-slate-600">Esasy</Text>
+            <Text className="text-[12px] text-slate-500">›</Text>
+            <Text className="text-[12px] font-medium text-slate-700">
               Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text
+            className={`${
+              isWide ? "text-[21px]" : "text-[18px]"
+            } font-bold text-slate-ink tracking-tight`}
+          >
             Üpjünçilik we Satyn Alyş Sazlamalary (Guwanç M.)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
-            Satyn alyş limitleri, baha deňeşdirme düzgünleri, awtomatiki sklad
-            talaplary we üpjünçilik sazlamalary.
+          <Text className="text-[12.5px] text-slate-600">
+            Satyn alyş limitleri, baha deňeşdirme düzgünleri we awtomatiki sklad
+            talaplary.
           </Text>
         </View>
 
-        <View className="pt-1">
-          <Button
-            label="Sazlamalary ýatda sakla"
-            icon={<Check size={15} color="#FFFFFF" />}
-            loading={updateSettingsMutation.isPending}
-            onPress={handleSaveSettings}
-          />
-        </View>
+        <Button
+          label="Sazlamalary ýatda sakla"
+          size="sm"
+          icon={<Check size={15} color="#FFFFFF" />}
+          loading={updateSettingsMutation.isPending}
+          onPress={handleSaveSettings}
+        />
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+      <View className="flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Banknote size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Banknote size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Satyn alyş limiti
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1 tracking-tight">
             {formatTmtNumber(form.maxOrderLimitTmt)} TMT / sargyt
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             Ýokary möçber Başlyk tassyklamaly
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Scale size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Scale size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Deňeşdirme teklibi
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1 tracking-tight">
             Iň az {form.minQuotesRequired} teklip
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             Baha deňeşdirme düzgüni aktiw
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Clock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Clock size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Talap birleşdirme
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1 tracking-tight">
             {getMergeKpiLabel(form.mergeRequestsWindow)}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             Sklad zerurlyklary jemlenýär
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Bell size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Bell size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Üpjünçi baha barlagy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1 tracking-tight">
             Her {form.priceCheckIntervalDays} günde
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             Bahalary täzeleme duýduryşy
           </Text>
         </Card>
       </View>
 
-      {/* Main Content: Left 62% / Right 38% */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
-        {/* Left Card: Procurement & Supply Settings */}
-        <Card className={isWide ? "flex-[62] rounded-[12px]" : "rounded-[12px]"}>
-          <Text className="text-[16px] font-bold text-slate-ink">
+      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+        <Card className={isWide ? "flex-[62] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
+          <Text className="text-[15px] font-bold text-slate-ink">
             Satyn Alyş we Üpjünçilik Sazlamalary
           </Text>
 
-          {/* Section 1 */}
-          <View className="mt-4 gap-3.5">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+          <View className="mt-3 gap-2.5">
+            <Text className="text-[13px] font-bold text-slate-ink">
               1. Satyn Alyş we Baha Düzgünleri
             </Text>
 
@@ -436,11 +469,10 @@ export function ProcurementSettingsView() {
             />
           </View>
 
-          <View className="h-[1px] bg-[#E2E8F0] my-5" />
+          <View className="h-[1px] bg-[#E2E8F0] my-3.5" />
 
-          {/* Section 2 */}
-          <View className="gap-3.5">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+          <View className="gap-2.5">
+            <Text className="text-[13px] font-bold text-slate-ink">
               2. Sklad Talaplary we Awtomatlaşdyrma
             </Text>
 
@@ -480,10 +512,9 @@ export function ProcurementSettingsView() {
               }}
             />
 
-            {/* 3 Green ON Toggles */}
-            <View className="gap-3.5 mt-2">
+            <View className="gap-1 mt-1">
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[12.5px] text-slate-700 flex-1">
                   Sklad talaby gelende WhatsApp / Çat arkaly duýdur
                 </Text>
                 <GreenToggle
@@ -504,7 +535,7 @@ export function ProcurementSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[12.5px] text-slate-700 flex-1">
                   Satyn alyş sargydyny (PO) awtomatiki PDF görnüşinde döret
                 </Text>
                 <GreenToggle
@@ -524,7 +555,7 @@ export function ProcurementSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[12.5px] text-slate-700 flex-1">
                   Töleg hasap-fakturany göni Buhgalteriýa we Başlyga ugrat
                 </Text>
                 <GreenToggle
@@ -547,83 +578,106 @@ export function ProcurementSettingsView() {
           </View>
         </Card>
 
-        {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[38] gap-5" : "gap-5"}>
-          {/* Card 1: Security & Personal Settings */}
-          <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+        <View className={isWide ? "flex-[38] gap-3.5" : "gap-3.5"}>
+          <Card className="rounded-[12px] p-4">
+            <Text className="text-[15px] font-bold text-slate-ink">
               Howpsuzlyk & Şahsy Sazlamalar
             </Text>
-            <Text className="text-[12.5px] text-slate-muted mt-0.5">
+            <Text className="text-[12px] text-slate-600 mt-0.5">
               Guwanç Mämmedow (Satyn alyş we üpjünçilik müdiri)
             </Text>
 
-            <View className="flex-row gap-3 mt-4">
-              <View className="flex-1 gap-1">
-                <Text className="text-[12px] font-medium text-slate-600">
+            <View className="flex-row flex-wrap gap-2.5 mt-3">
+              <View className="flex-1 min-w-[140px] gap-1">
+                <Text className="text-[12px] font-medium text-slate-700">
                   Häzirki parol
                 </Text>
-                <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+                <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] pl-3 pr-1 min-h-[44px]">
                   <TextInput
                     value={currentPassword}
-                    onChangeText={setCurrentPassword}
+                    onChangeText={(v) => {
+                      setCurrentPassword(v);
+                      if (passwordError) setPasswordError("");
+                    }}
+                    placeholder="Häzirki parol"
+                    placeholderTextColor="#64748B"
                     secureTextEntry={!showCurrentPw}
                     className="flex-1 text-[13px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowCurrentPw((p) => !p)}
                     accessibilityRole="button"
-                    className="pl-1.5"
+                    accessibilityLabel={
+                      showCurrentPw
+                        ? "Häzirki paroly gizle"
+                        : "Häzirki paroly görkez"
+                    }
+                    className="w-10 h-10 items-center justify-center"
                   >
                     {showCurrentPw ? (
-                      <EyeOff size={15} color="#64748B" />
+                      <EyeOff size={15} color="#475569" />
                     ) : (
-                      <Eye size={15} color="#64748B" />
+                      <Eye size={15} color="#475569" />
                     )}
                   </Pressable>
                 </View>
               </View>
 
-              <View className="flex-1 gap-1">
-                <Text className="text-[12px] font-medium text-slate-600">
+              <View className="flex-1 min-w-[140px] gap-1">
+                <Text className="text-[12px] font-medium text-slate-700">
                   Täze parol
                 </Text>
-                <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+                <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] pl-3 pr-1 min-h-[44px]">
                   <TextInput
                     value={newPassword}
-                    onChangeText={setNewPassword}
+                    onChangeText={(v) => {
+                      setNewPassword(v);
+                      if (passwordError) setPasswordError("");
+                    }}
+                    placeholder="Min. 6 simwol"
+                    placeholderTextColor="#64748B"
                     secureTextEntry={!showNewPw}
                     className="flex-1 text-[13px] text-slate-ink"
                   />
                   <Pressable
                     onPress={() => setShowNewPw((p) => !p)}
                     accessibilityRole="button"
-                    className="pl-1.5"
+                    accessibilityLabel={
+                      showNewPw ? "Täze paroly gizle" : "Täze paroly görkez"
+                    }
+                    className="w-10 h-10 items-center justify-center"
                   >
                     {showNewPw ? (
-                      <EyeOff size={15} color="#64748B" />
+                      <EyeOff size={15} color="#475569" />
                     ) : (
-                      <Eye size={15} color="#64748B" />
+                      <Eye size={15} color="#475569" />
                     )}
                   </Pressable>
                 </View>
               </View>
             </View>
 
-            <View className="mt-3.5">
+            {passwordError ? (
+              <Text className="text-[12px] font-medium text-[#B91C1C] mt-1.5">
+                {passwordError}
+              </Text>
+            ) : null}
+
+            <View className="mt-3">
               <Button
                 label="Paroly täzele"
+                loading={updatePasswordMutation.isPending}
                 onPress={handleUpdatePassword}
                 fullWidth
               />
             </View>
 
-            <View className="flex-row items-center justify-between gap-3 mt-4 pt-3.5 border-t border-[#F1F5F9]">
+            <View className="flex-row items-center justify-between gap-3 mt-3 pt-3 border-t border-[#F1F5F9]">
               <View className="flex-1">
-                <Text className="text-[13px] font-medium text-slate-ink">
-                  Iki basgançakly barlag (2FA) — WhatsApp
+                <Text className="text-[12.5px] font-medium text-slate-ink">
+                  Iki basgançakly barlag (2FA): WhatsApp
                 </Text>
-                <Text className="text-[11.5px] text-slate-muted mt-0.5">
+                <Text className="text-[11.5px] text-slate-600 mt-0.5">
                   Soňky giriş: {form.lastLoginText}
                 </Text>
               </View>
@@ -641,35 +695,30 @@ export function ProcurementSettingsView() {
             </View>
           </Card>
 
-          {/* Card 2: ERP & Warehouse Integration Settings */}
-          <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+          <Card className="rounded-[12px] p-4">
+            <Text className="text-[15px] font-bold text-slate-ink">
               ERP we Sklad Integrasiýa Sazlamalary
             </Text>
 
-            <View className="gap-2.5 mt-3.5">
+            <View className="gap-1.5 mt-2.5">
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-[12.5px] text-slate-muted">
-                  ERP Ulgamy
-                </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink text-right flex-1">
+                <Text className="text-[12px] text-slate-600">ERP Ulgamy</Text>
+                <Text className="text-[12.5px] font-semibold text-slate-ink text-right flex-1">
                   {form.erpSystemLabel}
                 </Text>
               </View>
 
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-[12.5px] text-slate-muted">
-                  Baş Sklad
-                </Text>
-                <Text className="text-[13px] font-semibold text-slate-ink text-right flex-1">
-                  {form.mainWarehouseLabel}
+                <Text className="text-[12px] text-slate-600">Baş Sklad</Text>
+                <Text className="text-[12.5px] font-semibold text-slate-ink text-right flex-1">
+                  {form.mainWarehouseLabel.replace(" — ", ": ")}
                 </Text>
               </View>
             </View>
 
-            <View className="gap-3.5 mt-4 pt-3.5 border-t border-[#F1F5F9]">
+            <View className="gap-1 mt-3 pt-2.5 border-t border-[#F1F5F9]">
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[12.5px] text-slate-700 flex-1">
                   Sklad galyndylaryny her sagat awtomatiki barlap täzele
                 </Text>
                 <GreenToggle
@@ -689,7 +738,7 @@ export function ProcurementSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[12.5px] text-slate-700 flex-1">
                   Üpjünçilerden baha teklibi gelende habar ber
                 </Text>
                 <GreenToggle
@@ -710,9 +759,9 @@ export function ProcurementSettingsView() {
             </View>
 
             {integrationResult && (
-              <View className="flex-row items-center gap-2 bg-[#ECFDF5] border border-[#A7F3D0] rounded-[10px] px-3 py-2 mt-3.5">
-                <CheckCircle2 size={15} color="#059669" />
-                <Text className="text-[12px] font-medium text-[#065F46] flex-1">
+              <View className="flex-row items-center gap-2 bg-[#ECFDF5] border border-[#A7F3D0] rounded-[10px] px-3 py-2 mt-2.5">
+                <CheckCircle2 size={14} color="#15803D" />
+                <Text className="text-[11.5px] font-medium text-[#15803D] flex-1">
                   {integrationResult.erpStatus} •{" "}
                   {integrationResult.warehouseStatus} (
                   {integrationResult.latencyMs} ms •{" "}
@@ -721,7 +770,7 @@ export function ProcurementSettingsView() {
               </View>
             )}
 
-            <View className="mt-4">
+            <View className="mt-3">
               <Button
                 label="Integrasiýa baglanyşygyny barla"
                 variant="secondary"

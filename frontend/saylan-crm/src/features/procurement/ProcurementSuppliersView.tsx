@@ -13,7 +13,6 @@ import {
   Award,
   BookOpen,
   Check,
-  ChevronDown,
   FileSpreadsheet,
   MessageSquare,
   Plus,
@@ -24,12 +23,20 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import {
+  CompactFilterDropdown,
+  DocumentPreviewData,
+  DocumentPreviewModal,
+  QuickChatModal,
+  QuickChatTarget,
+} from "@/features/procurement/ProcurementActionModals";
 import {
   useCreateProcurementOrderMutation,
   useCreateSupplierMutation,
   useProcurementSuppliersQuery,
+  useSendProcurementChatMutation,
   useSendRfqMutation,
   useSupplierPriceCompareQuery,
 } from "@/hooks/useProcurementQueries";
@@ -39,19 +46,17 @@ import {
   SupplierCategoryTab,
 } from "@/types/procurement";
 
-const CATEGORY_DROPDOWN_OPTIONS: {
-  key: SupplierCategoryTab;
-  label: string;
-}[] = [
-  { key: "all", label: "Ähli kategoriýalar" },
-  { key: "mdf", label: "MDF & Agac" },
-  { key: "hardware", label: "Furnitura & Aýna" },
-  { key: "fabric_pack", label: "Mata & Gaplama" },
+const CATEGORY_OPTIONS: { value: SupplierCategoryTab; label: string }[] = [
+  { value: "all", label: "Ähli kategoriýalar" },
+  { value: "mdf", label: "MDF & Agac" },
+  { value: "hardware", label: "Furnitura & Aýna" },
+  { value: "fabric_pack", label: "Mata & Gaplama" },
 ];
 
 export function ProcurementSuppliersView() {
   const { width } = useWindowDimensions();
   const isWide = width >= 1080;
+  const isTablet = width >= 768 && width < 1080;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -62,9 +67,11 @@ export function ProcurementSuppliersView() {
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("sup-1");
   const [createSupplierOpen, setCreateSupplierOpen] = useState(false);
   const [quickPoOpen, setQuickPoOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<DocumentPreviewData | null>(null);
+  const [chatTarget, setChatTarget] = useState<QuickChatTarget | null>(null);
 
-  // Create Supplier form state
   const [supName, setSupName] = useState("");
+  const [supNameError, setSupNameError] = useState("");
   const [supCat, setSupCat] = useState<Exclude<SupplierCategoryTab, "all">>("mdf");
   const [supCity, setSupCity] = useState("Aşgabat");
   const [supContact, setSupContact] = useState("");
@@ -75,14 +82,13 @@ export function ProcurementSuppliersView() {
   const [supSla, setSupSla] = useState("1-2 gün");
   const [supTerms, setSupTerms] = useState("Pul geçirim");
 
-  // Quick PO modal form state
   const [poMaterial, setPoMaterial] = useState("");
   const [poQty, setPoQty] = useState("100 list");
   const [poTotal, setPoTotal] = useState("40300");
 
   const effectiveSearch = (localSearch || globalSearch).trim();
 
-  const { data, isLoading } = useProcurementSuppliersQuery({
+  const { data, isLoading, isError, refetch } = useProcurementSuppliersQuery({
     category: activeTab,
     search: effectiveSearch,
   });
@@ -100,6 +106,7 @@ export function ProcurementSuppliersView() {
   const createSupplierMutation = useCreateSupplierMutation();
   const createPoMutation = useCreateProcurementOrderMutation();
   const sendRfqMutation = useSendRfqMutation();
+  const sendChatMutation = useSendProcurementChatMutation();
 
   const handleExportExcel = () => {
     if (Platform.OS === "web" && typeof document !== "undefined" && data) {
@@ -166,9 +173,10 @@ export function ProcurementSuppliersView() {
 
   const handleCreateSupplier = async () => {
     if (!supName.trim()) {
-      showToast("Üpjünçiniň adyny giriziň", "error");
+      setSupNameError("Üpjünçiniň kompaniýa adyny giriziň");
       return;
     }
+    setSupNameError("");
     try {
       const res = await createSupplierMutation.mutateAsync({
         name: supName,
@@ -208,15 +216,31 @@ export function ProcurementSuppliersView() {
     }
   };
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
-      <View className="py-12">
+      <View className="py-10">
         <LoadingState label="Üpjünçiler we bahalar katalogy ýüklenýär..." />
       </View>
     );
   }
 
+  if (isError || !data) {
+    return (
+      <View className="py-10">
+        <ErrorState
+          message="Üpjünçiler katalogyny ýükläp bolmady."
+          onRetry={() => refetch()}
+        />
+      </View>
+    );
+  }
+
   const { kpi, tabCounts, suppliers } = data;
+  const kpiCardWidth = isWide
+    ? "flex-1 min-w-[200px]"
+    : isTablet
+    ? "w-[48.5%]"
+    : "w-full";
 
   const tabs: { key: SupplierCategoryTab; label: string; count: number }[] = [
     { key: "all", label: "Ähli üpjünçiler", count: tabCounts.all },
@@ -226,118 +250,118 @@ export function ProcurementSuppliersView() {
   ];
 
   const currentDropdownLabel =
-    CATEGORY_DROPDOWN_OPTIONS.find((c) => c.key === activeTab)?.label ??
+    CATEGORY_OPTIONS.find((c) => c.value === activeTab)?.label ??
     "Ähli kategoriýalar";
 
   return (
-    <View className="gap-5">
-      {/* Header */}
-      <View className="flex-row flex-wrap items-start justify-between gap-4">
-        <View className="gap-1 flex-1 min-w-[260px]">
+    <View className="gap-3.5">
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
-            <Text className="text-[12px] text-slate-muted">Esasy</Text>
-            <Text className="text-[12px] text-slate-400">›</Text>
-            <Text className="text-[12px] font-medium text-slate-600">
+            <Text className="text-[12px] text-slate-600">Esasy</Text>
+            <Text className="text-[12px] text-slate-500">›</Text>
+            <Text className="text-[12px] font-medium text-slate-700">
               Üpjünçiler & Bahalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text
+            className={`${
+              isWide ? "text-[21px]" : "text-[18px]"
+            } font-bold text-slate-ink tracking-tight`}
+          >
             Üpjünçiler we Bahalar Katalogy
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
-            Ýerli we daşary üpjünçileriň bazasy, material bahalarynyň
-            deňeşdirmesi, şertnamalar we ygtybarlylyk baha berişi.
+          <Text className="text-[12.5px] text-slate-600">
+            Ýerli we daşary üpjünçileriň bazasy, baha deňeşdirmesi we şertnamalar.
           </Text>
         </View>
 
-        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
+        <View className="flex-row flex-wrap items-center gap-2">
           <Button
             label="Bahalar listi (Excel)"
             variant="secondary"
+            size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
           <Button
             label="Täze üpjünçi goş"
-            icon={<Plus size={16} color="#FFFFFF" />}
+            size="sm"
+            icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setCreateSupplierOpen(true)}
           />
         </View>
       </View>
 
-      {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+      <View className="flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Store size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Store size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Aktiw üpjünçiler
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.activeSuppliersCount} üpjünçi
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.activeSuppliersSub}
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <BookOpen size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <BookOpen size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Aktiw baha listleri
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.activeCatalogsCount} katalog
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.activeCatalogsSub}
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Award size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Award size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Iň ygtybarly üpjünçi
             </Text>
           </View>
-          <Text className="text-[23px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.topSupplierName}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.topSupplierSub}
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[210px] rounded-[12px]">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
           <View className="flex-row items-center gap-2">
-            <Tag size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Tag size={15} color="#991B1B" />
+            <Text className="text-[12.5px] font-medium text-slate-600">
               Ortaça tygşytlama
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[21px] font-bold text-slate-ink mt-1 tracking-tight">
             {kpi.avgSavingsHeadline}
           </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
+          <Text className="text-[11.5px] text-slate-600 mt-0.5">
             {kpi.avgSavingsSub}
           </Text>
         </Card>
       </View>
 
-      {/* Main Content: Left 64% / Right 36% */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
-        {/* Left Card: Suppliers Directory & Price Table */}
-        <Card className={isWide ? "flex-[64] rounded-[12px]" : "rounded-[12px]"}>
-          <Text className="text-[16px] font-bold text-slate-ink">
+      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+        <Card className={isWide ? "flex-[64] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
+          <Text className="text-[15px] font-bold text-slate-ink">
             Üpjünçiler Bazasy we Bahalar Deňeşdirmesi
           </Text>
 
-          {/* Underline Tabs */}
-          <View className="flex-row flex-wrap gap-5 border-b border-[#E2E8F0] mt-3">
+          <View className="flex-row flex-wrap gap-4 border-b border-[#E2E8F0] mt-2">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -345,15 +369,16 @@ export function ProcurementSuppliersView() {
                   key={tab.key}
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
-                  className={`pb-2.5 border-b-2 ${
+                  accessibilityState={{ selected: isActive }}
+                  className={`min-h-[40px] justify-center border-b-2 ${
                     isActive ? "border-[#991B1B]" : "border-transparent"
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[12.5px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
-                        : "font-medium text-slate-muted"
+                        : "font-medium text-slate-600"
                     }`}
                   >
                     {tab.label} ({tab.count})
@@ -363,102 +388,69 @@ export function ProcurementSuppliersView() {
             })}
           </View>
 
-          {/* Search + Category Dropdown */}
-          <View className="flex-row flex-wrap items-start gap-2.5 mt-4">
-            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
-              <Search size={15} color="#94A3B8" />
+          <View className="flex-row flex-wrap items-start gap-2.5 mt-3">
+            <View className="flex-1 min-w-[200px] flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]">
+              <Search size={15} color="#64748B" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Üpjünçi ady, material, kategoriýa ýa-da telefon boýunça gözleg..."
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#64748B"
                 className="flex-1 ml-2 text-[13px] text-slate-ink"
               />
             </View>
 
-            <View className="w-[175px]">
-              <Pressable
-                onPress={() => setCategoryDropdownOpen((p) => !p)}
-                accessibilityRole="button"
-                className="flex-row items-center justify-between bg-white border border-[#E2E8F0] rounded-[10px] px-3 h-10"
-              >
-                <Text
-                  className="text-[12.5px] font-medium text-slate-700 flex-1 pr-1"
-                  numberOfLines={1}
-                >
-                  {currentDropdownLabel}
-                </Text>
-                <ChevronDown size={14} color="#64748B" />
-              </Pressable>
-
-              {categoryDropdownOpen && (
-                <View className="mt-1 bg-white border border-[#CBD5E1] rounded-[10px] overflow-hidden">
-                  {CATEGORY_DROPDOWN_OPTIONS.map((opt, idx) => {
-                    const active = activeTab === opt.key;
-                    return (
-                      <Pressable
-                        key={opt.key}
-                        onPress={() => {
-                          setActiveTab(opt.key);
-                          setCategoryDropdownOpen(false);
-                        }}
-                        className={`px-3 py-2 flex-row items-center justify-between ${
-                          idx < CATEGORY_DROPDOWN_OPTIONS.length - 1
-                            ? "border-b border-[#F1F5F9]"
-                            : ""
-                        } ${active ? "bg-[#FEF2F2]" : "bg-white"}`}
-                      >
-                        <Text
-                          className={`text-[12px] ${
-                            active
-                              ? "font-semibold text-[#991B1B]"
-                              : "text-slate-700"
-                          }`}
-                        >
-                          {opt.label}
-                        </Text>
-                        {active && <Check size={13} color="#991B1B" />}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
+            <CompactFilterDropdown
+              valueLabel={currentDropdownLabel}
+              options={CATEGORY_OPTIONS}
+              activeValue={activeTab}
+              isOpen={categoryDropdownOpen}
+              onToggle={() => setCategoryDropdownOpen((p) => !p)}
+              onSelect={(v) => {
+                setActiveTab(v as SupplierCategoryTab);
+                setCategoryDropdownOpen(false);
+              }}
+              accessibilityLabel="Kategoriýa boýunça süzgüç"
+            />
           </View>
 
-          {/* Selectable Table */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-4"
+            className="mt-3"
           >
-            <View className="min-w-[680px] flex-1">
-              <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2.5">
-                <Text className="w-[155px] text-[12px] font-semibold text-slate-600">
+            <View className="min-w-[640px] flex-1">
+              <View className="flex-row items-center bg-[#F8FAFC] border-y border-[#E2E8F0] px-3 py-2">
+                <Text className="w-[150px] text-[12px] font-semibold text-slate-600">
                   Üpjünçi / Kategoriýa
                 </Text>
-                <Text className="flex-1 min-w-[180px] text-[12px] font-semibold text-slate-600">
+                <Text className="flex-1 min-w-[170px] text-[12px] font-semibold text-slate-600">
                   Esasy haryt & Baha
                 </Text>
-                <Text className="w-[74px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[70px] text-[12px] font-semibold text-slate-600">
                   Eltip beriş
                 </Text>
-                <Text className="w-[68px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[62px] text-[12px] font-semibold text-slate-600">
                   Reýting
                 </Text>
-                <Text className="w-[104px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[100px] text-[12px] font-semibold text-slate-600">
                   Töleg şerti
                 </Text>
-                <Text className="w-[96px] text-[12px] font-semibold text-slate-600">
+                <Text className="w-[92px] text-[12px] font-semibold text-slate-600">
                   Status
                 </Text>
               </View>
 
               {suppliers.length === 0 ? (
-                <View className="py-8">
+                <View className="py-6">
                   <EmptyState
                     title="Üpjünçi tapylmady"
                     description="Saýlanan kategoriýa ýa-da gözleg boýunça üpjünçi ýok."
+                    actionLabel="Filtrleri arassala"
+                    onAction={() => {
+                      setLocalSearch("");
+                      setActiveTab("all");
+                    }}
                   />
                 </View>
               ) : (
@@ -469,7 +461,9 @@ export function ProcurementSuppliersView() {
                       key={sup.id}
                       onPress={() => setSelectedSupplierId(sup.id)}
                       accessibilityRole="button"
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5 relative ${
+                      accessibilityLabel={`${sup.name} ${sup.primaryPriceText}`}
+                      accessibilityState={{ selected: isSelected }}
+                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[48px] relative ${
                         isSelected ? "bg-[#FEF2F2]" : "bg-white"
                       }`}
                     >
@@ -477,15 +471,15 @@ export function ProcurementSuppliersView() {
                         <View className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#991B1B]" />
                       )}
 
-                      <View className="w-[155px] pr-2">
+                      <View className="w-[150px] pr-2">
                         <Text
-                          className="text-[13px] font-bold text-slate-ink"
+                          className="text-[12.5px] font-bold text-slate-ink"
                           numberOfLines={1}
                         >
                           {sup.name}
                         </Text>
                         <Text
-                          className="text-[11.5px] text-slate-muted mt-0.5"
+                          className="text-[11px] text-slate-600"
                           numberOfLines={1}
                         >
                           {sup.categorySub}
@@ -493,40 +487,40 @@ export function ProcurementSuppliersView() {
                       </View>
 
                       <Text
-                        className="flex-1 min-w-[180px] pr-2 text-[12.5px] font-medium text-slate-ink"
+                        className="flex-1 min-w-[170px] pr-2 text-[12px] font-medium text-slate-ink"
                         numberOfLines={1}
                       >
-                        {sup.primaryPriceText}
+                        {sup.primaryPriceText.replace(" — ", ": ")}
                       </Text>
 
-                      <Text className="w-[74px] text-[12.5px] text-slate-700">
+                      <Text className="w-[70px] text-[12px] text-slate-700">
                         {sup.deliverySla}
                       </Text>
 
-                      <View className="w-[68px] flex-row items-center gap-1">
-                        <Star size={13} color="#F59E0B" fill="#F59E0B" />
-                        <Text className="text-[12.5px] font-semibold text-slate-ink">
+                      <View className="w-[62px] flex-row items-center gap-1">
+                        <Star size={12} color="#D97706" fill="#D97706" />
+                        <Text className="text-[12px] font-semibold text-slate-ink">
                           {sup.rating.toFixed(1)}
                         </Text>
                       </View>
 
                       <Text
-                        className="w-[104px] pr-2 text-[12.5px] text-slate-700"
+                        className="w-[100px] pr-2 text-[12px] text-slate-700"
                         numberOfLines={1}
                       >
                         {sup.paymentTerms}
                       </Text>
 
-                      <View className="w-[96px] items-start">
+                      <View className="w-[92px] items-start">
                         <View
-                          className={`px-2.5 py-1 rounded-[6px] ${
+                          className={`px-2 py-0.5 rounded-[6px] ${
                             sup.statusTone === "green"
                               ? "bg-[#DCFCE7]"
                               : "bg-[#FEF3C7]"
                           }`}
                         >
                           <Text
-                            className={`text-[11.5px] font-semibold ${
+                            className={`text-[11px] font-semibold ${
                               sup.statusTone === "green"
                                 ? "text-[#15803D]"
                                 : "text-[#B45309]"
@@ -544,71 +538,70 @@ export function ProcurementSuppliersView() {
           </ScrollView>
         </Card>
 
-        {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-5" : "gap-5"}>
-          {/* Card 1: Selected Supplier Detail */}
+        <View className={isWide ? "flex-[36] gap-3.5" : "gap-3.5"}>
           {selectedSupplier && (
-            <Card className="rounded-[12px]">
+            <Card className="rounded-[12px] p-4">
               <View className="flex-row items-start justify-between gap-2">
-                <Text className="text-[15.5px] font-bold text-slate-ink flex-1">
-                  Saýlanan Üpjünçi — {selectedSupplier.name}
+                <Text className="text-[15px] font-bold text-slate-ink flex-1">
+                  Saýlanan Üpjünçi: {selectedSupplier.name}
                 </Text>
-                <View className="px-2.5 py-1 rounded-[6px] bg-[#DCFCE7]">
-                  <Text className="text-[11.5px] font-semibold text-[#15803D]">
-                    {selectedSupplier.ratingBadgeLabel}
+                <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#DCFCE7]">
+                  <Star size={11} color="#15803D" fill="#15803D" />
+                  <Text className="text-[11px] font-semibold text-[#15803D]">
+                    {selectedSupplier.ratingBadgeLabel.replace(/^★\s*/, "")}
                   </Text>
                 </View>
               </View>
 
-              <View className="gap-2.5 mt-3.5">
+              <View className="gap-1.5 mt-2.5">
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Jogapkär şahs:
                   </Text>
-                  <Text className="text-[12.5px] font-medium text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] font-medium text-slate-ink text-right flex-1">
                     {selectedSupplier.contactPerson} (
                     {selectedSupplier.contactPhone})
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Kategoriýa:
                   </Text>
-                  <Text className="text-[12.5px] font-medium text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] font-medium text-slate-ink text-right flex-1">
                     {selectedSupplier.categoryFull}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Jemi sargyt (2026):
                   </Text>
-                  <Text className="text-[12.5px] font-semibold text-slate-ink text-right flex-1">
+                  <Text className="text-[12px] font-semibold text-slate-ink text-right flex-1">
                     {selectedSupplier.yearlyOrdersSummary}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Wagtynda eltip beriş:
                   </Text>
-                  <Text className="text-[12.5px] font-semibold text-[#15803D] text-right flex-1">
+                  <Text className="text-[12px] font-semibold text-[#15803D] text-right flex-1">
                     {selectedSupplier.onTimeDeliveryText}
                   </Text>
                 </View>
 
                 <View className="flex-row items-center justify-between gap-2">
-                  <Text className="text-[12.5px] text-slate-muted">
+                  <Text className="text-[12px] text-slate-600">
                     Şertnama & Baha:
                   </Text>
-                  <Text className="text-[12.5px] font-semibold text-[#15803D] text-right flex-1">
+                  <Text className="text-[12px] font-semibold text-[#15803D] text-right flex-1">
                     {selectedSupplier.contractNote}
                   </Text>
                 </View>
               </View>
 
-              <View className="gap-2.5 mt-4">
+              <View className="gap-2 mt-3.5">
                 <Button
                   label="Şu üpjünçä sargyt ber (#PO)"
                   icon={<Plus size={15} color="#FFFFFF" />}
@@ -623,10 +616,17 @@ export function ProcurementSuppliersView() {
                       variant="secondary"
                       size="sm"
                       onPress={() =>
-                        showToast(
-                          `${selectedSupplier.name} baha listi (PDF) açyldy`,
-                          "success"
-                        )
+                        setPreviewDoc({
+                          title: `Baha Listi: ${selectedSupplier.name}`,
+                          fileName: `Baha_Listi_${selectedSupplier.name.replace(/\s+/g, "_")}.pdf`,
+                          meta: `${selectedSupplier.categoryFull} | ${selectedSupplier.paymentTerms}`,
+                          lines: [
+                            { label: "Esasy haryt", value: selectedSupplier.primaryPriceText.replace(" — ", ": ") },
+                            { label: "Eltip beriş SLA", value: selectedSupplier.deliverySla },
+                            { label: "Şertnama", value: selectedSupplier.contractNote },
+                            { label: "Jogapkär şahs", value: `${selectedSupplier.contactPerson} (${selectedSupplier.contactPhone})` },
+                          ],
+                        })
                       }
                       fullWidth
                     />
@@ -637,10 +637,11 @@ export function ProcurementSuppliersView() {
                       variant="secondary"
                       size="sm"
                       onPress={() =>
-                        showToast(
-                          `${selectedSupplier.contactPerson} (${selectedSupplier.contactPhone}) bilen aragatnaşyk açyldy`,
-                          "info"
-                        )
+                        setChatTarget({
+                          recipientName: `${selectedSupplier.contactPerson} (${selectedSupplier.name})`,
+                          recipientRole: selectedSupplier.contactPhone,
+                          contextRef: selectedSupplier.primaryProductName,
+                        })
                       }
                       fullWidth
                     />
@@ -650,9 +651,8 @@ export function ProcurementSuppliersView() {
             </Card>
           )}
 
-          {/* Card 2: Product Price Comparison */}
-          <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+          <Card className="rounded-[12px] p-4">
+            <Text className="text-[15px] font-bold text-slate-ink">
               Haryt Boýunça Baha Deňeşdirmesi (
               {priceCompare?.productLabel ||
                 selectedSupplier?.primaryProductName ||
@@ -660,32 +660,32 @@ export function ProcurementSuppliersView() {
               )
             </Text>
 
-            <View className="gap-2 mt-3">
+            <View className="gap-1.5 mt-2.5">
               {(priceCompare?.rows ?? []).map((row) => (
                 <View
                   key={row.supplierName}
-                  className={`rounded-[8px] px-3 py-2 ${
+                  className={`rounded-[8px] px-3 py-2 flex-row items-center gap-1.5 ${
                     row.isCheapest
                       ? "bg-[#ECFDF5] border border-[#BBF7D0]"
                       : "bg-white"
                   }`}
                 >
+                  {row.isCheapest && <Check size={13} color="#15803D" />}
                   <Text
-                    className={`text-[12.5px] ${
+                    className={`text-[12px] flex-1 ${
                       row.isCheapest
                         ? "font-semibold text-[#15803D]"
                         : "font-medium text-slate-700"
                     }`}
                   >
-                    {row.isCheapest ? "✓ " : ""}
-                    {row.supplierName} — {row.priceText}
+                    {row.supplierName}: {row.priceText}
                     {row.diffText ? ` (${row.diffText})` : ""}
                   </Text>
                 </View>
               ))}
             </View>
 
-            <View className="mt-3.5">
+            <View className="mt-3">
               <Button
                 label="Täze baha soragyny (RFQ) ugrat"
                 variant="secondary"
@@ -699,25 +699,65 @@ export function ProcurementSuppliersView() {
         </View>
       </View>
 
-      {/* Create Supplier Modal */}
+      <DocumentPreviewModal
+        doc={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+        onDownloaded={(fileName) =>
+          showToast(`${fileName} göçürilip alyndy`, "success")
+        }
+      />
+
+      <QuickChatModal
+        target={chatTarget}
+        sending={sendChatMutation.isPending}
+        onClose={() => setChatTarget(null)}
+        onSend={async (msg) => {
+          if (!chatTarget) return;
+          try {
+            const res = await sendChatMutation.mutateAsync({
+              recipientName: chatTarget.recipientName,
+              contextRef: chatTarget.contextRef,
+              message: msg,
+            });
+            setChatTarget(null);
+            showToast(res.message, "success");
+          } catch {
+            showToast("Habary ibermek başartmady", "error");
+          }
+        }}
+      />
+
       <ModalSheet
         visible={createSupplierOpen}
         title="Täze üpjünçi goş"
         subtitle="Ýerli ýa-da daşary üpjünçini bazamyza we baha katalogyna goşuň"
-        onClose={() => setCreateSupplierOpen(false)}
+        onClose={() => {
+          setSupNameError("");
+          setCreateSupplierOpen(false);
+        }}
       >
-        <View className="gap-3.5">
+        <View className="gap-3">
           <View className="gap-1">
             <Text className="text-[12.5px] font-medium text-slate-700">
               Üpjünçi kompaniýa ady
             </Text>
             <TextInput
               value={supName}
-              onChangeText={setSupName}
+              onChangeText={(v) => {
+                setSupName(v);
+                if (supNameError) setSupNameError("");
+              }}
               placeholder="Mysal: Balkan Laminat HJ"
-              placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              placeholderTextColor="#64748B"
+              className={`border rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+                supNameError ? "border-[#DC2626]" : "border-[#CBD5E1]"
+              }`}
             />
+            {supNameError ? (
+              <Text className="text-[12px] font-medium text-[#B91C1C]">
+                {supNameError}
+              </Text>
+            ) : null}
           </View>
 
           <View className="gap-1">
@@ -737,15 +777,17 @@ export function ProcurementSuppliersView() {
                   <Pressable
                     key={c.k}
                     onPress={() => setSupCat(c.k)}
-                    className={`flex-1 py-2 rounded-[10px] border items-center ${
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
                       active
                         ? "bg-[#FEF2F2] border-[#991B1B]"
-                        : "bg-[#F8FAFC] border-[#E2E8F0]"
+                        : "bg-[#F8FAFC] border-[#CBD5E1]"
                     }`}
                   >
                     <Text
                       className={`text-[12px] font-semibold ${
-                        active ? "text-[#991B1B]" : "text-slate-600"
+                        active ? "text-[#991B1B]" : "text-slate-700"
                       }`}
                     >
                       {c.l}
@@ -765,8 +807,8 @@ export function ProcurementSuppliersView() {
                 value={supContact}
                 onChangeText={setSupContact}
                 placeholder="Ady familiýasy"
-                placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                placeholderTextColor="#64748B"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -776,7 +818,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supPhone}
                 onChangeText={setSupPhone}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -789,7 +831,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supProduct}
                 onChangeText={setSupProduct}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="w-[100px] gap-1">
@@ -800,7 +842,7 @@ export function ProcurementSuppliersView() {
                 value={supPrice}
                 onChangeText={setSupPrice}
                 keyboardType="numeric"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="w-[80px] gap-1">
@@ -810,7 +852,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supUnit}
                 onChangeText={setSupUnit}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -823,7 +865,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supCity}
                 onChangeText={setSupCity}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -833,7 +875,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supSla}
                 onChangeText={setSupSla}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -843,17 +885,20 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={supTerms}
                 onChangeText={setSupTerms}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
 
-          <View className="flex-row gap-2.5 mt-2">
+          <View className="flex-row gap-2.5 mt-1">
             <View className="flex-1">
               <Button
                 label="Ýatyr"
                 variant="secondary"
-                onPress={() => setCreateSupplierOpen(false)}
+                onPress={() => {
+                  setSupNameError("");
+                  setCreateSupplierOpen(false);
+                }}
                 fullWidth
               />
             </View>
@@ -869,14 +914,13 @@ export function ProcurementSuppliersView() {
         </View>
       </ModalSheet>
 
-      {/* Pre-filled Quick PO Modal */}
       <ModalSheet
         visible={quickPoOpen && Boolean(selectedSupplier)}
-        title={`Täze Sargyt (#PO) — ${selectedSupplier?.name ?? ""}`}
+        title={`Täze Sargyt (#PO): ${selectedSupplier?.name ?? ""}`}
         subtitle={`Saýlanan üpjünçi: ${selectedSupplier?.name ?? ""} (${selectedSupplier?.paymentTerms ?? ""})`}
         onClose={() => setQuickPoOpen(false)}
       >
-        <View className="gap-3.5">
+        <View className="gap-3">
           <View className="gap-1">
             <Text className="text-[12.5px] font-medium text-slate-700">
               Haryt / Material
@@ -884,7 +928,7 @@ export function ProcurementSuppliersView() {
             <TextInput
               value={poMaterial}
               onChangeText={setPoMaterial}
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -896,7 +940,7 @@ export function ProcurementSuppliersView() {
               <TextInput
                 value={poQty}
                 onChangeText={setPoQty}
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -907,12 +951,12 @@ export function ProcurementSuppliersView() {
                 value={poTotal}
                 onChangeText={setPoTotal}
                 keyboardType="numeric"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
 
-          <View className="flex-row gap-2.5 mt-2">
+          <View className="flex-row gap-2.5 mt-1">
             <View className="flex-1">
               <Button
                 label="Ýatyr"
