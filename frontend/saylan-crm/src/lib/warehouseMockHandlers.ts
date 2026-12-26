@@ -1188,6 +1188,28 @@ export function resolveWarehouseMockResponse(
     return buildOk(config, payload);
   }
 
+  // Kernel 50: Scan/toggle box package (1/N..N/N)
+  const scanPkgMatch = path.match(/^\/warehouse\/orders\/([^/]+)\/scan-package$/);
+  if (method === "POST" && scanPkgMatch) {
+    const orderId = decodeURIComponent(scanPkgMatch[1]);
+    const body = parseBody<{ box_index: number; status?: "packed" | "missing" }>(config.data);
+    warehouseLoadingOrdersState = warehouseLoadingOrdersState.map((order) => {
+      if (order.id !== orderId || !order.packages) return order;
+      return {
+        ...order,
+        packages: order.packages.map((p) =>
+          p.boxIndex === body.box_index
+            ? { ...p, status: body.status ?? "packed" }
+            : p
+        ),
+      };
+    });
+    return buildOk(config, {
+      success: true,
+      message: `Korobka #${body.box_index} täzelendi`,
+    });
+  }
+
   // Kernel 50: Toggle checklist item
   const checklistMatch = path.match(/^\/warehouse\/loading\/([^/]+)\/checklist$/);
   if (method === "PATCH" && checklistMatch) {

@@ -9,6 +9,7 @@ import {
   CreateWarehouseInventoryPayload,
   CreateWarehouseMovementPayload,
   PrepareWarehouseOrderPayload,
+  ScanPackagePayload,
   UpdateLoadingChecklistPayload,
   UpdateWarehouseLocationPayload,
   UpdateWarehouseProfilePayload,
@@ -256,6 +257,28 @@ export function useDispatchLoadingOrderMutation() {
       queryClient.invalidateQueries({ queryKey: ["warehouse-loading"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["warehouse-movements"] });
+    },
+  });
+}
+
+export function useScanWarehousePackageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: ScanPackagePayload;
+    }) => {
+      const { data } = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>(`/warehouse/orders/${encodeURIComponent(id)}/scan-package`, payload);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["warehouse-loading"] });
     },
   });
 }

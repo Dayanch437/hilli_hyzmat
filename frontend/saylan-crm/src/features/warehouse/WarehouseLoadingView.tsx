@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   FileText,
@@ -25,10 +26,11 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState"
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useDispatchLoadingOrderMutation,
+  useScanWarehousePackageMutation,
   useUpdateLoadingChecklistMutation,
   useWarehouseLoadingQuery,
 } from "@/hooks/useWarehouseQueries";
-import { printDocument, callPhone } from "@/lib/fileActions";
+import { apiErrorText, printDocument, callPhone } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   WarehouseLoadingOrder,
@@ -89,6 +91,7 @@ export function WarehouseLoadingView() {
   const { data, isLoading, refetch } = useWarehouseLoadingQuery();
   const checklistMutation = useUpdateLoadingChecklistMutation();
   const dispatchMutation = useDispatchLoadingOrderMutation();
+  const scanPackageMutation = useScanWarehousePackageMutation();
 
   const [activeTab, setActiveTab] = useState<WarehouseLoadingTabKey>("all");
   const [selectedVehicle, setSelectedVehicle] = useState("all");
@@ -162,8 +165,30 @@ export function WarehouseLoadingView() {
     try {
       const res = await dispatchMutation.mutateAsync(order.id);
       showToast(res.message, "success");
-    } catch {
-      showToast("Ýüklemäni tassyklamakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(
+        apiErrorText(err, "Ýüklemäni tassyklamakda näsazlyk ýüze çykdy"),
+        "error"
+      );
+    }
+  };
+
+  const handleTogglePackage = async (
+    orderId: string,
+    boxIndex: number,
+    currentlyPacked: boolean
+  ) => {
+    try {
+      const res = await scanPackageMutation.mutateAsync({
+        id: orderId,
+        payload: {
+          box_index: boxIndex,
+          status: currentlyPacked ? "missing" : "packed",
+        },
+      });
+      showToast(res.message || `Korobka #${boxIndex} täzelendi`, "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Korobka belligi başartmady"), "error");
     }
   };
 
@@ -434,6 +459,9 @@ export function WarehouseLoadingView() {
                     </View>
                     <Text className="text-[12px] text-slate-600 mt-1.5">
                       {order.sku} • {order.piecesText} • {order.zone}
+                      {order.packages?.length
+                        ? ` • Korobka: ${order.packages.filter((p) => p.status === "packed" || p.status === "loaded").length}/${order.packages.length}`
+                        : ""}
                     </Text>
                     <Text className="text-[12px] text-slate-muted mt-1">
                       Eltip beriji: {order.driverName} ({order.vehiclePlate})
@@ -510,7 +538,124 @@ export function WarehouseLoadingView() {
                     {selectedOrder.paymentStatusText}
                   </Text>
                 </View>
+
+                <View className="flex-row flex-wrap gap-1.5 pt-2 border-t border-slate-200 mt-0.5">
+                  <View className="px-2 py-0.5 rounded-[6px] bg-[#DCFCE7]">
+                    <Text className="text-[11px] font-semibold text-[#15803D]">
+                      Töleg: {selectedOrder.statuses?.payment || "Tölendi"}
+                    </Text>
+                  </View>
+                  {selectedOrder.statuses?.production ? (
+                    <View className="px-2 py-0.5 rounded-[6px] bg-[#DBEAFE]">
+                      <Text className="text-[11px] font-semibold text-[#1D4ED8]">
+                        Önümçilik: {selectedOrder.statuses.production}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View className="px-2 py-0.5 rounded-[6px] bg-[#F1F5F9]">
+                    <Text className="text-[11px] font-semibold text-[#475569]">
+                      Sklad: {selectedOrder.statuses?.warehouse || selectedOrder.status}
+                    </Text>
+                  </View>
+                  {selectedOrder.statuses?.delivery ? (
+                    <View className="px-2 py-0.5 rounded-[6px] bg-[#FEF3C7]">
+                      <Text className="text-[11px] font-semibold text-[#B45309]">
+                        Dostawka: {selectedOrder.statuses.delivery}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
+
+              {/* Box-level Complectation (1/N .. N/N) */}
+              {selectedOrder.packages && selectedOrder.packages.length > 0 ? (() => {
+                const pkgs = selectedOrder.packages;
+                const readyCount = pkgs.filter(
+                  (p) => p.status === "packed" || p.status === "loaded"
+                ).length;
+                const missingCount = pkgs.length - readyCount;
+                return (
+                  <View className="gap-2">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[14px] font-bold text-slate-ink">
+                        Korobka komplektasiýasy ({readyCount}/{pkgs.length})
+                      </Text>
+                      <Text
+                        className={`text-[11.5px] font-semibold ${
+                          missingCount === 0
+                            ? "text-[#15803D]"
+                            : "text-[#B45309]"
+                        }`}
+                      >
+                        {missingCount === 0 ? "Doly taýýar" : `${missingCount} korobka ýok`}
+                      </Text>
+                    </View>
+
+                    <View className="flex-row flex-wrap gap-2">
+                      {pkgs.map((box) => {
+                        const packed =
+                          box.status === "packed" || box.status === "loaded";
+                        return (
+                          <ActionPressable
+                            key={box.boxIndex}
+                            requires="warehouse.loading:edit"
+                            whenDenied="disable"
+                            onPress={() =>
+                              handleTogglePackage(
+                                selectedOrder.id,
+                                box.boxIndex,
+                                packed
+                              )
+                            }
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: packed }}
+                            className={`flex-row items-center gap-1.5 px-3 py-2 rounded-[8px] border ${
+                              packed
+                                ? "bg-[#ECFDF5] border-[#86EFAC]"
+                                : "bg-white border-slate-border"
+                            }`}
+                          >
+                            <View
+                              className={`w-4 h-4 rounded-[4px] items-center justify-center border ${
+                                packed
+                                  ? "bg-[#15803D] border-[#15803D]"
+                                  : "bg-white border-[#CBD5E1]"
+                              }`}
+                            >
+                              {packed ? (
+                                <Check size={11} color="#FFFFFF" />
+                              ) : null}
+                            </View>
+                            <Text
+                              className={`text-[12px] font-semibold ${
+                                packed ? "text-[#15803D]" : "text-slate-ink"
+                              }`}
+                            >
+                              {box.boxIndex}/{box.boxTotal}
+                            </Text>
+                            <Text
+                              className={`text-[11px] ${
+                                packed ? "text-[#15803D]" : "text-slate-muted"
+                              }`}
+                            >
+                              {packed ? "Taýýar" : "Ýok"}
+                            </Text>
+                          </ActionPressable>
+                        );
+                      })}
+                    </View>
+
+                    {missingCount > 0 ? (
+                      <View className="flex-row items-center gap-2 rounded-[8px] bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2">
+                        <AlertTriangle size={14} color="#B45309" />
+                        <Text className="text-[12px] text-[#92400E] flex-1">
+                          Komplekt doly däl ({missingCount} korobka ýetmeýär). Ähli korobkalar bellenmänkä ýükleme petiklendi.
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })() : null}
 
               {/* Check-list */}
               <View className="gap-2.5">
@@ -572,7 +717,14 @@ export function WarehouseLoadingView() {
                   }
                   icon={<Check size={15} color="#FFFFFF" />}
                   loading={dispatchMutation.isPending}
-                  disabled={selectedOrder.status === "Ýüklendi ✓"}
+                  disabled={
+                    selectedOrder.status === "Ýüklendi ✓" ||
+                    Boolean(
+                      selectedOrder.packages?.some(
+                        (p) => p.status !== "packed" && p.status !== "loaded"
+                      )
+                    )
+                  }
                   onPress={() => handleDispatch(selectedOrder)}
                   fullWidth
                 />
