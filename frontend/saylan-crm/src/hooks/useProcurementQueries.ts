@@ -3,9 +3,14 @@ import { apiClient } from "@/lib/api";
 import {
   BroadcastRfqPayload,
   BroadcastRfqResponse,
+  ConfirmHandoverResponse,
   ConvertRequestToPoResponse,
+  CreateDiscrepancyActPayload,
+  CreateDiscrepancyActResponse,
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
+  CreateReceivingActPayload,
+  CreateReceivingActResponse,
   CreateSupplierPayload,
   CreateSupplierResponse,
   CreateWarehouseRequestPayload,
@@ -17,6 +22,7 @@ import {
   ProcurementPaymentsResponse,
   ProcurementProfileData,
   ProcurementProfileResponse,
+  ProcurementReceivingResponse,
   ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
@@ -449,6 +455,87 @@ export function useRemindApproversMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["procurement-payments"] });
+    },
+  });
+}
+
+export function useProcurementReceivingQuery(params?: {
+  status?: string;
+  warehouse?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "procurement-receiving",
+      params?.status ?? "all",
+      params?.warehouse ?? "all",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<ProcurementReceivingResponse>(
+          "/procurement/receiving",
+          {
+            params: {
+              status: params?.status || undefined,
+              warehouse: params?.warehouse || undefined,
+            },
+          }
+        )
+      ).data,
+  });
+}
+
+export function useCreateReceivingActMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateReceivingActPayload) => {
+      const { data } = await apiClient.post<CreateReceivingActResponse>(
+        "/procurement/receiving",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-receiving"] });
+    },
+  });
+}
+
+export function useConfirmHandoverMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (actId: string) => {
+      const { data } = await apiClient.post<ConfirmHandoverResponse>(
+        `/procurement/receiving/${encodeURIComponent(actId)}/confirm-handover`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-receiving"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useCreateDiscrepancyActMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      actId,
+      payload,
+    }: {
+      actId: string;
+      payload: CreateDiscrepancyActPayload;
+    }) => {
+      const { data } = await apiClient.post<CreateDiscrepancyActResponse>(
+        `/procurement/receiving/${encodeURIComponent(actId)}/discrepancy-act`,
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-receiving"] });
     },
   });
 }

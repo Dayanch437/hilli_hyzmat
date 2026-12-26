@@ -480,3 +480,82 @@ export interface RemindApproversResponse {
   sentAt: string;
 }
 
+export type ProcurementReceivingTab = "all" | "receiving" | "received" | "discrepancy";
+
+export interface ProcurementReceivingItem {
+  id: string;
+  actCode: string;
+  poCode: string;
+  supplierName: string;
+  productShort: string;
+  productFull: string;
+  receivedQtyText: string;
+  verifiedQtyDetail: string;
+  warehouseKeeperName: string;
+  warehouseShortLabel: string;
+  warehouseFullLabel: string;
+  receivedAtLabel: string;
+  statusLabel: "Kabul edilýär" | "Barlagda" | "✓ Sklada alndy" | "⚠ Tapawut bar";
+  statusTone: "yellow" | "green" | "red";
+  receivingTab: Exclude<ProcurementReceivingTab, "all">;
+  conditionText: string;
+  conditionOk: boolean;
+  documentStatusText: string;
+  attachmentFileName: string;
+  attachmentSizeText: string;
+  qtyCheckSummary: string;
+  qualityCheckSummary: string;
+  handoverConfirmed: boolean;
+}
+
+export interface ProcurementReceivingKpi {
+  receivedBatchesCount: number;
+  receivedBatchesSub: string;
+  receivingTodayCount: number;
+  receivingTodaySub: string;
+  accuracyHeadline: string;
+  accuracySub: string;
+  warehouseTitle: string;
+  warehouseSub: string;
+}
+
+export interface ProcurementReceivingResponse {
+  kpi: ProcurementReceivingKpi;
+  tabCounts: Record<ProcurementReceivingTab, number>;
+  warehouses: string[];
+  items: ProcurementReceivingItem[];
+}
+
+export interface CreateReceivingActPayload {
+  poCode: string;
+  supplierName: string;
+  productShort: string;
+  receivedQtyText: string;
+  warehouseShortLabel: string;
+  qualityNote?: string;
+}
+
+export interface CreateReceivingActResponse {
+  success: boolean;
+  message: string;
+  item: ProcurementReceivingItem;
+}
+
+export interface ConfirmHandoverResponse {
+  success: boolean;
+  message: string;
+  actId: string;
+}
+
+export interface CreateDiscrepancyActPayload {
+  shortageQtyText: string;
+  reasonType: "Kem geldi" | "Şikesli / Zeperli" | "Nädogry haryt";
+  notes: string;
+}
+
+export interface CreateDiscrepancyActResponse {
+  success: boolean;
+  message: string;
+  item: ProcurementReceivingItem;
+}
+

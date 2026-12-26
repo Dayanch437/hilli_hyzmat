@@ -2,9 +2,14 @@ import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
   BroadcastRfqPayload,
   BroadcastRfqResponse,
+  ConfirmHandoverResponse,
   ConvertRequestToPoResponse,
+  CreateDiscrepancyActPayload,
+  CreateDiscrepancyActResponse,
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
+  CreateReceivingActPayload,
+  CreateReceivingActResponse,
   CreateSupplierPayload,
   CreateSupplierResponse,
   CreateWarehouseRequestPayload,
@@ -18,6 +23,8 @@ import {
   ProcurementPaymentsResponse,
   ProcurementProfileData,
   ProcurementProfileResponse,
+  ProcurementReceivingItem,
+  ProcurementReceivingResponse,
   ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
@@ -929,6 +936,134 @@ let mockProcurementPayments: ProcurementPaymentItem[] = [
   },
 ];
 
+let mockProcurementReceiving: ProcurementReceivingItem[] = [
+  {
+    id: "ACT-2026-084",
+    actCode: "#ACT-2026-084",
+    poCode: "#PO-2026-108",
+    supplierName: "MDF-Turkmen HJ",
+    productShort: "MDF 18mm & Furnitura",
+    productFull: "MDF Plita 18mm & Aksessuarlar",
+    receivedQtyText: "120 list",
+    verifiedQtyDetail: "120 list (Sargytda: 120 list)",
+    warehouseKeeperName: "Myrat B.",
+    warehouseShortLabel: "Baş Sklad",
+    warehouseFullLabel: "01 — Baş Mebel Sklady (Myrat B.)",
+    receivedAtLabel: "Şu gün 09:40",
+    statusLabel: "Kabul edilýär",
+    statusTone: "yellow",
+    receivingTab: "receiving",
+    conditionText: "✓ 100% gabat geldi (Deň)",
+    conditionOk: true,
+    documentStatusText: "Kabul ediş akty taýýar (PDF)",
+    attachmentFileName: "Akt_Kabul_ACT-084_MDF.pdf",
+    attachmentSizeText: "420 KB",
+    qtyCheckSummary: "Haryt mukdary: 120/120 list deň",
+    qualityCheckSummary: "Hil barlagy: Şikes ýok, gowy",
+    handoverConfirmed: false,
+  },
+  {
+    id: "ACT-2026-083",
+    actCode: "#ACT-2026-083",
+    poCode: "#PO-2026-107",
+    supplierName: "Aşgabat Tekstil",
+    productShort: "Ugolok matasy (Çal)",
+    productFull: "Ugolok Diwan matasy (Çal • Loft)",
+    receivedQtyText: "85 metr",
+    verifiedQtyDetail: "85 metr (Sargytda: 85 metr)",
+    warehouseKeeperName: "Myrat B.",
+    warehouseShortLabel: "Baş Sklad",
+    warehouseFullLabel: "01 — Baş Mebel Sklady (Myrat B.)",
+    receivedAtLabel: "Şu gün 08:50",
+    statusLabel: "Barlagda",
+    statusTone: "yellow",
+    receivingTab: "receiving",
+    conditionText: "✓ Reňk we ölçeg deň (Barlagda)",
+    conditionOk: true,
+    documentStatusText: "Kabul ediş akty taýýar (PDF)",
+    attachmentFileName: "Akt_Kabul_ACT-083_Tekstil.pdf",
+    attachmentSizeText: "365 KB",
+    qtyCheckSummary: "Haryt mukdary: 85/85 metr deň",
+    qualityCheckSummary: "Hil barlagy: Reňk kodlary gabat gelýär",
+    handoverConfirmed: false,
+  },
+  {
+    id: "ACT-2026-082",
+    actCode: "#ACT-2026-082",
+    poCode: "#PO-2026-106",
+    supplierName: "Gaplama-Serwis",
+    productShort: "Gorag plýonkasy",
+    productFull: "Gorag plýonkasy we karton rulon",
+    receivedQtyText: "200 rulon",
+    verifiedQtyDetail: "200 rulon (Sargytda: 200 rulon)",
+    warehouseKeeperName: "Myrat B.",
+    warehouseShortLabel: "Baş Sklad",
+    warehouseFullLabel: "01 — Baş Mebel Sklady (Myrat B.)",
+    receivedAtLabel: "24.12 • 14:10",
+    statusLabel: "✓ Sklada alndy",
+    statusTone: "green",
+    receivingTab: "received",
+    conditionText: "✓ 100% gabat geldi • Logo Tiger deň",
+    conditionOk: true,
+    documentStatusText: "Gol çekilen kabul akty (PDF)",
+    attachmentFileName: "Akt_Kabul_ACT-082_Gaplama.pdf",
+    attachmentSizeText: "390 KB",
+    qtyCheckSummary: "Haryt mukdary: 200/200 rulon deň",
+    qualityCheckSummary: "Hil barlagy: Şikes ýok, sklada ýerleşdirildi",
+    handoverConfirmed: true,
+  },
+  {
+    id: "ACT-2026-081",
+    actCode: "#ACT-2026-081",
+    poCode: "#PO-2026-105",
+    supplierName: "Furnitura-Mebel",
+    productShort: "Şkaf profil",
+    productFull: "Şkaf-kupe alýumin profil we aýna",
+    receivedQtyText: "45 toplum",
+    verifiedQtyDetail: "45 toplum (Sargytda: 45 toplum)",
+    warehouseKeeperName: "Myrat B.",
+    warehouseShortLabel: "Baş Sklad",
+    warehouseFullLabel: "01 — Baş Mebel Sklady (Myrat B.)",
+    receivedAtLabel: "23.12 • 11:30",
+    statusLabel: "✓ Sklada alndy",
+    statusTone: "green",
+    receivingTab: "received",
+    conditionText: "✓ 100% gabat geldi • Logo Tiger deň",
+    conditionOk: true,
+    documentStatusText: "Gol çekilen kabul akty (PDF)",
+    attachmentFileName: "Akt_Kabul_ACT-081_Furnitura.pdf",
+    attachmentSizeText: "445 KB",
+    qtyCheckSummary: "Haryt mukdary: 45/45 toplum deň",
+    qualityCheckSummary: "Hil barlagy: Aýnalar bütewi, şikes ýok",
+    handoverConfirmed: true,
+  },
+  {
+    id: "ACT-2026-080",
+    actCode: "#ACT-2026-080",
+    poCode: "#PO-2026-104",
+    supplierName: "Türkmen-Himiýa",
+    productShort: "Mebel ýelimi",
+    productFull: "Mebel ýelim we wintlary",
+    receivedQtyText: "58 guty (2 kem)",
+    verifiedQtyDetail: "58 guty (Sargytda: 60 guty • -2 kem)",
+    warehouseKeeperName: "Serdar A.",
+    warehouseShortLabel: "Sklad #02",
+    warehouseFullLabel: "02 — Önümçilik Sklady (Serdar A.)",
+    receivedAtLabel: "20.12 • 15:45",
+    statusLabel: "⚠ Tapawut bar",
+    statusTone: "red",
+    receivingTab: "discrepancy",
+    conditionText: "⚠ 2 guty kem geldi (Tapawut akty)",
+    conditionOk: false,
+    documentStatusText: "Tapawut akty #TAP-080 döredildi (PDF)",
+    attachmentFileName: "Akt_Tapawut_ACT-080_Himiya.pdf",
+    attachmentSizeText: "510 KB",
+    qtyCheckSummary: "Haryt mukdary: 58/60 guty (-2 kem)",
+    qualityCheckSummary: "Hil barlagy: 2 guty gaplamasy zaýalanan",
+    handoverConfirmed: false,
+  },
+];
+
 export function resolveProcurementMockResponse(
   method: string,
   path: string,
@@ -1825,6 +1960,176 @@ export function resolveProcurementMockResponse(
       paymentId: target?.id || payId,
       sentAt: `${hh}:${mm}`,
     });
+  }
+
+  // GET /api/v1/procurement/receiving
+  if (method === "GET" && path === "/procurement/receiving") {
+    const params = (config.params || {}) as {
+      status?: string;
+      warehouse?: string;
+    };
+    let filtered = mockProcurementReceiving;
+    if (params.status && params.status !== "all") {
+      filtered = filtered.filter((i) => i.receivingTab === params.status);
+    }
+    if (params.warehouse && params.warehouse !== "all") {
+      filtered = filtered.filter(
+        (i) => i.warehouseShortLabel === params.warehouse
+      );
+    }
+
+    const extraRec = Math.max(0, mockProcurementReceiving.length - 5);
+    const receivingCount = mockProcurementReceiving.filter(
+      (i) => i.receivingTab === "receiving"
+    ).length;
+    const discrepancyCount = mockProcurementReceiving.filter(
+      (i) => i.receivingTab === "discrepancy"
+    ).length;
+    const receivedExtra = Math.max(
+      0,
+      mockProcurementReceiving.filter((i) => i.receivingTab === "received")
+        .length - 2
+    );
+
+    return buildOkResponse<ProcurementReceivingResponse>(config, {
+      kpi: {
+        receivedBatchesCount: 12 + extraRec,
+        receivedBatchesSub: "Dekabr • 418 toplum / list",
+        receivingTodayCount: receivingCount,
+        receivingTodaySub: "MDF-Turkmen HJ, Aşgabat Tekstil",
+        accuracyHeadline: discrepancyCount > 1 ? "98.2% gabat geldi" : "99.5% gabat geldi",
+        accuracySub: `${discrepancyCount} tapawut akty (Gaplama)`,
+        warehouseTitle: "01 — Baş Sklad",
+        warehouseSub: "Myrat B. bilen göni kabul ediş",
+      },
+      tabCounts: {
+        all: 12 + extraRec,
+        receiving: receivingCount,
+        received: 8 + receivedExtra,
+        discrepancy: discrepancyCount,
+      },
+      warehouses: ["Baş Sklad", "Sklad #02"],
+      items: filtered.map((i) => ({ ...i })),
+    });
+  }
+
+  // POST /api/v1/procurement/receiving
+  if (method === "POST" && path === "/procurement/receiving") {
+    const body = parseBody<CreateReceivingActPayload>(config.data);
+    const nextNum = 85 + Math.max(0, mockProcurementReceiving.length - 5);
+    const actCode = `#ACT-2026-0${nextNum}`;
+    const isMain = (body.warehouseShortLabel || "Baş Sklad") === "Baş Sklad";
+    const qtyText = body.receivedQtyText?.trim() || "50 sany";
+
+    const created: ProcurementReceivingItem = {
+      id: `ACT-2026-0${nextNum}`,
+      actCode,
+      poCode: body.poCode?.trim() || "#PO-2026-109",
+      supplierName: body.supplierName?.trim() || "MDF-Turkmen HJ",
+      productShort: body.productShort?.trim() || "Mebel materialy",
+      productFull: body.productShort?.trim() || "Mebel materialy (Täze partiýa)",
+      receivedQtyText: qtyText,
+      verifiedQtyDetail: `${qtyText} (Sargytda: ${qtyText})`,
+      warehouseKeeperName: isMain ? "Myrat B." : "Serdar A.",
+      warehouseShortLabel: isMain ? "Baş Sklad" : "Sklad #02",
+      warehouseFullLabel: isMain
+        ? "01 — Baş Mebel Sklady (Myrat B.)"
+        : "02 — Önümçilik Sklady (Serdar A.)",
+      receivedAtLabel: "Şu gün • Häzir",
+      statusLabel: "Kabul edilýär",
+      statusTone: "yellow",
+      receivingTab: "receiving",
+      conditionText: "✓ 100% gabat geldi (Deň)",
+      conditionOk: true,
+      documentStatusText: "Kabul ediş akty taýýar (PDF)",
+      attachmentFileName: `Akt_Kabul_ACT-0${nextNum}.pdf`,
+      attachmentSizeText: "385 KB",
+      qtyCheckSummary: `Haryt mukdary: ${qtyText} deň`,
+      qualityCheckSummary:
+        body.qualityNote?.trim() || "Hil barlagy: Şikes ýok, gowy",
+      handoverConfirmed: false,
+    };
+
+    mockProcurementReceiving = [created, ...mockProcurementReceiving];
+
+    return buildOkResponse<CreateReceivingActResponse>(
+      config,
+      {
+        success: true,
+        message: `${created.actCode} täze kabul ediş akty döredildi`,
+        item: { ...created },
+      },
+      201
+    );
+  }
+
+  // POST /api/v1/procurement/receiving/:id/confirm-handover
+  const handoverMatch = path.match(
+    /^\/procurement\/receiving\/([^/]+)\/confirm-handover$/
+  );
+  if (method === "POST" && handoverMatch) {
+    const actId = decodeURIComponent(handoverMatch[1]);
+    const target = mockProcurementReceiving.find(
+      (i) => i.id === actId || i.actCode === actId
+    );
+    if (target) {
+      target.handoverConfirmed = true;
+      target.statusLabel = "✓ Sklada alndy";
+      target.statusTone = "green";
+      target.receivingTab = "received";
+      target.conditionText = "✓ 100% gabat geldi • Logo Tiger deň";
+      target.conditionOk = true;
+      target.documentStatusText = "Gol çekilen kabul akty (PDF)";
+
+      // Sync linked PO in orders list
+      const linkedPo = mockProcurementOrders.find(
+        (o) => o.poCode === target.poCode
+      );
+      if (linkedPo) {
+        linkedPo.status = "✓ Sklada geldi";
+        linkedPo.statusTone = "green";
+        linkedPo.pipelineStep = 4;
+        linkedPo.orderListTab = "arrived";
+      }
+    }
+
+    return buildOkResponse<ConfirmHandoverResponse>(config, {
+      success: true,
+      message: `${target?.actCode || actId} sklada (Myrat B.) kabul edildi we Logo Tiger ERP bilen sinhronlandy`,
+      actId: target?.id || actId,
+    });
+  }
+
+  // POST /api/v1/procurement/receiving/:id/discrepancy-act
+  const discMatch = path.match(
+    /^\/procurement\/receiving\/([^/]+)\/discrepancy-act$/
+  );
+  if (method === "POST" && discMatch) {
+    const actId = decodeURIComponent(discMatch[1]);
+    const body = parseBody<CreateDiscrepancyActPayload>(config.data);
+    const target = mockProcurementReceiving.find(
+      (i) => i.id === actId || i.actCode === actId
+    );
+    if (target) {
+      target.statusLabel = "⚠ Tapawut bar";
+      target.statusTone = "red";
+      target.receivingTab = "discrepancy";
+      target.conditionOk = false;
+      target.conditionText = `⚠ ${body.reasonType || "Tapawut"} (${body.shortageQtyText || "kem"})`;
+      target.documentStatusText = `Tapawut akty döredildi (PDF)`;
+      target.qualityCheckSummary = `Tapawut belligi: ${body.notes?.trim() || body.reasonType}`;
+      target.handoverConfirmed = false;
+    }
+
+    return buildOkResponse<CreateDiscrepancyActResponse>(
+      config,
+      {
+        success: true,
+        message: `${target?.actCode || actId} üçin tapawut akty döredildi we üpjünçä ugradyldy`,
+        item: target ? { ...target } : mockProcurementReceiving[0],
+      },
+      201
+    );
   }
 
   return null;
