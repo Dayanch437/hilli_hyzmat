@@ -14,12 +14,14 @@ import {
   MergeUrgentRequestsResponse,
   ProcurementDashboardResponse,
   ProcurementOrdersListResponse,
+  ProcurementPaymentsResponse,
   ProcurementProfileData,
   ProcurementProfileResponse,
   ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
   ProcurementSuppliersResponse,
+  RemindApproversResponse,
   RevokeOtherSessionsResponse,
   SendOrderWhatsappResponse,
   SendRfqPayload,
@@ -31,6 +33,8 @@ import {
   UpdateOrderQuotesResponse,
   UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
+  UploadPaymentInvoicePayload,
+  UploadPaymentInvoiceResponse,
 } from "@/types/procurement";
 
 export function useProcurementDashboardQuery() {
@@ -387,6 +391,64 @@ export function useSendRfqMutation() {
         payload
       );
       return data;
+    },
+  });
+}
+
+export function useProcurementPaymentsQuery(params?: {
+  status?: string;
+  method?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "procurement-payments",
+      params?.status ?? "all",
+      params?.method ?? "all",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<ProcurementPaymentsResponse>(
+          "/procurement/payments",
+          {
+            params: {
+              status: params?.status || undefined,
+              method: params?.method || undefined,
+            },
+          }
+        )
+      ).data,
+  });
+}
+
+export function useUploadPaymentInvoiceMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: UploadPaymentInvoicePayload) => {
+      const { data } = await apiClient.post<UploadPaymentInvoiceResponse>(
+        "/procurement/payments/upload",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-payments"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useRemindApproversMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (paymentId: string) => {
+      const { data } = await apiClient.post<RemindApproversResponse>(
+        `/procurement/payments/${encodeURIComponent(paymentId)}/remind-approvers`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-payments"] });
     },
   });
 }

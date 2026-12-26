@@ -408,3 +408,75 @@ export interface SendRfqResponse {
   sentAt: string;
 }
 
+export type ProcurementPaymentsTab = "all" | "approval" | "paid" | "pending";
+export type PaymentMethodType = "Pul geçirim" | "Nagt / Kassa" | "50% Awans";
+
+export interface ProcurementPaymentItem {
+  id: string;
+  invoiceCode: string;
+  poShortLabel: string;
+  poFullCode: string;
+  requestCode: string;
+  supplierName: string;
+  supplierBankVerified: boolean;
+  paymentMethod: PaymentMethodType;
+  paymentMethodDetail: string;
+  amountTmt: number;
+  amountSubLabel: string;
+  dueDate: string;
+  statusLabel: "Başlyk tassyk." | "✓ Tölendi" | "Buhgalterde";
+  statusTone: "yellow" | "green";
+  paymentTab: Exclude<ProcurementPaymentsTab, "all">;
+  approvalStage: "boss" | "accountant" | "paid";
+  attachmentFileName: string;
+  attachmentSizeText: string;
+  reminderSentAt?: string;
+}
+
+export interface ProcurementPaymentsKpi {
+  totalPaidTmt: number;
+  totalPaidSub: string;
+  pendingApprovalTmt: number;
+  pendingApprovalSub: string;
+  advancePaymentTmt: number;
+  advancePaymentSub: string;
+  dueSoonCount: number;
+  dueSoonSub: string;
+}
+
+export interface QuickUploadPoOption {
+  poCode: string;
+  supplierName: string;
+  amountTmt: number;
+  label: string;
+}
+
+export interface ProcurementPaymentsResponse {
+  kpi: ProcurementPaymentsKpi;
+  tabCounts: Record<ProcurementPaymentsTab, number>;
+  maxOrderLimitTmt: number;
+  quickUploadPoOptions: QuickUploadPoOption[];
+  payments: ProcurementPaymentItem[];
+}
+
+export interface UploadPaymentInvoicePayload {
+  poCode: string;
+  supplierName: string;
+  amountTmt: number;
+  paymentMethod: PaymentMethodType;
+  fileName: string;
+}
+
+export interface UploadPaymentInvoiceResponse {
+  success: boolean;
+  message: string;
+  payment: ProcurementPaymentItem;
+}
+
+export interface RemindApproversResponse {
+  success: boolean;
+  message: string;
+  paymentId: string;
+  sentAt: string;
+}
+

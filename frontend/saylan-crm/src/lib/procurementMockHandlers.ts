@@ -14,6 +14,8 @@ import {
   ProcurementDashboardResponse,
   ProcurementOrderItem,
   ProcurementOrdersListResponse,
+  ProcurementPaymentItem,
+  ProcurementPaymentsResponse,
   ProcurementProfileData,
   ProcurementProfileResponse,
   ProcurementRequestsResponse,
@@ -21,6 +23,7 @@ import {
   ProcurementSettingsResponse,
   ProcurementSupplierItem,
   ProcurementSuppliersResponse,
+  RemindApproversResponse,
   SendOrderWhatsappResponse,
   SendRfqPayload,
   SendRfqResponse,
@@ -31,6 +34,8 @@ import {
   UpdateOrderQuotesResponse,
   UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
+  UploadPaymentInvoicePayload,
+  UploadPaymentInvoiceResponse,
   UrgentWarehouseRequest,
   WarehouseRequisitionItem,
 } from "@/types/procurement";
@@ -821,6 +826,109 @@ function buildDashboardPayload(): ProcurementDashboardResponse {
   };
 }
 
+let mockProcurementPayments: ProcurementPaymentItem[] = [
+  {
+    id: "HF-2026-312",
+    invoiceCode: "#HF-2026-312",
+    poShortLabel: "Sargyt #PO-108",
+    poFullCode: "#PO-2026-108",
+    requestCode: "Sklad #TL-42",
+    supplierName: "MDF-Turkmen HJ",
+    supplierBankVerified: true,
+    paymentMethod: "Pul geçirim",
+    paymentMethodDetail: "Bank arkaly pul geçirim",
+    amountTmt: 48400,
+    amountSubLabel: "QQS bilen",
+    dueDate: "27.12.2026",
+    statusLabel: "Başlyk tassyk.",
+    statusTone: "yellow",
+    paymentTab: "approval",
+    approvalStage: "boss",
+    attachmentFileName: "HF-2026-312_MDF-Turkmen.pdf",
+    attachmentSizeText: "620 KB",
+  },
+  {
+    id: "HF-2026-311",
+    invoiceCode: "#HF-2026-311",
+    poShortLabel: "Sargyt #PO-107",
+    poFullCode: "#PO-2026-107",
+    requestCode: "Sklad #TL-41",
+    supplierName: "Aşgabat Tekstil",
+    supplierBankVerified: true,
+    paymentMethod: "Nagt / Kassa",
+    paymentMethodDetail: "Esasy Kassa #1 • Nagt töleg",
+    amountTmt: 14800,
+    amountSubLabel: "QQS bilen",
+    dueDate: "25.12.2026",
+    statusLabel: "✓ Tölendi",
+    statusTone: "green",
+    paymentTab: "paid",
+    approvalStage: "paid",
+    attachmentFileName: "HF-2026-311_Asgabat-Tekstil.pdf",
+    attachmentSizeText: "410 KB",
+  },
+  {
+    id: "HF-2026-310",
+    invoiceCode: "#HF-2026-310",
+    poShortLabel: "Sargyt #PO-105",
+    poFullCode: "#PO-2026-105",
+    requestCode: "Sklad #TL-38",
+    supplierName: "Furnitura-Mebel",
+    supplierBankVerified: true,
+    paymentMethod: "50% Awans",
+    paymentMethodDetail: "50% öňünden töleg (13 250 TMT)",
+    amountTmt: 26500,
+    amountSubLabel: "QQS bilen",
+    dueDate: "28.12.2026",
+    statusLabel: "Buhgalterde",
+    statusTone: "yellow",
+    paymentTab: "pending",
+    approvalStage: "accountant",
+    attachmentFileName: "HF-2026-310_Furnitura-Mebel.pdf",
+    attachmentSizeText: "540 KB",
+  },
+  {
+    id: "HF-2026-309",
+    invoiceCode: "#HF-2026-309",
+    poShortLabel: "Sargyt #PO-106",
+    poFullCode: "#PO-2026-106",
+    requestCode: "Sklad #TL-39",
+    supplierName: "Gaplama-Serwis",
+    supplierBankVerified: true,
+    paymentMethod: "Pul geçirim",
+    paymentMethodDetail: "Bank arkaly pul geçirim",
+    amountTmt: 8200,
+    amountSubLabel: "QQS bilen",
+    dueDate: "22.12.2026",
+    statusLabel: "✓ Tölendi",
+    statusTone: "green",
+    paymentTab: "paid",
+    approvalStage: "paid",
+    attachmentFileName: "HF-2026-309_Gaplama-Serwis.pdf",
+    attachmentSizeText: "380 KB",
+  },
+  {
+    id: "HF-2026-308",
+    invoiceCode: "#HF-2026-308",
+    poShortLabel: "Sargyt #PO-104",
+    poFullCode: "#PO-2026-104",
+    requestCode: "Sklad #TL-35",
+    supplierName: "Türkmen-Himiýa",
+    supplierBankVerified: true,
+    paymentMethod: "Pul geçirim",
+    paymentMethodDetail: "Bank arkaly pul geçirim",
+    amountTmt: 12600,
+    amountSubLabel: "QQS bilen",
+    dueDate: "19.12.2026",
+    statusLabel: "✓ Tölendi",
+    statusTone: "green",
+    paymentTab: "paid",
+    approvalStage: "paid",
+    attachmentFileName: "HF-2026-308_Turkmen-Himiya.pdf",
+    attachmentSizeText: "495 KB",
+  },
+];
+
 export function resolveProcurementMockResponse(
   method: string,
   path: string,
@@ -1575,6 +1683,148 @@ export function resolveProcurementMockResponse(
       },
       201
     );
+  }
+
+  // GET /api/v1/procurement/payments
+  if (method === "GET" && path === "/procurement/payments") {
+    const params = (config.params || {}) as {
+      status?: string;
+      method?: string;
+    };
+    let filtered = mockProcurementPayments;
+    if (params.status && params.status !== "all") {
+      filtered = filtered.filter((p) => p.paymentTab === params.status);
+    }
+    if (params.method && params.method !== "all") {
+      filtered = filtered.filter((p) => p.paymentMethod === params.method);
+    }
+
+    const extraPay = Math.max(0, mockProcurementPayments.length - 5);
+    const pendingSum =
+      74900 +
+      mockProcurementPayments
+        .slice(0, extraPay)
+        .reduce((acc, p) => acc + p.amountTmt, 0);
+
+    return buildOkResponse<ProcurementPaymentsResponse>(config, {
+      kpi: {
+        totalPaidTmt: 142600,
+        totalPaidSub: "11 hasap-faktura • Býudžet 79.2%",
+        pendingApprovalTmt: pendingSum,
+        pendingApprovalSub: `${3 + extraPay} faktura • Başlyk / Buhgalter`,
+        advancePaymentTmt: 13250,
+        advancePaymentSub: "1 sargyt • Furnitura-Mebel 50%",
+        dueSoonCount: 2 + extraPay,
+        dueSoonSub: "3 gün içinde tölenmeli",
+      },
+      tabCounts: {
+        all: 14 + extraPay,
+        approval: 3 + extraPay,
+        paid: 9,
+        pending: 2,
+      },
+      maxOrderLimitTmt: mockProcurementSettings.maxOrderLimitTmt,
+      quickUploadPoOptions: [
+        {
+          poCode: "#PO-2026-105",
+          supplierName: "Furnitura-Mebel",
+          amountTmt: 26500,
+          label: "#PO-2026-105 — Furnitura-Mebel (26 500 TMT)",
+        },
+        {
+          poCode: "#PO-2026-108",
+          supplierName: "MDF-Turkmen HJ",
+          amountTmt: 48400,
+          label: "#PO-2026-108 — MDF-Turkmen HJ (48 400 TMT)",
+        },
+        {
+          poCode: "#PO-2026-107",
+          supplierName: "Aşgabat Tekstil",
+          amountTmt: 14800,
+          label: "#PO-2026-107 — Aşgabat Tekstil (14 800 TMT)",
+        },
+      ],
+      payments: filtered.map((p) => ({ ...p })),
+    });
+  }
+
+  // POST /api/v1/procurement/payments/upload
+  if (method === "POST" && path === "/procurement/payments/upload") {
+    const body = parseBody<UploadPaymentInvoicePayload>(config.data);
+    const nextNum = 313 + Math.max(0, mockProcurementPayments.length - 5);
+    const amount = Number(body.amountTmt) || 26500;
+    const needsBoss =
+      amount > mockProcurementSettings.maxOrderLimitTmt ||
+      mockProcurementSettings.autoRouteInvoiceToFinanceBoss;
+    const poFull = body.poCode?.trim() || "#PO-2026-105";
+    const poShort = `Sargyt ${poFull.replace("#PO-2026-", "#PO-")}`;
+
+    const created: ProcurementPaymentItem = {
+      id: `HF-2026-${nextNum}`,
+      invoiceCode: `#HF-2026-${nextNum}`,
+      poShortLabel: poShort,
+      poFullCode: poFull,
+      requestCode: "Sklad #TL-38",
+      supplierName: body.supplierName?.trim() || "Furnitura-Mebel",
+      supplierBankVerified: true,
+      paymentMethod: body.paymentMethod || "Pul geçirim",
+      paymentMethodDetail:
+        body.paymentMethod === "Nagt / Kassa"
+          ? "Esasy Kassa #1 • Nagt töleg"
+          : body.paymentMethod === "50% Awans"
+          ? "50% öňünden töleg (Awans)"
+          : "Bank arkaly pul geçirim",
+      amountTmt: amount,
+      amountSubLabel: "QQS bilen",
+      dueDate: "28.12.2026",
+      statusLabel: needsBoss ? "Başlyk tassyk." : "Buhgalterde",
+      statusTone: "yellow",
+      paymentTab: "approval",
+      approvalStage: needsBoss ? "boss" : "accountant",
+      attachmentFileName:
+        body.fileName?.trim() || `HF-2026-${nextNum}_Faktura.pdf`,
+      attachmentSizeText: "512 KB",
+    };
+
+    mockProcurementPayments = [created, ...mockProcurementPayments];
+
+    return buildOkResponse<UploadPaymentInvoiceResponse>(
+      config,
+      {
+        success: true,
+        message: `${created.invoiceCode} ýüklendi we ${
+          needsBoss
+            ? "Başlyk (Döwran S.) & Buhgalter tassyklamasyna"
+            : "Buhgalteriýa töleg nobatyna"
+        } ugradyldy`,
+        payment: { ...created },
+      },
+      201
+    );
+  }
+
+  // POST /api/v1/procurement/payments/:id/remind-approvers
+  const remindMatch = path.match(
+    /^\/procurement\/payments\/([^/]+)\/remind-approvers$/
+  );
+  if (method === "POST" && remindMatch) {
+    const payId = decodeURIComponent(remindMatch[1]);
+    const target = mockProcurementPayments.find(
+      (p) => p.id === payId || p.invoiceCode === payId
+    );
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    if (target) {
+      target.reminderSentAt = `${hh}:${mm}`;
+    }
+
+    return buildOkResponse<RemindApproversResponse>(config, {
+      success: true,
+      message: `${target?.invoiceCode || payId} boýunça Başlyga (Döwran S.) we Buhgaltere (Maral O.) ýatlatma ugradyldy`,
+      paymentId: target?.id || payId,
+      sentAt: `${hh}:${mm}`,
+    });
   }
 
   return null;
