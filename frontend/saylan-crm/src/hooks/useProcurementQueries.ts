@@ -6,10 +6,14 @@ import {
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
   ProcurementDashboardResponse,
+  ProcurementOrdersListResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
+  SendOrderWhatsappResponse,
   SubmitProcurementApprovalResponse,
   TestProcurementIntegrationsResponse,
+  UpdateOrderQuotesPayload,
+  UpdateOrderQuotesResponse,
   UpdateProcurementSettingsResponse,
 } from "@/types/procurement";
 
@@ -69,6 +73,71 @@ export function useCreateProcurementOrderMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
+    },
+  });
+}
+
+export function useProcurementOrdersQuery(params?: {
+  status?: string;
+  supplier?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "procurement-orders",
+      params?.status ?? "all",
+      params?.supplier ?? "all",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<ProcurementOrdersListResponse>(
+          "/procurement/orders",
+          {
+            params: {
+              status: params?.status || undefined,
+              supplier: params?.supplier || undefined,
+            },
+          }
+        )
+      ).data,
+  });
+}
+
+export function useUpdateOrderQuotesMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      payload,
+    }: {
+      orderId: string;
+      payload: UpdateOrderQuotesPayload;
+    }) => {
+      const { data } = await apiClient.patch<UpdateOrderQuotesResponse>(
+        `/procurement/orders/${encodeURIComponent(orderId)}/quotes`,
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useSendOrderWhatsappMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: string) => {
+      const { data } = await apiClient.post<SendOrderWhatsappResponse>(
+        `/procurement/orders/${encodeURIComponent(orderId)}/send-whatsapp`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
     },
   });
 }

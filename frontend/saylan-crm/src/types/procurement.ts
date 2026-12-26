@@ -2,7 +2,8 @@ export type ProcurementOrderStatus =
   | "Başlyk tassyk."
   | "Ýolda (Şu gün)"
   | "✓ Sklada geldi"
-  | "Baha barlagda";
+  | "Baha barlagda"
+  | "✓ Kabul edildi";
 
 export type ProcurementStatusTone = "yellow" | "blue" | "green";
 
@@ -16,17 +17,25 @@ export interface ProcurementQuoteItem {
   deliveryDays: string;
   rating: number;
   isRecommended?: boolean;
+  savingsPctText?: string;
+  diffFromBestTmt?: number;
   note?: string;
 }
 
 export interface ProcurementOrderItem {
   id: string;
   poCode: string;
+  orderDate: string;
   requestCode: string;
+  shortRequestCode: string;
   materialName: string;
+  detailItemSummary: string;
   supplierName: string;
+  supplierPhone: string;
   quantityText: string;
   totalPriceTmt: number;
+  expectedDeliveryText: string;
+  pipelineStep: 1 | 2 | 3 | 4;
   status: ProcurementOrderStatus;
   statusTone: ProcurementStatusTone;
   requestedBy: string;
@@ -35,7 +44,9 @@ export interface ProcurementOrderItem {
   paymentMethodLabel: string;
   approvalStatusLabel: string;
   approvalSubmitted?: boolean;
+  whatsappSent?: boolean;
   tabCategories: ProcurementDashboardTab[];
+  orderListTab: "approval" | "in_transit" | "arrived";
   quotes: ProcurementQuoteItem[];
 }
 
@@ -138,5 +149,44 @@ export interface TestProcurementIntegrationsResponse {
   warehouseStatus: string;
   latencyMs: number;
   checkedAt: string;
+}
+
+export type ProcurementOrdersListTab = "all" | "approval" | "in_transit" | "arrived";
+
+export interface ProcurementOrdersKpi {
+  totalOrdersCount: number;
+  totalOrdersSub: string;
+  pendingApprovalCount: number;
+  pendingApprovalSub: string;
+  inTransitCount: number;
+  inTransitSub: string;
+  savingsTmt: number;
+  savingsSub: string;
+}
+
+export interface ProcurementOrdersListResponse {
+  kpi: ProcurementOrdersKpi;
+  tabCounts: Record<ProcurementOrdersListTab, number>;
+  suppliers: string[];
+  minQuotesRequired: number;
+  maxOrderLimitTmt: number;
+  orders: ProcurementOrderItem[];
+}
+
+export interface UpdateOrderQuotesPayload {
+  recommendedQuoteId: string;
+}
+
+export interface UpdateOrderQuotesResponse {
+  success: boolean;
+  message: string;
+  order: ProcurementOrderItem;
+}
+
+export interface SendOrderWhatsappResponse {
+  success: boolean;
+  message: string;
+  orderId: string;
+  sentAt: string;
 }
 

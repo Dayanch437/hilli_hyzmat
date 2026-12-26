@@ -6,10 +6,14 @@ import {
   CreateProcurementOrderResponse,
   ProcurementDashboardResponse,
   ProcurementOrderItem,
+  ProcurementOrdersListResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
+  SendOrderWhatsappResponse,
   SubmitProcurementApprovalResponse,
   TestProcurementIntegrationsResponse,
+  UpdateOrderQuotesPayload,
+  UpdateOrderQuotesResponse,
   UpdateProcurementSettingsResponse,
   UrgentWarehouseRequest,
 } from "@/types/procurement";
@@ -43,11 +47,17 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
   {
     id: "PO-2026-108",
     poCode: "#PO-2026-108",
+    orderDate: "25.12.2026",
     requestCode: "Sklad #TL-42",
+    shortRequestCode: "Talap #TL-42",
     materialName: "MDF Plita 18mm & Furnitura",
+    detailItemSummary: "120 list MDF 18mm + Furnitura",
     supplierName: "MDF-Turkmen HJ",
+    supplierPhone: "+993 65 44-11-22",
     quantityText: "120 list",
     totalPriceTmt: 48400,
+    expectedDeliveryText: "27 Dekabr 2026 (Baş Sklad)",
+    pipelineStep: 3,
     status: "Başlyk tassyk.",
     statusTone: "yellow",
     requestedBy: "Myrat B. (Skladçy • Gyssagly)",
@@ -56,7 +66,9 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Pul geçirim",
     approvalStatusLabel: "Başlyk / Buhgalter garaşýar",
     approvalSubmitted: false,
+    whatsappSent: false,
     tabCategories: ["all", "requests", "payments"],
+    orderListTab: "approval",
     quotes: [
       {
         id: "q-108-1",
@@ -66,24 +78,28 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         deliveryDays: "2 gün",
         rating: 4.9,
         isRecommended: true,
+        savingsPctText: "-6.5%",
+        diffFromBestTmt: 0,
         note: "Iň amatly baha (-6.5%), pul geçirim bilen",
       },
       {
         id: "q-108-2",
-        supplierName: "Aşgabat Agaç-MDF",
-        unitPriceTmt: 425,
-        totalPriceTmt: 51000,
+        supplierName: "Aşgabat Agac-MDF",
+        unitPriceTmt: 432,
+        totalPriceTmt: 51800,
         deliveryDays: "3 gün",
         rating: 4.6,
+        diffFromBestTmt: 3400,
         note: "Standart eltip berme",
       },
       {
         id: "q-108-3",
-        supplierName: "Balkan Laminat Plus",
-        unitPriceTmt: 432,
-        totalPriceTmt: 51840,
+        supplierName: "Balkan Mebel Üpjün",
+        unitPriceTmt: 441,
+        totalPriceTmt: 52900,
         deliveryDays: "4 gün",
         rating: 4.5,
+        diffFromBestTmt: 4500,
         note: "Gümrük galyndysyndan eltip berýär",
       },
     ],
@@ -91,11 +107,17 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
   {
     id: "PO-2026-107",
     poCode: "#PO-2026-107",
+    orderDate: "24.12.2026",
     requestCode: "Sklad #TL-41",
+    shortRequestCode: "Talap #TL-41",
     materialName: "Ugolok Diwan matasy (Çal)",
+    detailItemSummary: "85 metr Ugolok Diwan matasy (Çal)",
     supplierName: "Aşgabat Tekstil",
+    supplierPhone: "+993 65 31-88-10",
     quantityText: "85 metr",
     totalPriceTmt: 14800,
+    expectedDeliveryText: "25 Dekabr 2026 (Şu gün • Baş Sklad)",
+    pipelineStep: 3,
     status: "Ýolda (Şu gün)",
     statusTone: "blue",
     requestedBy: "Myrat B. (Skladçy • Gyssagly)",
@@ -104,7 +126,9 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Pul geçirim",
     approvalStatusLabel: "Tassyklanan • Ýolda",
     approvalSubmitted: true,
+    whatsappSent: true,
     tabCategories: ["all", "requests", "payments"],
+    orderListTab: "in_transit",
     quotes: [
       {
         id: "q-107-1",
@@ -114,6 +138,8 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         deliveryDays: "Şu gün",
         rating: 4.8,
         isRecommended: true,
+        savingsPctText: "-4.2%",
+        diffFromBestTmt: 0,
         note: "Skladda taýýar partiýa",
       },
       {
@@ -123,6 +149,7 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         totalPriceTmt: 15470,
         deliveryDays: "2 gün",
         rating: 4.5,
+        diffFromBestTmt: 670,
       },
       {
         id: "q-107-3",
@@ -131,62 +158,24 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         totalPriceTmt: 15980,
         deliveryDays: "5 gün",
         rating: 4.7,
-      },
-    ],
-  },
-  {
-    id: "PO-2026-106",
-    poCode: "#PO-2026-106",
-    requestCode: "Sklad #TL-39",
-    materialName: "Gorag plýonkasy we karton",
-    supplierName: "Gaplama-Serwis",
-    quantityText: "200 rulon",
-    totalPriceTmt: 8200,
-    status: "✓ Sklada geldi",
-    statusTone: "green",
-    requestedBy: "Myrat B. (Skladçy • Adaty)",
-    selectedSupplierNote: "Gaplama-Serwis (Hemişelik)",
-    priceComparisonText: "3 teklipden -5.1% tygşytlandy",
-    paymentMethodLabel: "Nagt / Kassa",
-    approvalStatusLabel: "Kabul edildi • Logo Tiger deň",
-    approvalSubmitted: true,
-    tabCategories: ["all", "requests"],
-    quotes: [
-      {
-        id: "q-106-1",
-        supplierName: "Gaplama-Serwis",
-        unitPriceTmt: 41,
-        totalPriceTmt: 8200,
-        deliveryDays: "1 gün",
-        rating: 4.9,
-        isRecommended: true,
-      },
-      {
-        id: "q-106-2",
-        supplierName: "Ahal Karton HJ",
-        unitPriceTmt: 43,
-        totalPriceTmt: 8600,
-        deliveryDays: "2 gün",
-        rating: 4.4,
-      },
-      {
-        id: "q-106-3",
-        supplierName: "Polimer Gaplama",
-        unitPriceTmt: 44,
-        totalPriceTmt: 8800,
-        deliveryDays: "2 gün",
-        rating: 4.3,
+        diffFromBestTmt: 1180,
       },
     ],
   },
   {
     id: "PO-2026-105",
     poCode: "#PO-2026-105",
+    orderDate: "23.12.2026",
     requestCode: "Sklad #TL-38",
+    shortRequestCode: "Talap #TL-38",
     materialName: "Şkaf-kupe profil we aýna",
+    detailItemSummary: "45 toplum Şkaf-kupe profil + aýna",
     supplierName: "Furnitura-Mebel",
+    supplierPhone: "+993 64 70-22-91",
     quantityText: "45 toplum",
     totalPriceTmt: 26500,
+    expectedDeliveryText: "28 Dekabr 2026 (Baş Sklad)",
+    pipelineStep: 2,
     status: "Baha barlagda",
     statusTone: "yellow",
     requestedBy: "Myrat B. (Skladçy • Adaty)",
@@ -195,7 +184,9 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
     paymentMethodLabel: "Pul geçirim",
     approvalStatusLabel: "Baha deňeşdirmesi barlanýar",
     approvalSubmitted: false,
+    whatsappSent: false,
     tabCategories: ["all", "requests", "quotes", "payments"],
+    orderListTab: "approval",
     quotes: [
       {
         id: "q-105-1",
@@ -205,6 +196,8 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         deliveryDays: "3 gün",
         rating: 4.7,
         isRecommended: true,
+        savingsPctText: "-3.8%",
+        diffFromBestTmt: 0,
         note: "Alýumin profil + 4mm aýna toplumy",
       },
       {
@@ -214,6 +207,7 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         totalPriceTmt: 27450,
         deliveryDays: "5 gün",
         rating: 4.8,
+        diffFromBestTmt: 950,
       },
       {
         id: "q-105-3",
@@ -222,6 +216,121 @@ let mockProcurementOrders: ProcurementOrderItem[] = [
         totalPriceTmt: 27900,
         deliveryDays: "2 gün",
         rating: 4.4,
+        diffFromBestTmt: 1400,
+      },
+    ],
+  },
+  {
+    id: "PO-2026-106",
+    poCode: "#PO-2026-106",
+    orderDate: "22.12.2026",
+    requestCode: "Sklad #TL-39",
+    shortRequestCode: "Talap #TL-39",
+    materialName: "Gorag plýonkasy we karton",
+    detailItemSummary: "200 rulon Gorag plýonkasy we karton",
+    supplierName: "Gaplama-Serwis",
+    supplierPhone: "+993 65 28-14-50",
+    quantityText: "200 rulon",
+    totalPriceTmt: 8200,
+    expectedDeliveryText: "22 Dekabr 2026 (Sklada geldi)",
+    pipelineStep: 4,
+    status: "✓ Sklada geldi",
+    statusTone: "green",
+    requestedBy: "Myrat B. (Skladçy • Adaty)",
+    selectedSupplierNote: "Gaplama-Serwis (Hemişelik)",
+    priceComparisonText: "3 teklipden -5.1% tygşytlandy",
+    paymentMethodLabel: "Nagt / Kassa",
+    approvalStatusLabel: "Kabul edildi • Logo Tiger deň",
+    approvalSubmitted: true,
+    whatsappSent: true,
+    tabCategories: ["all", "requests"],
+    orderListTab: "arrived",
+    quotes: [
+      {
+        id: "q-106-1",
+        supplierName: "Gaplama-Serwis",
+        unitPriceTmt: 41,
+        totalPriceTmt: 8200,
+        deliveryDays: "1 gün",
+        rating: 4.9,
+        isRecommended: true,
+        savingsPctText: "-5.1%",
+        diffFromBestTmt: 0,
+      },
+      {
+        id: "q-106-2",
+        supplierName: "Ahal Karton HJ",
+        unitPriceTmt: 43,
+        totalPriceTmt: 8600,
+        deliveryDays: "2 gün",
+        rating: 4.4,
+        diffFromBestTmt: 400,
+      },
+      {
+        id: "q-106-3",
+        supplierName: "Polimer Gaplama",
+        unitPriceTmt: 44,
+        totalPriceTmt: 8800,
+        deliveryDays: "2 gün",
+        rating: 4.3,
+        diffFromBestTmt: 600,
+      },
+    ],
+  },
+  {
+    id: "PO-2026-104",
+    poCode: "#PO-2026-104",
+    orderDate: "19.12.2026",
+    requestCode: "Sklad #TL-35",
+    shortRequestCode: "Talap #TL-35",
+    materialName: "Mebel ýelim we wintlary",
+    detailItemSummary: "60 guty Mebel ýelim + wintlary",
+    supplierName: "Türkmen-Himiýa",
+    supplierPhone: "+993 63 55-90-14",
+    quantityText: "60 guty",
+    totalPriceTmt: 12600,
+    expectedDeliveryText: "19 Dekabr 2026 (Kabul edildi)",
+    pipelineStep: 4,
+    status: "✓ Kabul edildi",
+    statusTone: "green",
+    requestedBy: "Myrat B. (Skladçy • Adaty)",
+    selectedSupplierNote: "Türkmen-Himiýa (Iň amatly)",
+    priceComparisonText: "3 teklipden -5.8% tygşytlandy",
+    paymentMethodLabel: "Pul geçirim",
+    approvalStatusLabel: "Sklada kabul edildi • Logo Tiger",
+    approvalSubmitted: true,
+    whatsappSent: true,
+    tabCategories: ["all"],
+    orderListTab: "arrived",
+    quotes: [
+      {
+        id: "q-104-1",
+        supplierName: "Türkmen-Himiýa",
+        unitPriceTmt: 210,
+        totalPriceTmt: 12600,
+        deliveryDays: "1 gün",
+        rating: 4.8,
+        isRecommended: true,
+        savingsPctText: "-5.8%",
+        diffFromBestTmt: 0,
+      },
+      {
+        id: "q-104-2",
+        supplierName: "Aşgabat Himiýa Söwda",
+        unitPriceTmt: 222,
+        totalPriceTmt: 13320,
+        deliveryDays: "2 gün",
+        rating: 4.5,
+        diffFromBestTmt: 720,
+      },
+      {
+        id: "q-104-3",
+        supplierName: "Berkarar Furnitura",
+        unitPriceTmt: 228,
+        totalPriceTmt: 13680,
+        deliveryDays: "3 gün",
+        rating: 4.4,
+        diffFromBestTmt: 1080,
       },
     ],
   },
@@ -275,7 +384,7 @@ function buildDashboardPayload(): ProcurementDashboardResponse {
   const budgetPct = Number(
     ((mockMonthlySpendTmt / MOCK_MONTHLY_BUDGET_TMT) * 100).toFixed(1)
   );
-  const extraOrders = Math.max(0, mockProcurementOrders.length - 4);
+  const extraOrders = Math.max(0, mockProcurementOrders.length - 5);
   const activeOrdersCount = 7 + extraOrders;
 
   return {
@@ -296,7 +405,7 @@ function buildDashboardPayload(): ProcurementDashboardResponse {
       quotes: 2,
       payments: 3,
     },
-    orders: mockProcurementOrders.map((o) => ({
+    orders: mockProcurementOrders.slice(0, 4 + extraOrders).map((o) => ({
       ...o,
       tabCategories: [...o.tabCategories],
       quotes: o.quotes.map((q) => ({ ...q })),
@@ -318,52 +427,120 @@ export function resolveProcurementMockResponse(
     );
   }
 
+  // GET /api/v1/procurement/orders
+  if (method === "GET" && path === "/procurement/orders") {
+    const params = (config.params || {}) as {
+      status?: string;
+      supplier?: string;
+    };
+    const extraOrders = Math.max(0, mockProcurementOrders.length - 5);
+    let filtered = mockProcurementOrders;
+    if (params.status && params.status !== "all") {
+      filtered = filtered.filter((o) => o.orderListTab === params.status);
+    }
+    if (params.supplier && params.supplier !== "all") {
+      filtered = filtered.filter((o) => o.supplierName === params.supplier);
+    }
+    const uniqueSuppliers = Array.from(
+      new Set(mockProcurementOrders.map((o) => o.supplierName))
+    );
+
+    return buildOkResponse<ProcurementOrdersListResponse>(config, {
+      kpi: {
+        totalOrdersCount: 14 + extraOrders,
+        totalOrdersSub: `${7 + extraOrders} aktiw • 7 tamamlandy`,
+        pendingApprovalCount: 3 + extraOrders,
+        pendingApprovalSub: "Başlyk we Buhgalter • 74 900 TMT",
+        inTransitCount: 4,
+        inTransitSub: "Şu gün 2 ýük sklada geler",
+        savingsTmt: 9450,
+        savingsSub: "Baha deňeşdirmesi: -6.2%",
+      },
+      tabCounts: {
+        all: 14 + extraOrders,
+        approval: 3 + extraOrders,
+        in_transit: 4,
+        arrived: 7,
+      },
+      suppliers: uniqueSuppliers,
+      minQuotesRequired: mockProcurementSettings.minQuotesRequired,
+      maxOrderLimitTmt: mockProcurementSettings.maxOrderLimitTmt,
+      orders: filtered.map((o) => ({
+        ...o,
+        tabCategories: [...o.tabCategories],
+        quotes: o.quotes.map((q) => ({ ...q })),
+      })),
+    });
+  }
+
   // POST /api/v1/procurement/orders
   if (method === "POST" && path === "/procurement/orders") {
     const body = parseBody<CreateProcurementOrderPayload>(config.data);
-    const nextNum = 109 + Math.max(0, mockProcurementOrders.length - 4);
+    const nextNum = 109 + Math.max(0, mockProcurementOrders.length - 5);
+    const totalTmt = Number(body.totalPriceTmt) || 12000;
+    const reqCode = body.requestCode?.trim() || `Sklad #TL-${43 + nextNum - 109}`;
+    const shortReq = reqCode.replace(/^Sklad\s+/i, "Talap ");
+    const material = body.materialName?.trim() || "Täze material sargydy";
+    const supplier = body.supplierName?.trim() || "MDF-Turkmen HJ";
+    const qty = body.quantityText?.trim() || "50 sany";
+    const needsBoss = totalTmt > mockProcurementSettings.maxOrderLimitTmt;
+
     const newOrder: ProcurementOrderItem = {
       id: `PO-2026-${nextNum}`,
       poCode: `#PO-2026-${nextNum}`,
-      requestCode: body.requestCode?.trim() || `Sklad #TL-${43 + nextNum - 109}`,
-      materialName: body.materialName?.trim() || "Täze material sargydy",
-      supplierName: body.supplierName?.trim() || "MDF-Turkmen HJ",
-      quantityText: body.quantityText?.trim() || "50 sany",
-      totalPriceTmt: Number(body.totalPriceTmt) || 12000,
-      status: "Baha barlagda",
+      orderDate: "25.12.2026",
+      requestCode: reqCode,
+      shortRequestCode: shortReq,
+      materialName: material,
+      detailItemSummary: `${qty} ${material}`,
+      supplierName: supplier,
+      supplierPhone: "+993 65 44-11-22",
+      quantityText: qty,
+      totalPriceTmt: totalTmt,
+      expectedDeliveryText: "29 Dekabr 2026 (Baş Sklad)",
+      pipelineStep: needsBoss ? 3 : 2,
+      status: needsBoss ? "Başlyk tassyk." : "Baha barlagda",
       statusTone: "yellow",
       requestedBy: "Myrat B. (Skladçy • Täze)",
-      selectedSupplierNote: `${body.supplierName?.trim() || "MDF-Turkmen HJ"} (Teklip alyndy)`,
-      priceComparisonText: "3 teklipden -5.0% tygşytlandy",
+      selectedSupplierNote: `${supplier} (Teklip alyndy)`,
+      priceComparisonText: `${mockProcurementSettings.minQuotesRequired} teklipden -5.0% tygşytlandy`,
       paymentMethodLabel: body.paymentMethodLabel || "Pul geçirim",
-      approvalStatusLabel: "Başlyk / Buhgalter garaşýar",
+      approvalStatusLabel: needsBoss
+        ? `>${mockProcurementSettings.maxOrderLimitTmt.toLocaleString("ru-RU")} TMT • Başlyk (Döwran S.) tassyklamaly`
+        : "Başlyk / Buhgalter garaşýar",
       approvalSubmitted: false,
+      whatsappSent: false,
       tabCategories: ["all", "requests", "quotes"],
+      orderListTab: "approval",
       quotes: [
         {
           id: `q-${nextNum}-1`,
-          supplierName: body.supplierName?.trim() || "MDF-Turkmen HJ",
-          unitPriceTmt: Math.round((Number(body.totalPriceTmt) || 12000) / 50),
-          totalPriceTmt: Number(body.totalPriceTmt) || 12000,
+          supplierName: supplier,
+          unitPriceTmt: Math.round(totalTmt / 50),
+          totalPriceTmt: totalTmt,
           deliveryDays: "2 gün",
           rating: 4.8,
           isRecommended: true,
+          savingsPctText: "-5.0%",
+          diffFromBestTmt: 0,
         },
         {
           id: `q-${nextNum}-2`,
-          supplierName: "Aşgabat Mebel Üpjün",
-          unitPriceTmt: Math.round(((Number(body.totalPriceTmt) || 12000) * 1.05) / 50),
-          totalPriceTmt: Math.round((Number(body.totalPriceTmt) || 12000) * 1.05),
+          supplierName: "Aşgabat Agac-MDF",
+          unitPriceTmt: Math.round((totalTmt * 1.05) / 50),
+          totalPriceTmt: Math.round(totalTmt * 1.05),
           deliveryDays: "3 gün",
           rating: 4.5,
+          diffFromBestTmt: Math.round(totalTmt * 0.05),
         },
         {
           id: `q-${nextNum}-3`,
-          supplierName: "Balkan Furnitura",
-          unitPriceTmt: Math.round(((Number(body.totalPriceTmt) || 12000) * 1.08) / 50),
-          totalPriceTmt: Math.round((Number(body.totalPriceTmt) || 12000) * 1.08),
+          supplierName: "Balkan Mebel Üpjün",
+          unitPriceTmt: Math.round((totalTmt * 1.08) / 50),
+          totalPriceTmt: Math.round(totalTmt * 1.08),
           deliveryDays: "4 gün",
           rating: 4.4,
+          diffFromBestTmt: Math.round(totalTmt * 0.08),
         },
       ],
     };
@@ -380,6 +557,58 @@ export function resolveProcurementMockResponse(
       },
       201
     );
+  }
+
+  // PATCH /api/v1/procurement/orders/:id/quotes
+  const quotesMatch = path.match(/^\/procurement\/orders\/([^/]+)\/quotes$/);
+  if (method === "PATCH" && quotesMatch) {
+    const orderId = decodeURIComponent(quotesMatch[1]);
+    const body = parseBody<UpdateOrderQuotesPayload>(config.data);
+    const target = mockProcurementOrders.find(
+      (o) => o.id === orderId || o.poCode === orderId
+    );
+    if (target) {
+      const chosen = target.quotes.find((q) => q.id === body.recommendedQuoteId);
+      if (chosen) {
+        const basePrice = chosen.totalPriceTmt;
+        target.supplierName = chosen.supplierName;
+        target.totalPriceTmt = basePrice;
+        target.selectedSupplierNote = `${chosen.supplierName} (Saýlandy)`;
+        target.quotes = target.quotes.map((q) => ({
+          ...q,
+          isRecommended: q.id === chosen.id,
+          diffFromBestTmt: q.totalPriceTmt - basePrice,
+        }));
+      }
+      return buildOkResponse<UpdateOrderQuotesResponse>(config, {
+        success: true,
+        message: `${target.poCode} üçin saýlanan üpjünçi täzelendi: ${target.supplierName}`,
+        order: { ...target, quotes: target.quotes.map((q) => ({ ...q })) },
+      });
+    }
+  }
+
+  // POST /api/v1/procurement/orders/:id/send-whatsapp
+  const whatsappMatch = path.match(
+    /^\/procurement\/orders\/([^/]+)\/send-whatsapp$/
+  );
+  if (method === "POST" && whatsappMatch) {
+    const orderId = decodeURIComponent(whatsappMatch[1]);
+    const target = mockProcurementOrders.find(
+      (o) => o.id === orderId || o.poCode === orderId
+    );
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    if (target) {
+      target.whatsappSent = true;
+    }
+    return buildOkResponse<SendOrderWhatsappResponse>(config, {
+      success: true,
+      message: `${target?.poCode || orderId} blanky ${target?.supplierName || "üpjünçä"} WhatsApp arkaly ugradyldy`,
+      orderId: target?.id || orderId,
+      sentAt: `${hh}:${mm}`,
+    });
   }
 
   // POST /api/v1/procurement/orders/:id/submit-approval
