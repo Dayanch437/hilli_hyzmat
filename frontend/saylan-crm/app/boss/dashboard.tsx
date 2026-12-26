@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   Archive,
+  ClipboardCheck,
   Clock,
   FileBarChart2,
   Gift,
@@ -9,7 +10,9 @@ import {
   Users,
 } from "lucide-react-native";
 import { AppShell, NavItem } from "@/components/layout/AppShell";
+import { BossApprovalsView } from "@/features/boss/BossApprovalsView";
 import { BossAttendanceView } from "@/features/boss/BossAttendanceView";
+import { ErrorState } from "@/components/ui/DataState";
 import { BossBonusesView } from "@/features/boss/BossBonusesView";
 import { BossDirectivesView } from "@/features/boss/BossDirectivesView";
 import { BossManagementView } from "@/features/boss/BossManagementView";
@@ -22,12 +25,18 @@ import {
   useAttendanceQuery,
   useDirectivesQuery,
 } from "@/hooks/useCrmQueries";
+import {
+  useBossValuationsQuery,
+  useCompleteBossDirectiveMutation,
+  usePurchaseApprovalsQuery,
+} from "@/hooks/useBossQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
-import { Directive } from "@/types/crm";
 
 const BOSS_TITLES: Record<string, string> = {
   overview: "Başlyk Paneli",
   directives: "Görkezmeler",
+  approvals: "Tassyklamalar",
   attendance: "Gelip-gitmek",
   employees: "Işgärler & Dolandyryş",
   sales: "Satuw & Arhiw",
@@ -43,19 +52,18 @@ export default function BossDashboardScreen({
   initialNav?: string;
 } = {}) {
   const [activeNav, setActiveNav] = useState(initialNav);
-  const { data: initialDirectives } = useDirectivesQuery();
+  const {
+    data: directiveList,
+    isError: directivesFailed,
+    refetch: refetchDirectives,
+  } = useDirectivesQuery();
   const { data: attendance } = useAttendanceQuery();
   const showToast = useUiStore((s) => s.showToast);
 
-  const [directives, setDirectives] = useState<Directive[]>([]);
-  const directivesInitRef = useRef(false);
-
-  useEffect(() => {
-    if (initialDirectives && !directivesInitRef.current) {
-      directivesInitRef.current = true;
-      setDirectives(initialDirectives);
-    }
-  }, [initialDirectives]);
+  const { data: purchaseOrders } = usePurchaseApprovalsQuery("boss");
+  const { data: valuations } = useBossValuationsQuery();
+  const completeMutation = useCompleteBossDirectiveMutation();
+  const directives = directiveList ?? [];
 
   const openDirectivesCount = directives.filter(
     (d) => d.status !== "Tamamlandy"
@@ -75,6 +83,13 @@ export default function BossDashboardScreen({
       label: "Görkezmeler",
       icon: (color) => <MessageSquareText size={18} color={color} />,
       badgeCount: openDirectivesCount,
+    },
+    {
+      key: "approvals",
+      label: "Tassyklamalar",
+      icon: (color) => <ClipboardCheck size={18} color={color} />,
+      badgeCount:
+        (purchaseOrders?.pendingCount ?? 0) + (valuations?.pendingCount ?? 0),
     },
     {
       key: "attendance",
@@ -121,26 +136,26 @@ export default function BossDashboardScreen({
     >
       {activeNav === "overview" && (
         <BossOverview
-          onCreateDirective={(d) => setDirectives((prev) => [d, ...prev])}
         />
       )}
-      {activeNav === "directives" && (
+      {activeNav === "directives" && directivesFailed && (
+        <ErrorState onRetry={() => refetchDirectives()} />
+      )}
+      {activeNav === "directives" && !directivesFailed && (
         <BossDirectivesView
           directives={directives}
-          onCreateDirective={(d) => setDirectives((prev) => [d, ...prev])}
-          onMarkComplete={(id) => {
-            setDirectives((prev) =>
-              prev.map((d) =>
-                d.id === id ? { ...d, status: "Tamamlandy" } : d
-              )
-            );
-            showToast("Görkezme tamamlandy bellendi", "success");
+          onMarkComplete={async (id) => {
+            try {
+              const res = await completeMutation.mutateAsync(id);
+              showToast(res.message, "success");
+            } catch (err) {
+              showToast(apiErrorText(err, "Görkezmäni belläp bolmady"), "error");
+            }
           }}
         />
       )}
-      {activeNav === "attendance" && (
-        <BossAttendanceView records={attendance || []} />
-      )}
+      {activeNav === "approvals" && <BossApprovalsView />}
+      {activeNav === "attendance" && <BossAttendanceView />}
       {activeNav === "employees" && <BossManagementView />}
       {activeNav === "sales" && <BossSalesArchiveView />}
       {activeNav === "bonuses" && <BossBonusesView />}

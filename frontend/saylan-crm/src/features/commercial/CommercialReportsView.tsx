@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useCommercialReportsQuery,
   useExportCommercialReportMutation,
@@ -38,11 +38,11 @@ function formatTmt(n: number): string {
 
 const CHART_MAX = 200000;
 const Y_TICKS = ["200k TMT", "150k TMT", "100k TMT", "50k TMT", "0 TMT"];
-const CHART_HEIGHT = 176;
+const CHART_HEIGHT = 240;
 
 export function CommercialReportsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -50,7 +50,7 @@ export function CommercialReportsView() {
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ReportTabKey>("overview");
 
-  const { data, isLoading } = useCommercialReportsQuery(period);
+  const { data, isLoading, refetch } = useCommercialReportsQuery(period);
   const sendToBossMutation = useSendCommercialReportToBossMutation();
   const exportMutation = useExportCommercialReportMutation();
 
@@ -71,6 +71,10 @@ export function CommercialReportsView() {
       showToast("Hasabaty ýüklemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -98,7 +102,7 @@ export function CommercialReportsView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -109,24 +113,24 @@ export function CommercialReportsView() {
               Kommersiýa Hasabaty
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Kommersiýa Hasabaty we Analitika
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Satuw dinamikasy, girdeji we marža seljermesi, satyjylar KPI
             jemlemesi we Başlyk üçin hasabatlar.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.reports:export"
             label="Excel / PDF ýükle"
             variant="secondary"
             icon={<Download size={15} color="#1E293B" />}
             loading={exportMutation.isPending}
             onPress={() => handleExport("xlsx")}
           />
-          <Button
+          <Button requires="commercial.reports:edit"
             label="Başlyga hasabat ugrat"
             icon={<Check size={15} color="#FFFFFF" />}
             loading={sendToBossMutation.isPending}
@@ -136,15 +140,15 @@ export function CommercialReportsView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Umumy satuw (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.totalSalesTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -155,11 +159,11 @@ export function CommercialReportsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Wallet size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Arassa girdeji (Marža)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.netProfitTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -170,11 +174,11 @@ export function CommercialReportsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ShoppingCart size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ortaça çek (Sargyt)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.avgCheckTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -185,11 +189,11 @@ export function CommercialReportsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Crown size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               VIP / Korporatiw paýy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.vipSharePercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -199,7 +203,7 @@ export function CommercialReportsView() {
       </View>
 
       {/* Main Content: 2 Columns (65% Left / 35% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           {/* Card Header + Period Dropdown */}
@@ -212,7 +216,7 @@ export function CommercialReportsView() {
               <Pressable
                 onPress={() => setPeriodMenuOpen((p) => !p)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 px-3.5 h-9 rounded-[8px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[8px] border border-[#E2E8F0] bg-white"
               >
                 <Text className="text-[12.5px] font-medium text-slate-ink">
                   {data.periodLabel}
@@ -264,7 +268,7 @@ export function CommercialReportsView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -350,11 +354,11 @@ export function CommercialReportsView() {
                           >
                             <View
                               style={{ height: salesH }}
-                              className="w-9 sm:w-12 rounded-t-[6px] bg-[#991B1B]"
+                              className="w-5 sm:w-12 rounded-t-[6px] bg-[#991B1B]"
                             />
                             <View
                               style={{ height: profitH }}
-                              className="w-9 sm:w-12 rounded-t-[6px] bg-[#52B788]"
+                              className="w-5 sm:w-12 rounded-t-[6px] bg-[#52B788]"
                             />
                           </View>
                         );
@@ -407,9 +411,9 @@ export function CommercialReportsView() {
                   {categories.map((row) => (
                     <View
                       key={row.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3"
                     >
-                      <Text className="flex-1 min-w-[200px] text-[13px] font-medium text-slate-ink pr-2">
+                      <Text className="flex-1 min-w-[200px] text-[14px] font-medium text-slate-ink pr-2">
                         {row.categoryName}
                       </Text>
                       <Text className="w-[90px] text-[12.5px] text-slate-700">
@@ -459,9 +463,9 @@ export function CommercialReportsView() {
                 {sellerBreakdown.map((s) => (
                   <View
                     key={s.id}
-                    className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                    className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                   >
-                    <Text className="flex-1 min-w-[180px] text-[13px] font-semibold text-slate-ink">
+                    <Text className="flex-1 min-w-[180px] text-[14px] font-semibold text-slate-ink">
                       {s.name}
                     </Text>
                     <Text className="w-[90px] text-[12.5px] text-slate-700">
@@ -488,7 +492,7 @@ export function CommercialReportsView() {
               <View className="p-3.5 rounded-[10px] bg-[#ECFDF5] border border-[#D1FAE5] flex-row items-center gap-2.5">
                 <CheckCircle2 size={18} color="#15803D" />
                 <View className="flex-1">
-                  <Text className="text-[13px] font-bold text-[#15803D]">
+                  <Text className="text-[14px] font-bold text-[#15803D]">
                     Logo Tiger v3 ERP we CRM 100% gabat gelýär
                   </Text>
                   <Text className="text-[12px] text-[#166534] mt-0.5">
@@ -500,27 +504,27 @@ export function CommercialReportsView() {
 
               <View className="p-4 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-2.5">
                 <View className="flex-row justify-between">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     CRM Umumy satuw:
                   </Text>
-                  <Text className="text-[13px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {formatTmt(logoTigerReconciliation.crmTotalTmt)}
                   </Text>
                 </View>
                 <View className="flex-row justify-between">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     Logo Tiger ERP fakturalary:
                   </Text>
-                  <Text className="text-[13px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {formatTmt(logoTigerReconciliation.erpTotalTmt)} (
                     {logoTigerReconciliation.invoicesCount} faktura)
                   </Text>
                 </View>
                 <View className="flex-row justify-between">
-                  <Text className="text-[13px] text-slate-600">
+                  <Text className="text-[14px] text-slate-600">
                     Tapawut / Säwlik:
                   </Text>
-                  <Text className="text-[13px] font-bold text-[#15803D]">
+                  <Text className="text-[14px] font-bold text-[#15803D]">
                     {logoTigerReconciliation.discrepanciesCount} TMT (0 säwlik)
                   </Text>
                 </View>
@@ -530,10 +534,10 @@ export function CommercialReportsView() {
         </Card>
 
         {/* Right Column (35% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Sales Channels & KPI Summary */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Satuw Kanallary we KPI Jemleri
             </Text>
 
@@ -570,7 +574,7 @@ export function CommercialReportsView() {
 
           {/* Card 2: Boss Report & Export */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Başlyga Hasabat we Eksport
             </Text>
 
@@ -591,14 +595,14 @@ export function CommercialReportsView() {
             </View>
 
             <View className="mt-4 gap-2.5">
-              <Button
+              <Button requires="commercial.reports:edit"
                 label="Başlyk (Döwran S.) üçin hasabat ugrat"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={sendToBossMutation.isPending}
                 onPress={handleSendToBoss}
                 fullWidth
               />
-              <Button
+              <Button requires="commercial.reports:export"
                 label="Kommersiýa hasabatyny çap et (PDF)"
                 variant="secondary"
                 icon={<FileText size={15} color="#1E293B" />}
@@ -606,7 +610,7 @@ export function CommercialReportsView() {
                 onPress={() => handleExport("pdf")}
                 fullWidth
               />
-              <Button
+              <Button requires="commercial.reports:export"
                 label="Excel (.xlsx) formatynda ýükle"
                 variant="secondary"
                 icon={<FileSpreadsheet size={15} color="#1E293B" />}

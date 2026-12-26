@@ -21,14 +21,17 @@ import {
   Scale,
   Search,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { FileField } from "@/components/ui/FileField";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useLogisticsInvoicesQuery,
   useUploadInvoiceExcelMutation,
 } from "@/hooks/useLogisticsQueries";
+import { exportCsv, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   LogisticsInvoiceDocItem,
@@ -79,7 +82,7 @@ function renderStatusPill(statusKey: LogisticsInvoiceStatusKey, label: string) {
 
 export function LogisticsInvoicesView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -96,15 +99,11 @@ export function LogisticsInvoicesView() {
 
   // Upload form
   const [uploadTargetId, setUploadTargetId] = useState("INV-TR-209");
-  const [invoiceFileName, setInvoiceFileName] = useState(
-    "INV-TR-209_Bellona.pdf"
-  );
-  const [packingFileName, setPackingFileName] = useState(
-    "PackingList_TR-209.xlsx"
-  );
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const [packingFile, setPackingFile] = useState<File | null>(null);
   const [actualLoadedInput, setActualLoadedInput] = useState("35");
 
-  const { data, isLoading } = useLogisticsInvoicesQuery({
+  const { data, isLoading, refetch } = useLogisticsInvoicesQuery({
     status: activeTab === "all" ? undefined : activeTab,
     supplier: supplierFilter === "all" ? undefined : supplierFilter,
   });
@@ -142,10 +141,8 @@ export function LogisticsInvoicesView() {
     const target = doc ?? selectedDoc;
     if (target) {
       setUploadTargetId(target.id);
-      setInvoiceFileName(target.invoicePdfName);
-      setPackingFileName(
-        target.packingListFileName ?? `PackingList_${target.id}.xlsx`
-      );
+      setInvoiceFile(null);
+      setPackingFile(null);
       setActualLoadedInput(
         String(target.packingListQty ?? target.invoiceQty)
       );
@@ -154,8 +151,8 @@ export function LogisticsInvoicesView() {
   };
 
   const handleUploadSubmit = async () => {
-    if (!invoiceFileName.trim() || !packingFileName.trim()) {
-      showToast("Invoice PDF we Packing List Excel faýllaryny giriziň", "error");
+    if (!invoiceFile || !packingFile) {
+      showToast("Invoice we Packing List faýllaryny saýlaň", "error");
       return;
     }
     try {
@@ -164,8 +161,10 @@ export function LogisticsInvoicesView() {
         : undefined;
       const res = await uploadMutation.mutateAsync({
         batchId: uploadTargetId,
-        invoiceFileName: invoiceFileName.trim(),
-        packingListFileName: packingFileName.trim(),
+        invoiceFileName: invoiceFile.name,
+        packingListFileName: packingFile.name,
+        invoiceFile,
+        packingListFile: packingFile,
         actualLoadedQty: parsedQty,
       });
       setSelectedId(res.batch.id);
@@ -175,6 +174,10 @@ export function LogisticsInvoicesView() {
       showToast("Resminamalary ýüklemekde näsazlyk ýüze çykdy", "error");
     }
   };
+
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (
@@ -198,7 +201,7 @@ export function LogisticsInvoicesView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -209,28 +212,23 @@ export function LogisticsInvoicesView() {
               Invoice & Packing List
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Invoice we Packing List Dolandyryşy
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Zawodlaryň Invoice fakturalaryny, Packing List (hakyky ýüklenen
             sanaw) faýllaryny ýüklemek we swerka taýýarlamak.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.invoices:export"
             label="Excel şablony ýükle"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                "Saylan_PackingList_Shablon.xlsx üstünlikli ýüklenip alyndy",
-                "success"
-              )
-            }
+            onPress={() => exportCsv("packing-list-sablon", ["SKU", "Haryt", "Sany", "Agramy (kg)", "Göwrümi (m3)"], [["", "", "", "", ""]])}
           />
-          <Button
+          <Button requires="logistics.invoices:edit"
             label="Täze Invoice / Packing List ýükle"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => openUploadFor(selectedDoc)}
@@ -239,7 +237,7 @@ export function LogisticsInvoicesView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <FileText size={16} color="#991B1B" />
@@ -247,7 +245,7 @@ export function LogisticsInvoicesView() {
               Aktiw Invoice-ler
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.activeInvoicesCount} resminama
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -262,7 +260,7 @@ export function LogisticsInvoicesView() {
               Packing List ýüklenen
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.packingListUploaded} / {kpi.packingListTotal} ýük
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -277,7 +275,7 @@ export function LogisticsInvoicesView() {
               Jemi Invoice bahasy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.totalInvoiceValueUsd)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -292,7 +290,7 @@ export function LogisticsInvoicesView() {
               Deňeşdirme ýagdaýy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.matchedCount} gabat geldi
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -302,7 +300,7 @@ export function LogisticsInvoicesView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 64% / Right 36%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card: Invoices & Packing Lists Table */}
         <Card
           className={
@@ -336,7 +334,7 @@ export function LogisticsInvoicesView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-[#991B1B]"
                           : "font-medium text-slate-muted"
@@ -351,14 +349,14 @@ export function LogisticsInvoicesView() {
 
             {/* Search + Supplier Dropdown */}
             <View className="mt-3.5 flex-row flex-wrap items-center gap-2.5 z-20">
-              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
                 <Search size={15} color="#94A3B8" />
                 <TextInput
                   value={localSearch}
                   onChangeText={setLocalSearch}
                   placeholder="Invoice #, zawod, TIR / Konteýner ýa-da faýl boýunça gözleg..."
                   placeholderTextColor="#94A3B8"
-                  className="flex-1 text-[13px] text-slate-ink outline-none"
+                  className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                 />
               </View>
 
@@ -366,9 +364,9 @@ export function LogisticsInvoicesView() {
                 <Pressable
                   onPress={() => setSupplierMenuOpen((prev) => !prev)}
                   accessibilityRole="button"
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {supplierFilter === "all"
                       ? "Ähli üpjünçiler"
                       : supplierFilter}
@@ -466,7 +464,7 @@ export function LogisticsInvoicesView() {
                       key={doc.id}
                       onPress={() => setSelectedId(doc.id)}
                       accessibilityRole="button"
-                      className={`flex-row items-center px-5 py-3.5 ${
+                      className={`crm-row flex-row items-center px-5 py-3.5 ${
                         idx < filteredItems.length - 1
                           ? "border-b border-[#E2E8F0]"
                           : ""
@@ -478,7 +476,7 @@ export function LogisticsInvoicesView() {
                       }
                     >
                       <View className="w-[125px] pr-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {doc.invoiceNo}
                         </Text>
                         <Text className="text-[11.5px] text-slate-muted mt-0.5">
@@ -488,7 +486,7 @@ export function LogisticsInvoicesView() {
 
                       <View className="flex-1 min-w-[145px] pr-2">
                         <Text
-                          className="text-[13px] font-medium text-slate-ink"
+                          className="text-[14px] font-medium text-slate-ink"
                           numberOfLines={1}
                         >
                           {doc.supplierName}
@@ -529,7 +527,7 @@ export function LogisticsInvoicesView() {
                       </View>
 
                       <View className="w-[90px] pr-2">
-                        <Text className="text-[13px] font-semibold text-slate-ink">
+                        <Text className="text-[14px] font-semibold text-slate-ink">
                           {formatUsdSpaced(doc.totalUsd)}
                         </Text>
                       </View>
@@ -546,12 +544,12 @@ export function LogisticsInvoicesView() {
         </Card>
 
         {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-4" : "gap-4"}`}>
           {/* Card 1: Document Detail */}
           {selectedDoc ? (
             <Card className="rounded-[12px] gap-4">
               <View className="flex-row items-center justify-between gap-2 flex-wrap">
-                <Text className="text-[15px] font-bold text-slate-ink">
+                <Text className="text-[16px] font-bold text-slate-ink">
                   Resminama Jikme-jikligi — {selectedDoc.invoiceNo}
                 </Text>
                 {renderStatusPill(
@@ -603,14 +601,9 @@ export function LogisticsInvoicesView() {
               {/* Downloadable Attachments */}
               <View className="gap-2">
                 <Pressable
-                  onPress={() =>
-                    showToast(
-                      `${selectedDoc.invoicePdfName} ýüklenip alynýar...`,
-                      "info"
-                    )
-                  }
+                  onPress={() => notConnected(selectedDoc.invoicePdfName)}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
+                  className="flex-row items-center justify-between px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
                 >
                   <View className="flex-row items-center gap-2 flex-1 pr-2">
                     <Paperclip size={14} color="#64748B" />
@@ -629,14 +622,9 @@ export function LogisticsInvoicesView() {
 
                 {selectedDoc.packingListFileName ? (
                   <Pressable
-                    onPress={() =>
-                      showToast(
-                        `${selectedDoc.packingListFileName} ýüklenip alynýar...`,
-                        "info"
-                      )
-                    }
+                    onPress={() => notConnected(selectedDoc.packingListFileName ?? "Packing List")}
                     accessibilityRole="button"
-                    className="flex-row items-center justify-between px-3 py-2.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
+                    className="flex-row items-center justify-between px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]"
                   >
                     <View className="flex-row items-center gap-2 flex-1 pr-2">
                       <Paperclip size={14} color="#64748B" />
@@ -653,10 +641,10 @@ export function LogisticsInvoicesView() {
                     <Download size={15} color="#64748B" />
                   </Pressable>
                 ) : (
-                  <Pressable
+                  <ActionPressable requires="logistics.invoices:edit"
                     onPress={() => openUploadFor(selectedDoc)}
                     accessibilityRole="button"
-                    className="flex-row items-center justify-between px-3 py-2.5 rounded-[10px] border border-dashed border-[#CBD5E1] bg-[#FEFCE8]"
+                    className="flex-row items-center justify-between px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-dashed border-[#CBD5E1] bg-[#FEFCE8]"
                   >
                     <Text className="text-[12px] font-medium text-[#B45309]">
                       Packing List (Excel) heniz ýüklenmedi
@@ -664,7 +652,7 @@ export function LogisticsInvoicesView() {
                     <Text className="text-[12px] font-semibold text-[#991B1B]">
                       + Ýükle
                     </Text>
-                  </Pressable>
+                  </ActionPressable>
                 )}
               </View>
 
@@ -693,11 +681,11 @@ export function LogisticsInvoicesView() {
 
           {/* Card 2: Quick File Upload (Drag & Drop) */}
           <Card className="rounded-[12px] gap-3.5">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Çalt Faýl Ýüklemek (Drag & Drop)
             </Text>
 
-            <Pressable
+            <ActionPressable requires="logistics.invoices:edit"
               onPress={() => openUploadFor(selectedDoc)}
               accessibilityRole="button"
               className="border border-dashed border-[#CBD5E1] bg-[#F8FAFC] rounded-[10px] py-6 px-4 items-center justify-center gap-1.5"
@@ -709,9 +697,9 @@ export function LogisticsInvoicesView() {
               <Text className="text-[11.5px] text-slate-muted text-center">
                 .PDF, .XLSX, .CSV • Awtomatiki sanaw okaýar
               </Text>
-            </Pressable>
+            </ActionPressable>
 
-            <Button
+            <Button requires="logistics.invoices:edit"
               label="Faýl saýla we ýükle"
               icon={<Plus size={15} color="#FFFFFF" />}
               fullWidth
@@ -741,10 +729,8 @@ export function LogisticsInvoicesView() {
                     key={doc.id}
                     onPress={() => {
                       setUploadTargetId(doc.id);
-                      setInvoiceFileName(doc.invoicePdfName);
-                      setPackingFileName(
-                        doc.packingListFileName ?? `PackingList_${doc.id}.xlsx`
-                      );
+                      setInvoiceFile(null);
+                      setPackingFile(null);
                       setActualLoadedInput(
                         String(doc.packingListQty ?? doc.invoiceQty)
                       );
@@ -768,29 +754,19 @@ export function LogisticsInvoicesView() {
             </View>
           </View>
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Invoice PDF faýly
-            </Text>
-            <TextInput
-              value={invoiceFileName}
-              onChangeText={setInvoiceFileName}
-              placeholder="INV-TR-209_Bellona.pdf"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Invoice PDF faýly"
+            accept=".pdf"
+            file={invoiceFile}
+            onChange={setInvoiceFile}
+          />
 
-          <View className="gap-1.5">
-            <Text className="text-[12.5px] font-semibold text-slate-700">
-              Packing List (Excel / CSV)
-            </Text>
-            <TextInput
-              value={packingFileName}
-              onChangeText={setPackingFileName}
-              placeholder="PackingList_TR-209.xlsx"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
-            />
-          </View>
+          <FileField
+            label="Packing List (Excel / CSV)"
+            accept=".xlsx,.xls,.csv"
+            file={packingFile}
+            onChange={setPackingFile}
+          />
 
           <View className="gap-1.5">
             <Text className="text-[12.5px] font-semibold text-slate-700">
@@ -801,17 +777,17 @@ export function LogisticsInvoicesView() {
               onChangeText={setActualLoadedInput}
               keyboardType="numeric"
               placeholder="35"
-              className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[13px] text-slate-ink"
+              className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink"
             />
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setUploadModalOpen(false)}
             />
-            <Button
+            <Button requires="logistics.invoices:edit"
               label="Ýükle we Sanawy Oka"
               loading={uploadMutation.isPending}
               onPress={handleUploadSubmit}
@@ -859,7 +835,7 @@ export function LogisticsInvoicesView() {
                 return (
                   <View
                     key={line.sku}
-                    className={`flex-row items-center px-3 py-2.5 ${
+                    className={`crm-row flex-row items-center px-3 py-2.5 ${
                       i < selectedDoc.parsedLineItems.length - 1
                         ? "border-b border-[#E2E8F0]"
                         : ""
@@ -894,7 +870,7 @@ export function LogisticsInvoicesView() {
               })}
             </View>
 
-            <View className="flex-row justify-end gap-2.5 pt-1">
+            <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
               <Button
                 label="Ýap"
                 variant="secondary"

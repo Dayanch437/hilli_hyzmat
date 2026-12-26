@@ -7,6 +7,8 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
+      // Same tablet breakpoint as the CSS grid (Tailwind's default is 640px)
+      screens: { sm: "600px" },
       colors: {
         brand: {
           DEFAULT: "#991B1B",

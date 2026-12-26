@@ -1,57 +1,69 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  BarChart3,
-  Check,
-  KeyRound,
-  LayoutGrid,
-  Pencil,
-  PieChart,
-  Plus,
-  Search,
-  Shield,
-  TrendingUp,
-  Users,
-} from "lucide-react-native";
+import { ArrowLeft, KeyRound, Pencil, Plus, Search } from "lucide-react-native";
 import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { AccessComposer } from "@/features/boss/management/AccessComposer";
+import { EmployeeForm, EmployeeFormValues } from "@/features/boss/management/EmployeeForm";
+import { ReportingLines } from "@/features/boss/management/ReportingLines";
+import { AccessMap, accessSummary } from "@/lib/access";
 import {
+  assignBossEmployeeApi,
   createBossQuickEmployeeApi,
   createBossRbacRoleApi,
   deleteBossRbacRoleApi,
+  employeeAccess,
   fetchBossDashboardConfigApi,
   fetchBossQuickEmployees,
   fetchBossRbacRoles,
+  managerOf,
   patchBossDashboardConfigApi,
+  resetBossEmployeeAccessApi,
+  roleAccess,
+  saveBossEmployeeAccessApi,
+  saveBossRoleAccessApi,
   toggleBossQuickEmployeeStatusApi,
   toggleBossRbacRoleApi,
-  updateBossEmployeePermissionsApi,
-  updateBossRbacRolePermissionsApi,
   updateStaffMemberApi,
 } from "@/lib/bossManagementApi";
+import { apiErrorText } from "@/lib/fileActions";
+import { useAuthStore } from "@/store/authStore";
 import {
   BossChartType,
+  BossDashboardConfigPayload,
   BossDashboardWidgets,
   CHART_TYPE_LABELS,
   useBossDashboardConfig,
 } from "@/store/useBossDashboardConfig";
-import {
-  QuickEmployeeItem,
-  useEmployeeQuickStore,
-} from "@/store/useEmployeeQuickStore";
-import {
-  RBAC_LEFT_PERMISSIONS,
-  RBAC_RIGHT_PERMISSIONS,
-  RbacPermissionKey,
-  RbacPermissions,
-  useRbacStore,
-} from "@/store/useRbacStore";
+import { QuickEmployeeItem } from "@/store/useEmployeeQuickStore";
+import { RbacRoleItem } from "@/store/useRbacStore";
 import { useUiStore } from "@/store/uiStore";
-import { ROLE_LABELS, UserRole } from "@/types/auth";
+import { ROLE_LABELS } from "@/types/auth";
+
+const ROLES_KEY = ["boss-rbac-roles"];
+const EMPLOYEES_KEY = ["boss-quick-employees"];
+const VISIBLE_EMPLOYEES = 8;
+
+const WIDGETS: { key: keyof BossDashboardWidgets; label: string }[] = [
+  { key: "salesChart", label: "Satuw we Logo Tiger diagrammasy" },
+  { key: "attendanceTable", label: "Gündelik gelip-gitmek" },
+  { key: "profitKpi", label: "Arassa girdeji we marža" },
+  { key: "gpsMap", label: "GPS karta" },
+  { key: "directivesBox", label: "Görkezme bermek" },
+  { key: "hrVacancies", label: "Kadrlar we wakansiýalar" },
+];
+
+/** The list may be scrolled down when a person is opened. */
+function scrollToTop(node: View | null) {
+  if (Platform.OS === "web") (node as unknown as HTMLElement | null)?.scrollIntoView();
+}
+
+type Target = { type: "role" | "employee"; id: string };
 
 function PillSwitch({
   value,
@@ -68,1283 +80,652 @@ function PillSwitch({
     <Pressable
       onPress={onToggle}
       disabled={disabled}
+      hitSlop={12}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
       accessibilityLabel={accessibilityLabel}
       className={`w-10 h-5 rounded-full p-0.5 justify-center ${
-        value ? "bg-[#10B981] items-end" : "bg-[#CBD5E1] items-start"
+        value ? "bg-[#047857] items-end" : "bg-slate-400 items-start"
       } ${disabled ? "opacity-50" : ""}`}
     >
-      <View className="w-4 h-4 rounded-full bg-white shadow-sm" />
+      <View className="w-4 h-4 rounded-full bg-white" />
     </Pressable>
   );
 }
 
-const ASSIGNABLE_ROLES: { key: UserRole; label: string }[] = [
-  { key: "KOMMERSIYA_DIR", label: "Kommersiýa Dir." },
-  { key: "SATYJY", label: "Satyjy" },
-  { key: "KASSIR", label: "Kassir" },
-  { key: "BUHGALTER", label: "Buhgalter" },
-  { key: "SKLADCY", label: "Skladçy" },
-  { key: "ELTIP_BERIJI", label: "Eltip beriji" },
-  { key: "HR", label: "Otdel Kadr" },
-  { key: "LOGISTIKACY", label: "Logistikaçy" },
-];
+function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <Card className="flex-1 min-w-[205px]">
+      <Text className="text-[14px] font-medium text-slate-600">{label}</Text>
+      <Text className="text-[20px] font-bold text-slate-ink mt-1.5 tracking-tight">{value}</Text>
+      <Text className="text-[12px] text-slate-muted mt-1">{note}</Text>
+    </Card>
+  );
+}
 
-const EMPTY_PERMS: RbacPermissions = {
-  salesOrders: true,
-  pricesDiscounts: false,
-  logoTigerErp: false,
-  warehouseStock: false,
-  cashRegister: false,
-  accountingPayroll: false,
-  createEdit: true,
-  exportExcelPdf: false,
-  deleteData: false,
-  createPanel: false,
-};
+const canonical = (map: AccessMap) =>
+  JSON.stringify(Object.entries(map).filter(([, a]) => a.length).sort(([a], [b]) => a.localeCompare(b)));
 
 export function BossManagementView() {
   const showToast = useUiStore((s) => s.showToast);
   const globalSearch = useUiStore((s) => s.searchQuery);
-
-  const {
-    roles,
-    selectedTarget,
-    setRoles,
-    toggleRoleEnabled,
-    selectRole,
-    selectEmployeeOverride,
-    updateRolePermissions,
-    createCustomRole,
-    cloneRole,
-    deleteRole,
-  } = useRbacStore();
-
-  const {
-    employees,
-    setEmployees,
-    toggleEmployeeStatus,
-    addEmployee,
-    updateEmployee,
-    setEmployeePermissions,
-    getEffectivePermissions,
-  } = useEmployeeQuickStore();
-
-  const { chartType, widgets, setChartType, toggleWidget, setConfig } =
-    useBossDashboardConfig();
-
+  const bossName = useAuthStore((s) => s.user?.name ?? "Başlyk");
   const queryClient = useQueryClient();
 
-  const rolesQuery = useQuery({
-    queryKey: ["boss-rbac-roles"],
-    queryFn: fetchBossRbacRoles,
-  });
+  const rolesQuery = useQuery({ queryKey: ROLES_KEY, queryFn: fetchBossRbacRoles });
+  // HR may add a person at any time, and that person waits for the Boss.
   const employeesQuery = useQuery({
-    queryKey: ["boss-quick-employees"],
-    queryFn: () => fetchBossQuickEmployees(),
+    queryKey: EMPLOYEES_KEY,
+    queryFn: fetchBossQuickEmployees,
+    refetchInterval: 60_000,
   });
   const configQuery = useQuery({
     queryKey: ["boss-dashboard-config"],
     queryFn: fetchBossDashboardConfigApi,
   });
+  const { chartType, widgets, setConfig } = useBossDashboardConfig();
 
   useEffect(() => {
-    if (Array.isArray(rolesQuery.data) && rolesQuery.data.length > 0) {
-      setRoles(rolesQuery.data);
-    }
-  }, [rolesQuery.data, setRoles]);
-
-  useEffect(() => {
-    if (Array.isArray(employeesQuery.data)) {
-      setEmployees(employeesQuery.data);
-    }
-  }, [employeesQuery.data, setEmployees]);
-
-  useEffect(() => {
-    if (configQuery.data?.chartType && configQuery.data?.widgets) {
-      setConfig(configQuery.data);
-    }
+    if (configQuery.data?.chartType && configQuery.data?.widgets) setConfig(configQuery.data);
   }, [configQuery.data, setConfig]);
 
-  const toggleRoleMutation = useMutation({
-    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-      toggleBossRbacRoleApi(id, enabled),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
-    },
-  });
-  const saveRolePermsMutation = useMutation({
-    mutationFn: ({ id, perms }: { id: string; perms: RbacPermissions }) =>
-      updateBossRbacRolePermissionsApi(id, perms),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
-    },
-  });
-  const createRoleMutation = useMutation({
-    mutationFn: createBossRbacRoleApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
-    },
-  });
-  const deleteRoleMutation = useMutation({
-    mutationFn: deleteBossRbacRoleApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
-    },
-  });
-  const createEmpMutation = useMutation({
-    mutationFn: createBossQuickEmployeeApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
-      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
-    },
-  });
-  const updateEmpMutation = useMutation({
-    mutationFn: ({
-      id,
-      first_name,
-      last_name,
-      phone_number,
-    }: {
-      id: string;
-      first_name: string;
-      last_name: string;
-      phone_number: string;
-    }) => updateStaffMemberApi(id, { first_name, last_name, phone_number }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
-    },
-  });
-  const toggleEmpMutation = useMutation({
-    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
-      toggleBossQuickEmployeeStatusApi(id, active),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
-      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
-    },
-  });
-  const saveEmpPermsMutation = useMutation({
-    mutationFn: ({ id, perms }: { id: string; perms: RbacPermissions }) =>
-      updateBossEmployeePermissionsApi(id, perms),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
-    },
-  });
-  const patchDashboardMutation = useMutation({
-    mutationFn: patchBossDashboardConfigApi,
-  });
-
-  const [roleTab, setRoleTab] = useState<"all" | "custom">("all");
-  const [empSearch, setEmpSearch] = useState("");
-  const [draftPerms, setDraftPerms] = useState<RbacPermissions>(
-    roles[0]?.permissions || EMPTY_PERMS
+  // The Boss's own role has every right and is not edited here.
+  const roles = useMemo(
+    () => (rolesQuery.data ?? []).filter((r) => r.roleKey !== "BOSS"),
+    [rolesQuery.data]
   );
+  const employees = useMemo(() => employeesQuery.data ?? [], [employeesQuery.data]);
+  const waiting = employees.filter((e) => e.accessStatus === "awaiting_boss");
 
-  const [addEmpOpen, setAddEmpOpen] = useState(false);
-  const [editingEmp, setEditingEmp] = useState<QuickEmployeeItem | null>(null);
-  const [createdCredentials, setCreatedCredentials] = useState<{
+  const [target, setTarget] = useState<Target | null>(null);
+  const [draft, setDraft] = useState<AccessMap>({});
+  const [panelTitle, setPanelTitle] = useState("");
+  const [search, setSearch] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const [form, setForm] = useState<{ employee: QuickEmployeeItem | null } | null>(null);
+  const [roleName, setRoleName] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<RbacRoleItem | null>(null);
+  const [credentials, setCredentials] = useState<{
     fullName: string;
     phone: string;
     temporaryPassword: string;
   } | null>(null);
-  const [allEmpOpen, setAllEmpOpen] = useState(false);
-  const [createRoleOpen, setCreateRoleOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
-  const [empNameInput, setEmpNameInput] = useState("");
-  const [empPhoneInput, setEmpPhoneInput] = useState("+993 65 ");
-  const [empRoleKey, setEmpRoleKey] = useState<UserRole>("SATYJY");
+  const targetRole = target?.type === "role" ? roles.find((r) => r.id === target.id) : undefined;
+  const targetEmployee =
+    target?.type === "employee" ? employees.find((e) => e.id === target.id) : undefined;
+  const targetName = targetRole?.name ?? targetEmployee?.fullName;
 
-  const [newRoleName, setNewRoleName] = useState("");
-  const [newRolePerms, setNewRolePerms] = useState<RbacPermissions>({
-    ...EMPTY_PERMS,
-  });
-
-  // Sync draft permissions whenever the selected Role or Employee Override changes
+  const saved = useMemo(
+    () => (targetEmployee ? employeeAccess(targetEmployee, roles) : roleAccess(targetRole)),
+    [targetEmployee, targetRole, roles]
+  );
+  const savedKey = canonical(saved);
+  const savedTitle = targetEmployee?.panelTitle ?? "";
   useEffect(() => {
-    if (selectedTarget.type === "role") {
-      const targetRole = roles.find((r) => r.id === selectedTarget.roleId);
-      if (targetRole) {
-        setDraftPerms({ ...targetRole.permissions });
-      }
-    } else {
-      setDraftPerms(getEffectivePermissions(selectedTarget.employeeId));
-    }
-  }, [selectedTarget, roles, getEffectivePermissions]);
+    setDraft(saved);
+    setPanelTitle(savedTitle);
+    // `saved` gets a new identity on every refetch; its content is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.id, savedKey, savedTitle]);
+  const isAwaiting = targetEmployee?.accessStatus === "awaiting_boss";
+  const changed = canonical(draft) !== savedKey || panelTitle.trim() !== savedTitle;
+  const summary = accessSummary(draft);
 
-  const activeRolesCount = roles.filter((r) => r.enabled).length;
-  const customRolesCount = roles.filter((r) => r.isCustom).length;
-  const activeEmployeesCount = employees.filter((e) => e.active).length;
-  const disabledEmployeesCount = employees.length - activeEmployeesCount;
-  const probationCount = employees.filter((e) => e.probation).length;
-  const enabledWidgetsCount = Object.values(widgets).filter(Boolean).length;
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY }),
+    ]);
 
-  const qGlobal = globalSearch.trim().toLowerCase();
+  const action = useMutation({
+    mutationFn: async (run: () => Promise<string | void>) => {
+      const message = await run();
+      await refresh();
+      return message;
+    },
+    onSuccess: (message) => {
+      if (message) showToast(message, "success");
+    },
+    onError: (err) => showToast(apiErrorText(err, "Ýatda saklap bolmady"), "error"),
+  });
+  const run = (fn: () => Promise<string | void>) => action.mutate(fn);
 
-  const visibleRoles = useMemo(() => {
-    const base =
-      roleTab === "custom" ? roles.filter((r) => r.isCustom) : roles;
-    const filtered = qGlobal
-      ? base.filter(
-          (r) =>
-            r.name.toLowerCase().includes(qGlobal) ||
-            r.staffSummary.toLowerCase().includes(qGlobal)
-        )
-      : base;
-    // Match 6 compact rows on default view while keeping all custom roles visible
-    return roleTab === "all" && !qGlobal ? filtered.slice(0, 6) : filtered;
-  }, [roles, roleTab, qGlobal]);
-
-  const filteredEmployees = useMemo(() => {
-    const q = (empSearch || globalSearch).trim().toLowerCase();
-    if (!q) return employees;
-    return employees.filter(
-      (e) =>
-        e.fullName.toLowerCase().includes(q) ||
-        e.roleLabel.toLowerCase().includes(q) ||
-        e.phone.toLowerCase().includes(q)
-    );
-  }, [employees, empSearch, globalSearch]);
-
-  const activeTargetBadgeLabel = useMemo(() => {
-    if (selectedTarget.type === "role") {
-      return (
-        roles.find((r) => r.id === selectedTarget.roleId)?.name ||
-        "Kommersiýa Direktory"
-      );
-    }
-    return `${selectedTarget.employeeName} (Şahsy)`;
-  }, [selectedTarget, roles]);
-
-  const activeRoleRecord =
-    selectedTarget.type === "role"
-      ? roles.find((r) => r.id === selectedTarget.roleId) || null
-      : null;
-
-  const handleToggleRole = (roleId: string, name: string, currentEnabled: boolean) => {
-    const nextEnabled = !currentEnabled;
-    toggleRoleEnabled(roleId);
-    toggleRoleMutation.mutate({ id: roleId, enabled: nextEnabled });
-    showToast(
-      nextEnabled
-        ? `${name} paneli açyldy`
-        : `${name} paneli öçürildi ("Bu panel wagtlaýynça ýapyk")`,
-      nextEnabled ? "success" : "warning"
-    );
-  };
-
-  const handleToggleEmployee = (emp: QuickEmployeeItem) => {
-    const nextActive = !emp.active;
-    toggleEmployeeStatus(emp.id);
-    toggleEmpMutation.mutate({ id: emp.id, active: nextActive });
-    showToast(
-      nextActive
-        ? `${emp.fullName} ulgam girişi açyldy`
-        : `${emp.fullName} sessiýasy we girişi ýapyldy`,
-      nextActive ? "success" : "warning"
-    );
-  };
-
-  const handleSelectChartType = (nextType: BossChartType) => {
-    setChartType(nextType);
-    patchDashboardMutation.mutate({ chartType: nextType, widgets });
-    showToast(`Esasy panel diagrammasy: ${CHART_TYPE_LABELS[nextType]}`, "info");
-  };
-
-  const handleToggleWidget = (key: keyof BossDashboardWidgets, label: string) => {
-    const nextWidgets = { ...widgets, [key]: !widgets[key] };
-    toggleWidget(key);
-    patchDashboardMutation.mutate({ chartType, widgets: nextWidgets });
-    showToast(
-      nextWidgets[key]
-        ? `"${label}" Esasy panelde görkezilýär`
-        : `"${label}" Esasy panelden gizlendi`,
-      "info"
-    );
-  };
-
-  const handleSaveMatrix = () => {
-    if (selectedTarget.type === "role") {
-      updateRolePermissions(selectedTarget.roleId, draftPerms);
-      saveRolePermsMutation.mutate({
-        id: selectedTarget.roleId,
-        perms: draftPerms,
-      });
-      showToast(
-        `${activeTargetBadgeLabel} hukuklary üstünlikli ýatda saklandy`,
-        "success"
-      );
-    } else {
-      setEmployeePermissions(selectedTarget.employeeId, draftPerms);
-      saveEmpPermsMutation.mutate({
-        id: selectedTarget.employeeId,
-        perms: draftPerms,
-      });
-      showToast(
-        `${selectedTarget.employeeName} üçin şahsy hukuklar ýatda saklandy`,
-        "success"
-      );
-    }
-  };
-
-  const handleCloneSelectedRole = () => {
-    if (selectedTarget.type !== "role") {
-      showToast("Kopiýalamak üçin çep tablisadan bir rol saýlaň", "info");
-      return;
-    }
-    const cloned = cloneRole(selectedTarget.roleId);
-    if (cloned) {
-      createRoleMutation.mutate({
-        name: cloned.name,
-        permissions: cloned.permissions,
-        clonedFromId: selectedTarget.roleId,
-      });
-      showToast(`"${cloned.name}" täze panel hökmünde döredildi`, "success");
-    }
-  };
-
-  const handleRequestDeleteRole = () => {
-    if (selectedTarget.type !== "role" || !activeRoleRecord) {
-      showToast("Pozmak üçin öz döreden paneliňizi saýlaň", "info");
-      return;
-    }
-    if (!activeRoleRecord.isCustom || activeRoleRecord.isCore) {
-      showToast("Esasy ulgam rollaryny pozup bolmaýar", "error");
-      return;
-    }
-    setDeleteConfirmOpen(true);
-  };
-
-  const handleConfirmDeleteRole = () => {
-    if (!activeRoleRecord) return;
-    const deletedName = activeRoleRecord.name;
-    const id = activeRoleRecord.id;
-    const ok = deleteRole(id);
-    setDeleteConfirmOpen(false);
-    if (ok) {
-      deleteRoleMutation.mutate(id);
-      showToast(`"${deletedName}" paneli pozuldy`, "warning");
-    }
-  };
-
-  const handleOpenAddEmp = () => {
-    setEditingEmp(null);
-    setEmpNameInput("");
-    setEmpPhoneInput("+993 65 ");
-    setEmpRoleKey("SATYJY");
-    setAddEmpOpen(true);
-  };
-
-  const handleOpenEditEmp = (emp: QuickEmployeeItem) => {
-    setEditingEmp(emp);
-    setEmpNameInput(emp.fullName);
-    setEmpPhoneInput(emp.phone);
-    setEmpRoleKey(emp.roleKey);
-    setAddEmpOpen(true);
-  };
-
-  const handleSaveEmployeeModal = async () => {
-    const trimmedName = empNameInput.trim();
-    const trimmedPhone = empPhoneInput.trim();
-    if (!trimmedName || trimmedPhone.length < 8) {
-      showToast("Işgäriň adyny we telefon belgisini dogry giriziň", "error");
-      return;
-    }
-    const roleLabel =
-      ASSIGNABLE_ROLES.find((r) => r.key === empRoleKey)?.label ||
-      ROLE_LABELS[empRoleKey];
-
-    if (editingEmp) {
-      const nameParts = trimmedName.split(/\s+/);
-      const first_name = nameParts[0] || trimmedName;
-      const last_name = nameParts.slice(1).join(" ");
-      try {
-        await updateEmpMutation.mutateAsync({
-          id: editingEmp.id,
-          first_name,
-          last_name,
-          phone_number: trimmedPhone,
-        });
-        updateEmployee(editingEmp.id, {
-          fullName: trimmedName,
-          phone: trimmedPhone,
-          roleKey: empRoleKey,
-          roleLabel,
-        });
-        showToast(`${trimmedName} maglumatlary täzelendi`, "success");
-        setAddEmpOpen(false);
-      } catch (err: any) {
-        const msg =
-          err?.response?.data?.detail ||
-          err?.response?.data?.phone_number?.[0] ||
-          "Işgär maglumatlaryny täzeläp bolmady";
-        showToast(msg, "error");
-      }
-      return;
-    }
-
-    try {
-      const res = await createEmpMutation.mutateAsync({
-        fullName: trimmedName,
-        phone: trimmedPhone,
-        roleKey: empRoleKey,
-        roleLabel,
-      });
-      if (res.employee) {
-        addEmployee({
-          fullName: res.employee.fullName || trimmedName,
-          phone: res.employee.phone || trimmedPhone,
-          roleKey: res.employee.roleKey || empRoleKey,
-          roleLabel: res.employee.roleLabel || roleLabel,
-        });
-      }
-      setAddEmpOpen(false);
-      if (res.temporaryPassword) {
-        setCreatedCredentials({
-          fullName: res.employee?.fullName || trimmedName,
-          phone: res.employee?.phone || trimmedPhone,
-          temporaryPassword: res.temporaryPassword,
-        });
-      } else {
-        showToast(`${trimmedName} sanawa goşuldy`, "success");
-      }
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.detail ||
-        err?.response?.data?.phone?.[0] ||
-        "Täze işgär goşup bolmady";
-      showToast(msg, "error");
-    }
-  };
-
-  const handleCreateCustomRoleSubmit = () => {
-    if (!newRoleName.trim()) {
-      showToast("Täze rol ýa-da panel adyny giriziň", "error");
-      return;
-    }
-    const created = createCustomRole(newRoleName.trim(), newRolePerms);
-    createRoleMutation.mutate({
-      name: created.name,
-      permissions: created.permissions,
+  const configMutation = useMutation({ mutationFn: patchBossDashboardConfigApi });
+  const saveConfig = (next: BossDashboardConfigPayload) => {
+    const previous = { chartType, widgets };
+    setConfig(next);
+    configMutation.mutate(next, {
+      onError: (err) => {
+        setConfig(previous);
+        showToast(apiErrorText(err, "Esasy sahypany üýtgedip bolmady"), "error");
+      },
     });
-    setNewRoleName("");
-    setNewRolePerms({ ...EMPTY_PERMS });
-    setCreateRoleOpen(false);
-    showToast(`"${created.name}" üstünlikli döredildi`, "success");
   };
 
-  const leftWidgets: { key: keyof BossDashboardWidgets; label: string }[] = [
-    { key: "salesChart", label: "Satuw & Logo Tiger diagramma" },
-    { key: "attendanceTable", label: "Gündelik gelip-gitmek" },
-    { key: "profitKpi", label: "Arassa girdeji & Marža" },
-  ];
+  const saveAccess = () =>
+    run(async () => {
+      if (!target) return;
+      const res =
+        target.type === "role"
+          ? await saveBossRoleAccessApi(target.id, draft)
+          : await saveBossEmployeeAccessApi(target.id, {
+              access: draft,
+              panelTitle: panelTitle.trim() || undefined,
+            });
+      const password = (res as { temporaryPassword?: string }).temporaryPassword;
+      if (password && targetEmployee) {
+        setCredentials({
+          fullName: targetEmployee.fullName,
+          phone: targetEmployee.phone,
+          temporaryPassword: password,
+        });
+      }
+      if (!res.access) {
+        showToast(
+          "Serwer diňe umumy rugsatlary saklady. Bölüm boýunça rugsat backend täzelenenden soň işlär.",
+          "warning"
+        );
+        return;
+      }
+      return isAwaiting
+        ? `${targetName} indi ulgama girip bilýär`
+        : `${targetName}: rugsatlar saklandy`;
+    });
 
-  const rightWidgets: { key: keyof BossDashboardWidgets; label: string }[] = [
-    { key: "gpsMap", label: "Real-time GPS karta" },
-    { key: "directivesBox", label: "Görkezme bermek blogy" },
-    { key: "hrVacancies", label: "Kadrlar & Wakansiýa" },
-  ];
-
-  const toggleDraftPerm = (key: RbacPermissionKey) => {
-    setDraftPerms((prev) => ({ ...prev, [key]: !prev[key] }));
+  const submitEmployee = (values: EmployeeFormValues) => {
+    const editing = form?.employee;
+    run(async () => {
+      if (!editing) {
+        if (!values.roleKey) return;
+        const res = await createBossQuickEmployeeApi({
+          ...values,
+          roleKey: values.roleKey,
+          roleLabel: ROLE_LABELS[values.roleKey],
+        });
+        setForm(null);
+        setTarget({ type: "employee", id: res.employee.id });
+        if (res.temporaryPassword) {
+          setCredentials({
+            fullName: res.employee.fullName,
+            phone: res.employee.phone,
+            temporaryPassword: res.temporaryPassword,
+          });
+        }
+        return `${values.fullName} goşuldy. Indi panelini barlaň.`;
+      }
+      if (values.fullName !== editing.fullName || values.phone !== editing.phone) {
+        const [first, ...last] = values.fullName.split(/\s+/);
+        await updateStaffMemberApi(editing.id, {
+          first_name: first,
+          last_name: last.join(" "),
+          phone_number: values.phone,
+        });
+      }
+      const managerChanged = values.managerId !== managerOf(editing, employees);
+      if (values.roleKey && (values.roleKey !== editing.roleKey || managerChanged)) {
+        await assignBossEmployeeApi(editing.id, {
+          roleKey: values.roleKey,
+          managerId: values.managerId,
+        });
+      }
+      setForm(null);
+      return `${values.fullName}: maglumatlar täzelendi`;
+    });
   };
 
-  return (
-    <View className="gap-5">
-      <View className="flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <View className="flex-1">
-          <Text className="text-[22px] md:text-[24px] font-bold text-slate-ink tracking-tight">
-            Dolandyryş Merkezi — Panel, Rollaryň we Hukuklaryň Gözegçiligi
-          </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
-            Başlyk paneliniň diagrammalaryny sazlamak, rollary açyp-öçürmek, täze panel döretmek we işgär hukuklaryny (RBAC) dolandyrmak.
-          </Text>
-        </View>
+  if (rolesQuery.isError || employeesQuery.isError) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          rolesQuery.refetch();
+          employeesQuery.refetch();
+        }}
+      />
+    );
+  }
+  if (!rolesQuery.data || !employeesQuery.data) {
+    return <LoadingState label="Işgärler we rugsatlar ýüklenýär..." />;
+  }
 
-        <View className="flex-row flex-wrap items-center gap-2.5">
-          <Button
-            label="Täze işgär goş"
-            variant="secondary"
-            size="sm"
-            icon={<Plus size={15} color="#1E293B" />}
-            onPress={handleOpenAddEmp}
-          />
-          <Button
-            label="Täze Rol / Panel döret"
-            size="sm"
-            icon={<Plus size={15} color="#FFFFFF" />}
-            onPress={() => setCreateRoleOpen(true)}
-          />
-        </View>
+  const q = (search || globalSearch).trim().toLowerCase();
+  const matching = [...waiting, ...employees.filter((e) => !waiting.includes(e))].filter(
+    (e) =>
+      !q ||
+      [e.fullName, e.roleLabel, e.phone, e.panelTitle ?? ""].some((v) => v.toLowerCase().includes(q))
+  );
+  const visible = showAll || q ? matching : matching.slice(0, VISIBLE_EMPLOYEES);
+  const activeCount = employees.filter((e) => e.active).length;
+  const customRoles = roles.filter((r) => r.isCustom);
+
+  // One person or role at a time, in place of the lists.
+  const composer = target && targetName && (
+    <View ref={scrollToTop} className="gap-3 lg:gap-4">
+      <View className="flex-row">
+        <Button
+          label="Işgärler sanawyna"
+          variant="secondary"
+          icon={<ArrowLeft size={15} color="#1E293B" />}
+          onPress={() => setTarget(null)}
+        />
       </View>
-
-      <View className="flex-row flex-wrap gap-4">
-        <Card className="flex-1 min-w-[205px]">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
-              Aktiw rollar & paneller
-            </Text>
-            <Users size={17} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            {activeRolesCount} / {roles.length} açyk
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
-            Özbaşdak panel döredip bolýar
-          </Text>
-        </Card>
-
-        <Card className="flex-1 min-w-[205px]">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
-              Jemi işgärler
-            </Text>
-            <Users size={17} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            {employees.length} işgär
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
-            {activeEmployeesCount} aktiw • {probationCount} synag möhletinde
-          </Text>
-        </Card>
-
-        <Card className="flex-1 min-w-[205px]">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
-              Esasy panel widžetleri
-            </Text>
-            <LayoutGrid size={17} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            {enabledWidgetsCount} / 6 açyk
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
-            Diagramma: {CHART_TYPE_LABELS[chartType]}
-          </Text>
-        </Card>
-
-        <Card className="flex-1 min-w-[205px]">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
-              Hukuk goragy (RBAC)
-            </Text>
-            <Shield size={17} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            100% Aktiw
-          </Text>
-          <Text className="text-[12px] text-slate-muted mt-1">
-            Logo Tiger & Kassa gözegçilikde
-          </Text>
-        </Card>
-      </View>
-
-      <View className="flex-col lg:flex-row gap-5 items-stretch">
-        <View className="w-full lg:flex-[54] gap-5">
-          <Card className="gap-3">
+      <Card className="gap-4">
+        <View className="flex-row items-start justify-between flex-wrap gap-3">
+          <View className="flex-1 min-w-[220px]">
             <Text className="text-[16px] font-semibold text-slate-ink">
-              Rollaryň we Panelleriň Dolandyryşy (Aç / Öçür)
+              {targetName}
             </Text>
-
-            <View className="flex-row items-center gap-5 border-b border-slate-border">
-              <Pressable
-                onPress={() => setRoleTab("all")}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: roleTab === "all" }}
-                className={`pb-2.5 border-b-2 ${
-                  roleTab === "all" ? "border-brand" : "border-transparent"
-                }`}
-              >
-                <Text
-                  className={`text-[12.5px] ${
-                    roleTab === "all"
-                      ? "font-semibold text-brand"
-                      : "font-medium text-slate-muted"
-                  }`}
-                >
-                  Rollar & Paneller ({roles.length})
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setRoleTab("custom")}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: roleTab === "custom" }}
-                className={`pb-2.5 border-b-2 ${
-                  roleTab === "custom" ? "border-brand" : "border-transparent"
-                }`}
-              >
-                <Text
-                  className={`text-[12.5px] ${
-                    roleTab === "custom"
-                      ? "font-semibold text-brand"
-                      : "font-medium text-slate-muted"
-                  }`}
-                >
-                  Öz döreden panellerim ({customRolesCount})
-                </Text>
-              </Pressable>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="min-w-[540px] flex-1">
-                <View className="flex-row items-center bg-slate-canvas px-3 py-2 rounded-[8px] mb-1">
-                  <Text className="flex-[1.5] text-[11.5px] font-semibold text-slate-600">
-                    Rol / Panel
-                  </Text>
-                  <Text className="w-[110px] text-[11.5px] font-semibold text-slate-600">
-                    Işgärler
-                  </Text>
-                  <Text className="w-[88px] text-[11.5px] font-semibold text-slate-600">
-                    Hukuklar
-                  </Text>
-                  <Text className="w-[112px] text-[11.5px] font-semibold text-slate-600">
-                    Status (Aç/Öçür)
-                  </Text>
-                  <Text className="w-[64px] text-right text-[11.5px] font-semibold text-slate-600">
-                    Hereket
-                  </Text>
-                </View>
-
-                {visibleRoles.map((role) => {
-                  const isSelected =
-                    selectedTarget.type === "role" &&
-                    selectedTarget.roleId === role.id;
-                  return (
-                    <Pressable
-                      key={role.id}
-                      onPress={() => selectRole(role.id)}
-                      className={`flex-row items-center px-3 py-2.5 border-b border-slate-100 border-l-[3px] ${
-                        isSelected
-                          ? "bg-brand-light/70 border-l-brand"
-                          : "bg-white border-l-transparent"
-                      }`}
-                    >
-                      <Text
-                        className="flex-[1.5] text-[12.5px] font-semibold text-slate-ink pr-2"
-                        numberOfLines={1}
-                      >
-                        {role.name}
-                      </Text>
-                      <Text
-                        className="w-[110px] text-[12px] text-slate-600 pr-1"
-                        numberOfLines={1}
-                      >
-                        {role.staffSummary}
-                      </Text>
-                      <Text className="w-[88px] text-[12px] text-slate-600">
-                        {role.grantedCount} / {role.totalPermissions} hukuk
-                      </Text>
-                      <View className="w-[112px] flex-row items-center gap-2">
-                        <PillSwitch
-                          value={role.enabled}
-                          disabled={role.roleKey === "BOSS"}
-                          accessibilityLabel={`${role.name} status`}
-                          onToggle={() =>
-                            handleToggleRole(role.id, role.name, role.enabled)
-                          }
-                        />
-                        {!role.enabled && (
-                          <Text className="text-[11px] font-medium text-slate-muted">
-                            Öçürilen
-                          </Text>
-                        )}
-                      </View>
-                      <View className="w-[64px] items-end">
-                        <Pressable
-                          onPress={() => selectRole(role.id)}
-                          accessibilityRole="button"
-                          className={`px-2.5 py-1 rounded-[7px] border ${
-                            isSelected
-                              ? "border-brand bg-white"
-                              : "border-brand/40 bg-white active:bg-brand-light"
-                          }`}
-                        >
-                          <Text className="text-[11.5px] font-semibold text-brand">
-                            Sazla
-                          </Text>
-                        </Pressable>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
-          </Card>
-
-          <Card className="gap-4">
-            <View className="flex-row items-center justify-between flex-wrap gap-2">
-              <Text className="text-[16px] font-semibold text-slate-ink">
-                Başlyk Panelini Sazlamak (Widžetler we Diagrammalar)
-              </Text>
-              <View className="bg-slate-canvas border border-slate-border px-2.5 py-1 rounded-full">
-                <Text className="text-[11px] font-medium text-slate-muted">
-                  Esasy sahypada görünýänler
-                </Text>
-              </View>
-            </View>
-
-            <View className="gap-2">
-              <Text className="text-[12px] font-medium text-slate-600">
-                Diagramma görnüşi:
-              </Text>
-              <View className="flex-row flex-wrap gap-2.5">
-                {(
-                  [
-                    {
-                      key: "bar" as BossChartType,
-                      label: "Sütün (Bar)",
-                      icon: (c: string) => <BarChart3 size={14} color={c} />,
-                    },
-                    {
-                      key: "line" as BossChartType,
-                      label: "Çyzyk (Line)",
-                      icon: (c: string) => <TrendingUp size={14} color={c} />,
-                    },
-                    {
-                      key: "pie" as BossChartType,
-                      label: "Tegelek (Pie)",
-                      icon: (c: string) => <PieChart size={14} color={c} />,
-                    },
-                  ]
-                ).map((item) => {
-                  const active = chartType === item.key;
-                  return (
-                    <Pressable
-                      key={item.key}
-                      onPress={() => handleSelectChartType(item.key)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      className={`flex-1 min-w-[120px] flex-row items-center justify-center gap-2 py-2.5 px-3 rounded-[9px] border ${
-                        active
-                          ? "border-brand bg-brand-light"
-                          : "border-slate-border bg-white active:bg-slate-50"
-                      }`}
-                    >
-                      {item.icon(active ? "#991B1B" : "#475569")}
-                      <Text
-                        className={`text-[12.5px] ${
-                          active
-                            ? "font-semibold text-brand"
-                            : "font-medium text-slate-700"
-                        }`}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View className="flex-col sm:flex-row gap-3 pt-1">
-              <View className="flex-1 gap-3">
-                {leftWidgets.map((w) => (
-                  <Pressable
-                    key={w.key}
-                    onPress={() => handleToggleWidget(w.key, w.label)}
-                    className="flex-row items-center gap-2.5"
-                  >
-                    <PillSwitch
-                      value={widgets[w.key]}
-                      accessibilityLabel={w.label}
-                      onToggle={() => handleToggleWidget(w.key, w.label)}
-                    />
-                    <Text className="text-[12.5px] font-medium text-slate-700 flex-1">
-                      {w.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <View className="flex-1 gap-3">
-                {rightWidgets.map((w) => (
-                  <Pressable
-                    key={w.key}
-                    onPress={() => handleToggleWidget(w.key, w.label)}
-                    className="flex-row items-center gap-2.5"
-                  >
-                    <PillSwitch
-                      value={widgets[w.key]}
-                      accessibilityLabel={w.label}
-                      onToggle={() => handleToggleWidget(w.key, w.label)}
-                    />
-                    <Text className="text-[12.5px] font-medium text-slate-700 flex-1">
-                      {w.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          </Card>
-        </View>
-
-        <View className="w-full lg:flex-[46] gap-5">
-          <Card className="gap-3">
-            <View className="flex-row items-center justify-between flex-wrap gap-2">
-              <Text className="text-[15.5px] font-semibold text-slate-ink">
-                Işgärler Sanawy we Çalt Dolandyryş ({employees.length})
-              </Text>
-              <View className="flex-row items-center gap-2">
-                <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[8px] px-2.5 h-8 w-[170px]">
-                  <Search size={13} color="#94A3B8" />
-                  <TextInput
-                    value={empSearch}
-                    onChangeText={setEmpSearch}
-                    placeholder="Işgär ady ýa-da rol gözle..."
-                    placeholderTextColor="#94A3B8"
-                    className="flex-1 ml-1.5 text-[11.5px] text-slate-ink outline-none"
-                  />
-                </View>
-                <Pressable
-                  onPress={handleOpenAddEmp}
-                  accessibilityRole="button"
-                  className="flex-row items-center gap-1 bg-brand active:bg-brand-hover rounded-[8px] px-2.5 h-8"
-                >
-                  <Plus size={13} color="#FFFFFF" />
-                  <Text className="text-[12px] font-semibold text-white">Goş</Text>
-                </Pressable>
-              </View>
-            </View>
-
-            <View className="divide-y divide-slate-100">
-              {filteredEmployees.slice(0, 5).map((emp, idx) => {
-                const isSelectedEmp =
-                  (selectedTarget.type === "employee" &&
-                    selectedTarget.employeeId === emp.id) ||
-                  (selectedTarget.type === "role" &&
-                    selectedTarget.roleId === "role-kommersiya" &&
-                    idx === 0 &&
-                    emp.roleKey === "KOMMERSIYA_DIR");
-
-                return (
-                  <View
-                    key={emp.id}
-                    className={`flex-row items-center justify-between gap-2 px-2.5 py-2.5 rounded-[8px] ${
-                      isSelectedEmp ? "bg-brand-light/70" : "bg-white"
-                    }`}
-                  >
-                    <View className="flex-row items-center gap-2.5 flex-1 min-w-0">
-                      <Avatar name={emp.fullName} size="sm" />
-                      <Text
-                        className="text-[12.5px] font-semibold text-slate-ink flex-shrink"
-                        numberOfLines={1}
-                      >
-                        {emp.fullName}
-                      </Text>
-                      <View
-                        className={`px-2 py-0.5 rounded-full ${
-                          emp.accentPill
-                            ? "bg-brand-soft"
-                            : "bg-slate-100 border border-slate-200/80"
-                        }`}
-                      >
-                        <Text
-                          className={`text-[10.5px] font-semibold ${
-                            emp.accentPill ? "text-brand" : "text-slate-600"
-                          }`}
-                          numberOfLines={1}
-                        >
-                          {emp.roleLabel}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View className="flex-row items-center gap-2">
-                      <PillSwitch
-                        value={emp.active}
-                        accessibilityLabel={`${emp.fullName} aktiw ýagdaýy`}
-                        onToggle={() => handleToggleEmployee(emp)}
-                      />
-                      <Pressable
-                        onPress={() => handleOpenEditEmp(emp)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${emp.fullName} üýtget`}
-                        className="w-7 h-7 rounded-[7px] border border-slate-border bg-white items-center justify-center active:bg-slate-50"
-                      >
-                        <Pencil size={13} color="#475569" />
-                      </Pressable>
-                      <Pressable
-                        onPress={() =>
-                          selectEmployeeOverride(
-                            emp.id,
-                            emp.fullName,
-                            emp.roleLabel
-                          )
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel={`${emp.fullName} hukuklary`}
-                        className={`w-7 h-7 rounded-[7px] border items-center justify-center ${
-                          selectedTarget.type === "employee" &&
-                          selectedTarget.employeeId === emp.id
-                            ? "border-brand bg-brand-light"
-                            : "border-slate-border bg-white active:bg-slate-50"
-                        }`}
-                      >
-                        <KeyRound
-                          size={13}
-                          color={
-                            selectedTarget.type === "employee" &&
-                            selectedTarget.employeeId === emp.id
-                              ? "#991B1B"
-                              : "#475569"
-                          }
-                        />
-                      </Pressable>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-
-            <View className="flex-row items-center justify-between pt-2 border-t border-slate-100">
-              <Text className="text-[12px] text-slate-muted">
-                {activeEmployeesCount} aktiw • {disabledEmployeesCount} öçürilen
-              </Text>
-              <Pressable
-                onPress={() => setAllEmpOpen(true)}
-                accessibilityRole="button"
-                className="flex-row items-center gap-1 py-1"
-              >
-                <Text className="text-[12.5px] font-semibold text-brand">
-                  Ähli işgärleri aç
-                </Text>
-                <ArrowRight size={14} color="#991B1B" />
-              </Pressable>
-            </View>
-          </Card>
-
-          <Card className="gap-4">
-            <View className="flex-row items-center justify-between flex-wrap gap-2">
-              <Text className="text-[16px] font-semibold text-slate-ink">
-                Hukuklar Matrisasy (RBAC)
-              </Text>
-              <View className="bg-brand-light border border-brand-soft px-3 py-1 rounded-full">
-                <Text className="text-[11.5px] font-semibold text-brand">
-                  {activeTargetBadgeLabel}
-                </Text>
-              </View>
-            </View>
-
-            <View className="flex-col sm:flex-row gap-3">
-              <View className="flex-1 gap-2.5">
-                {RBAC_LEFT_PERMISSIONS.map((perm) => (
-                  <Pressable
-                    key={perm.key}
-                    onPress={() => toggleDraftPerm(perm.key)}
-                    className="flex-row items-center gap-2.5"
-                  >
-                    <PillSwitch
-                      value={draftPerms[perm.key]}
-                      accessibilityLabel={perm.label}
-                      onToggle={() => toggleDraftPerm(perm.key)}
-                    />
-                    <Text className="text-[12.5px] font-medium text-slate-700 flex-1">
-                      {perm.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <View className="flex-1 gap-2.5">
-                {RBAC_RIGHT_PERMISSIONS.map((perm) => (
-                  <Pressable
-                    key={perm.key}
-                    onPress={() => toggleDraftPerm(perm.key)}
-                    className="flex-row items-center gap-2.5"
-                  >
-                    <PillSwitch
-                      value={draftPerms[perm.key]}
-                      accessibilityLabel={perm.label}
-                      onToggle={() => toggleDraftPerm(perm.key)}
-                    />
-                    <Text className="text-[12.5px] font-medium text-slate-700 flex-1">
-                      {perm.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-
-            <View className="flex-row gap-2.5 pt-1">
-              <View className="flex-1">
-                <Button
-                  label="Ýatda sakla"
-                  size="sm"
-                  icon={<Check size={14} color="#FFFFFF" />}
-                  onPress={handleSaveMatrix}
-                  fullWidth
-                />
-              </View>
-              <View className="flex-1">
-                <Button
-                  label="Kopiýala"
-                  variant="secondary"
-                  size="sm"
-                  onPress={handleCloneSelectedRole}
-                  fullWidth
-                />
-              </View>
-              <View className="flex-1">
-                <Button
-                  label="Poz"
-                  variant="secondary"
-                  size="sm"
-                  onPress={handleRequestDeleteRole}
-                  fullWidth
-                />
-              </View>
-            </View>
-          </Card>
-        </View>
-      </View>
-
-      <ModalSheet
-        visible={addEmpOpen}
-        title={editingEmp ? "Işgär maglumatlaryny üýtget" : "Täze işgär goş"}
-        subtitle="Işgäriň ady, telefon belgisi we panel roly"
-        onClose={() => setAddEmpOpen(false)}
-      >
-        <View className="gap-3.5">
-          <View>
-            <Text className="text-[12px] font-medium text-slate-600 mb-1">
-              Ady, familiýasy
+            <Text className="text-[13px] text-slate-muted mt-0.5">
+              {targetEmployee
+                ? `${summary.sections} bölüm açyk. Diňe şu işgäre degişli. "Üýtgetmek" täze ýazgy goşmagy hem açýar.`
+                : targetRole?.isCustom
+                ? `${summary.sections} bölüm açyk. Işgärlere panel berende nusga hökmünde ulanylýar.`
+                : `${summary.sections} bölüm açyk. Şahsy paneli ýok ähli işgärlere degişli. "Üýtgetmek" täze ýazgy goşmagy hem açýar.`}
             </Text>
-            <TextInput
-              value={empNameInput}
-              onChangeText={setEmpNameInput}
-              placeholder="Meselem: Batyr Kakajanow"
-              placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
-            />
           </View>
-
-          <View>
-            <Text className="text-[12px] font-medium text-slate-600 mb-1">
-              Telefon belgi
-            </Text>
-            <TextInput
-              value={empPhoneInput}
-              onChangeText={setEmpPhoneInput}
-              placeholder="+993 65 12-34-56"
-              placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
-            />
-          </View>
-
-          <View>
-            <Text className="text-[12px] font-medium text-slate-600 mb-1.5">
-              Rol / Panel
-            </Text>
             <View className="flex-row flex-wrap gap-2">
-              {ASSIGNABLE_ROLES.map((r) => {
-                const active = r.key === empRoleKey;
-                return (
-                  <Pressable
-                    key={r.key}
-                    onPress={() => setEmpRoleKey(r.key)}
-                    className={`px-3 py-1.5 rounded-[8px] border ${
-                      active
-                        ? "bg-brand-light border-brand"
-                        : "bg-slate-canvas border-slate-border"
-                    }`}
-                  >
-                    <Text
-                      className={`text-[12px] font-medium ${
-                        active ? "text-brand font-semibold" : "text-slate-700"
-                      }`}
-                    >
-                      {r.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <Button
-            label={editingEmp ? "Üýtgeşmeleri ýatda sakla" : "Işgäri goş"}
-            onPress={handleSaveEmployeeModal}
-            fullWidth
-          />
-        </View>
-      </ModalSheet>
-
-      <ModalSheet
-        visible={createRoleOpen}
-        title="Täze Rol / Panel döret"
-        subtitle="Özbaşdak panel adyny we başlangyç hukuklaryny saýlaň"
-        onClose={() => setCreateRoleOpen(false)}
-      >
-        <View className="gap-4">
-          <View>
-            <Text className="text-[12px] font-medium text-slate-600 mb-1">
-              Rol ýa-da Panel ady
-            </Text>
-            <TextInput
-              value={newRoleName}
-              onChangeText={setNewRoleName}
-              placeholder="Meselem: Marketing & SMM Paneli"
-              placeholderTextColor="#94A3B8"
-              className="border border-slate-border rounded-[10px] px-3 h-11 text-[13px] text-slate-ink bg-white outline-none"
-            />
-          </View>
-
-          <View className="gap-2">
-            <Text className="text-[12px] font-semibold text-slate-ink">
-              Başlangyç hukuklar (RBAC)
-            </Text>
-            {[...RBAC_LEFT_PERMISSIONS, ...RBAC_RIGHT_PERMISSIONS].map((p) => (
-              <Pressable
-                key={p.key}
-                onPress={() =>
-                  setNewRolePerms((prev) => ({
-                    ...prev,
-                    [p.key]: !prev[p.key],
-                  }))
-                }
-                className="flex-row items-center gap-2.5 py-0.5"
-              >
-                <PillSwitch
-                  value={newRolePerms[p.key]}
-                  accessibilityLabel={p.label}
-                  onToggle={() =>
-                    setNewRolePerms((prev) => ({
-                      ...prev,
-                      [p.key]: !prev[p.key],
-                    }))
+              {targetRole?.isCustom && (
+                <Button label="Roly poz" variant="secondary" onPress={() => setDeleting(targetRole)} />
+              )}
+              {targetEmployee && (targetEmployee.accessOverride || targetEmployee.permissionsOverride) && targetEmployee.roleKey ? (
+                <Button
+                  label="Rolyň paneline gaýtar"
+                  variant="secondary"
+                  onPress={() =>
+                    run(async () => {
+                      await resetBossEmployeeAccessApi(targetEmployee.id);
+                      return `${targetEmployee.fullName}: rolunyň rugsatlaryna gaýtaryldy`;
+                    })
                   }
                 />
-                <Text className="text-[12.5px] text-slate-700">{p.label}</Text>
+              ) : null}
+              {changed && (
+                <Button
+                  label="Ýatyr"
+                  variant="secondary"
+                  onPress={() => {
+                    setDraft(saved);
+                    setPanelTitle(savedTitle);
+                  }}
+                />
+              )}
+              <Button
+                label={isAwaiting ? "Paneli ber" : "Rugsatlary sakla"}
+                disabled={(!changed && !isAwaiting) || summary.sections === 0}
+                loading={action.isPending}
+                onPress={saveAccess}
+              />
+            </View>
+        </View>
+
+        {targetEmployee && (
+          <View className="flex-col lg:flex-row lg:items-end gap-3">
+            <View className="w-full lg:w-[300px]">
+              <Text className="text-[12px] font-medium text-slate-600 mb-1">Paneliň ady (hökman däl)</Text>
+              <TextInput
+                value={panelTitle}
+                onChangeText={setPanelTitle}
+                placeholder={targetEmployee.roleLabel}
+                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Paneliň ady"
+                className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
+              />
+            </View>
+            {customRoles.length > 0 && (
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Text className="text-[13px] text-slate-600">Nusgadan al:</Text>
+                {customRoles.map((r) => (
+                  <Button
+                    key={r.id}
+                    label={r.name}
+                    variant="secondary"
+                    onPress={() => setDraft(roleAccess(r))}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
+        <AccessComposer key={target.id} access={draft} onChange={setDraft} />
+
+        {(changed || isAwaiting) && summary.sections > 0 && (
+          <Button
+            label={isAwaiting ? "Paneli ber" : "Rugsatlary sakla"}
+            loading={action.isPending}
+            onPress={saveAccess}
+          />
+        )}
+      </Card>
+    </View>
+  );
+
+  return (
+    <View className="gap-3 lg:gap-4">
+      {composer || (
+        <>
+      <View className="flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <View className="flex-1">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
+            Işgärler we rugsatlar
+          </Text>
+          <Text className="text-[14px] text-slate-muted mt-1">
+            Her işgäriň panelini, bölümlerini we kime tabyndygyny diňe siz kesgitleýärsiňiz.
+          </Text>
+        </View>
+        <View className="flex-row flex-wrap items-center gap-2.5">
+          <Button
+            label="Täze rol"
+            variant="secondary"
+            icon={<Plus size={15} color="#1E293B" />}
+            onPress={() => setRoleName("")}
+          />
+          <Button
+            label="Täze işgär"
+            icon={<Plus size={15} color="#FFFFFF" />}
+            onPress={() => setForm({ employee: null })}
+          />
+        </View>
+      </View>
+
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
+        <Stat
+          label="Işgärler"
+          value={`${employees.length}`}
+          note={`${activeCount} açyk, ${employees.length - activeCount} öçürilen`}
+        />
+        <Stat
+          label="Panel garaşýan"
+          value={`${waiting.length}`}
+          note="HR goşdy, heniz girip bilmeýär"
+        />
+        <Stat
+          label="Şahsy panelli"
+          value={`${employees.filter((e) => e.accessOverride || e.permissionsOverride).length}`}
+          note="Rolundan tapawutly rugsatly"
+        />
+        <Stat
+          label="Rollar"
+          value={`${roles.length}`}
+          note={`${roles.filter((r) => r.enabled).length} açyk, ${customRoles.length} siziň döredeniňiz`}
+        />
+      </View>
+
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-stretch">
+        <Card className="gap-3">
+          <View className="flex-row items-center justify-between flex-wrap gap-2">
+            <Text className="text-[16px] font-semibold text-slate-ink">Işgärler</Text>
+            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-2.5 h-11 lg:h-9 w-full sm:w-[220px]">
+              <Search size={14} color="#64748B" />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Ady, roly ýa telefony"
+                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Işgär gözle"
+                className="flex-1 min-w-0 ml-1.5 text-[14px] text-slate-ink outline-none"
+              />
+            </View>
+          </View>
+
+          <View>
+            {visible.length === 0 && <EmptyState title="Beýle işgär tapylmady" />}
+            {visible.map((emp) => {
+              const isWaiting = emp.accessStatus === "awaiting_boss";
+              return (
+                <View
+                  key={emp.id}
+                  className="crm-row flex-row items-center gap-2 px-2 py-1 border-b border-slate-100"
+                >
+                  <Avatar name={emp.fullName} size="sm" />
+                  <View className="flex-1 min-w-0">
+                    <Text className="text-[14px] font-medium text-slate-ink" numberOfLines={1}>
+                      {emp.fullName}
+                    </Text>
+                    <Text className="text-[12px] text-slate-muted" numberOfLines={1}>
+                      {emp.panelTitle || emp.roleLabel}
+                    </Text>
+                  </View>
+                  {isWaiting ? (
+                    <Badge label="Panel garaşýar" variant="warning" />
+                  ) : (
+                    <PillSwitch
+                      value={emp.active}
+                      accessibilityLabel={`${emp.fullName}: ulgama girişi`}
+                      onToggle={() =>
+                        run(async () => {
+                          await toggleBossQuickEmployeeStatusApi(emp.id, !emp.active);
+                          return `${emp.fullName}: giriş ${emp.active ? "ýapyldy" : "açyldy"}`;
+                        })
+                      }
+                    />
+                  )}
+                  <Pressable
+                    onPress={() => setForm({ employee: emp })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${emp.fullName}: maglumatlaryny üýtget`}
+                    className="w-11 h-11 lg:w-9 lg:h-9 rounded-[8px] items-center justify-center active:bg-slate-100"
+                  >
+                    <Pencil size={15} color="#475569" />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setTarget({ type: "employee", id: emp.id })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${emp.fullName}: paneli we rugsatlary`}
+                    className="w-11 h-11 lg:w-9 lg:h-9 rounded-[8px] items-center justify-center active:bg-slate-100"
+                  >
+                    <KeyRound size={15} color="#991B1B" />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+          {!q && matching.length > VISIBLE_EMPLOYEES && (
+            <Button
+              label={showAll ? "Gysgalt" : `Hemmesini görkez (${matching.length})`}
+              variant="secondary"
+              onPress={() => setShowAll((v) => !v)}
+            />
+          )}
+        </Card>
+
+        <Card className="gap-3">
+          <Text className="text-[16px] font-semibold text-slate-ink">Rollar</Text>
+          <View>
+            {roles.map((r) => {
+              const { sections } = accessSummary(roleAccess(r));
+              return (
+                <View
+                  key={r.id}
+                  className="crm-row flex-row items-center gap-2 px-2 py-1 border-b border-slate-100"
+                >
+                  <View className="flex-1 min-w-0">
+                    <Text className="text-[14px] font-medium text-slate-ink" numberOfLines={1}>
+                      {r.name}
+                    </Text>
+                    <Text className="text-[12px] text-slate-muted" numberOfLines={1}>
+                      {sections} bölüm{r.isCustom ? ", nusga" : `, ${r.staffSummary}`}
+                    </Text>
+                  </View>
+                  {!r.isCustom && (
+                    <PillSwitch
+                      value={r.enabled}
+                      accessibilityLabel={`${r.name}: açyk`}
+                      onToggle={() =>
+                        run(async () => {
+                          await toggleBossRbacRoleApi(r.id, !r.enabled);
+                          return `${r.name} ${r.enabled ? "ýapyldy" : "açyldy"}`;
+                        })
+                      }
+                    />
+                  )}
+                  <Pressable
+                    onPress={() => setTarget({ type: "role", id: r.id })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${r.name}: rugsatlary`}
+                    className="w-11 h-11 lg:w-9 lg:h-9 rounded-[8px] items-center justify-center active:bg-slate-100"
+                  >
+                    <KeyRound size={15} color="#991B1B" />
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        </Card>
+      </View>
+
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-stretch">
+        <Card className="gap-2">
+          <Text className="text-[16px] font-semibold text-slate-ink">Kim kime tabyn</Text>
+          <ReportingLines
+            bossName={bossName}
+            employees={employees.filter((e) => e.accessStatus !== "awaiting_boss")}
+            onEdit={(employee) => setForm({ employee })}
+          />
+        </Card>
+
+        <Card className="gap-3">
+          <Text className="text-[16px] font-semibold text-slate-ink">Siziň esasy sahypaňyz</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {(Object.keys(CHART_TYPE_LABELS) as BossChartType[]).map((key) => (
+              <Pressable
+                key={key}
+                onPress={() => saveConfig({ chartType: key, widgets })}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: chartType === key }}
+                className={`flex-1 min-w-[110px] items-center justify-center min-h-[44px] lg:min-h-[36px] px-3 rounded-[8px] border ${
+                  chartType === key ? "border-brand bg-brand-light" : "border-slate-border bg-white"
+                }`}
+              >
+                <Text
+                  className={`text-[13px] ${
+                    chartType === key ? "font-semibold text-brand" : "text-slate-700"
+                  }`}
+                >
+                  {CHART_TYPE_LABELS[key]}
+                </Text>
               </Pressable>
             ))}
           </View>
-
-          <Button
-            label="Paneli döret"
-            icon={<Plus size={15} color="#FFFFFF" />}
-            onPress={handleCreateCustomRoleSubmit}
-            fullWidth
-          />
-        </View>
-      </ModalSheet>
-
-      <ModalSheet
-        visible={allEmpOpen}
-        title={`Ähli işgärler (${employees.length})`}
-        subtitle={`${activeEmployeesCount} aktiw • ${disabledEmployeesCount} öçürilen`}
-        onClose={() => setAllEmpOpen(false)}
-      >
-        <View className="gap-2.5">
-          {employees.map((emp) => (
-            <View
-              key={emp.id}
-              className="flex-row items-center justify-between gap-2 p-2.5 rounded-[10px] border border-slate-border bg-white"
-            >
-              <View className="flex-row items-center gap-2.5 flex-1">
-                <Avatar name={emp.fullName} size="sm" />
-                <View className="flex-1">
-                  <Text className="text-[13px] font-semibold text-slate-ink">
-                    {emp.fullName}
-                  </Text>
-                  <Text className="text-[11px] text-slate-muted">
-                    {emp.roleLabel} • {emp.phone}
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row items-center gap-2">
-                <PillSwitch
-                  value={emp.active}
-                  accessibilityLabel={`${emp.fullName} aktiw`}
-                  onToggle={() => handleToggleEmployee(emp)}
-                />
-                <Pressable
-                  onPress={() => {
-                    setAllEmpOpen(false);
-                    selectEmployeeOverride(emp.id, emp.fullName, emp.roleLabel);
-                  }}
-                  className="w-7 h-7 rounded-[7px] border border-slate-border items-center justify-center"
-                >
-                  <KeyRound size={13} color="#991B1B" />
-                </Pressable>
-              </View>
+          {WIDGETS.map((w) => (
+            <View key={w.key} className="crm-row flex-row items-center justify-between gap-3">
+              <Text className="text-[14px] text-slate-700 flex-1">{w.label}</Text>
+              <PillSwitch
+                value={widgets[w.key]}
+                accessibilityLabel={w.label}
+                onToggle={() =>
+                  saveConfig({ chartType, widgets: { ...widgets, [w.key]: !widgets[w.key] } })
+                }
+              />
             </View>
           ))}
-        </View>
-      </ModalSheet>
+        </Card>
+      </View>
+
+        </>
+      )}
 
       <ModalSheet
-        visible={Boolean(createdCredentials)}
-        title="Täze işgär döredildi"
-        subtitle="Wagtlaýyn parol diňe bir gezek görkezilýär. Işgäre bermek üçin belläp alyň."
-        onClose={() => setCreatedCredentials(null)}
+        visible={form !== null}
+        title={form?.employee ? "Işgäriň maglumatlary" : "Täze işgär"}
+        subtitle="Soňra bölümlerini we rugsatlaryny saýlarsyňyz"
+        onClose={() => setForm(null)}
       >
-        {createdCredentials && (
-          <View className="gap-3">
-            <View className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 gap-2">
-              <View className="flex-row justify-between">
-                <Text className="text-[12px] text-slate-500">Işgär:</Text>
-                <Text className="text-[13px] font-semibold text-slate-900">
-                  {createdCredentials.fullName}
-                </Text>
-              </View>
-              <View className="flex-row justify-between">
-                <Text className="text-[12px] text-slate-500">Login (Telefon):</Text>
-                <Text selectable className="text-[13px] font-semibold text-slate-900">
-                  {createdCredentials.phone}
-                </Text>
-              </View>
-              <View className="flex-row justify-between items-center pt-1.5 border-t border-slate-200">
-                <Text className="text-[12px] text-slate-500">Wagtlaýyn parol:</Text>
-                <Text
-                  selectable
-                  className="text-[16px] font-bold text-brand tracking-wider"
-                >
-                  {createdCredentials.temporaryPassword}
-                </Text>
-              </View>
-            </View>
-            <Button
-              label="Belläp aldym, ýap"
-              variant="primary"
-              onPress={() => setCreatedCredentials(null)}
-              fullWidth
-            />
-          </View>
+        {form && (
+          <EmployeeForm
+            key={form.employee?.id ?? "new"}
+            employee={form.employee}
+            employees={employees}
+            bossName={bossName}
+            saving={action.isPending}
+            onSubmit={submitEmployee}
+          />
         )}
       </ModalSheet>
 
       <ModalSheet
-        visible={deleteConfirmOpen}
-        title="Paneli pozmak"
-        subtitle={`"${activeRoleRecord?.name || ""}" panelini pozmak isleýärsiňizmi?`}
-        onClose={() => setDeleteConfirmOpen(false)}
+        visible={roleName !== null}
+        title="Täze rol"
+        subtitle="Işgärlere panel berende nusga hökmünde ulanylýar"
+        onClose={() => setRoleName(null)}
       >
         <View className="gap-3.5">
-          <Text className="text-[13px] text-slate-600 leading-5">
-            Bu özbaşdak panel we onuň hukuk sazlamalary hemişelik pozular.
+          <TextInput
+            value={roleName ?? ""}
+            onChangeText={setRoleName}
+            placeholder="Roluň ady"
+            placeholderTextColor="#94A3B8"
+            accessibilityLabel="Roluň ady"
+            className="border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
+          />
+          <Button
+            label="Döret we bölümlerini saýla"
+            disabled={!roleName?.trim()}
+            loading={action.isPending}
+            onPress={() =>
+              run(async () => {
+                const { role } = await createBossRbacRoleApi({
+                  name: (roleName ?? "").trim(),
+                  access: {},
+                });
+                setRoleName(null);
+                setTarget({ type: "role", id: role.id });
+                return `"${role.name}" döredildi. Bölümlerini saýlaň.`;
+              })
+            }
+            fullWidth
+          />
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={deleting !== null}
+        title="Roly pozmak"
+        subtitle={deleting ? `"${deleting.name}" hemişelik pozular` : undefined}
+        onClose={() => setDeleting(null)}
+      >
+        <View className="gap-3.5">
+          <Text className="text-[14px] text-slate-600">
+            Şu nusgadan öň berlen şahsy paneller üýtgemeýär.
           </Text>
-          <View className="flex-row gap-2.5">
-            <View className="flex-1">
-              <Button
-                label="Ýatyrmak"
-                variant="secondary"
-                onPress={() => setDeleteConfirmOpen(false)}
-                fullWidth
-              />
-            </View>
-            <View className="flex-1">
-              <Button
-                label="Hawa, poz"
-                variant="danger"
-                onPress={handleConfirmDeleteRole}
-                fullWidth
-              />
-            </View>
+          <View className="flex-row flex-wrap justify-end gap-2">
+            <Button label="Ýatyr" variant="secondary" onPress={() => setDeleting(null)} />
+            <Button
+              label="Poz"
+              variant="danger"
+              loading={action.isPending}
+              onPress={() =>
+                run(async () => {
+                  if (!deleting) return;
+                  await deleteBossRbacRoleApi(deleting.id);
+                  setDeleting(null);
+                  setTarget(null);
+                  return `"${deleting.name}" pozuldy`;
+                })
+              }
+            />
           </View>
         </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={credentials !== null}
+        title="Giriş maglumatlary"
+        subtitle="Parol diňe bir gezek görkezilýär. Işgäre bermek üçin belläp alyň."
+        onClose={() => setCredentials(null)}
+      >
+        {credentials && (
+          <View className="gap-3">
+            <Text className="text-[14px] text-slate-ink">{credentials.fullName}</Text>
+            <Text selectable className="text-[14px] text-slate-ink">
+              Login: {credentials.phone}
+            </Text>
+            <Text selectable className="text-[16px] font-bold text-slate-ink">
+              Parol: {credentials.temporaryPassword}
+            </Text>
+            <Button label="Belläp aldym" onPress={() => setCredentials(null)} fullWidth />
+          </View>
+        )}
       </ModalSheet>
     </View>
   );

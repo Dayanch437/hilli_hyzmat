@@ -53,7 +53,7 @@ export function HrShell({ activeNav, children }: HrShellProps) {
   const user = useAuthStore((s) => s.user);
   const { data: dashboard } = useHrDashboardQuery();
 
-  const openVacanciesBadge = dashboard?.kpi.openVacancies ?? 2;
+  const openVacanciesBadge = dashboard?.kpi.openVacancies;
 
   const navItems: NavItem[] = [
     {
@@ -108,11 +108,8 @@ export function HrShell({ activeNav, children }: HrShellProps) {
       showSearch
       searchPlaceholder="Işgär, ID ýa-da resminama gözle..."
       useProfileDropdown
-      profileDisplayName="Gözel M."
-      profileRoleLabel="Otdel Kadr"
-      profileFullName="Gözel Mämmedowa"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:50-den bäri)"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

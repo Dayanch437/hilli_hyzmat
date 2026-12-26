@@ -22,32 +22,30 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
   useAuditScanMutation,
   useFinalizeAuditMutation,
   useWarehouseAuditQuery,
 } from "@/hooks/useWarehouseQueries";
+import { printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { WarehouseAuditTabKey } from "@/types/warehouse";
 
-const AUDIT_DATES = ["15 Dekabr 2026", "15 Noýabr 2026"];
 
 export function WarehouseAuditView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useWarehouseAuditQuery();
+  const { data, isLoading, refetch } = useWarehouseAuditQuery();
   const scanMutation = useAuditScanMutation();
   const finalizeMutation = useFinalizeAuditMutation();
 
   const [activeTab, setActiveTab] = useState<WarehouseAuditTabKey>("all");
-  const [selectedDate, setSelectedDate] = useState("15 Dekabr 2026");
-  const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
 
   const [scanSku, setScanSku] = useState("");
@@ -100,6 +98,10 @@ export function WarehouseAuditView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -123,7 +125,7 @@ export function WarehouseAuditView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -134,28 +136,23 @@ export function WarehouseAuditView() {
               Inwentarizasiýa
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Sklad Inwentarizasiýasy we Barlag
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Ammar galyndylarynyň fiziki barlagy, sanyny hasaba almak,
             tapawutlary anyklamak we barlag hasabaty.
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
-          <Button
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
+          <Button requires="warehouse.audit:export"
             label="Barlag hasabaty (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#334155" />}
-            onPress={() =>
-              showToast(
-                `${data.actNumber} barlag hasabaty PDF görnüşinde ýüklendi`,
-                "success"
-              )
-            }
+            onPress={() => printDocument(`Barlag hasabaty ${data.actNumber}`, [{ table: { headers: ["SKU","Haryt","Zona","Ulgamda","Hakyky","Tapawut","Status"], rows: filteredRows.map((r) => [r.sku, r.productName, r.zone, r.systemQty, r.physicalQty, r.diff, r.status]) } }])}
           />
-          <Button
+          <Button requires="warehouse.audit:approve"
             label="Täze inwentarizasiýa başla"
             icon={<Plus size={16} color="#FFFFFF" />}
             loading={finalizeMutation.isPending}
@@ -165,15 +162,15 @@ export function WarehouseAuditView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <ClipboardCheck size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi barlanan
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.checkedCount} / {kpi.totalCount} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -184,11 +181,11 @@ export function WarehouseAuditView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertTriangle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Tapawut (Akt)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.discrepancyCount} tapawut
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -199,40 +196,40 @@ export function WarehouseAuditView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <CheckCircle2 size={16} color="#10B981" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Barlag statusy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.statusLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            Dekabr aýynyň umumy barlagy
+            Umumy sklad barlagy
           </Text>
         </Card>
 
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Calendar size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Soňky barlag senesi
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.lastAuditDate}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            Myrat B. tarapyndan geçirildi
+            {data.auditorName} geçirdi
           </Text>
         </Card>
       </View>
 
       {/* Main Content: 2 Columns (Left 65% / Right 35%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
-            Inwentarizasiýa we Barlag Hasabaty (Dekabr 2026)
+            Inwentarizasiýa we Barlag Hasabaty ({data.auditDateLabel})
           </Text>
 
           {/* Underline Tabs */}
@@ -249,7 +246,7 @@ export function WarehouseAuditView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -264,56 +261,22 @@ export function WarehouseAuditView() {
 
           {/* Search Bar + Date Selector */}
           <View className="flex-row items-center gap-3 mt-4 z-20">
-            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Haryt ady, SKU ýa-da zolak boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
-            <View className="relative">
-              <Pressable
-                onPress={() => setDateMenuOpen((p) => !p)}
-                accessibilityRole="button"
-                className="flex-row items-center gap-2 h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
-              >
-                <Calendar size={14} color="#64748B" />
-                <Text className="text-[13px] font-medium text-slate-700">
-                  {selectedDate}
-                </Text>
-                <ChevronDown size={14} color="#64748B" />
-              </Pressable>
-
-              {dateMenuOpen && (
-                <View className="absolute right-0 top-11 w-44 rounded-[10px] border border-[#E2E8F0] bg-white py-1 z-30 shadow-md">
-                  {AUDIT_DATES.map((d) => (
-                    <Pressable
-                      key={d}
-                      onPress={() => {
-                        setSelectedDate(d);
-                        setDateMenuOpen(false);
-                      }}
-                      className={`px-3 py-2 ${
-                        selectedDate === d ? "bg-[#FEF2F2]" : ""
-                      }`}
-                    >
-                      <Text
-                        className={`text-[12.5px] ${
-                          selectedDate === d
-                            ? "font-semibold text-[#991B1B]"
-                            : "text-slate-700"
-                        }`}
-                      >
-                        {d}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
+            <View className="flex-row items-center gap-2 h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white">
+              <Calendar size={14} color="#64748B" />
+              <Text className="text-[14px] font-medium text-slate-700">
+                {data.auditDateLabel}
+              </Text>
             </View>
           </View>
 
@@ -364,7 +327,7 @@ export function WarehouseAuditView() {
                         setScanSku(row.sku);
                         setScanQty(String(row.physicalQty));
                       }}
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
+                      className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
                         isFocused
                           ? "bg-[#FEF2F2] border-l-[3px] border-l-[#991B1B]"
                           : "bg-white"
@@ -374,7 +337,7 @@ export function WarehouseAuditView() {
                         <FurnitureThumb type={row.iconType} />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {row.productName}
@@ -429,10 +392,10 @@ export function WarehouseAuditView() {
         </Card>
 
         {/* Right Column (35% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Physical Count & Scanner */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Fiziki Barlag we Skaner
             </Text>
             <Text className="text-[12.5px] text-slate-muted mt-1">
@@ -440,18 +403,18 @@ export function WarehouseAuditView() {
             </Text>
 
             <View className="gap-3 mt-3.5">
-              <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+              <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
                 <ScanBarcode size={15} color="#64748B" />
                 <TextInput
                   value={scanSku}
                   onChangeText={setScanSku}
                   placeholder="SKU ýa-da Barcode skanerle..."
                   placeholderTextColor="#94A3B8"
-                  className="flex-1 ml-2 text-[13px] text-slate-ink"
+                  className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
                 />
               </View>
 
-              <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+              <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
                 <Text className="text-[12.5px] text-slate-muted">
                   Barlanan mukdar:
                 </Text>
@@ -459,14 +422,14 @@ export function WarehouseAuditView() {
                   value={scanQty}
                   onChangeText={setScanQty}
                   keyboardType="numeric"
-                  className="w-12 ml-2 text-[13px] font-bold text-slate-ink"
+                  className="w-12 ml-2 text-[14px] font-bold text-slate-ink"
                 />
                 <Text className="text-[12.5px] font-medium text-slate-ink">
                   sany
                 </Text>
               </View>
 
-              <Button
+              <Button requires="warehouse.audit:edit"
                 label="Barlag sanyny tassykla"
                 variant="secondary"
                 icon={<ScanBarcode size={15} color="#334155" />}
@@ -479,7 +442,7 @@ export function WarehouseAuditView() {
 
           {/* Card 2: Audit Act & Finalization */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Barlag Akty & Tassyklama
             </Text>
 
@@ -541,23 +504,18 @@ export function WarehouseAuditView() {
 
             {/* Action Buttons */}
             <View className="gap-2.5 mt-4">
-              <Button
+              <Button requires="warehouse.audit:approve"
                 label="Inwentarizasiýany tamamla & Tassykla"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={finalizeMutation.isPending}
                 onPress={() => handleFinalize(false)}
                 fullWidth
               />
-              <Button
+              <Button requires="warehouse.audit:export"
                 label="Inwentarizasiýa aktyny çap et (PDF)"
                 variant="secondary"
                 icon={<Printer size={15} color="#334155" />}
-                onPress={() =>
-                  showToast(
-                    `${data.actNumber} inwentarizasiýa akty PDF görnüşinde çap edildi`,
-                    "success"
-                  )
-                }
+                onPress={() => printDocument(`Inwentarizasiýa akty ${data.actNumber}`, [{ table: { headers: ["SKU","Haryt","Zona","Ulgamda","Hakyky","Tapawut","Status"], rows: data.rows.map((r) => [r.sku, r.productName, r.zone, r.systemQty, r.physicalQty, r.diff, r.status]) } }])}
                 fullWidth
               />
             </View>

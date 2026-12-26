@@ -31,13 +31,14 @@ import {
   useRevokeProcurementOtherSessionsMutation,
   useUpdateProcurementProfileMutation,
 } from "@/hooks/useProcurementQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { ProcurementSessionItem } from "@/types/procurement";
 
 export function ProcurementProfileView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
-  const isTablet = width >= 768 && width < 1080;
+  const isWide = width >= 1024;
+  const isTablet = width >= 600 && width < 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
@@ -129,7 +130,7 @@ export function ProcurementProfileView() {
     : "w-full";
 
   return (
-    <View className="gap-3.5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
@@ -141,7 +142,7 @@ export function ProcurementProfileView() {
           </View>
           <Text
             className={`${
-              isWide ? "text-[21px]" : "text-[18px]"
+              isWide ? "text-[21px]" : "text-[16px]"
             } font-bold text-slate-ink tracking-tight`}
           >
             Şahsy Profil we Satyn Alyş Jogapkärçiligi
@@ -181,8 +182,8 @@ export function ProcurementProfileView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <IdCard size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -197,7 +198,7 @@ export function ProcurementProfileView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <ShoppingCart size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -212,7 +213,7 @@ export function ProcurementProfileView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <BadgePercent size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -227,7 +228,7 @@ export function ProcurementProfileView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Clock size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -243,9 +244,9 @@ export function ProcurementProfileView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-4" : "gap-3.5"}`}>
         <Card className={isWide ? "flex-[64] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
-          <Text className="text-[15px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Şahsy we Üpjünçilik Maglumatlary
           </Text>
 
@@ -256,7 +257,7 @@ export function ProcurementProfileView() {
               accent={!avatarRemoved && avatarAccent}
             />
             <View className="flex-1 min-w-[200px]">
-              <Text className="text-[15px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 {fullName || profile.fullName}
               </Text>
               <Text className="text-[12px] text-slate-600 mt-0.5">
@@ -268,7 +269,7 @@ export function ProcurementProfileView() {
                   onPress={() => setAvatarModalOpen(true)}
                   accessibilityRole="button"
                   accessibilityLabel="Profil suratyny üýtgetmek"
-                  className="flex-row items-center gap-1.5 px-3 min-h-[40px] rounded-[8px] border border-[#CBD5E1] bg-white"
+                  className="flex-row items-center gap-1.5 px-3 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-[#CBD5E1] bg-white"
                 >
                   <ImageIcon size={13} color="#334155" />
                   <Text className="text-[12px] font-semibold text-slate-700">
@@ -278,12 +279,11 @@ export function ProcurementProfileView() {
 
                 <Pressable
                   onPress={() => {
-                    setAvatarRemoved(true);
-                    showToast("Profil suraty aýryldy", "info");
+                    notConnected("Profil suraty");
                   }}
                   accessibilityRole="button"
                   accessibilityLabel="Profil suratyny pozmak"
-                  className="px-3 min-h-[40px] justify-center rounded-[8px] border border-[#CBD5E1] bg-white"
+                  className="px-3 min-h-[44px] lg:min-h-[36px] justify-center rounded-[8px] border border-[#CBD5E1] bg-white"
                 >
                   <Text className="text-[12px] font-semibold text-slate-700">
                     Poz
@@ -305,7 +305,7 @@ export function ProcurementProfileView() {
                     setFullName(v);
                     if (fullNameError) setFullNameError("");
                   }}
-                  className={`bg-white border rounded-[10px] px-3 min-h-[44px] text-[13px] text-slate-ink ${
+                  className={`bg-white border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink ${
                     fullNameError ? "border-[#DC2626]" : "border-[#CBD5E1]"
                   }`}
                 />
@@ -325,7 +325,7 @@ export function ProcurementProfileView() {
                   onChangeText={setEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  className="bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13px] text-slate-ink"
+                  className="bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink"
                 />
               </View>
             </View>
@@ -338,7 +338,7 @@ export function ProcurementProfileView() {
                 <TextInput
                   value={phone}
                   onChangeText={setPhone}
-                  className="bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13px] text-slate-ink"
+                  className="bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink"
                 />
               </View>
 
@@ -346,7 +346,7 @@ export function ProcurementProfileView() {
                 <Text className="text-[12px] font-semibold text-slate-700">
                   Wezipesi / Rol
                 </Text>
-                <View className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 min-h-[44px] justify-center">
+                <View className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] justify-center">
                   <Text
                     className="text-[12.5px] text-slate-600"
                     numberOfLines={1}
@@ -362,7 +362,7 @@ export function ProcurementProfileView() {
                 <Text className="text-[12px] font-semibold text-slate-700">
                   Iş başlan wagty
                 </Text>
-                <View className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 min-h-[44px] justify-center">
+                <View className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] justify-center">
                   <Text
                     className="text-[12.5px] text-slate-600"
                     numberOfLines={1}
@@ -379,7 +379,7 @@ export function ProcurementProfileView() {
                 <TextInput
                   value={workSchedule}
                   onChangeText={setWorkSchedule}
-                  className="bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13px] text-slate-ink"
+                  className="bg-white border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink"
                 />
               </View>
             </View>
@@ -408,7 +408,7 @@ export function ProcurementProfileView() {
                   }
                   accessibilityRole="button"
                   accessibilityLabel={`${doc.title} (${doc.fileName})`}
-                  className="flex-row items-center justify-between bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px]"
+                  className="flex-row items-center justify-between bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px]"
                 >
                   <View className="flex-row items-center gap-2 flex-1 pr-3">
                     <FileText size={15} color="#475569" />
@@ -429,10 +429,10 @@ export function ProcurementProfileView() {
           </View>
         </Card>
 
-        <View className={isWide ? "flex-[36] gap-3.5" : "gap-3.5"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-3.5" : "gap-3.5"}`}>
           <Card className="rounded-[12px] p-4">
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="text-[15px] font-bold text-slate-ink flex-1">
+              <Text className="text-[16px] font-bold text-slate-ink flex-1">
                 Jogapkärçilik & Hukuklar (RBAC)
               </Text>
               <View className="px-2 py-0.5 rounded-[6px] bg-[#FEF2F2]">
@@ -470,7 +470,7 @@ export function ProcurementProfileView() {
           </Card>
 
           <Card className="rounded-[12px] p-4">
-            <Text className="text-[15px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Ulgama Giriş we Enjamlar Taryhy
             </Text>
             <Text className="text-[11.5px] text-slate-600 mt-0.5">
@@ -571,7 +571,7 @@ export function ProcurementProfileView() {
             label="Tassykla"
             onPress={() => {
               setAvatarModalOpen(false);
-              showToast("Profil awatary täzelendi", "success");
+              notConnected("Profil suraty");
             }}
             fullWidth
           />

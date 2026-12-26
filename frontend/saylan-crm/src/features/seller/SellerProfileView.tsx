@@ -24,7 +24,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useChangePasswordMutation,
@@ -32,6 +32,7 @@ import {
   useUpdateSellerProfileMutation,
 } from "@/hooks/useCrmQueries";
 import { formatTmt } from "@/lib/format";
+import { monthLabel } from "@/lib/dates";
 import { useUiStore } from "@/store/uiStore";
 import { SellerNotificationPrefs } from "@/types/crm";
 
@@ -51,7 +52,7 @@ const LANGUAGES: ("Türkmençe (TM)" | "Rusça (RU)")[] = [
 
 export function SellerProfileView() {
   const showToast = useUiStore((s) => s.showToast);
-  const { data: profile, isLoading } = useSellerProfileQuery();
+  const { data: profile, isLoading, refetch } = useSellerProfileQuery();
   const updateProfileMutation = useUpdateSellerProfileMutation();
   const changePasswordMutation = useChangePasswordMutation();
 
@@ -173,20 +174,20 @@ export function SellerProfileView() {
     }
   };
 
-  if (isLoading && !profile) {
+  if (!profile && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (isLoading || !profile) {
     return <LoadingState label="Şahsy profil ýüklenýär..." />;
   }
 
-  const kpi = profile?.kpi || {
-    monthlySalesTmt: 114200,
-    monthlyBonusTmt: 1200,
-    attendanceDays: 22,
-  };
+  const kpi = profile.kpi;
   const recentActivity = profile?.recentActivity || [];
-  const fullActivity = profile?.fullActivity || recentActivity;
+  const fullActivity = profile.fullActivity;
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row items-start justify-between flex-wrap gap-3">
         <View className="flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5 mb-1">
@@ -194,20 +195,20 @@ export function SellerProfileView() {
               onPress={() => router.push("/seller/dashboard" as never)}
               accessibilityRole="link"
             >
-              <Text className="text-[13px] font-medium text-slate-muted">
+              <Text className="text-[14px] font-medium text-slate-muted">
                 Esasy
               </Text>
             </Pressable>
             <ChevronRight size={14} color="#94A3B8" />
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Şahsy Profil we Hasap
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil we Hasap
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-0.5">
-            Merdan K. — Satyjy. Şahsy maglumatlar, bildirişler, iş aktiwligi we hasap howpsuzlygy.
+          <Text className="text-[14px] text-slate-muted mt-0.5">
+            Şahsy maglumatlar, bildirişler, iş aktiwligi we hasap howpsuzlygy.
           </Text>
         </View>
 
@@ -220,10 +221,10 @@ export function SellerProfileView() {
         />
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
-        <View className="w-full lg:flex-[1.17] gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-start">
+        <View className="w-full lg:flex-[1.17] gap-3 lg:gap-4">
           <Card>
-            <Text className="text-[18px] font-bold text-slate-ink mb-4">
+            <Text className="text-[16px] font-bold text-slate-ink mb-4">
               Şahsy maglumatlar
             </Text>
 
@@ -282,7 +283,7 @@ export function SellerProfileView() {
                   <Pressable
                     onPress={handlePickPhoto}
                     accessibilityRole="button"
-                    className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
+                    className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                   >
                     <Camera size={13} color="#475569" />
                     <Text className="text-[12px] font-semibold text-slate-ink">
@@ -293,7 +294,7 @@ export function SellerProfileView() {
                   <Pressable
                     onPress={handleRemovePhoto}
                     accessibilityRole="button"
-                    className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-red-50"
+                    className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-slate-border bg-white active:bg-red-50"
                   >
                     <Trash2 size={13} color="#EF4444" />
                     <Text className="text-[12px] font-semibold text-slate-ink">
@@ -317,7 +318,7 @@ export function SellerProfileView() {
                       <TextInput
                         value={value}
                         onChangeText={onChange}
-                        className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-ink bg-white outline-none"
+                        className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                       />
                     )}
                   />
@@ -335,7 +336,7 @@ export function SellerProfileView() {
                   <TextInput
                     value={profile?.role || "Satyjy"}
                     editable={false}
-                    className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-muted bg-slate-canvas outline-none"
+                    className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-muted bg-slate-canvas outline-none"
                   />
                 </View>
               </View>
@@ -353,7 +354,7 @@ export function SellerProfileView() {
                         value={value}
                         onChangeText={onChange}
                         keyboardType="phone-pad"
-                        className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-ink bg-white outline-none"
+                        className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                       />
                     )}
                   />
@@ -377,7 +378,7 @@ export function SellerProfileView() {
                         onChangeText={onChange}
                         keyboardType="email-address"
                         autoCapitalize="none"
-                        className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-ink bg-white outline-none"
+                        className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                       />
                     )}
                   />
@@ -397,9 +398,9 @@ export function SellerProfileView() {
                   <Pressable
                     onPress={() => setLangDropdownOpen((v) => !v)}
                     accessibilityRole="button"
-                    className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white active:bg-slate-50"
+                    className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 bg-white active:bg-slate-50"
                   >
-                    <Text className="text-[13px] font-medium text-slate-ink">
+                    <Text className="text-[14px] font-medium text-slate-ink">
                       {watchedLanguage}
                     </Text>
                     <ChevronDown size={16} color="#64748B" />
@@ -420,7 +421,7 @@ export function SellerProfileView() {
                           }`}
                         >
                           <Text
-                            className={`text-[13px] ${
+                            className={`text-[14px] ${
                               watchedLanguage === lang
                                 ? "font-semibold text-brand"
                                 : "text-slate-ink"
@@ -439,9 +440,9 @@ export function SellerProfileView() {
                     Işe başlan senesi
                   </Text>
                   <TextInput
-                    value={profile?.startedAt || "15 Mart 2023"}
+                    value={profile?.startedAt || "-"}
                     editable={false}
-                    className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[13px] text-slate-muted bg-slate-canvas outline-none"
+                    className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-muted bg-slate-canvas outline-none"
                   />
                 </View>
               </View>
@@ -449,7 +450,7 @@ export function SellerProfileView() {
           </Card>
 
           <Card>
-            <Text className="text-[18px] font-bold text-slate-ink mb-4">
+            <Text className="text-[16px] font-bold text-slate-ink mb-4">
               Giriş we Howpsuzlyk
             </Text>
 
@@ -463,7 +464,7 @@ export function SellerProfileView() {
                     value="••••••••••••"
                     editable={false}
                     secureTextEntry
-                    className="flex-1 min-w-[180px] border border-slate-border rounded-[10px] px-3.5 h-11 text-[14px] text-slate-ink bg-white outline-none"
+                    className="flex-1 min-w-0 min-w-[180px] border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                   <Button
                     label="Paroly üýtget"
@@ -475,7 +476,7 @@ export function SellerProfileView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-3 py-2 border-y border-slate-100">
-                <Text className="text-[13px] font-semibold text-slate-ink flex-1">
+                <Text className="text-[14px] font-semibold text-slate-ink flex-1">
                   Iki basgançakly barlag (2FA - WhatsApp / SMS)
                 </Text>
                 <Switch
@@ -510,12 +511,12 @@ export function SellerProfileView() {
           </Card>
         </View>
 
-        <View className="w-full lg:flex-1 gap-5">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card>
-            <Text className="text-[18px] font-bold text-slate-ink mb-2">
+            <Text className="text-[16px] font-bold text-slate-ink mb-2">
               Bildiriş Sazlamalary
             </Text>
-            <Text className="text-[13px] font-semibold text-slate-ink">
+            <Text className="text-[14px] font-semibold text-slate-ink">
               Ulgam we WhatsApp habarnamalary
             </Text>
             <Text className="text-[12px] text-slate-muted mt-0.5 mb-4">
@@ -559,7 +560,7 @@ export function SellerProfileView() {
                     trackColor={{ false: "#CBD5E1", true: "#10B981" }}
                     thumbColor="#FFFFFF"
                   />
-                  <Text className="text-[13px] font-medium text-slate-ink flex-1">
+                  <Text className="text-[14px] font-medium text-slate-ink flex-1">
                     {item.label}
                   </Text>
                 </View>
@@ -568,7 +569,7 @@ export function SellerProfileView() {
           </Card>
 
           <Card>
-            <Text className="text-[18px] font-bold text-slate-ink mb-4">
+            <Text className="text-[16px] font-bold text-slate-ink mb-4">
               Satyjynyň CRM Aktiwligi we Iş Hasabaty
             </Text>
 
@@ -577,7 +578,7 @@ export function SellerProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Şu aýky satuw
                 </Text>
-                <Text className="text-[15px] font-bold text-slate-ink mt-1">
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
                   {formatTmt(kpi.monthlySalesTmt)}
                 </Text>
               </View>
@@ -585,7 +586,7 @@ export function SellerProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Gazanylan bonus
                 </Text>
-                <Text className="text-[15px] font-bold text-slate-ink mt-1">
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
                   {formatTmt(kpi.monthlyBonusTmt)}
                 </Text>
               </View>
@@ -593,13 +594,13 @@ export function SellerProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Gatnaşyk (Şu aý)
                 </Text>
-                <Text className="text-[15px] font-bold text-slate-ink mt-1">
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
                   {kpi.attendanceDays} gün
                 </Text>
               </View>
             </View>
 
-            <Text className="text-[13px] font-bold text-slate-ink mb-2.5">
+            <Text className="text-[14px] font-bold text-slate-ink mb-2.5">
               Soňky amallar
             </Text>
             <View className="gap-2.5 mb-4">
@@ -644,7 +645,7 @@ export function SellerProfileView() {
               onChangeText={setCurrentPassword}
               secureTextEntry
               placeholder="••••••••"
-              className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[14px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
           <View>
@@ -656,7 +657,7 @@ export function SellerProfileView() {
               onChangeText={setNewPassword}
               secureTextEntry
               placeholder="Azyndan 4 simwol"
-              className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[14px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
           <View>
@@ -668,7 +669,7 @@ export function SellerProfileView() {
               onChangeText={setConfirmPassword}
               secureTextEntry
               placeholder="Täze paroly gaýtalaň"
-              className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[14px] text-slate-ink bg-white outline-none"
+              className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
             />
           </View>
           <Button
@@ -683,7 +684,7 @@ export function SellerProfileView() {
       <ModalSheet
         visible={activityModalOpen}
         title="Ähli aktiwlik taryhy"
-        subtitle="Merdan Kulyýew (Satyjy) — Dekabr 2026 amallary"
+        subtitle={`${watchedFullName}, ${monthLabel()}`}
         onClose={() => setActivityModalOpen(false)}
       >
         <View className="gap-3">
@@ -697,7 +698,7 @@ export function SellerProfileView() {
                 <Text className="text-[12px] font-bold text-slate-ink">
                   {act.timestamp}
                 </Text>
-                <Text className="text-[13px] text-slate-600 mt-0.5">
+                <Text className="text-[14px] text-slate-600 mt-0.5">
                   {act.text}
                 </Text>
               </View>

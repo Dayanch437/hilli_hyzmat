@@ -22,7 +22,7 @@ export function StatusTabs({ tabs, activeKey, onChange }: StatusTabsProps) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View
         style={getGlassSurfaceStyle("pill")}
-        className="liquid-surface flex-row items-center gap-1.5 p-1 rounded-full border"
+        className="liquid-surface flex-row items-center gap-1.5 p-1 lg:p-[3px] rounded-full border"
       >
         {tabs.map((tab) => {
           const isActive = tab.key === activeKey;
@@ -33,7 +33,7 @@ export function StatusTabs({ tabs, activeKey, onChange }: StatusTabsProps) {
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               style={isActive ? getLiquidButtonStyle("primary", isMobile) : undefined}
-              className={`liquid-btn px-3.5 py-1.5 rounded-full border ${
+              className={`liquid-btn px-3.5 py-1 min-h-[44px] lg:min-h-[28px] justify-center rounded-full border ${
                 isActive ? "" : "border-transparent"
               }`}
             >

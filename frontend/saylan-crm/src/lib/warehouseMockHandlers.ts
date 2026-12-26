@@ -1,4 +1,5 @@
 import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { dayLabel, labelToIso } from "@/lib/dates";
 import {
   AuditFinalizePayload,
   AuditScanPayload,
@@ -488,7 +489,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "A-Zolagy • P-04",
     waybillNo: "#NK-2026-842",
     status: "Kabul edildi",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: true,
   },
   {
@@ -504,7 +505,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "C-Zolagy • P-02",
     waybillNo: "#NK-2026-841",
     status: "Ýüklendi",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: true,
   },
   {
@@ -520,7 +521,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "B-Zolagy • P-08",
     waybillNo: "#NK-2026-840",
     status: "Kabul edildi",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: true,
   },
   {
@@ -536,7 +537,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "B-Zolagy • P-12",
     waybillNo: "#NK-2026-839",
     status: "Ýüklendi",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: true,
   },
   {
@@ -552,7 +553,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "A-Zolagy • P-09",
     waybillNo: "#NK-2026-838",
     status: "Ýüklendi",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: true,
   },
   {
@@ -568,7 +569,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "B-Zolagy • P-01",
     waybillNo: "#NK-2026-843",
     status: "Garaşylýar",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: false,
   },
   {
@@ -584,7 +585,7 @@ let warehouseMovementsLedgerState: WarehouseMovementRecord[] = [
     zone: "A-Zolagy • P-04",
     waybillNo: "#NK-2026-844",
     status: "Garaşylýar",
-    dateKey: "17 Dekabr 2026",
+    dateKey: labelToIso(dayLabel()),
     syncedLogoTiger: false,
   },
 ];
@@ -835,7 +836,7 @@ export function resolveWarehouseMockResponse(
         zone: newEntry.zone,
         waybillNo: `#NK-2026-${nextDocCode.replace(/[^0-9]/g, "")}`,
         status: "Kabul edildi",
-        dateKey: "17 Dekabr 2026",
+        dateKey: labelToIso(dayLabel()),
         syncedLogoTiger: true,
       },
       ...warehouseMovementsLedgerState,
@@ -1105,7 +1106,7 @@ export function resolveWarehouseMockResponse(
       zone: body.zone || "A-Zolagy • P-04",
       waybillNo: body.waybillNo || `#NK-2026-${nextNum}`,
       status: isIn ? "Kabul edildi" : "Ýüklendi",
-      dateKey: "17 Dekabr 2026",
+      dateKey: labelToIso(dayLabel()),
       syncedLogoTiger: Boolean(body.syncLogoTiger),
     };
 

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { MULTIPART, toFormData } from "@/lib/fileActions";
 import {
   BroadcastRfqPayload,
   BroadcastRfqResponse,
@@ -436,7 +437,8 @@ export function useUploadPaymentInvoiceMutation() {
     mutationFn: async (payload: UploadPaymentInvoicePayload) => {
       const { data } = await apiClient.post<UploadPaymentInvoiceResponse>(
         "/procurement/payments/upload",
-        payload
+        toFormData(payload),
+        MULTIPART
       );
       return data;
     },

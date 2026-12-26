@@ -22,13 +22,14 @@ import {
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useCommercialSellersQuery,
   useSendSellerDirectiveMutation,
   useUpdateSellerTargetMutation,
 } from "@/hooks/useCommercialQueries";
+import { exportCsv, openWhatsApp, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialSellerPlanItem,
@@ -79,9 +80,11 @@ function renderSellerStatusBadge(status: CommercialSellerStatus) {
   );
 }
 
+const SELLER_COLUMNS = ["Kody", "Satyjy", "Meýilnama (TMT)", "Satuw (TMT)", "Ýerine ýetiriş %", "Sargyt", "KPI %", "Bonus (TMT)"];
+
 export function CommercialSellersView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -89,7 +92,7 @@ export function CommercialSellersView() {
   const [selectedMonth, setSelectedMonth] = useState("2026-12");
   const [monthMenuOpen, setMonthMenuOpen] = useState(false);
 
-  const { data, isLoading } = useCommercialSellersQuery(selectedMonth);
+  const { data, isLoading, refetch } = useCommercialSellersQuery(selectedMonth);
   const updateTargetMutation = useUpdateSellerTargetMutation();
   const sendDirectiveMutation = useSendSellerDirectiveMutation();
 
@@ -145,6 +148,10 @@ export function CommercialSellersView() {
         item.roleTitle.toLowerCase().includes(effectiveSearch)
     );
   }, [sellers, activeTab, effectiveSearch]);
+
+  const sellerRows = filteredSellers.map((s) => [
+    s.code, s.name, s.planTmt, s.achievedTmt, s.progressPercent, s.ordersCount, s.kpiPercent, s.bonusTmt,
+  ]);
 
   const filteredDirectives = useMemo(() => {
     if (!effectiveSearch) return directives;
@@ -226,6 +233,10 @@ export function CommercialSellersView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -246,7 +257,7 @@ export function CommercialSellersView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -257,23 +268,23 @@ export function CommercialSellersView() {
               Satyjylar & Meýilnama
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Satyjylar we Satuw Meýilnamasy
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Satyjylar toparynyň aýlyk meýilnamalary, KPI görkezijileri, bonus
             hasaby we şahsy görkezmeler.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.sellers:export"
             label="Hasabat ýükle (Excel/PDF)"
             variant="secondary"
             icon={<FileDown size={15} color="#1E293B" />}
             onPress={() => setExportModalOpen(true)}
           />
-          <Button
+          <Button requires="commercial.sellers:edit"
             label="Täze meýilnama / Görkezme"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setDirectiveModalOpen(true)}
@@ -282,15 +293,15 @@ export function CommercialSellersView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Target size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Umumy meýilnama (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.totalPlanTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -302,11 +313,11 @@ export function CommercialSellersView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aktiw satyjylar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.activeSellersCount} / {kpi.totalSellersCount} işde
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -318,11 +329,11 @@ export function CommercialSellersView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Trophy size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Iň öňdebaryjy satyjy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.topSellerShortName}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -334,11 +345,11 @@ export function CommercialSellersView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Award size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Gazanylan bonuslar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.totalBonusTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -348,7 +359,7 @@ export function CommercialSellersView() {
       </View>
 
       {/* Main Content: 2 Columns (65% Left / 35% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -369,7 +380,7 @@ export function CommercialSellersView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -384,14 +395,14 @@ export function CommercialSellersView() {
 
           {/* Search Bar + Month Selector */}
           <View className="flex-row flex-wrap items-center gap-2.5 mt-4 relative z-20">
-            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Satyjy ady, ID ýa-da bölüm boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -399,9 +410,9 @@ export function CommercialSellersView() {
               <Pressable
                 onPress={() => setMonthMenuOpen((prev) => !prev)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-white"
               >
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {data.monthLabel}
                 </Text>
                 <ChevronDown size={15} color="#64748B" />
@@ -486,7 +497,7 @@ export function CommercialSellersView() {
                       <Pressable
                         key={seller.id}
                         onPress={() => setSelectedSellerId(seller.id)}
-                        className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5 ${
+                        className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5 ${
                           isSelected
                             ? "bg-[#FEF2F2]/80 border-l-[3px] border-l-[#991B1B]"
                             : "bg-white"
@@ -496,7 +507,7 @@ export function CommercialSellersView() {
                           <Avatar name={seller.name} size="md" />
                           <View className="flex-1">
                             <Text
-                              className="text-[13px] font-semibold text-slate-ink"
+                              className="text-[14px] font-semibold text-slate-ink"
                               numberOfLines={1}
                             >
                               {seller.name}
@@ -567,14 +578,14 @@ export function CommercialSellersView() {
                   >
                     <View className="flex-1 gap-1">
                       <View className="flex-row items-center gap-2 flex-wrap">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {dir.sellerName}
                         </Text>
                         <Text className="text-[11.5px] text-slate-muted">
                           {dir.sellerCode} • {dir.createdAt}
                         </Text>
                       </View>
-                      <Text className="text-[13px] font-semibold text-slate-800">
+                      <Text className="text-[14px] font-semibold text-slate-800">
                         {dir.title}
                       </Text>
                       {dir.note ? (
@@ -627,18 +638,18 @@ export function CommercialSellersView() {
         </Card>
 
         {/* Right Column (35% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Selected Seller */}
           {selectedSeller && (
             <Card className="rounded-[12px]">
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Saýlanan Satyjy — {selectedSeller.name}
               </Text>
 
               <View className="flex-row items-center gap-3 mt-3.5">
                 <Avatar name={selectedSeller.name} size="lg" />
                 <View className="flex-1 gap-1">
-                  <Text className="text-[14.5px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {selectedSeller.name}
                   </Text>
                   <View className="flex-row items-center gap-2 flex-wrap">
@@ -694,7 +705,7 @@ export function CommercialSellersView() {
                   <Text className="text-[11px] text-slate-muted">
                     Ortaça çek:
                   </Text>
-                  <Text className="text-[13.5px] font-bold text-slate-ink mt-0.5">
+                  <Text className="text-[14px] font-bold text-slate-ink mt-0.5">
                     {formatTmt(selectedSeller.averageCheckTmt)}
                   </Text>
                 </View>
@@ -711,14 +722,14 @@ export function CommercialSellersView() {
               {/* 2 Action Buttons */}
               <View className="flex-row gap-2.5 mt-4">
                 <View className="flex-1">
-                  <Button
+                  <Button requires="commercial.sellers:edit"
                     label="Meýilnamany üýtget"
                     onPress={handleOpenEditTarget}
                     fullWidth
                   />
                 </View>
                 <View className="flex-1">
-                  <Button
+                  <Button requires="commercial.sellers:edit"
                     label="Görkezme ugrat"
                     variant="secondary"
                     onPress={() => setDirectiveModalOpen(true)}
@@ -731,7 +742,7 @@ export function CommercialSellersView() {
 
           {/* Card 2: Quick Plan & Directive */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Çalt Meýilnama & Görkezme Bermek
             </Text>
 
@@ -744,7 +755,7 @@ export function CommercialSellersView() {
                 <Pressable
                   onPress={() => setQuickPickerOpen((p) => !p)}
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-2.5 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-2.5 h-11 lg:h-9 bg-white"
                 >
                   <Text
                     className="text-[12px] text-slate-ink flex-1"
@@ -796,7 +807,7 @@ export function CommercialSellersView() {
                   onChangeText={setQuickPlanInput}
                   placeholder="100 000 TMT"
                   placeholderTextColor="#94A3B8"
-                  className="border border-[#E2E8F0] rounded-[8px] px-2.5 h-10 text-[12px] text-slate-ink bg-white"
+                  className="border border-[#E2E8F0] rounded-[8px] px-2.5 h-11 lg:h-9 text-[12px] text-slate-ink bg-white"
                 />
               </View>
             </View>
@@ -811,13 +822,13 @@ export function CommercialSellersView() {
                 onChangeText={setQuickNoteInput}
                 placeholder="VIP müşderiler bilen habarlaşmaly"
                 placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[12.5px] text-slate-ink bg-white"
+                className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
               />
             </View>
 
             {/* Primary & WhatsApp Buttons */}
             <View className="mt-3.5 gap-2.5">
-              <Button
+              <Button requires="commercial.sellers:edit"
                 label="Meýilnama & Görkezme ugrat"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={sendDirectiveMutation.isPending}
@@ -825,17 +836,12 @@ export function CommercialSellersView() {
                 fullWidth
               />
               <Pressable
-                onPress={() =>
-                  showToast(
-                    `${quickSeller?.name ?? "Satyjy"} üçin WhatsApp duýduryşy ugradyldy`,
-                    "success"
-                  )
-                }
+                onPress={() => openWhatsApp(`${quickSeller?.name ?? "Satyjy"}: meýilnama ${quickSeller?.progressPercent ?? 0}% ýerine ýetirildi. Görkezijini ýokarlandyrmagyňyzy haýyş edýäris.`)}
                 accessibilityRole="button"
-                className="flex-row items-center justify-center gap-2 h-10 rounded-[8px] border border-[#86EFAC] bg-[#F0FDF4]"
+                className="flex-row items-center justify-center gap-2 h-11 lg:h-9 rounded-[8px] border border-[#86EFAC] bg-[#F0FDF4]"
               >
                 <MessageCircle size={15} color="#15803D" />
-                <Text className="text-[13px] font-semibold text-[#15803D]">
+                <Text className="text-[14px] font-semibold text-[#15803D]">
                   WhatsApp arkaly duýduryş iber
                 </Text>
               </Pressable>
@@ -866,16 +872,16 @@ export function CommercialSellersView() {
               keyboardType="numeric"
               placeholder="120 000"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setTargetModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Ýatda sakla"
               loading={updateTargetMutation.isPending}
               onPress={handleSaveTarget}
@@ -905,7 +911,7 @@ export function CommercialSellersView() {
               onChangeText={setModalDirectiveTitle}
               placeholder="Mysal: VIP müşderiler bilen täze katalog boýunça habarlaşmak"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
           <View>
@@ -919,16 +925,16 @@ export function CommercialSellersView() {
               numberOfLines={3}
               placeholder="Goşmaça maglumat ýa-da möhlet..."
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[76px]"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-slate-ink bg-white min-h-[76px]"
             />
           </View>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setDirectiveModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Görkezme ugrat"
               loading={sendDirectiveMutation.isPending}
               onPress={handleSendSelectedDirective}
@@ -946,27 +952,23 @@ export function CommercialSellersView() {
       >
         <View className="gap-3">
           <Button
-            label="Excel (.xlsx) görnüşinde ýükle"
+            requires="commercial.sellers:export"
+            label="Excel (CSV) ýükle"
             icon={<FileDown size={15} color="#FFFFFF" />}
             onPress={() => {
               setExportModalOpen(false);
-              showToast(
-                `Satyjylar hasabaty (${data.monthLabel}.xlsx) ýüklendi`,
-                "success"
-              );
+              exportCsv(`satyjylar-${data.month}`, SELLER_COLUMNS, sellerRows);
             }}
             fullWidth
           />
           <Button
-            label="PDF görnüşinde ýükle"
+            requires="commercial.sellers:export"
+            label="PDF çap et"
             variant="secondary"
             icon={<FileDown size={15} color="#1E293B" />}
             onPress={() => {
               setExportModalOpen(false);
-              showToast(
-                `Satyjylar hasabaty (${data.monthLabel}.pdf) ýüklendi`,
-                "success"
-              );
+              printDocument(`Satyjylar hasabaty, ${data.monthLabel}`, [{ table: { headers: SELLER_COLUMNS, rows: sellerRows } }]);
             }}
             fullWidth
           />

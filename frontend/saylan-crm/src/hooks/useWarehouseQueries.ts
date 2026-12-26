@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { labelToIso } from "@/lib/dates";
 import {
   AuditFinalizePayload,
   AuditScanPayload,
@@ -161,13 +162,19 @@ export function useWarehouseMovementsQuery(params?: {
     queryKey: [
       "warehouse-movements",
       params?.type ?? "all",
-      params?.date ?? "17 Dekabr 2026",
+      params?.date ?? "all",
       params?.search ?? "",
     ],
     queryFn: async () =>
       (
         await apiClient.get<WarehouseMovementsResponse>("/warehouse/movements", {
-          params,
+          params: {
+            ...params,
+            date:
+              params?.date === "Ähli seneler"
+                ? undefined
+                : params?.date && labelToIso(params.date),
+          },
         })
       ).data,
   });

@@ -111,6 +111,17 @@ export function BossAiAssistantDrawer({
         scrollRef.current?.scrollToEnd({ animated: true });
       }, 60);
     },
+    onError: () => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          sender: "ai",
+          text: "Jogap alyp bolmady. Biraz soň gaýtadan soraň.",
+          time: "",
+        },
+      ]);
+    },
   });
 
   if (!isBoss) {

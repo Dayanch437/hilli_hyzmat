@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -28,6 +28,7 @@ import {
   useDecideCommercialDiscountMutation,
   useUpdateCommercialPriceMutation,
 } from "@/hooks/useCommercialQueries";
+import { exportCsv, notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   CommercialPricingProduct,
@@ -75,12 +76,12 @@ function renderPricingStatusBadge(status: CommercialPricingStatus) {
 
 export function CommercialSalesPricingView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialPricingQuery();
+  const { data, isLoading, refetch } = useCommercialPricingQuery();
   const discountMutation = useDecideCommercialDiscountMutation();
   const updatePriceMutation = useUpdateCommercialPriceMutation();
 
@@ -180,6 +181,10 @@ export function CommercialSalesPricingView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -206,7 +211,7 @@ export function CommercialSalesPricingView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -217,23 +222,21 @@ export function CommercialSalesPricingView() {
               Satuwlar & Bahalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Satuwlar, Bahalar we Arzanladyş Syýasaty
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Sargytlaryň gözegçiligi, katalog bahalarynyň dolandyryşy, VIP
             arzanladyş rugsady we marža seljermesi.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.sales-pricing:export"
             label="Baha listi ýükle (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast("Katalog baha listi (Excel) ýüklendi", "success")
-            }
+            onPress={() => exportCsv("baha-listi", ["SKU","Haryt","Kategoriýa","Öz bahasy (TMT)","Satuw bahasy (TMT)","Marža %","Iň köp arzanladyş %"], filteredProducts.map((r) => [r.sku, r.name, r.category, r.costTmt, r.salePriceTmt, r.marginPercent, r.maxDiscountPercent]))}
           />
           <Button
             label="Täze aksiýa / Baha täzele"
@@ -244,15 +247,15 @@ export function CommercialSalesPricingView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aýlyk satuw (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmt(kpi.monthlySalesTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -263,11 +266,11 @@ export function CommercialSalesPricingView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Percent size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Ortaça girdeji (Marža)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.avgMarginPercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -278,11 +281,11 @@ export function CommercialSalesPricingView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertCircle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Arzanladyş soraglary
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingDiscountsCount} sorag
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -293,11 +296,11 @@ export function CommercialSalesPricingView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Percent size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aktiw aksiýalar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.activePromosCount} aksiýa
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -307,7 +310,7 @@ export function CommercialSalesPricingView() {
       </View>
 
       {/* Main Content: 2 Columns (65% Left / 35% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -328,7 +331,7 @@ export function CommercialSalesPricingView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -343,14 +346,14 @@ export function CommercialSalesPricingView() {
 
           {/* Search Bar + Category Filter */}
           <View className="flex-row flex-wrap items-center gap-2.5 mt-4 relative z-20">
-            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 min-w-[220px] flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Mebel ady, SKU, kategoriýa ýa-da sargyt # boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -358,9 +361,9 @@ export function CommercialSalesPricingView() {
               <Pressable
                 onPress={() => setCategoryMenuOpen((p) => !p)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-white"
               >
-                <Text className="text-[13px] font-medium text-slate-ink">
+                <Text className="text-[14px] font-medium text-slate-ink">
                   {categories.find((c) => c.value === categoryFilter)?.label ??
                     "Ähli kategoriýalar"}
                 </Text>
@@ -442,7 +445,7 @@ export function CommercialSalesPricingView() {
                       <Pressable
                         key={product.sku}
                         onPress={() => handleSelectProduct(product)}
-                        className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
+                        className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
                           isSelected
                             ? "bg-[#FEF2F2]/80 border-l-[3px] border-l-[#991B1B]"
                             : "bg-white"
@@ -452,7 +455,7 @@ export function CommercialSalesPricingView() {
                           <FurnitureThumb type={product.iconType} />
                           <View className="flex-1">
                             <Text
-                              className="text-[13px] font-semibold text-slate-ink"
+                              className="text-[14px] font-semibold text-slate-ink"
                               numberOfLines={1}
                             >
                               {product.name}
@@ -518,12 +521,12 @@ export function CommercialSalesPricingView() {
                 {filteredOrders.map((ord) => (
                   <View
                     key={ord.id}
-                    className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                    className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                   >
-                    <Text className="w-[90px] text-[13px] font-bold text-slate-ink">
+                    <Text className="w-[90px] text-[14px] font-bold text-slate-ink">
                       {ord.orderCode}
                     </Text>
-                    <Text className="flex-1 min-w-[160px] text-[13px] font-semibold text-slate-ink">
+                    <Text className="flex-1 min-w-[160px] text-[14px] font-semibold text-slate-ink">
                       {ord.customerName}
                     </Text>
                     <Text className="w-[140px] text-[12.5px] text-slate-700">
@@ -563,7 +566,7 @@ export function CommercialSalesPricingView() {
                   >
                     <View className="flex-1 min-w-[220px] gap-1">
                       <View className="flex-row items-center gap-2">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           Sargyt {req.orderCode} • {req.sellerName}
                         </Text>
                         <View className="px-2 py-0.5 rounded-[6px] bg-[#FEF3C7]">
@@ -580,13 +583,13 @@ export function CommercialSalesPricingView() {
                         </Text>
                       </Text>
                     </View>
-                    <View className="flex-row items-center gap-2">
-                      <Button
+                    <View className="flex-row flex-wrap items-center gap-2">
+                      <Button requires="commercial.sales-pricing:approve"
                         label="Tassykla"
                         size="sm"
                         onPress={() => handleDiscountDecision(req.id, "approve")}
                       />
-                      <Button
+                      <Button requires="commercial.sales-pricing:approve"
                         label="Ret et"
                         variant="secondary"
                         size="sm"
@@ -608,7 +611,7 @@ export function CommercialSalesPricingView() {
                   className="p-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between gap-3"
                 >
                   <View className="flex-1 gap-1">
-                    <Text className="text-[13.5px] font-bold text-slate-ink">
+                    <Text className="text-[14px] font-bold text-slate-ink">
                       {promo.title}
                     </Text>
                     <Text className="text-[12px] text-slate-600">
@@ -627,10 +630,10 @@ export function CommercialSalesPricingView() {
         </Card>
 
         {/* Right Column (35% — 2 Stacked Cards) */}
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           {/* Card 1: Discount Request */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               {activeDiscount
                 ? `Arzanladyş Soragy — Sargyt ${activeDiscount.orderCode}`
                 : "Arzanladyş Soraglary"}
@@ -639,7 +642,7 @@ export function CommercialSalesPricingView() {
             {activeDiscount ? (
               <>
                 <View className="flex-row items-center gap-2 flex-wrap mt-2.5">
-                  <Text className="text-[13px] font-medium text-slate-700">
+                  <Text className="text-[14px] font-medium text-slate-700">
                     {activeDiscount.sellerName} ({activeDiscount.sellerRole})
                   </Text>
                   <View className="px-2.5 py-0.5 rounded-[6px] bg-[#FEF3C7]">
@@ -688,7 +691,7 @@ export function CommercialSalesPricingView() {
 
                 <View className="flex-row gap-2.5 mt-4">
                   <View className="flex-[65]">
-                    <Button
+                    <Button requires="commercial.sales-pricing:approve"
                       label="Tassyklap rugsat ber"
                       icon={<Check size={15} color="#FFFFFF" />}
                       loading={discountMutation.isPending}
@@ -699,7 +702,7 @@ export function CommercialSalesPricingView() {
                     />
                   </View>
                   <View className="flex-[35]">
-                    <Button
+                    <Button requires="commercial.sales-pricing:approve"
                       label="Ret et"
                       variant="secondary"
                       loading={discountMutation.isPending}
@@ -723,7 +726,7 @@ export function CommercialSalesPricingView() {
 
           {/* Card 2: Quick Price & Promo Management */}
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Çalt Baha & Aksiýa Dolandyryşy
             </Text>
 
@@ -734,7 +737,7 @@ export function CommercialSalesPricingView() {
               <Pressable
                 onPress={() => setQuickProductMenuOpen((p) => !p)}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Text
                   className="text-[12.5px] text-slate-ink flex-1"
@@ -785,7 +788,7 @@ export function CommercialSalesPricingView() {
                   onChangeText={setNewPriceInput}
                   placeholder="18 400 TMT"
                   placeholderTextColor="#94A3B8"
-                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[12.5px] text-slate-ink bg-white"
+                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
               <View className="flex-1">
@@ -797,7 +800,7 @@ export function CommercialSalesPricingView() {
                   onChangeText={setMaxDiscountInput}
                   placeholder="5%"
                   placeholderTextColor="#94A3B8"
-                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[12.5px] text-slate-ink bg-white"
+                  className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
                 />
               </View>
             </View>
@@ -824,7 +827,7 @@ export function CommercialSalesPricingView() {
             </Pressable>
 
             <View className="mt-4">
-              <Button
+              <Button requires="commercial.sales-pricing:edit"
                 label="Bahany ýatda sakla & Logo Tiger-e geçir"
                 icon={<Check size={15} color="#FFFFFF" />}
                 loading={updatePriceMutation.isPending}
@@ -853,7 +856,7 @@ export function CommercialSalesPricingView() {
               onChangeText={setPromoTitle}
               placeholder="Mysal: Täze ýyl VIP Diwan aksiýasy"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
           <View>
@@ -866,10 +869,10 @@ export function CommercialSalesPricingView() {
               keyboardType="numeric"
               placeholder="5"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýatyr"
               variant="secondary"
@@ -882,12 +885,7 @@ export function CommercialSalesPricingView() {
                   showToast("Aksiýanyň adyny giriziň", "error");
                   return;
                 }
-                setPromoModalOpen(false);
-                setPromoTitle("");
-                showToast(
-                  `"${promoTitle.trim()}" (-${promoDiscount}%) aktiwleşdirildi`,
-                  "success"
-                );
+                notConnected("Aksiýa döretmek");
               }}
             />
           </View>

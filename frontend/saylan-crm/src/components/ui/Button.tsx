@@ -12,6 +12,8 @@ import {
   getLiquidButtonStyle,
   LiquidButtonVariant,
 } from "@/lib/liquidGlass";
+import { useCan } from "@/hooks/useCan";
+import { Permission } from "@/lib/access";
 
 type ButtonVariant = LiquidButtonVariant;
 type ButtonSize = "sm" | "md" | "lg";
@@ -26,6 +28,8 @@ interface ButtonProps {
   disabled?: boolean;
   className?: string;
   fullWidth?: boolean;
+  /** Right given by the Boss. Without it the button is not shown. */
+  requires?: Permission;
 }
 
 const TEXT_CLASSES: Record<ButtonVariant, string> = {
@@ -38,22 +42,22 @@ const TEXT_CLASSES: Record<ButtonVariant, string> = {
 
 const SIZE_CLASSES: Record<
   ButtonSize,
-  { desktop: string; mobile: string; text: string }
+  { desktop: string; touch: string; text: string }
 > = {
   sm: {
-    desktop: "min-h-[38px] px-3.5 py-1.5 rounded-[11px]",
-    mobile: "min-h-[42px] px-4 py-2 rounded-full",
-    text: "text-[13px]",
+    desktop: "min-h-[36px] px-3 py-1 rounded-[10px]",
+    touch: "min-h-[44px] px-4 py-2 rounded-full",
+    text: "text-[14px]",
   },
   md: {
-    desktop: "min-h-[44px] px-4 py-2.5 rounded-[12px]",
-    mobile: "min-h-[46px] px-5 py-2.5 rounded-full",
+    desktop: "min-h-[36px] px-3.5 py-1 rounded-[10px]",
+    touch: "min-h-[44px] px-4 py-2.5 rounded-full",
     text: "text-[14px]",
   },
   lg: {
-    desktop: "min-h-[48px] px-5 py-3 rounded-[14px]",
-    mobile: "min-h-[50px] px-6 py-3 rounded-full",
-    text: "text-[15px]",
+    desktop: "min-h-[36px] px-5 py-1 rounded-[12px]",
+    touch: "min-h-[44px] px-6 py-2.5 rounded-full",
+    text: "text-[14px]",
   },
 };
 
@@ -67,20 +71,22 @@ export function Button({
   disabled = false,
   className = "",
   fullWidth = false,
+  requires,
 }: ButtonProps) {
+  const allowed = useCan(requires);
   const { width } = useWindowDimensions();
-  const isMobile = Platform.OS !== "web" || width < 768;
+  const isTouch = Platform.OS !== "web" || width < 1024;
   const scale = useRef(new Animated.Value(1)).current;
 
   const s = SIZE_CLASSES[size];
   const isDisabled = disabled || loading;
-  const liquidStyle = getLiquidButtonStyle(variant, isMobile);
+  const liquidStyle = getLiquidButtonStyle(variant, isTouch);
   const isLightSurface = variant === "secondary" || variant === "ghost";
 
   const handlePressIn = () => {
     if (isDisabled) return;
     Animated.spring(scale, {
-      toValue: isMobile ? 0.955 : 0.975,
+      toValue: isTouch ? 0.96 : 0.98,
       tension: 340,
       friction: 22,
       useNativeDriver: Platform.OS !== "web",
@@ -95,6 +101,8 @@ export function Button({
       useNativeDriver: Platform.OS !== "web",
     }).start();
   };
+
+  if (!allowed) return null;
 
   return (
     <Animated.View
@@ -112,16 +120,15 @@ export function Button({
         accessibilityLabel={label}
         style={liquidStyle}
         className={`liquid-btn relative overflow-hidden flex-row items-center justify-center gap-2 border ${
-          isMobile ? s.mobile : s.desktop
+          isTouch ? s.touch : s.desktop
         } ${fullWidth ? "w-full" : ""} ${
           isDisabled ? "opacity-55" : ""
         } ${className}`}
       >
-        {/* Top specular glass sheen rim */}
         <View
           pointerEvents="none"
           className={`absolute left-2.5 right-2.5 top-[1px] h-[42%] ${
-            isMobile ? "rounded-full" : "rounded-[9px]"
+            isTouch ? "rounded-full" : "rounded-[8px]"
           }`}
           style={{
             backgroundColor: isLightSurface

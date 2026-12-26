@@ -17,10 +17,11 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useApproveCommercialRequestMutation,
@@ -28,8 +29,10 @@ import {
   useCreateCommercialDirectiveMutation,
   useRefreshLogoTigerPricesMutation,
   useRejectCommercialRequestMutation,
+  useSendCommercialReportToBossMutation,
 } from "@/hooks/useCommercialQueries";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText, printDocument } from "@/lib/fileActions";
 import {
   CommercialApprovalItem,
   CommercialStaffStatus,
@@ -71,14 +74,15 @@ function renderStaffStatusBadge(status: CommercialStaffStatus) {
 
 export function CommercialDashboardView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useCommercialDashboardQuery();
+  const { data, isLoading, refetch } = useCommercialDashboardQuery();
   const approveMutation = useApproveCommercialRequestMutation();
   const rejectMutation = useRejectCommercialRequestMutation();
+  const sendReportMutation = useSendCommercialReportToBossMutation();
   const directiveMutation = useCreateCommercialDirectiveMutation();
   const refreshPricesMutation = useRefreshLogoTigerPricesMutation();
 
@@ -180,6 +184,10 @@ export function CommercialDashboardView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -206,7 +214,7 @@ export function CommercialDashboardView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
           <View className="flex-row items-center gap-1.5">
@@ -216,23 +224,23 @@ export function CommercialDashboardView() {
               Kommersiýa Direktory
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Kommersiýa Direktory — Esasy Panel
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Satyjylaryň dolandyryşy, Logo Tiger operatorynyň gözegçiligi, satuw
             meýilnamasy we bahalar syýasaty.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="commercial.reports:view"
             label="Başlyga hasabat (PDF)"
             variant="secondary"
             icon={<FileText size={15} color="#1E293B" />}
             onPress={() => setReportModalOpen(true)}
           />
-          <Button
+          <Button requires="commercial.sellers:edit"
             label="Görkezme / Meýilnama ber"
             icon={<Plus size={15} color="#FFFFFF" />}
             onPress={() => setDirectiveModalOpen(true)}
@@ -240,15 +248,15 @@ export function CommercialDashboardView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <TrendingUp size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Aýlyk satuw (Dekabr)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {formatTmtSpaced(kpi.monthlySalesTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -260,11 +268,11 @@ export function CommercialDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Users size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Satyjylar topary
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.activeSellersCount} / {kpi.totalSellersCount} işde
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -275,11 +283,11 @@ export function CommercialDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Database size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Logo Tiger Operatory
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             Aktiw • {kpi.logoTigerActivePercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -291,11 +299,11 @@ export function CommercialDashboardView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertTriangle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Tassyklama soraglary
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.pendingApprovalsCount} sorag
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -304,7 +312,7 @@ export function CommercialDashboardView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Satyjylar we Logo Tiger Operatorynyň Gözegçiligi
@@ -323,7 +331,7 @@ export function CommercialDashboardView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -336,14 +344,14 @@ export function CommercialDashboardView() {
             })}
           </View>
 
-          <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10 mt-4">
+          <View className="flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 mt-4">
             <Search size={15} color="#94A3B8" />
             <TextInput
               value={localSearch}
               onChangeText={setLocalSearch}
               placeholder="Işgär, sargyt #, faktura ýa-da müşderi boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 ml-2 text-[13px] text-slate-ink"
+              className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
             />
           </View>
 
@@ -386,13 +394,13 @@ export function CommercialDashboardView() {
                   filteredStaff.map((member) => (
                     <View
                       key={member.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="flex-1 min-w-[175px] flex-row items-center gap-2.5 pr-2">
                         <Avatar name={member.name} size="md" />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {member.name}
@@ -476,10 +484,10 @@ export function CommercialDashboardView() {
                   filteredOrders.map((order) => (
                     <View
                       key={order.id}
-                      className="flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
+                      className="crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3.5"
                     >
                       <View className="w-[88px]">
-                        <Text className="text-[13px] font-bold text-slate-ink">
+                        <Text className="text-[14px] font-bold text-slate-ink">
                           {order.orderCode}
                         </Text>
                         <Text className="text-[11px] text-slate-muted">
@@ -487,7 +495,7 @@ export function CommercialDashboardView() {
                         </Text>
                       </View>
                       <Text
-                        className="flex-1 min-w-[160px] text-[13px] font-semibold text-slate-ink pr-2"
+                        className="flex-1 min-w-[160px] text-[14px] font-semibold text-slate-ink pr-2"
                         numberOfLines={1}
                       >
                         {order.customerName}
@@ -535,9 +543,9 @@ export function CommercialDashboardView() {
           )}
         </Card>
 
-        <View className={isWide ? "flex-[35] gap-5" : "gap-5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Tassyklama Garaşýan Soraglar ({approvals.length})
             </Text>
 
@@ -559,12 +567,12 @@ export function CommercialDashboardView() {
                         : ""
                     }
                   >
-                    <Text className="text-[13px] font-medium text-slate-ink leading-[18px]">
+                    <Text className="text-[14px] font-medium text-slate-ink leading-[18px]">
                       {item.title}
                     </Text>
 
                     <View className="flex-row items-center gap-2 mt-2.5">
-                      <Pressable
+                      <ActionPressable requires="commercial.dashboard:approve"
                         onPress={() => handleApprove(item)}
                         disabled={
                           approveMutation.isPending || rejectMutation.isPending
@@ -575,10 +583,10 @@ export function CommercialDashboardView() {
                         <Text className="text-[12px] font-semibold text-white">
                           Tassykla
                         </Text>
-                      </Pressable>
+                      </ActionPressable>
 
                       {item.secondaryAction === "view" ? (
-                        <Pressable
+                        <ActionPressable requires="commercial.dashboard:approve"
                           onPress={() => setInspectApproval(item)}
                           accessibilityRole="button"
                           className="px-3.5 py-1.5 rounded-[7px] border border-[#E2E8F0] bg-white"
@@ -586,9 +594,9 @@ export function CommercialDashboardView() {
                           <Text className="text-[12px] font-semibold text-slate-ink">
                             Gör
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       ) : (
-                        <Pressable
+                        <ActionPressable requires="commercial.dashboard:approve"
                           onPress={() => handleReject(item)}
                           disabled={
                             approveMutation.isPending ||
@@ -600,7 +608,7 @@ export function CommercialDashboardView() {
                           <Text className="text-[12px] font-semibold text-slate-ink">
                             Ret et
                           </Text>
-                        </Pressable>
+                        </ActionPressable>
                       )}
                     </View>
                   </View>
@@ -610,7 +618,7 @@ export function CommercialDashboardView() {
           </Card>
 
           <Card className="rounded-[12px]">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Logo Tiger & Kommersiýa Amallary
             </Text>
 
@@ -622,13 +630,13 @@ export function CommercialDashboardView() {
             </View>
 
             <View className="mt-3.5 gap-2.5">
-              <Button
+              <Button requires="commercial.sellers:edit"
                 label="Satyja görkezme / Meýilnama ber"
                 icon={<Plus size={15} color="#FFFFFF" />}
                 onPress={() => setDirectiveModalOpen(true)}
                 fullWidth
               />
-              <Button
+              <Button requires="commercial.logo-tiger-operator:edit"
                 label="Logo Tiger bahalaryny täzele"
                 variant="secondary"
                 loading={refreshPricesMutation.isPending}
@@ -690,9 +698,9 @@ export function CommercialDashboardView() {
             <TextInput
               value={directiveTitle}
               onChangeText={setDirectiveTitle}
-              placeholder="Mysal: Dekabr aýy üçin VIP müşderi meýilnamasy"
+              placeholder="Mysal: şu aý üçin VIP müşderi meýilnamasy"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -706,7 +714,7 @@ export function CommercialDashboardView() {
               keyboardType="numeric"
               placeholder="125000"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white"
             />
           </View>
 
@@ -721,17 +729,17 @@ export function CommercialDashboardView() {
               numberOfLines={3}
               placeholder="Tabşyryk boýunça jikme-jik düşündiriş..."
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[13px] text-slate-ink bg-white min-h-[76px]"
+              className="border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-slate-ink bg-white min-h-[76px]"
             />
           </View>
 
-          <View className="flex-row justify-end gap-2 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2 pt-1">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setDirectiveModalOpen(false)}
             />
-            <Button
+            <Button requires="commercial.sellers:edit"
               label="Görkezme iber"
               loading={directiveMutation.isPending}
               onPress={handleSubmitDirective}
@@ -753,7 +761,7 @@ export function CommercialDashboardView() {
         {inspectApproval ? (
           <View className="gap-4">
             <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-1.5">
-              <Text className="text-[13.5px] font-bold text-slate-ink">
+              <Text className="text-[14px] font-bold text-slate-ink">
                 {inspectApproval.title}
               </Text>
               <Text className="text-[12.5px] text-slate-600 leading-[18px]">
@@ -765,21 +773,21 @@ export function CommercialDashboardView() {
             </View>
 
             <View className="flex-row justify-end gap-2">
-              <Button
+              <Button requires="commercial.dashboard:approve"
                 label="Ret et"
                 variant="secondary"
                 loading={rejectMutation.isPending}
                 onPress={() => handleReject(inspectApproval)}
               />
-              <Pressable
+              <ActionPressable requires="commercial.dashboard:approve"
                 onPress={() => handleApprove(inspectApproval)}
                 disabled={approveMutation.isPending}
-                className="px-4 py-2.5 rounded-[8px] bg-[#16A34A] justify-center"
+                className="px-4 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] bg-[#16A34A] justify-center"
               >
-                <Text className="text-[13px] font-semibold text-white">
+                <Text className="text-[14px] font-semibold text-white">
                   Tassykla
                 </Text>
-              </Pressable>
+              </ActionPressable>
             </View>
           </View>
         ) : null}
@@ -830,21 +838,42 @@ export function CommercialDashboardView() {
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2">
+          <View className="flex-row flex-wrap justify-end gap-2">
             <Button
               label="Ýap"
               variant="secondary"
               onPress={() => setReportModalOpen(false)}
             />
             <Button
-              label="PDF eksport et & Başlyga iber"
-              icon={<FileText size={15} color="#FFFFFF" />}
-              onPress={() => {
-                setReportModalOpen(false);
-                showToast(
-                  "Kommersiýa hasabaty (PDF) taýýarlanyp Başlyga ugradyldy",
-                  "success"
-                );
+              requires="commercial.reports:export"
+              label="PDF çap et"
+              variant="secondary"
+              icon={<FileText size={15} color="#1E293B" />}
+              onPress={() =>
+                printDocument("Kommersiýa hasabaty", [{ facts: [
+                  ["Aýlyk satuw", `${formatTmtSpaced(kpi.monthlySalesTmt)} (${kpi.planCompletionPercent}%)`],
+                  ["Işdäki satyjylar", `${kpi.activeSellersCount} / ${kpi.totalSellersCount}`],
+                  ["Ortaça KPI", `${kpi.averageKpiPercent}%`],
+                  ["Logo Tiger fakturalary", kpi.logoTigerInvoicesCount],
+                  ["Logo Tiger säwlikleri", kpi.logoTigerErrorsCount],
+                  ["Garaşýan tassyklamalar", kpi.pendingApprovalsCount],
+                ] }])
+              }
+            />
+            <Button
+              requires="commercial.reports:edit"
+              label="Başlyga iber"
+              loading={sendReportMutation.isPending}
+              onPress={async () => {
+                try {
+                  const res = await sendReportMutation.mutateAsync(
+                    new Date().toISOString().slice(0, 7)
+                  );
+                  setReportModalOpen(false);
+                  showToast(res.message, "success");
+                } catch (err) {
+                  showToast(apiErrorText(err, "Hasabaty ugradyp bolmady"), "error");
+                }
               }}
             />
           </View>

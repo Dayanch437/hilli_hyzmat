@@ -56,7 +56,7 @@ export function ProcurementShell({
   const user = useAuthStore((s) => s.user);
   const { data: dashboard } = useProcurementDashboardQuery();
 
-  const requestsBadgeCount = dashboard?.kpi.requestsCount ?? 4;
+  const requestsBadgeCount = dashboard?.kpi.requestsCount;
 
   const navItems: NavItem[] = [
     {
@@ -111,11 +111,8 @@ export function ProcurementShell({
       showSearch
       searchPlaceholder="Sargyt #, üpjünçi, furnitura, haryt ýa-da SKU boýunça gözleg..."
       useProfileDropdown
-      profileDisplayName="Guwanç M."
-      profileRoleLabel="Üpjünçilik"
-      profileFullName="Guwanç Mämmedow"
       activeNavStyle="solid"
-      statusPillText={user?.statusText || "Işde (08:30-den bäri)"}
+      statusPillText={user?.statusText}
     >
       {children}
     </AppShell>

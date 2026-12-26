@@ -21,7 +21,7 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { FurnitureThumb } from "@/features/warehouse/WarehouseShared";
 import {
@@ -29,6 +29,7 @@ import {
   useUpdateWarehouseLocationMutation,
   useWarehouseInventoryQuery,
 } from "@/hooks/useWarehouseQueries";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   WarehouseInventoryItem,
@@ -79,7 +80,7 @@ function renderInventoryStatusBadge(status: WarehouseInventoryStatus) {
 function BarcodePreview({ sku, barcode }: { sku: string; barcode: string }) {
   return (
     <View className="rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3.5 items-center">
-      <View className="flex-row items-stretch h-11 gap-[2px]">
+      <View className="flex-row items-stretch h-11 lg:h-9 gap-[2px]">
         {BARCODE_WEIGHTS.map((w, idx) => (
           <View
             key={idx}
@@ -99,7 +100,7 @@ function BarcodePreview({ sku, barcode }: { sku: string; barcode: string }) {
 
 export function WarehouseInventoryView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -128,7 +129,7 @@ export function WarehouseInventoryView() {
 
   const effectiveSearch = (localSearch || globalSearch).trim();
 
-  const { data, isLoading } = useWarehouseInventoryQuery({
+  const { data, isLoading, refetch } = useWarehouseInventoryQuery({
     category: activeTab,
     zone: selectedZone,
     search: effectiveSearch,
@@ -223,6 +224,10 @@ export function WarehouseInventoryView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -246,7 +251,7 @@ export function WarehouseInventoryView() {
     ZONE_OPTIONS.find((z) => z.key === selectedZone)?.label ?? "Ähli zolaklar";
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -257,28 +262,23 @@ export function WarehouseInventoryView() {
               Harytlar & Galyndy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Harytlar we Sklad Galyndylary
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Ähli mebel görnüşleri, SKU kodlary, polka ýerleşişi, bron edilenler
             we galyndy gözegçiligi.
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2.5 pt-1">
-          <Button
+        <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
+          <Button requires="warehouse.inventory:export"
             label="Excel ýükle"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#334155" />}
-            onPress={() =>
-              showToast(
-                "Sklad galyndylary Excel (.xlsx) görnüşinde ýüklendi",
-                "success"
-              )
-            }
+            onPress={() => exportCsv("sklad-galyndylar", ["SKU","Haryt","Kategoriýa","Zona","Galyndy","Bronlanan","Iň az","Status"], items.map((r) => [r.sku, r.productName, r.categoryLabel, r.zone, r.stockCount, r.reservedCount, r.minLimit, r.status]))}
           />
-          <Button
+          <Button requires="warehouse.inventory:edit"
             label="Täze haryt goş"
             icon={<Plus size={16} color="#FFFFFF" />}
             onPress={() => setAddModalOpen(true)}
@@ -287,15 +287,15 @@ export function WarehouseInventoryView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Package size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi galyndy
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.totalStock} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -306,11 +306,11 @@ export function WarehouseInventoryView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <CheckSquare size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Elýeterli (Satylmadyk)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.availableStock} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -321,11 +321,11 @@ export function WarehouseInventoryView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Lock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Bron edilen (Sargyt)
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.reservedStock} sany
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -336,11 +336,11 @@ export function WarehouseInventoryView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <AlertTriangle size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Az galan harytlar
             </Text>
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-2 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2 tracking-tight">
             {kpi.lowStockTypes} görnüş
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -350,7 +350,7 @@ export function WarehouseInventoryView() {
       </View>
 
       {/* Main Content: 2 Columns (65% Left / 35% Right) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card (65%) */}
         <Card className={isWide ? "flex-[65] rounded-[12px]" : "rounded-[12px]"}>
           <Text className="text-[16px] font-bold text-slate-ink">
@@ -371,7 +371,7 @@ export function WarehouseInventoryView() {
                   }`}
                 >
                   <Text
-                    className={`text-[13px] ${
+                    className={`text-[14px] ${
                       isActive
                         ? "font-semibold text-[#991B1B]"
                         : "font-medium text-slate-muted"
@@ -386,14 +386,14 @@ export function WarehouseInventoryView() {
 
           {/* Search Bar + Zone Filter */}
           <View className="flex-row items-center gap-3 mt-4 z-20">
-            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-10">
+            <View className="flex-1 flex-row items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholder="Haryt ady, SKU ýa-da polka boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
               />
             </View>
 
@@ -401,9 +401,9 @@ export function WarehouseInventoryView() {
               <Pressable
                 onPress={() => setZoneDropdownOpen((prev) => !prev)}
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
+                className="flex-row items-center gap-2 h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white"
               >
-                <Text className="text-[13px] font-medium text-slate-700">
+                <Text className="text-[14px] font-medium text-slate-700">
                   {currentZoneLabel}
                 </Text>
                 <ChevronDown size={15} color="#64748B" />
@@ -423,7 +423,7 @@ export function WarehouseInventoryView() {
                       }`}
                     >
                       <Text
-                        className={`text-[13px] ${
+                        className={`text-[14px] ${
                           selectedZone === z.key
                             ? "font-semibold text-[#991B1B]"
                             : "text-slate-700"
@@ -481,7 +481,7 @@ export function WarehouseInventoryView() {
                       key={item.sku}
                       onPress={() => setSelectedSku(item.sku)}
                       accessibilityRole="button"
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
+                      className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-3 ${
                         isSelected
                           ? "bg-[#FEF2F2] border-l-[3px] border-l-[#991B1B]"
                           : "bg-white"
@@ -491,7 +491,7 @@ export function WarehouseInventoryView() {
                         <FurnitureThumb type={item.iconType} />
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={1}
                           >
                             {item.productName}
@@ -531,7 +531,7 @@ export function WarehouseInventoryView() {
 
         {/* Right Card (35%): Selected Item Details */}
         <Card className={isWide ? "flex-[35] rounded-[12px]" : "rounded-[12px]"}>
-          <Text className="text-[15.5px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Saýlanan Haryt Jikme-jikligi
           </Text>
 
@@ -548,7 +548,7 @@ export function WarehouseInventoryView() {
               <View className="flex-row items-center gap-3">
                 <FurnitureThumb type={selectedItem.iconType} size="lg" />
                 <View className="flex-1 gap-1.5">
-                  <Text className="text-[15px] font-bold text-slate-ink">
+                  <Text className="text-[16px] font-bold text-slate-ink">
                     {selectedItem.productName}
                   </Text>
                   <View className="flex-row items-center gap-2 flex-wrap">
@@ -565,43 +565,43 @@ export function WarehouseInventoryView() {
               {/* Key-Value Details */}
               <View className="border-t border-[#E2E8F0] pt-3 gap-2.5">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-muted">
+                  <Text className="text-[14px] text-slate-muted">
                     Bölüm / Polka
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {selectedItem.zone}
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-muted">
+                  <Text className="text-[14px] text-slate-muted">
                     Jemi galyndy
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {selectedItem.stockCount} sany ({selectedItem.reservedCount}{" "}
                     bron)
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-muted">
+                  <Text className="text-[14px] text-slate-muted">
                     Minimum limit
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {selectedItem.minLimit} sany
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-muted">
+                  <Text className="text-[14px] text-slate-muted">
                     Logo Tiger kody
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {selectedItem.logoTigerCode}
                   </Text>
                 </View>
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[13px] text-slate-muted">
+                  <Text className="text-[14px] text-slate-muted">
                     Soňky giriş
                   </Text>
-                  <Text className="text-[13px] font-semibold text-slate-ink">
+                  <Text className="text-[14px] font-semibold text-slate-ink">
                     {selectedItem.lastInboundDate}
                   </Text>
                 </View>
@@ -615,29 +615,24 @@ export function WarehouseInventoryView() {
 
               {/* Stacked Action Buttons */}
               <View className="gap-2.5">
-                <Button
+                <Button requires="warehouse.inventory:edit"
                   label="Giriş / Galyndy täzele"
                   icon={<Plus size={16} color="#FFFFFF" />}
                   onPress={() => setStockModalOpen(true)}
                   fullWidth
                 />
-                <Button
+                <Button requires="warehouse.inventory:edit"
                   label="Polka ýerini üýtget"
                   variant="secondary"
                   icon={<ArrowLeftRight size={15} color="#334155" />}
                   onPress={handleOpenLocationModal}
                   fullWidth
                 />
-                <Button
+                <Button requires="warehouse.inventory:export"
                   label="Barcode / Etiketka çap et"
                   variant="secondary"
                   icon={<ScanBarcode size={15} color="#334155" />}
-                  onPress={() =>
-                    showToast(
-                      `${selectedItem.sku} etiketkasy çap edilmäge ugradyldy`,
-                      "success"
-                    )
-                  }
+                  onPress={() => printDocument(selectedItem.productName, [{ facts: [["SKU", selectedItem.sku], ["Barkod", selectedItem.barcode], ["Zona", selectedItem.zone]] }])}
                   fullWidth
                 />
               </View>
@@ -663,7 +658,7 @@ export function WarehouseInventoryView() {
               onChangeText={setNewName}
               placeholder="Mysal: Diwan Klasik (Bež)"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
 
@@ -677,7 +672,7 @@ export function WarehouseInventoryView() {
                 onChangeText={setNewSku}
                 placeholder="SKU-605"
                 placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -689,7 +684,7 @@ export function WarehouseInventoryView() {
                 onChangeText={setNewZone}
                 placeholder="A-Zolagy • P-05"
                 placeholderTextColor="#94A3B8"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -737,7 +732,7 @@ export function WarehouseInventoryView() {
                 value={newStock}
                 onChangeText={setNewStock}
                 keyboardType="numeric"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -748,18 +743,18 @@ export function WarehouseInventoryView() {
                 value={newMinLimit}
                 onChangeText={setNewMinLimit}
                 keyboardType="numeric"
-                className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
 
-          <View className="flex-row justify-end gap-2.5 pt-2">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-2">
             <Button
               label="Ýatyr"
               variant="secondary"
               onPress={() => setAddModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.inventory:edit"
               label="Harydy goş"
               loading={createMutation.isPending}
               onPress={handleCreateProduct}
@@ -789,16 +784,16 @@ export function WarehouseInventoryView() {
               onChangeText={setStockDelta}
               keyboardType="numeric"
               placeholder="5"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
-          <View className="flex-row justify-end gap-2.5 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
             <Button
               label="Ýap"
               variant="secondary"
               onPress={() => setStockModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.inventory:edit"
               label="Täzele"
               loading={updateLocationMutation.isPending}
               onPress={handleUpdateStock}
@@ -828,16 +823,16 @@ export function WarehouseInventoryView() {
               onChangeText={setTargetZone}
               placeholder="A-Zolagy • P-07"
               placeholderTextColor="#94A3B8"
-              className="border border-[#E2E8F0] rounded-[10px] px-3 h-10 text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+              className="border border-[#E2E8F0] rounded-[10px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-[#F8FAFC]"
             />
           </View>
-          <View className="flex-row justify-end gap-2.5 pt-1">
+          <View className="flex-row flex-wrap justify-end gap-2.5 pt-1">
             <Button
               label="Ýap"
               variant="secondary"
               onPress={() => setLocationModalOpen(false)}
             />
-            <Button
+            <Button requires="warehouse.inventory:edit"
               label="Ýerini ýatda sakla"
               loading={updateLocationMutation.isPending}
               onPress={handleUpdateLocation}

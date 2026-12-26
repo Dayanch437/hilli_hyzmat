@@ -20,19 +20,25 @@ export function KpiCard({
   icon,
 }: KpiCardProps) {
   return (
-    <Card className="flex-1 min-w-[210px]">
-      <View className="flex-row items-start justify-between gap-2">
-        <Text className="text-[13px] font-medium text-slate-600 flex-1" numberOfLines={1}>
+    <Card className="w-full flex-grow">
+      <View className="flex-row items-start justify-between gap-1.5">
+        <Text
+          className="text-[12px] xl:text-[14px] font-medium text-slate-600 flex-1"
+          numberOfLines={2}
+        >
           {title}
         </Text>
-        <View className="text-slate-400">{icon}</View>
+        <View className="text-slate-400 shrink-0">{icon}</View>
       </View>
 
-      <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+      <Text
+        className="text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight"
+        numberOfLines={1}
+      >
         {value}
       </Text>
 
-      <View className="flex-row items-center flex-wrap gap-1.5 mt-2">
+      <View className="flex-row items-center flex-wrap gap-1.5 mt-1.5">
         {delta ? (
           <View
             className={`px-1.5 py-0.5 rounded-[6px] ${
@@ -48,7 +54,7 @@ export function KpiCard({
             </Text>
           </View>
         ) : null}
-        <Text className="text-[12px] text-slate-muted" numberOfLines={1}>
+        <Text className="text-[12px] text-slate-muted flex-shrink" numberOfLines={2}>
           {subtitle}
         </Text>
       </View>

@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { Text, TextInput, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import { useAuthMeQuery } from "@/hooks/useCrmQueries";
 import { changeAuthPassword } from "@/lib/api";
+import { allowedSections, can, landingRoute, sectionByPath } from "@/lib/access";
 import { useAuthStore } from "@/store/authStore";
 import { useEmployeeQuickStore } from "@/store/useEmployeeQuickStore";
 import { useRbacStore } from "@/store/useRbacStore";
 import { useUiStore } from "@/store/uiStore";
-import { ROLE_ROUTES, UserRole } from "@/types/auth";
+import { UserRole } from "@/types/auth";
 
 interface RoleGuardProps {
   allowedRoles: UserRole[];
@@ -29,6 +30,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
 
+  const pathname = usePathname();
   const meQuery = useAuthMeQuery();
 
   useEffect(() => {
@@ -44,26 +46,35 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
       fresh.name !== user.name ||
       fresh.mustChangePassword !== user.mustChangePassword ||
       panelsChanged ||
-      permsChanged
+      permsChanged ||
+      JSON.stringify(fresh.access) !== JSON.stringify(user.access)
     ) {
-      useAuthStore.setState({ user: { ...user, ...fresh } });
+      useAuthStore.setState({ user: { ...user, ...fresh, access: fresh.access } });
     }
   }, [meQuery.data, user]);
 
+  // The local role and staff lists are demo seeds. A real session is judged by
+  // the server (401/403 and /auth/me), never by these lists.
+  const isDemoSession = Boolean(token?.startsWith("mock-jwt-"));
+
   const isRolePanelEnabled = user
-    ? user.role === "BOSS" ||
+    ? !isDemoSession ||
+      user.role === "BOSS" ||
       (roles.find((r) => r.roleKey === user.role)?.enabled ?? true)
     : false;
 
-  const isUserRevoked = user
+  const isUserRevoked = user && isDemoSession
     ? useEmployeeQuickStore.getState().isUserRevoked(user.id, user.phone)
     : false;
 
-  const userPanels = user?.panels?.length ? user.panels : user ? [user.role] : [];
+  // Settings, profile and the panel's index page have no section of their own.
+  const section = sectionByPath(pathname);
   const hasPanelAccess = Boolean(
     user &&
-      (user.role === "BOSS" ||
-        allowedRoles.some((role) => userPanels.includes(role)))
+      (section
+        ? can(user, `${section.id}:view`)
+        : user.role === "BOSS" ||
+          allowedSections(user).some((s) => allowedRoles.includes(s.panel)))
   );
 
   const isAuthorized = Boolean(
@@ -99,7 +110,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     }
 
     showToast("Bu sahypa girmäge ygtyýaryňyz ýok", "error");
-    router.replace(ROLE_ROUTES[user.role]);
+    router.replace((landingRoute(user) ?? "/") as never);
   }, [
     isHydrated,
     isAuthorized,
@@ -129,6 +140,8 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     setSavingPassword(true);
     try {
       await changeAuthPassword({ currentPassword, newPassword });
+      // The cached /auth/me still says "change the password" and would reopen this form.
+      await meQuery.refetch();
       if (token && user) {
         await setSession(token, { ...user, mustChangePassword: false });
       }

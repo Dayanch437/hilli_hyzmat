@@ -13,11 +13,13 @@ import {
   UserPlus,
   Users,
 } from "lucide-react-native";
+import { ActionPressable } from "@/components/auth/ActionPressable";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
+import { Grid, GridItem } from "@/components/ui/Grid";
 import { KpiCard } from "@/components/ui/KpiCard";
 import {
   useCreateSellerQuickLeadMutation,
@@ -31,6 +33,7 @@ import {
 import { formatTmt } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
+import { apiErrorText } from "@/lib/fileActions";
 import { ChecklistItem } from "@/types/crm";
 
 type SaleMode = "visit" | "sale" | "inquiry";
@@ -45,7 +48,7 @@ export function SellerOverview() {
   const user = useAuthStore((s) => s.user);
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data: dashboard, isLoading: dashboardLoading } = useSellerDashboardQuery();
+  const { data: dashboard, isLoading: dashboardLoading, refetch } = useSellerDashboardQuery();
   const { data: sellerDirectives } = useSellerDirectivesQuery();
   const { data: tasksData } = useSellerTasksQuery();
   const { data: inventory } = useInventoryQuery();
@@ -81,6 +84,7 @@ export function SellerOverview() {
   const toggleChecklist = (id: string) => {
     const current = checklist.find((item) => item.id === id);
     const nextCompleted = !current?.completed;
+    const previous = checklist;
     setChecklist((prev) =>
       prev.map((item) =>
         item.id === id
@@ -92,7 +96,15 @@ export function SellerOverview() {
           : item
       )
     );
-    updateTaskMutation.mutate({ id, payload: { completed: nextCompleted } });
+    updateTaskMutation.mutate(
+      { id, payload: { completed: nextCompleted } },
+      {
+        onError: (err) => {
+          setChecklist(previous);
+          showToast(apiErrorText(err, "Bellik ýatda saklanmady"), "error");
+        },
+      }
+    );
   };
 
   const handleDirectiveStatus = async (
@@ -166,61 +178,73 @@ export function SellerOverview() {
     }
   };
 
-  if (dashboardLoading && !dashboard) {
+  if (!dashboard && !dashboardLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
+  if (dashboardLoading || !dashboard) {
     return <LoadingState label="Satyjy paneli ýüklenýär..." />;
   }
 
-  const salesToday = dashboard?.sales_today ?? 14200;
-  const soldCount = dashboard?.sold_count ?? 2;
-  const planTmt = dashboard?.plan_tmt ?? 25000;
-  const customersServed = dashboard?.customers_served ?? 12;
-  const boughtCount = dashboard?.bought_count ?? 4;
-  const inquiryCount = dashboard?.inquiry_count ?? 8;
-  const bonusEarned = dashboard?.bonus_earned ?? 1200;
-  const bonusToday = dashboard?.bonus_today_tmt ?? 350;
+  const salesToday = dashboard.sales_today;
+  const soldCount = dashboard.sold_count;
+  const planTmt = dashboard.plan_tmt ?? 0;
+  const customersServed = dashboard.customers_served;
+  const boughtCount = dashboard.bought_count ?? 0;
+  const inquiryCount = dashboard.inquiry_count ?? 0;
+  const bonusEarned = dashboard.bonus_earned;
+  const bonusToday = dashboard.bonus_today_tmt ?? 0;
 
   return (
-    <View className="gap-5">
-      <View className="flex-row flex-wrap gap-4">
-        <KpiCard
-          title="Meniň şu günki satuwym"
-          value={formatTmt(salesToday)}
-          subtitle={`${soldCount} mebel satyldy • Plan: ${formatTmt(planTmt)}`}
-          icon={<TrendingUp size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Müşderi hasabaty"
-          value={`${customersServed} müşderi`}
-          subtitle={`${boughtCount} satyn aldy • ${inquiryCount} baha sorady`}
-          icon={<Users size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Gündelik tabşyryklar"
-          value={`${completedTasks} / ${totalTasks} tamam`}
-          subtitle={`${completionPct}% ýerine ýetirildi`}
-          icon={<CheckCircle2 size={18} color="#64748B" />}
-        />
-        <KpiCard
-          title="Gazanylan bonus (Şu aý)"
-          value={formatTmt(bonusEarned)}
-          subtitle={`+${formatTmt(bonusToday)} şu günki söwdadan`}
-          icon={<Award size={18} color="#64748B" />}
-        />
-      </View>
+    <View className="gap-3 lg:gap-4">
+      <Grid>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Meniň şu günki satuwym"
+            value={formatTmt(salesToday)}
+            subtitle={`${soldCount} mebel satyldy • Plan: ${formatTmt(planTmt)}`}
+            icon={<TrendingUp size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Müşderi hasabaty"
+            value={`${customersServed} müşderi`}
+            subtitle={`${boughtCount} satyn aldy • ${inquiryCount} baha sorady`}
+            icon={<Users size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Gündelik tabşyryklar"
+            value={`${completedTasks} / ${totalTasks} tamam`}
+            subtitle={`${completionPct}% ýerine ýetirildi`}
+            icon={<CheckCircle2 size={18} color="#64748B" />}
+          />
+        </GridItem>
+        <GridItem mobile={2} tablet={4} desktop={3}>
+          <KpiCard
+            title="Gazanylan bonus (Şu aý)"
+            value={formatTmt(bonusEarned)}
+            subtitle={`+${formatTmt(bonusToday)} şu günki söwdadan`}
+            icon={<Award size={18} color="#64748B" />}
+          />
+        </GridItem>
+      </Grid>
 
-      <View className="flex-col lg:flex-row gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4">
         <Card
           padded={false}
           className="flex-1 overflow-hidden border-t-[3px] border-t-brand"
         >
-          <View className="bg-brand-light/70 px-5 py-3.5 border-b border-brand-soft flex-row items-center justify-between flex-wrap gap-2">
+          <View className="crm-row bg-brand-light/70 px-5 py-3.5 border-b border-brand-soft flex-row items-center justify-between flex-wrap gap-2">
             <Text className="text-[16px] font-bold text-brand">
               Başlygyň täze görkezmesi
             </Text>
             <View className="flex-row items-center gap-1.5 bg-white border border-brand-soft px-2.5 py-1 rounded-[8px]">
               <AlertTriangle size={13} color="#EF4444" />
               <Text className="text-[12px] font-semibold text-brand">
-                Gyssagly • Möhleti: {primaryDirective?.deadline || "14:00"}
+                Gyssagly • Möhleti: {primaryDirective?.deadline || "-"}
               </Text>
             </View>
           </View>
@@ -231,10 +255,10 @@ export function SellerOverview() {
                 <Avatar name="Döwran S." accent />
                 <View>
                   <Text className="text-[14px] font-bold text-slate-ink">
-                    {primaryDirective?.author || "Döwran S. (Başlyk)"}
+                    {primaryDirective?.author || "Başlyk"}
                   </Text>
                   <Text className="text-[12px] text-slate-muted">
-                    {primaryDirective?.createdAt || "Sagat 08:12 ugratdy"}
+                    {primaryDirective?.createdAt || "Görkezme ýok"}
                   </Text>
                 </View>
               </View>
@@ -263,7 +287,7 @@ export function SellerOverview() {
 
             <View className="flex-row flex-wrap gap-3">
               <View className="flex-1 min-w-[155px]">
-                <Button
+                <Button requires="seller.directives:edit"
                   label="Gördüm / Başladym"
                   variant="secondary"
                   icon={<MessageSquare size={15} color="#1E293B" />}
@@ -273,7 +297,7 @@ export function SellerOverview() {
                 />
               </View>
               <View className="flex-1 min-w-[155px]">
-                <Button
+                <Button requires="seller.directives:edit"
                   label="Ýerine ýetirdim (Check)"
                   variant="primary"
                   icon={<CheckCircle2 size={16} color="#FFFFFF" />}
@@ -292,21 +316,21 @@ export function SellerOverview() {
         </Card>
 
         <Card className="flex-1">
-          <Text className="text-[18px] font-semibold text-slate-ink">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Gündelik iş porýadogy (Check-list)
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-0.5 mb-4">
+          <Text className="text-[14px] text-slate-muted mt-0.5 mb-4">
             Şu günki ýerine ýetirilmeli işler
           </Text>
 
           <View className="gap-1">
             {checklist.map((item) => (
-              <Pressable
+              <ActionPressable requires="seller.checklist:edit" whenDenied="disable"
                 key={item.id}
                 onPress={() => toggleChecklist(item.id)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: item.completed }}
-                className="flex-row items-center justify-between py-2.5 px-2 rounded-[8px] border-b border-slate-100 active:bg-slate-50 gap-3"
+                className="crm-row flex-row items-center justify-between py-2.5 px-2 rounded-[8px] border-b border-slate-100 active:bg-slate-50 gap-3"
               >
                 <View className="flex-row items-center gap-3 flex-1">
                   <View
@@ -319,7 +343,7 @@ export function SellerOverview() {
                     {item.completed ? <Check size={13} color="#FFFFFF" /> : null}
                   </View>
                   <Text
-                    className={`text-[13px] flex-1 ${
+                    className={`text-[14px] flex-1 ${
                       item.completed
                         ? "text-slate-muted line-through"
                         : "text-slate-ink font-medium"
@@ -331,18 +355,18 @@ export function SellerOverview() {
                 <Text className="text-[11px] text-slate-muted">
                   {item.completedAt || item.note || ""}
                 </Text>
-              </Pressable>
+              </ActionPressable>
             ))}
           </View>
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4">
         <Card className="flex-1">
-          <Text className="text-[18px] font-semibold text-slate-ink">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Müşderi hasaba almak & Täze satuw
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-0.5 mb-4">
+          <Text className="text-[14px] text-slate-muted mt-0.5 mb-4">
             Dükana gelen müşderini bellige al
           </Text>
 
@@ -350,7 +374,7 @@ export function SellerOverview() {
             <Pressable
               onPress={() => setSaleMode("visit")}
               accessibilityRole="button"
-              className={`flex-1 min-w-[120px] flex-row items-center justify-center gap-1.5 px-3 py-2.5 rounded-[8px] border ${
+              className={`flex-1 min-w-[120px] flex-row items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border ${
                 saleMode === "visit"
                   ? "bg-brand border-brand"
                   : "bg-white border-slate-border active:bg-slate-50"
@@ -372,7 +396,7 @@ export function SellerOverview() {
             <Pressable
               onPress={() => setSaleMode("sale")}
               accessibilityRole="button"
-              className={`flex-1 min-w-[135px] flex-row items-center justify-center gap-1.5 px-3 py-2.5 rounded-[8px] border ${
+              className={`flex-1 min-w-[135px] flex-row items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border ${
                 saleMode === "sale"
                   ? "bg-brand border-brand"
                   : "bg-white border-slate-border active:bg-slate-50"
@@ -394,7 +418,7 @@ export function SellerOverview() {
             <Pressable
               onPress={() => setSaleMode("inquiry")}
               accessibilityRole="button"
-              className={`flex-1 min-w-[140px] flex-row items-center justify-center gap-1.5 px-3 py-2.5 rounded-[8px] border ${
+              className={`flex-1 min-w-[140px] flex-row items-center justify-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border ${
                 saleMode === "inquiry"
                   ? "bg-brand border-brand"
                   : "bg-brand-light border-brand-soft active:bg-brand-soft"
@@ -421,10 +445,10 @@ export function SellerOverview() {
                   setStatusDropdownOpen(false);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white active:bg-slate-50"
+                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 bg-white active:bg-slate-50"
               >
                 <Text
-                  className="text-[13px] font-medium text-slate-ink flex-1 pr-2"
+                  className="text-[14px] font-medium text-slate-ink flex-1 pr-2"
                   numberOfLines={1}
                 >
                   {selectedProduct
@@ -445,7 +469,7 @@ export function SellerOverview() {
                           setSelectedProductId(item.id);
                           setProductDropdownOpen(false);
                         }}
-                        className={`px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
+                        className={`crm-row px-3.5 py-2.5 border-b border-slate-100 flex-row items-center justify-between ${
                           active ? "bg-brand-light" : "active:bg-slate-50"
                         }`}
                       >
@@ -479,10 +503,10 @@ export function SellerOverview() {
                   setProductDropdownOpen(false);
                 }}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 bg-white active:bg-slate-50"
+                className="flex-row items-center justify-between border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 bg-white active:bg-slate-50"
               >
                 <Text
-                  className="text-[13px] font-medium text-slate-ink flex-1 pr-2"
+                  className="text-[14px] font-medium text-slate-ink flex-1 pr-2"
                   numberOfLines={1}
                 >
                   {selectedStatusLabel}
@@ -533,11 +557,11 @@ export function SellerOverview() {
                 placeholder="+993 6..."
                 placeholderTextColor="#94A3B8"
                 keyboardType="phone-pad"
-                className="border border-slate-border rounded-[10px] px-3.5 h-11 text-[14px] text-slate-ink bg-white outline-none"
+                className="border border-slate-border rounded-[10px] px-3.5 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="seller.dashboard:edit"
                 label="+ Müşderini hasaba al"
                 loading={quickLeadMutation.isPending}
                 onPress={handleRegisterCustomer}
@@ -548,18 +572,18 @@ export function SellerOverview() {
         </Card>
 
         <Card className="flex-1">
-          <Text className="text-[18px] font-semibold text-slate-ink">
+          <Text className="text-[16px] font-semibold text-slate-ink">
             Sklad & Bahalar (Çalt gözleg)
           </Text>
 
-          <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 h-10 bg-slate-canvas mt-3 mb-3">
+          <View className="flex-row items-center border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-slate-canvas mt-3 mb-3">
             <Search size={16} color="#94A3B8" />
             <TextInput
               value={stockSearch}
               onChangeText={setStockSearch}
               placeholder="Mebel ady ýa-da kod boýunça gözleg..."
               placeholderTextColor="#94A3B8"
-              className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+              className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
             />
           </View>
 
@@ -585,10 +609,10 @@ export function SellerOverview() {
                   setSelectedProductId(item.id);
                   showToast(`${item.name} söwda üçin saýlandy`, "info");
                 }}
-                className="flex-row items-center px-3 py-2.5 border-b border-slate-100 active:bg-slate-50"
+                className="crm-row flex-row items-center px-3 py-2.5 border-b border-slate-100 active:bg-slate-50"
               >
                 <Text
-                  className="flex-[1.6] text-[13px] font-medium text-slate-ink pr-2"
+                  className="flex-[1.6] text-[14px] font-medium text-slate-ink pr-2"
                   numberOfLines={1}
                 >
                   {item.name}
@@ -605,7 +629,7 @@ export function SellerOverview() {
                     "bar"
                   )}
                 </Text>
-                <Text className="w-[92px] text-right text-[13px] font-bold text-slate-ink">
+                <Text className="w-[92px] text-right text-[14px] font-bold text-slate-ink">
                   {formatTmt(item.priceTmt)}
                 </Text>
               </Pressable>

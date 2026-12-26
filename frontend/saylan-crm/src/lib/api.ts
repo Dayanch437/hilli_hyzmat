@@ -1,7 +1,8 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { router } from "expo-router";
 import { API_BASE_URL, ENABLE_MOCK_FALLBACK } from "@/config/env";
 import { resolveMockResponse } from "@/lib/mockInterceptor";
+import { can, permissionForRequest } from "@/lib/access";
 import { useAuthStore } from "@/store/authStore";
 import { useUiStore } from "@/store/uiStore";
 import { AuthUser, LoginRequest, LoginResponse } from "@/types/auth";
@@ -40,6 +41,7 @@ import {
   CashierZReportResponse,
   ChangePasswordPayload,
   ChecklistItem,
+  CloseCashierZReportPayload,
   CloseCashierZReportResponse,
   CompleteCashierChecklistPayload,
   CompleteChecklistTaskPayload,
@@ -85,14 +87,31 @@ import {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 6000,
+  // Logo Tiger answers can take 5 s, so the client must wait longer than that.
+  timeout: 15000,
   headers: {
     "Content-Type": "application/json",
     "Accept-Language": "tk-TM",
   },
 });
 
+/** Stops a request the Boss has not allowed. The server checks the same table. */
+function assertAllowed(config: InternalAxiosRequestConfig) {
+  const permission = permissionForRequest(config.method ?? "get", config.url ?? "");
+  const { token, user } = useAuthStore.getState();
+  if (!permission || !token || can(user, permission)) return;
+  const detail = "Bu amala Başlyk rugsat bermedi";
+  throw new AxiosError(detail, "ERR_NO_ACCESS", config, null, {
+    data: { detail, code: "no_access" },
+    status: 403,
+    statusText: "Forbidden",
+    headers: {},
+    config,
+  });
+}
+
 apiClient.interceptors.request.use((config) => {
+  assertAllowed(config);
   const token = useAuthStore.getState().token;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -127,6 +146,10 @@ apiClient.interceptors.response.use(
     }
 
     if (status === 403 && !isLoginAttempt) {
+      // Reading without a right shows the error state of the screen, not a toast per query.
+      if (error.config?.method === "get" && error.code !== "ERR_NO_ACCESS") {
+        return Promise.reject(error);
+      }
       const errData = error.response?.data as { detail?: string } | undefined;
       useUiStore
         .getState()
@@ -744,9 +767,12 @@ export async function triggerCashierTigerSync(): Promise<CashierTigerSyncRespons
   return response.data;
 }
 
-export async function closeCashierZReport(): Promise<CloseCashierZReportResponse> {
+export async function closeCashierZReport(
+  payload: CloseCashierZReportPayload
+): Promise<CloseCashierZReportResponse> {
   const response = await apiClient.post<CloseCashierZReportResponse>(
-    "/cashier/z-report/close"
+    "/cashier/z-report/close",
+    payload
   );
   return response.data;
 }

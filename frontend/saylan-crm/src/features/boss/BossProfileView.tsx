@@ -14,19 +14,18 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ModalSheet } from "@/components/ui/ModalSheet";
+import { PasswordChangeModal } from "@/components/ui/PasswordChangeModal";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import {
+  useBossProfileQuery,
+  useUpdateBossProfileMutation,
+} from "@/hooks/useBossQueries";
+import { useEditableForm } from "@/hooks/useEditableForm";
+import { apiErrorText, notConnected } from "@/lib/fileActions";
+import { formatTmt } from "@/lib/format";
 import { useUiStore } from "@/store/uiStore";
 
 const LANG_OPTIONS = ["Türkmençe (TM)", "Русский (RU)"];
-
-const ACTIVITY_ITEMS = [
-  { time: "Şu gün 10:45", text: "Merdan K. üçin täze görkezme iberildi." },
-  { time: "Düýn 19:15", text: "Aýlyk hasabat PDF ýüklenildi." },
-  {
-    time: "16.12.2026",
-    text: "Batyr K. täze işgär hökmünde goşuldy we panel düzüldi.",
-  },
-  { time: "15.12.2026", text: "Logo Tiger swerka tassyklanyldy." },
-];
 
 function SwitchRow({
   label,
@@ -51,7 +50,7 @@ function SwitchRow({
       >
         <View className="w-4 h-4 rounded-full bg-white shadow-sm" />
       </View>
-      <Text className="text-[13px] text-slate-700 flex-1">{label}</Text>
+      <Text className="text-[14px] text-slate-700 flex-1">{label}</Text>
     </Pressable>
   );
 }
@@ -59,25 +58,57 @@ function SwitchRow({
 export function BossProfileView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const [fullName, setFullName] = useState("Döwran Saparow");
-  const [roleTitle, setRoleTitle] = useState("Başlyk / Dükanyň eýesi");
-  const [phone, setPhone] = useState("+993 61 23-45-67");
-  const [email, setEmail] = useState("dowran.s@saylanmebel.com");
-  const [language, setLanguage] = useState("Türkmençe (TM)");
   const [langOpen, setLangOpen] = useState(false);
 
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
-  const [notifOrders, setNotifOrders] = useState(true);
-  const [notifLate, setNotifLate] = useState(true);
-  const [notifCashier, setNotifCashier] = useState(true);
-  const [notifDigest, setNotifDigest] = useState(false);
 
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [activityModalOpen, setActivityModalOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
+
+  const { data, isLoading, refetch } = useBossProfileQuery();
+  const updateMutation = useUpdateBossProfileMutation();
+  const { form, setField } = useEditableForm(data?.profile);
+
+  if (isLoading) return <LoadingState label="Profil ýüklenýär..." />;
+  if (!data || !form) return <ErrorState onRetry={() => refetch()} />;
+
+  const {
+    fullName,
+    roleTitle,
+    phone,
+    email,
+    language,
+    twoFactorEnabled,
+    notifOrders,
+    notifLate,
+    notifCashier,
+    notifDigest,
+  } = form;
+  const setFullName = setField("fullName");
+  const setRoleTitle = setField("roleTitle");
+  const setPhone = setField("phone");
+  const setEmail = setField("email");
+  const setLanguage = setField("language");
+  const setTwoFactorEnabled = setField("twoFactorEnabled");
+  const setNotifOrders = setField("notifOrders");
+  const setNotifLate = setField("notifLate");
+  const setNotifCashier = setField("notifCashier");
+  const setNotifDigest = setField("notifDigest");
+
+  const handleSave = async () => {
+    if (!fullName.trim() || !phone.trim()) {
+      showToast("Adyňyzy we telefonyňyzy giriziň", "error");
+      return;
+    }
+    try {
+      await updateMutation.mutateAsync(form);
+      showToast("Profil ýatda saklandy", "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Profili ýatda saklap bolmady"), "error");
+    }
+  };
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-col sm:flex-row sm:items-end justify-between gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5 mb-1.5">
@@ -87,10 +118,10 @@ export function BossProfileView() {
               Şahsy Hasap & Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Şahsy Profil we Hasap
           </Text>
-          <Text className="text-[13px] text-slate-muted mt-1">
+          <Text className="text-[14px] text-slate-muted mt-1">
             {fullName} — {roleTitle}. Şahsy maglumatlar, howpsuzlyk, bildirişler we hasap gözegçiligi.
           </Text>
         </View>
@@ -99,14 +130,13 @@ export function BossProfileView() {
           label="Üýtgeşmeleri ýatda sakla"
           icon={<Save size={15} color="#FFFFFF" />}
           size="sm"
-          onPress={() =>
-            showToast("Şahsy profil maglumatlary ýatda saklandy", "success")
-          }
+          loading={updateMutation.isPending}
+          onPress={handleSave}
         />
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
-        <View className="w-full lg:flex-1 gap-5">
+      <View className="crm-grid crm-half flex-col lg:flex-row gap-3 lg:gap-4 items-start">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-4">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Şahsy maglumatlar
@@ -132,11 +162,9 @@ export function BossProfileView() {
                 </View>
                 <View className="flex-row items-center gap-2 mt-1">
                   <Pressable
-                    onPress={() =>
-                      showToast("Profil suratyny saýlamak penjiresi açyldy", "info")
-                    }
+                    onPress={() => notConnected("Profil suraty")}
                     accessibilityRole="button"
-                    className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
+                    className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-slate-border bg-white active:bg-slate-50"
                   >
                     <ImageIcon size={13} color="#475569" />
                     <Text className="text-[12px] font-medium text-slate-ink">
@@ -144,11 +172,9 @@ export function BossProfileView() {
                     </Text>
                   </Pressable>
                   <Pressable
-                    onPress={() =>
-                      showToast("Profil suraty aýryldy", "info")
-                    }
+                    onPress={() => notConnected("Profil suraty")}
                     accessibilityRole="button"
-                    className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-brand/30 bg-white active:bg-brand-light"
+                    className="flex-row items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[8px] border border-brand/30 bg-white active:bg-brand-light"
                   >
                     <Trash2 size={13} color="#DC2626" />
                     <Text className="text-[12px] font-medium text-[#DC2626]">
@@ -168,7 +194,7 @@ export function BossProfileView() {
                   <TextInput
                     value={fullName}
                     onChangeText={setFullName}
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
                 <View className="flex-1">
@@ -178,7 +204,7 @@ export function BossProfileView() {
                   <TextInput
                     value={roleTitle}
                     onChangeText={setRoleTitle}
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
               </View>
@@ -191,7 +217,7 @@ export function BossProfileView() {
                   <TextInput
                     value={phone}
                     onChangeText={setPhone}
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
                 <View className="flex-1">
@@ -202,7 +228,7 @@ export function BossProfileView() {
                     value={email}
                     onChangeText={setEmail}
                     autoCapitalize="none"
-                    className="border border-slate-border rounded-[8px] px-3 h-10 text-[13px] text-slate-ink bg-white outline-none"
+                    className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[14px] text-slate-ink bg-white outline-none"
                   />
                 </View>
               </View>
@@ -215,9 +241,9 @@ export function BossProfileView() {
                   <Pressable
                     onPress={() => setLangOpen((o) => !o)}
                     accessibilityRole="button"
-                    className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                    className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
                   >
-                    <Text className="text-[13px] text-slate-ink">{language}</Text>
+                    <Text className="text-[14px] text-slate-ink">{language}</Text>
                     <ChevronDown size={14} color="#64748B" />
                   </Pressable>
                   {langOpen && (
@@ -252,9 +278,9 @@ export function BossProfileView() {
                   <Text className="text-[12px] font-medium text-slate-600 mb-1">
                     Hasap döredilen senesi
                   </Text>
-                  <View className="h-10 justify-center">
-                    <Text className="text-[13px] font-medium text-slate-ink">
-                      12 Sentýabr 2020 (CRM Esaslandyryjy)
+                  <View className="h-11 lg:h-9 justify-center">
+                    <Text className="text-[14px] font-medium text-slate-ink">
+                      {data.createdLabel}
                     </Text>
                   </View>
                 </View>
@@ -272,7 +298,7 @@ export function BossProfileView() {
                 Giriş paroly
               </Text>
               <View className="flex-row items-center gap-2.5">
-                <View className="flex-1 border border-slate-border rounded-[8px] px-3 h-10 justify-center bg-slate-canvas">
+                <View className="flex-1 border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 justify-center bg-slate-canvas">
                   <Text className="text-[14px] tracking-widest text-slate-ink">
                     ••••••••••••
                   </Text>
@@ -280,7 +306,7 @@ export function BossProfileView() {
                 <Pressable
                   onPress={() => setPasswordModalOpen(true)}
                   accessibilityRole="button"
-                  className="px-3.5 h-10 rounded-[8px] border border-slate-border bg-white active:bg-slate-50 items-center justify-center"
+                  className="px-3.5 h-11 lg:h-9 rounded-[8px] border border-slate-border bg-white active:bg-slate-50 items-center justify-center"
                 >
                   <Text className="text-[12px] font-semibold text-slate-ink">
                     Paroly üýtget
@@ -290,10 +316,11 @@ export function BossProfileView() {
             </View>
 
             <View className="flex-row items-center justify-between gap-3 pt-1">
-              <Text className="text-[13px] font-medium text-slate-ink flex-1">
+              <Text className="text-[14px] font-medium text-slate-ink flex-1">
                 Iki basgançakly barlag (2FA - WhatsApp / SMS)
               </Text>
               <Pressable
+                accessibilityLabel="Iki basgançakly barlag"
                 onPress={() => setTwoFactorEnabled((v) => !v)}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: twoFactorEnabled }}
@@ -316,7 +343,7 @@ export function BossProfileView() {
                   Soňky giren wagty
                 </Text>
                 <Text className="text-[12px] font-semibold text-slate-ink mt-0.5">
-                  Şu gün, 11:45 (Aşgabat, PC / Chrome)
+                  {data.lastLoginLabel}
                 </Text>
               </View>
               <View className="flex-1">
@@ -324,20 +351,20 @@ export function BossProfileView() {
                   Aktiw gurluşlar
                 </Text>
                 <Text className="text-[12px] font-semibold text-slate-ink mt-0.5">
-                  Windows PC (Aktiw) • iPhone 15 Pro
+                  {data.devicesLabel}
                 </Text>
               </View>
             </View>
           </Card>
         </View>
 
-        <View className="w-full lg:flex-1 gap-5">
+        <View className="w-full lg:flex-1 gap-3 lg:gap-4">
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink">
               Bildiriş Sazlamalary
             </Text>
             <View className="mb-1">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 Ulgam we WhatsApp habarnamalary
               </Text>
               <Text className="text-[12px] text-slate-muted mt-0.5">
@@ -377,8 +404,8 @@ export function BossProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Berlen görkezmeler
                 </Text>
-                <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                  18 sany{" "}
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
+                  {data.stats.directivesThisMonth} sany{" "}
                   <Text className="text-[11px] font-normal text-slate-muted">
                     (Şu aý)
                   </Text>
@@ -389,29 +416,18 @@ export function BossProfileView() {
                 <Text className="text-[11px] text-slate-muted">
                   Tassyklanan bonuslar
                 </Text>
-                <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                  8 400 TMT
+                <Text className="text-[16px] font-bold text-slate-ink mt-1">
+                  {formatTmt(data.stats.approvedBonusesTmt)}
                 </Text>
               </View>
 
-              <View className="flex-1 min-w-[115px] rounded-[10px] border border-slate-border bg-slate-canvas/70 p-3">
-                <Text className="text-[11px] text-slate-muted">
-                  Ulgamda iş wagty
-                </Text>
-                <Text className="text-[17px] font-bold text-slate-ink mt-1">
-                  142 sagat{" "}
-                  <Text className="text-[11px] font-normal text-slate-muted">
-                    (Şu aý)
-                  </Text>
-                </Text>
-              </View>
             </View>
 
             <View className="gap-2.5">
-              <Text className="text-[13px] font-semibold text-slate-ink">
+              <Text className="text-[14px] font-semibold text-slate-ink">
                 Soňky amallar
               </Text>
-              {ACTIVITY_ITEMS.map((item) => (
+              {data.activity.map((item) => (
                 <View
                   key={`${item.time}-${item.text}`}
                   className="flex-row items-start gap-2.5"
@@ -430,7 +446,7 @@ export function BossProfileView() {
             <Pressable
               onPress={() => setActivityModalOpen(true)}
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[40px] px-3"
+              className="flex-row items-center justify-center gap-2 border border-slate-border bg-white active:bg-slate-50 rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
             >
               <Clock size={14} color="#475569" />
               <Text className="text-[12px] font-semibold text-slate-ink">
@@ -441,36 +457,11 @@ export function BossProfileView() {
         </View>
       </View>
 
-      <ModalSheet
+      <PasswordChangeModal
         visible={passwordModalOpen}
-        title="Giriş parolyny üýtgetmek"
-        subtitle="Täze parol azyndan 4 simwoldan ybarat bolmaly"
+        title="Başlyk giriş paroly"
         onClose={() => setPasswordModalOpen(false)}
-      >
-        <View className="gap-3.5">
-          <TextInput
-            value={newPassword}
-            onChangeText={setNewPassword}
-            secureTextEntry
-            placeholder="Täze paroly giriziň"
-            placeholderTextColor="#94A3B8"
-            className="border border-slate-border rounded-[10px] px-3 h-11 text-[14px] text-slate-ink bg-white outline-none"
-          />
-          <Button
-            label="Paroly täzele"
-            onPress={() => {
-              if (newPassword.length < 4) {
-                showToast("Parol azyndan 4 simwol bolmaly", "error");
-                return;
-              }
-              setNewPassword("");
-              setPasswordModalOpen(false);
-              showToast("Giriş paroly üstünlikli täzelendi", "success");
-            }}
-            fullWidth
-          />
-        </View>
-      </ModalSheet>
+      />
 
       <ModalSheet
         visible={activityModalOpen}
@@ -479,15 +470,15 @@ export function BossProfileView() {
         onClose={() => setActivityModalOpen(false)}
       >
         <View className="gap-3">
-          {ACTIVITY_ITEMS.map((item) => (
+          {data.activity.map((item) => (
             <View
-              key={item.time}
+              key={`${item.time}-${item.text}`}
               className="p-3 rounded-[10px] border border-slate-border bg-slate-canvas"
             >
               <Text className="text-[11px] font-semibold text-slate-muted">
                 {item.time}
               </Text>
-              <Text className="text-[13px] font-medium text-slate-ink mt-0.5">
+              <Text className="text-[14px] font-medium text-slate-ink mt-0.5">
                 {item.text}
               </Text>
             </View>

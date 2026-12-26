@@ -30,6 +30,8 @@ import {
   useProcurementDashboardQuery,
   useSubmitProcurementApprovalMutation,
 } from "@/hooks/useProcurementQueries";
+import { APPROVAL_STAGES } from "@/features/approvals/PurchaseApprovalsPanel";
+import { apiErrorText, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import {
   ProcurementDashboardTab,
@@ -75,8 +77,8 @@ function renderStatusPill(label: string, tone: ProcurementStatusTone) {
 
 export function ProcurementDashboardView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
-  const isTablet = width >= 768 && width < 1080;
+  const isWide = width >= 1024;
+  const isTablet = width >= 600 && width < 1024;
 
   const globalSearch = useUiStore((s) => s.searchQuery);
   const showToast = useUiStore((s) => s.showToast);
@@ -171,9 +173,8 @@ export function ProcurementDashboardView() {
     try {
       const res = await submitApprovalMutation.mutateAsync(selectedOrder.id);
       showToast(res.message, "success");
-      router.push("/procurement/payments" as never);
-    } catch {
-      showToast("Tölege ugratmakda näsazlyk ýüze çykdy", "error");
+    } catch (err) {
+      showToast(apiErrorText(err, "Tassyklama ugradyp bolmady"), "error");
     }
   };
 
@@ -195,13 +196,18 @@ export function ProcurementDashboardView() {
       return;
     }
     setMaterialError("");
+    const totalPriceTmt = parseAmount(newTotalTmt);
+    if (totalPriceTmt === null) {
+      showToast("Dogry möçber giriziň", "error");
+      return;
+    }
     try {
       const res = await createOrderMutation.mutateAsync({
         requestCode: newReqCode,
         materialName: newMaterial,
         supplierName: newSupplier,
         quantityText: newQuantity,
-        totalPriceTmt: Number(newTotalTmt.replace(/\s/g, "")) || 10000,
+        totalPriceTmt: totalPriceTmt,
         paymentMethodLabel: newPaymentMethod,
       });
       setSelectedOrderId(res.order.id);
@@ -247,7 +253,7 @@ export function ProcurementDashboardView() {
   ];
 
   return (
-    <View className="gap-3.5">
+    <View className="gap-3 lg:gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <View className="gap-0.5 flex-1 min-w-[240px]">
           <View className="flex-row items-center gap-1.5">
@@ -259,7 +265,7 @@ export function ProcurementDashboardView() {
           </View>
           <Text
             className={`${
-              isWide ? "text-[21px]" : "text-[18px]"
+              isWide ? "text-[21px]" : "text-[16px]"
             } font-bold text-slate-ink tracking-tight`}
           >
             Üpjünçilik we Satyn Alyş: Esasy Panel
@@ -271,14 +277,14 @@ export function ProcurementDashboardView() {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2">
-          <Button
+          <Button requires="procurement.dashboard:export"
             label="Hasabat ýükle (Excel)"
             variant="secondary"
             size="sm"
             icon={<FileSpreadsheet size={15} color="#334155" />}
             onPress={handleExportExcel}
           />
-          <Button
+          <Button requires="procurement.orders:edit"
             label="Täze satyn alyş sargydy"
             size="sm"
             icon={<Plus size={15} color="#FFFFFF" />}
@@ -287,8 +293,8 @@ export function ProcurementDashboardView() {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-3">
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Inbox size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -303,7 +309,7 @@ export function ProcurementDashboardView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <ShoppingCart size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -318,7 +324,7 @@ export function ProcurementDashboardView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Wallet size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -333,7 +339,7 @@ export function ProcurementDashboardView() {
           </Text>
         </Card>
 
-        <Card className={`${kpiCardWidth} rounded-[12px] p-3.5`}>
+        <Card className={`${kpiCardWidth} rounded-[12px] p-4`}>
           <View className="flex-row items-center gap-2">
             <Users size={15} color="#991B1B" />
             <Text className="text-[12.5px] font-medium text-slate-600">
@@ -349,9 +355,9 @@ export function ProcurementDashboardView() {
         </Card>
       </View>
 
-      <View className={isWide ? "flex-row items-start gap-4" : "gap-3.5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-4" : "gap-3.5"}`}>
         <Card className={isWide ? "flex-[65] rounded-[12px] p-4" : "rounded-[12px] p-4"}>
-          <Text className="text-[15px] font-bold text-slate-ink">
+          <Text className="text-[16px] font-bold text-slate-ink">
             Aktiw Satyn Alyş Sargytlary we Talaplar
           </Text>
 
@@ -364,7 +370,7 @@ export function ProcurementDashboardView() {
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isActive }}
-                  className={`min-h-[40px] justify-center border-b-2 ${
+                  className={`min-h-[44px] lg:min-h-[36px] justify-center border-b-2 ${
                     isActive ? "border-[#991B1B]" : "border-transparent"
                   }`}
                 >
@@ -382,14 +388,14 @@ export function ProcurementDashboardView() {
             })}
           </View>
 
-          <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] mt-3">
+          <View className="flex-row items-center bg-[#F8FAFC] border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] mt-3">
             <Search size={15} color="#64748B" />
             <TextInput
               value={localSearch}
               onChangeText={setLocalSearch}
               placeholder="Sargyt #, üpjünçi, haryt ýa-da talap belgisi boýunça gözleg..."
               placeholderTextColor="#64748B"
-              className="flex-1 ml-2 text-[13px] text-slate-ink"
+              className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink"
             />
           </View>
 
@@ -442,7 +448,7 @@ export function ProcurementDashboardView() {
                       accessibilityRole="button"
                       accessibilityLabel={`${order.poCode} ${order.materialName}`}
                       accessibilityState={{ selected: isSelected }}
-                      className={`flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[48px] relative ${
+                      className={`crm-row flex-row items-center border-b border-[#E2E8F0] px-3 py-2.5 min-h-[44px] lg:min-h-[36px] relative ${
                         isSelected ? "bg-[#FEF2F2]" : "bg-white"
                       }`}
                     >
@@ -492,10 +498,10 @@ export function ProcurementDashboardView() {
           </ScrollView>
         </Card>
 
-        <View className={isWide ? "flex-[35] gap-3.5" : "gap-3.5"}>
+        <View className={`crm-stack ${isWide ? "flex-[35] gap-3.5" : "gap-3.5"}`}>
           {selectedOrder && (
             <Card className="rounded-[12px] p-4">
-              <Text className="text-[15px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Saýlanan Sargyt: {selectedOrder.poCode}
               </Text>
 
@@ -562,13 +568,27 @@ export function ProcurementDashboardView() {
               </View>
 
               <View className="gap-2 mt-3.5">
-                <Button
-                  label="Tölege we Başlyga ugrat"
-                  icon={<Check size={15} color="#FFFFFF" />}
-                  loading={submitApprovalMutation.isPending}
-                  onPress={handleSubmitApproval}
-                  fullWidth
-                />
+                {selectedOrder.approvalStage ? (
+                  <Text className="text-[12.5px] text-slate-600">
+                    {APPROVAL_STAGES[selectedOrder.approvalStage].label}
+                    {selectedOrder.approvalNote
+                      ? `. Sebäbi: ${selectedOrder.approvalNote}`
+                      : ""}
+                  </Text>
+                ) : null}
+                {!selectedOrder.approvalSubmitted ? (
+                  <Button requires="procurement.orders:edit"
+                    label={
+                      selectedOrder.approvalStage
+                        ? "Başlyga täzeden ugrat"
+                        : "Başlyga tassyklama ugrat"
+                    }
+                    icon={<Check size={15} color="#FFFFFF" />}
+                    loading={submitApprovalMutation.isPending}
+                    onPress={handleSubmitApproval}
+                    fullWidth
+                  />
+                ) : null}
                 <Button
                   label="3 üpjünçiniň bahasyny deňeşdir"
                   variant="secondary"
@@ -580,7 +600,7 @@ export function ProcurementDashboardView() {
           )}
 
           <Card className="rounded-[12px] p-4">
-            <Text className="text-[15px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Skladdan Gelen Gyssagly Talaplar
             </Text>
 
@@ -588,7 +608,7 @@ export function ProcurementDashboardView() {
               {urgentRequests.map((req, idx) => (
                 <View
                   key={req.id}
-                  className={`flex-row items-center justify-between py-2.5 ${
+                  className={`crm-row flex-row items-center justify-between py-2.5 ${
                     idx < urgentRequests.length - 1
                       ? "border-b border-[#E2E8F0]"
                       : ""
@@ -620,7 +640,7 @@ export function ProcurementDashboardView() {
                 onPress={() => router.push("/procurement/requests" as never)}
                 fullWidth
               />
-              <Button
+              <Button requires="procurement.suppliers:edit"
                 label="Üpjünçilere baha soragy iber"
                 variant="secondary"
                 loading={broadcastRfqMutation.isPending}
@@ -650,7 +670,7 @@ export function ProcurementDashboardView() {
             >
               <View className="flex-row items-center justify-between gap-2">
                 <View className="flex-row items-center gap-2 flex-1">
-                  <Text className="text-[13.5px] font-bold text-slate-ink">
+                  <Text className="text-[14px] font-bold text-slate-ink">
                     {quote.supplierName}
                   </Text>
                   {quote.isRecommended && (
@@ -734,7 +754,7 @@ export function ProcurementDashboardView() {
               }}
               placeholder="Mysal: MDF Plita 18mm (Ak matowy)"
               placeholderTextColor="#64748B"
-              className={`border rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC] ${
+              className={`border rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC] ${
                 materialError ? "border-[#DC2626]" : "border-[#CBD5E1]"
               }`}
             />
@@ -755,7 +775,7 @@ export function ProcurementDashboardView() {
                 onChangeText={setNewReqCode}
                 placeholder="Sklad #TL-43"
                 placeholderTextColor="#64748B"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -767,7 +787,7 @@ export function ProcurementDashboardView() {
                 onChangeText={setNewQuantity}
                 placeholder="60 list"
                 placeholderTextColor="#64748B"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -782,7 +802,7 @@ export function ProcurementDashboardView() {
                 onChangeText={setNewSupplier}
                 placeholder="MDF-Turkmen HJ"
                 placeholderTextColor="#64748B"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
             <View className="flex-1 gap-1">
@@ -795,7 +815,7 @@ export function ProcurementDashboardView() {
                 keyboardType="numeric"
                 placeholder="24000"
                 placeholderTextColor="#64748B"
-                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] text-[13.5px] text-slate-ink bg-[#F8FAFC]"
+                className="border border-[#CBD5E1] rounded-[10px] px-3 min-h-[44px] lg:min-h-[36px] text-[14px] text-slate-ink bg-[#F8FAFC]"
               />
             </View>
           </View>
@@ -813,14 +833,14 @@ export function ProcurementDashboardView() {
                     onPress={() => setNewPaymentMethod(method)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    className={`flex-1 min-h-[44px] rounded-[10px] border items-center justify-center ${
+                    className={`flex-1 min-h-[44px] lg:min-h-[36px] rounded-[10px] border items-center justify-center ${
                       active
                         ? "bg-[#FEF2F2] border-[#991B1B]"
                         : "bg-[#F8FAFC] border-[#CBD5E1]"
                     }`}
                   >
                     <Text
-                      className={`text-[13px] font-semibold ${
+                      className={`text-[14px] font-semibold ${
                         active ? "text-[#991B1B]" : "text-slate-700"
                       }`}
                     >
@@ -845,7 +865,7 @@ export function ProcurementDashboardView() {
               />
             </View>
             <View className="flex-1">
-              <Button
+              <Button requires="procurement.orders:edit"
                 label="Sargydy döret"
                 loading={createOrderMutation.isPending}
                 onPress={handleCreateOrder}

@@ -18,130 +18,45 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/DataState";
 import { formatTmt } from "@/lib/format";
+import {
+  useApproveBossBonusMutation,
+  useBossBonusesQuery,
+  useGrantBossBonusMutation,
+} from "@/hooks/useBossQueries";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import { SalesBonusRuleCard } from "@/features/boss/SalesBonusRuleCard";
+import { recentMonths } from "@/lib/dates";
+import { apiErrorText, exportCsv, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 type DeptFilter = "all" | "Satyjy" | "Kassir" | "Eltip beriji";
 
-interface MonthlyBonusRow {
-  id: string;
-  name: string;
-  role: string;
-  kpiText: string;
-  attendance: string;
-  taskPct: string;
-  bonusTmt: number;
-  status: "Tassyklanan" | "Garaşylýan";
-}
-
-const INITIAL_ROWS: MonthlyBonusRow[] = [
-  {
-    id: "mb-1",
-    name: "Merdan K.",
-    role: "Satyjy",
-    kpiText: "114 200 TMT (104% plan)",
-    attendance: "100%",
-    taskPct: "96%",
-    bonusTmt: 2850,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-2",
-    name: "Aýna M.",
-    role: "Kassir",
-    kpiText: "74 çek uruldy (100%)",
-    attendance: "100%",
-    taskPct: "100%",
-    bonusTmt: 1500,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-3",
-    name: "Jemal S.",
-    role: "Satyjy",
-    kpiText: "82 500 TMT (92% plan)",
-    attendance: "100%",
-    taskPct: "94%",
-    bonusTmt: 1200,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-4",
-    name: "Serdar N.",
-    role: "Eltip beriji",
-    kpiText: "32 sargyt (88% plan)",
-    attendance: "88%",
-    taskPct: "85%",
-    bonusTmt: 950,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-5",
-    name: "Batyr K.",
-    role: "Satyjy",
-    kpiText: "42 100 TMT (76% plan)",
-    attendance: "84%",
-    taskPct: "80%",
-    bonusTmt: 600,
-    status: "Garaşylýan",
-  },
-  {
-    id: "mb-6",
-    name: "Döwran P.",
-    role: "Eltip beriji",
-    kpiText: "28 sargyt (90% plan)",
-    attendance: "96%",
-    taskPct: "92%",
-    bonusTmt: 850,
-    status: "Tassyklanan",
-  },
-  {
-    id: "mb-7",
-    name: "Myrat B.",
-    role: "Skladçy",
-    kpiText: "100% sklad swerka",
-    attendance: "100%",
-    taskPct: "90%",
-    bonusTmt: 450,
-    status: "Tassyklanan",
-  },
-];
-
-const PERIOD_OPTIONS = ["Dekabr 2026", "Noýabr 2026", "Oktýabr 2026"];
-
-const REASON_OPTIONS = [
-  "Ýokary satuw görkezijisi",
-  "Gijikmesiz gatnaşyk (+300 TMT)",
-  "Gündelik check-list 100%",
-  "Müşderi razylygy >95%",
-];
-
-const BONUS_RULES = [
-  "Satuw meýilnamasy >100%: +2% (Satuwdan)",
-  "Gündelik check-list 100%: +200 TMT",
-  "Gijikmesiz gatnaşyk: +300 TMT",
-  "Müşderi razylygy >95%: +300 TMT",
-];
+const PERIODS = recentMonths(3);
 
 export function BossBonusesView() {
   const showToast = useUiStore((s) => s.showToast);
 
-  const [rows, setRows] = useState<MonthlyBonusRow[]>(INITIAL_ROWS);
-  const [period, setPeriod] = useState("Dekabr 2026");
+  const [periodKey, setPeriodKey] = useState(PERIODS[0].key);
+  const period = PERIODS.find((p) => p.key === periodKey)?.label ?? periodKey;
+  const { data, isLoading, refetch } = useBossBonusesQuery(periodKey);
+  const grantMutation = useGrantBossBonusMutation();
+  const approveMutation = useApproveBossBonusMutation();
   const [deptFilter, setDeptFilter] = useState<DeptFilter>("all");
   const [searchText, setSearchText] = useState("");
 
-  const [selectedEmpId, setSelectedEmpId] = useState("mb-1");
-  const [bonusAmount, setBonusAmount] = useState("500");
-  const [reason, setReason] = useState(REASON_OPTIONS[0]);
+  const [selectedEmpId, setSelectedEmpId] = useState("");
+  const [bonusAmount, setBonusAmount] = useState("");
+  const [reason, setReason] = useState("");
   const [openMenu, setOpenMenu] = useState<"period" | "emp" | "reason" | null>(
     null
   );
 
+  if (isLoading) return <LoadingState label="Bonuslar ýüklenýär..." />;
+  if (!data) return <ErrorState onRetry={() => refetch()} />;
+
+  const rows = data.rows;
   const totalBonusTmt = rows.reduce((sum, r) => sum + r.bonusTmt, 0);
-  const topBonusRow = rows.reduce(
-    (best, r) => (r.bonusTmt > best.bonusTmt ? r : best),
-    rows[0]
-  );
+  const topBonusRow = [...rows].sort((a, b) => b.bonusTmt - a.bonusTmt)[0];
 
   const filteredRows = rows.filter((row) => {
     if (deptFilter !== "all" && row.role !== deptFilter) return false;
@@ -153,31 +68,47 @@ export function BossBonusesView() {
     );
   });
 
-  const selectedEmployee =
-    rows.find((r) => r.id === selectedEmpId) || rows[0];
+  const selectedEmployee = rows.find((r) => r.id === selectedEmpId);
 
-  const handleGrantBonus = () => {
-    const parsed = Number(bonusAmount.replace(/[^\d]/g, ""));
-    if (!parsed || parsed <= 0) {
+  const handleApprove = async (rowId: string) => {
+    try {
+      const res = await approveMutation.mutateAsync({ rowId, period: periodKey });
+      showToast(res.message, "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Bonusy tassyklap bolmady"), "error");
+    }
+  };
+
+  const handleGrantBonus = async () => {
+    if (!selectedEmployee) {
+      showToast("Işgäri saýlaň", "error");
+      return;
+    }
+    const parsed = parseAmount(bonusAmount);
+    if (parsed === null) {
       showToast("Dogry bonus mukdaryny giriziň", "error");
       return;
     }
+    if (!reason) {
+      showToast("Bonusyň sebäbini saýlaň", "error");
+      return;
+    }
 
-    setRows((prev) =>
-      prev.map((row) =>
-        row.id === selectedEmployee.id
-          ? {
-              ...row,
-              bonusTmt: row.bonusTmt + parsed,
-              status: "Tassyklanan",
-            }
-          : row
-      )
-    );
-    showToast(
-      `${selectedEmployee.name} üçin +${formatTmt(parsed)} bonus tassyklanyp goşuldy`,
-      "success"
-    );
+    try {
+      await grantMutation.mutateAsync({
+        period: periodKey,
+        rowId: selectedEmployee.id,
+        amountTmt: parsed,
+        reason,
+      });
+      setBonusAmount("");
+      showToast(
+        `${selectedEmployee.name}: +${formatTmt(parsed)} bonus goşuldy`,
+        "success"
+      );
+    } catch (err) {
+      showToast(apiErrorText(err, "Bonus goşup bolmady"), "error");
+    }
   };
 
   const deptFilters: { key: DeptFilter; label: string }[] = [
@@ -188,7 +119,7 @@ export function BossBonusesView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       <View>
         <View className="flex-row items-center gap-1.5 mb-1.5">
           <Text className="text-[12px] text-slate-muted">Bonuslar</Text>
@@ -197,23 +128,23 @@ export function BossBonusesView() {
             Işgärleriň Bonuslary & Sylaglar
           </Text>
         </View>
-        <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+        <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
           Işgär Bonuslary we Sylaglar
         </Text>
-        <Text className="text-[13px] text-slate-muted mt-1">
-          Işgärleriň aýlyk satuw, tabşyryk we gatnaşyk görkezijilerine görä hasaplanýan bonuslary we goşmaça sylaglary.
+        <Text className="text-[14px] text-slate-muted mt-1">
+          Satyjylaryň bonusy satuwdan, siziň düzgüniňiz boýunça hasaplanýar. Beýleki işgärlere sylag aýratyn goşulýar.
         </Text>
       </View>
 
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Jemi berlen bonuslar
             </Text>
             <Wallet size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {formatTmt(totalBonusTmt)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -223,28 +154,28 @@ export function BossBonusesView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Iň ýokary bonus
             </Text>
             <Award size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            {formatTmt(topBonusRow.bonusTmt)}
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
+            {formatTmt(topBonusRow?.bonusTmt ?? 0)}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
-            {topBonusRow.name} ({topBonusRow.role})
+            {topBonusRow ? `${topBonusRow.name} (${topBonusRow.role})` : "Bonus ýok"}
           </Text>
         </Card>
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               KPI meýilnamasy
             </Text>
             <Target size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
-            92.4%
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
+            {data.planPercent}%
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
             Dükanyň umumy ýerine ýetirişi
@@ -253,12 +184,12 @@ export function BossBonusesView() {
 
         <Card className="flex-1 min-w-[200px]">
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Bonus alan işgärler
             </Text>
             <Users size={17} color="#64748B" />
           </View>
-          <Text className="text-[26px] font-bold text-slate-ink mt-1.5 tracking-tight">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-1.5 tracking-tight">
             {rows.filter((r) => r.bonusTmt > 0).length} / {rows.length}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -267,9 +198,17 @@ export function BossBonusesView() {
         </Card>
       </View>
 
-      <View className="flex-col lg:flex-row gap-5 items-start">
+      {periodKey === PERIODS[0].key && (
+        <SalesBonusRuleCard
+          key={JSON.stringify(data.salesTiers ?? [])}
+          tiers={data.salesTiers ?? []}
+          rows={rows}
+        />
+      )}
+
+      <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[68]">
-          <Text className="text-[17px] font-semibold text-slate-ink mb-3.5">
+          <Text className="text-[16px] font-semibold text-slate-ink mb-3.5">
             Işgärleriň aýlyk bonus hasabaty ({period})
           </Text>
 
@@ -280,7 +219,7 @@ export function BossBonusesView() {
                   setOpenMenu((m) => (m === "period" ? null : "period"))
                 }
                 accessibilityRole="button"
-                className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-10 bg-white"
+                className="flex-row items-center gap-2 border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Calendar size={14} color="#64748B" />
                 <Text className="text-[12px] font-medium text-slate-ink">
@@ -291,25 +230,19 @@ export function BossBonusesView() {
 
               {openMenu === "period" && (
                 <View className="absolute left-0 top-[44px] w-[150px] bg-white border border-slate-border rounded-[10px] overflow-hidden shadow-sm z-30">
-                  {PERIOD_OPTIONS.map((opt) => (
+                  {PERIODS.map((opt) => (
                     <Pressable
-                      key={opt}
+                      key={opt.key}
                       onPress={() => {
-                        setPeriod(opt);
+                        setPeriodKey(opt.key);
                         setOpenMenu(null);
                       }}
                       className={`px-3 py-2.5 border-b border-slate-100 ${
-                        opt === period ? "bg-brand-light" : "bg-white"
+                        opt.key === periodKey ? "bg-brand-light" : "bg-white"
                       }`}
                     >
-                      <Text
-                        className={`text-[12px] ${
-                          opt === period
-                            ? "font-semibold text-brand"
-                            : "text-slate-ink"
-                        }`}
-                      >
-                        {opt}
+                      <Text className="text-[12px] text-slate-ink">
+                        {opt.label}
                       </Text>
                     </Pressable>
                   ))}
@@ -317,21 +250,21 @@ export function BossBonusesView() {
               )}
             </View>
 
-            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-10 flex-1 min-w-[180px]">
+            <View className="flex-row items-center bg-slate-canvas border border-slate-border rounded-[10px] px-3 h-11 lg:h-9 flex-1 min-w-[180px]">
               <Search size={15} color="#94A3B8" />
               <TextInput
                 value={searchText}
                 onChangeText={setSearchText}
                 placeholder="Işgär boýunça gözleg..."
                 placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 text-[13px] text-slate-ink outline-none"
+                className="flex-1 min-w-0 ml-2 text-[14px] text-slate-ink outline-none"
               />
             </View>
 
             <Pressable
               onPress={handleGrantBonus}
               accessibilityRole="button"
-              className="flex-row items-center gap-1.5 border border-brand/40 bg-white active:bg-brand-light rounded-[10px] px-3.5 h-10"
+              className="flex-row items-center gap-1.5 border border-brand/40 bg-white active:bg-brand-light rounded-[10px] px-3.5 h-11 lg:h-9"
             >
               <Plus size={14} color="#991B1B" />
               <Text className="text-[12px] font-semibold text-brand">
@@ -401,7 +334,7 @@ export function BossBonusesView() {
                 filteredRows.map((row) => (
                   <View
                     key={row.id}
-                    className="flex-row items-center px-3 py-3 border-b border-slate-100"
+                    className="crm-row flex-row items-center px-3 py-3 border-b border-slate-100"
                   >
                     <View className="w-[130px] flex-row items-center gap-2 pr-2">
                       <Avatar name={row.name} size="sm" />
@@ -435,21 +368,12 @@ export function BossBonusesView() {
                     </Text>
                     <View className="w-[94px] items-end">
                       <Pressable
-                        onPress={() => {
-                          if (row.status === "Garaşylýan") {
-                            setRows((prev) =>
-                              prev.map((item) =>
-                                item.id === row.id
-                                  ? { ...item, status: "Tassyklanan" }
-                                  : item
-                              )
-                            );
-                            showToast(
-                              `${row.name} bonusu tassyklandy`,
-                              "success"
-                            );
-                          }
-                        }}
+                        disabled={
+                          row.status !== "Garaşylýan" || approveMutation.isPending
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${row.name} bonusyny tassykla`}
+                        onPress={() => handleApprove(row.id)}
                       >
                         <Badge
                           label={row.status}
@@ -467,29 +391,11 @@ export function BossBonusesView() {
         </Card>
 
         <Card className="w-full lg:flex-[32] gap-4">
-          <Text className="text-[17px] font-semibold text-slate-ink">
-            Bonus Düzgünleri & Tiz Sylag
+          <Text className="text-[16px] font-semibold text-slate-ink">
+            Sylag goşmak
           </Text>
 
-          <View className="gap-1.5">
-            <Text className="text-[13px] font-semibold text-slate-ink mb-1">
-              Bonus düzgünleri (Aýlyk)
-            </Text>
-            {BONUS_RULES.map((rule) => (
-              <Text
-                key={rule}
-                className="text-[12px] text-slate-600 leading-5"
-              >
-                • {rule}
-              </Text>
-            ))}
-          </View>
-
-          <View className="gap-3 pt-3 border-t border-slate-100">
-            <Text className="text-[13px] font-semibold text-slate-ink">
-              + Tiz sylag / Bonus goşmak
-            </Text>
-
+          <View className="gap-3">
             <View>
               <Text className="text-[11px] font-medium text-slate-muted mb-1">
                 Işgäri saýlaň
@@ -497,10 +403,12 @@ export function BossBonusesView() {
               <Pressable
                 onPress={() => setOpenMenu((m) => (m === "emp" ? null : "emp"))}
                 accessibilityRole="button"
-                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-10 bg-white"
+                className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 bg-white"
               >
                 <Text className="text-[12px] font-medium text-slate-ink">
-                  {selectedEmployee.name} ({selectedEmployee.role})
+                  {selectedEmployee
+                    ? `${selectedEmployee.name} (${selectedEmployee.role})`
+                    : "Işgäri saýlaň"}
                 </Text>
                 <ChevronDown size={14} color="#64748B" />
               </Pressable>
@@ -543,7 +451,7 @@ export function BossBonusesView() {
                   keyboardType="numeric"
                   placeholder="500"
                   placeholderTextColor="#94A3B8"
-                  className="border border-slate-border rounded-[8px] px-3 h-10 text-[12px] font-semibold text-slate-ink bg-white outline-none"
+                  className="border border-slate-border rounded-[8px] px-3 h-11 lg:h-9 text-[12px] font-semibold text-slate-ink bg-white outline-none"
                 />
               </View>
 
@@ -556,13 +464,13 @@ export function BossBonusesView() {
                     setOpenMenu((m) => (m === "reason" ? null : "reason"))
                   }
                   accessibilityRole="button"
-                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-2.5 h-10 bg-white"
+                  className="flex-row items-center justify-between border border-slate-border rounded-[8px] px-2.5 h-11 lg:h-9 bg-white"
                 >
                   <Text
                     className="text-[12px] text-slate-ink flex-1"
                     numberOfLines={1}
                   >
-                    {reason}
+                    {reason || "Sebäbini saýlaň"}
                   </Text>
                   <ChevronDown size={14} color="#64748B" />
                 </Pressable>
@@ -571,7 +479,7 @@ export function BossBonusesView() {
 
             {openMenu === "reason" && (
               <View className="border border-slate-border rounded-[8px] bg-white overflow-hidden">
-                {REASON_OPTIONS.map((opt) => (
+                {data.reasons.map((opt) => (
                   <Pressable
                     key={opt}
                     onPress={() => {
@@ -597,7 +505,8 @@ export function BossBonusesView() {
             )}
 
             <Button
-              label="Bonusy tassyklap goş"
+              label="Sylag goş"
+              loading={grantMutation.isPending}
               icon={<Plus size={15} color="#FFFFFF" />}
               size="sm"
               onPress={handleGrantBonus}
@@ -606,13 +515,14 @@ export function BossBonusesView() {
 
             <Pressable
               onPress={() =>
-                showToast(
-                  `${period} bonus hasabaty Excel (.xlsx) ýüklendi`,
-                  "success"
+                exportCsv(
+                  `bonuslar-${periodKey}`,
+                  ["Işgär", "Wezipe", "Görkeziji", "Gatnaşyk", "Tabşyryk", "Bonus (TMT)", "Status"],
+                  filteredRows.map((r) => [r.name, r.role, r.kpiText, r.attendance, r.taskPct, r.bonusTmt, r.status])
                 )
               }
               accessibilityRole="button"
-              className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[40px] px-3"
+              className="flex-row items-center justify-center gap-2 border border-brand/40 bg-white active:bg-brand-light rounded-[8px] min-h-[44px] lg:min-h-[36px] px-3"
             >
               <FileSpreadsheet size={14} color="#991B1B" />
               <Text className="text-[12px] font-semibold text-brand">

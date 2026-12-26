@@ -20,12 +20,13 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useChangeHrPasswordMutation,
   useHrSettingsQuery,
   useUpdateHrSettingsMutation,
 } from "@/hooks/useHrQueries";
+import { notConnected } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 
 const DAILY_HOURS_OPTIONS = [
@@ -60,11 +61,11 @@ function cycleOption(current: string, list: string[]) {
 
 export function HrSettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useHrSettingsQuery();
+  const { data, isLoading, refetch } = useHrSettingsQuery();
   const updateMutation = useUpdateHrSettingsMutation();
   const changePasswordMutation = useChangeHrPasswordMutation();
 
@@ -119,7 +120,7 @@ export function HrSettingsView() {
         },
         security: {
           twoFactorEnabled,
-          lastLogin: data?.security.lastLogin || "Şu gün 08:50 • Ofis Wi-Fi",
+          lastLogin: data?.security.lastLogin || "-",
         },
         notifications: {
           smsOnNewLeave,
@@ -133,6 +134,10 @@ export function HrSettingsView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -142,7 +147,7 @@ export function HrSettingsView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header */}
       <View className="flex-row flex-wrap items-end justify-between gap-3">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -153,10 +158,10 @@ export function HrSettingsView() {
               Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Kadrlar Bölümi we Ulgam Sazlamalary (HR)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             HR ulgamynyň düzgünleri, zähmet şertleri, iş wagty, bildirişler we
             hasap howpsuzlygy.
           </Text>
@@ -171,15 +176,15 @@ export function HrSettingsView() {
       </View>
 
       {/* 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Clock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Iş tertibi (Kadr)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.kpi.workHoursLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -190,11 +195,11 @@ export function HrSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <FileText size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Şertnama görnüşi
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.kpi.contractTypesLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -205,11 +210,11 @@ export function HrSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Bell size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Bildirişler
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.kpi.notificationsLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -220,11 +225,11 @@ export function HrSettingsView() {
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <Lock size={16} color="#991B1B" />
-            <Text className="text-[13px] font-medium text-slate-600">
+            <Text className="text-[14px] font-medium text-slate-600">
               Howpsuzlyk (2FA)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {data.kpi.securityLabel}
           </Text>
           <Text className="text-[12px] text-slate-muted mt-1">
@@ -235,7 +240,7 @@ export function HrSettingsView() {
 
       {/* Main Split: 62% / 38% */}
       <View
-        className="gap-5"
+        className="crm-grid crm-split gap-3 lg:gap-4"
         style={{ flexDirection: isWide ? "row" : "column" }}
       >
         {/* Left Rules & Conditions */}
@@ -277,14 +282,14 @@ export function HrSettingsView() {
                 key={row.label}
                 className="flex-row flex-wrap items-center justify-between gap-2"
               >
-                <Text className="text-[13.5px] text-slate-700 min-w-[180px]">
+                <Text className="text-[14px] text-slate-700 min-w-[180px]">
                   {row.label}
                 </Text>
                 <Pressable
                   onPress={row.onPress}
-                  className="flex-1 min-w-[220px] max-w-[340px] flex-row items-center justify-between px-3.5 py-2.5 rounded-[10px] border border-slate-border bg-[#F8FAFC] active:bg-slate-100"
+                  className="flex-1 min-w-[220px] max-w-[340px] flex-row items-center justify-between px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-[#F8FAFC] active:bg-slate-100"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {row.value}
                   </Text>
                   <ChevronDown size={15} color="#64748B" />
@@ -315,14 +320,14 @@ export function HrSettingsView() {
                 key={row.label}
                 className="flex-row flex-wrap items-center justify-between gap-2"
               >
-                <Text className="text-[13.5px] text-slate-700 min-w-[180px]">
+                <Text className="text-[14px] text-slate-700 min-w-[180px]">
                   {row.label}
                 </Text>
                 <Pressable
                   onPress={row.onPress}
-                  className="flex-1 min-w-[220px] max-w-[340px] flex-row items-center justify-between px-3.5 py-2.5 rounded-[10px] border border-slate-border bg-[#F8FAFC] active:bg-slate-100"
+                  className="flex-1 min-w-[220px] max-w-[340px] flex-row items-center justify-between px-3.5 py-1.5 min-h-[44px] lg:min-h-[36px] rounded-[10px] border border-slate-border bg-[#F8FAFC] active:bg-slate-100"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {row.value}
                   </Text>
                   <ChevronDown size={15} color="#64748B" />
@@ -353,7 +358,7 @@ export function HrSettingsView() {
                 key={item.label}
                 className="flex-row items-center justify-between gap-3"
               >
-                <Text className="text-[13.5px] text-slate-700 flex-1">
+                <Text className="text-[14px] text-slate-700 flex-1">
                   {item.label}
                 </Text>
                 <Switch
@@ -368,7 +373,7 @@ export function HrSettingsView() {
         </Card>
 
         {/* Right Stack */}
-        <View className="gap-5" style={isWide ? { flex: 38 } : undefined}>
+        <View className="crm-stack gap-3 lg:gap-4" style={isWide ? { flex: 38 } : undefined}>
           {/* Security & Account */}
           <Card className="rounded-[12px]">
             <Text className="text-[16px] font-bold text-slate-ink">
@@ -380,7 +385,7 @@ export function HrSettingsView() {
 
             <View className="gap-3 mb-4">
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-[13px] text-slate-700 w-[100px]">
+                <Text className="text-[14px] text-slate-700 w-[100px]">
                   Häzirki parol
                 </Text>
                 <View className="flex-1 flex-row items-center px-3 py-2 rounded-[10px] border border-slate-border bg-white">
@@ -388,9 +393,9 @@ export function HrSettingsView() {
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                     secureTextEntry={!showCurrentPw}
-                    className="flex-1 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
-                  <Pressable onPress={() => setShowCurrentPw((v) => !v)}>
+                  <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrentPw((v) => !v)}>
                     {showCurrentPw ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -401,7 +406,7 @@ export function HrSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-[13px] text-slate-700 w-[100px]">
+                <Text className="text-[14px] text-slate-700 w-[100px]">
                   Täze parol
                 </Text>
                 <View className="flex-1 flex-row items-center px-3 py-2 rounded-[10px] border border-slate-border bg-white">
@@ -409,9 +414,9 @@ export function HrSettingsView() {
                     value={newPassword}
                     onChangeText={setNewPassword}
                     secureTextEntry={!showNewPw}
-                    className="flex-1 text-[13px] text-slate-ink"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink"
                   />
-                  <Pressable onPress={() => setShowNewPw((v) => !v)}>
+                  <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNewPw((v) => !v)}>
                     {showNewPw ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -447,7 +452,7 @@ export function HrSettingsView() {
             />
 
             <View className="flex-row items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
-              <Text className="text-[13px] font-medium text-slate-700 flex-1">
+              <Text className="text-[14px] font-medium text-slate-700 flex-1">
                 Iki basgançakly barlag (2FA) — WhatsApp
               </Text>
               <Switch
@@ -490,7 +495,7 @@ export function HrSettingsView() {
                   key={item.label}
                   className="flex-row items-center justify-between gap-2"
                 >
-                  <Text className="text-[13px] text-slate-700 flex-1">
+                  <Text className="text-[14px] text-slate-700 flex-1">
                     {item.label}
                   </Text>
                   <Switch
@@ -507,12 +512,7 @@ export function HrSettingsView() {
               label="Ulgam integrasiýasyny barla"
               variant="secondary"
               icon={<Settings size={15} color="#475569" />}
-              onPress={() =>
-                showToast(
-                  "HR ulgamy, WhatsApp we Buhgalteriýa integrasiýasy aktiw ✓",
-                  "success"
-                )
-              }
+              onPress={() => notConnected("Integrasiýa barlagy")}
               fullWidth
             />
           </Card>

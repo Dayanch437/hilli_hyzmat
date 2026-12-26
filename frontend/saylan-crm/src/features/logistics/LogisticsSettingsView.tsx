@@ -19,12 +19,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { LoadingState } from "@/components/ui/DataState";
+import { ErrorState, LoadingState } from "@/components/ui/DataState";
 import {
   useLogisticsSettingsQuery,
   useTestLogisticsIntegrationsMutation,
   useUpdateLogisticsSettingsMutation,
 } from "@/hooks/useLogisticsQueries";
+import { useChangePasswordMutation } from "@/hooks/useCrmQueries";
+import { apiErrorText } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { LogisticsSettingsData } from "@/types/logistics";
 
@@ -98,14 +100,14 @@ function SettingsDropdownRow({
 }) {
   return (
     <View className="flex-row flex-wrap items-center justify-between gap-2">
-      <Text className="text-[13px] text-slate-600 min-w-[200px] flex-1">
+      <Text className="text-[14px] text-slate-600 min-w-[200px] flex-1">
         {label}
       </Text>
       <View className="flex-[1.35] min-w-[240px]">
         <Pressable
           onPress={onToggleOpen}
           accessibilityRole="button"
-          className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
+          className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center justify-between"
         >
           <Text
             className="text-[12.5px] font-medium text-slate-ink flex-1 pr-2"
@@ -146,11 +148,11 @@ function SettingsDropdownRow({
 
 export function LogisticsSettingsView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const showToast = useUiStore((s) => s.showToast);
 
-  const { data, isLoading } = useLogisticsSettingsQuery();
+  const { data, isLoading, refetch } = useLogisticsSettingsQuery();
   const updateSettingsMutation = useUpdateLogisticsSettingsMutation();
   const testIntegrationMutation = useTestLogisticsIntegrationsMutation();
 
@@ -158,8 +160,9 @@ export function LogisticsSettingsView() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   // Password form
-  const [currentPassword, setCurrentPassword] = useState("••••••••••••");
-  const [newPassword, setNewPassword] = useState("••••••••••••");
+  const changePasswordMutation = useChangePasswordMutation();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [showCurrentPwd, setShowCurrentPwd] = useState(false);
   const [showNewPwd, setShowNewPwd] = useState(false);
 
@@ -180,12 +183,23 @@ export function LogisticsSettingsView() {
     }
   };
 
-  const handleUpdatePassword = () => {
-    if (!currentPassword.trim() || !newPassword.trim()) {
-      showToast("Häzirki we täze paroly giriziň", "error");
+  const handleUpdatePassword = async () => {
+    if (!currentPassword) {
+      showToast("Häzirki paroly giriziň", "error");
       return;
     }
-    showToast("Begenç A. hasabynyň paroly üstünlikli täzelendi", "success");
+    if (newPassword.length < 6) {
+      showToast("Täze parol azyndan 6 simwol bolmaly", "error");
+      return;
+    }
+    try {
+      await changePasswordMutation.mutateAsync({ currentPassword, newPassword });
+      setCurrentPassword("");
+      setNewPassword("");
+      showToast("Parol täzelendi", "success");
+    } catch (err) {
+      showToast(apiErrorText(err, "Paroly täzeläp bolmady"), "error");
+    }
   };
 
   const handleTestIntegrations = async () => {
@@ -197,6 +211,10 @@ export function LogisticsSettingsView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !form) {
     return (
       <View className="py-12">
@@ -206,7 +224,7 @@ export function LogisticsSettingsView() {
   }
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -217,10 +235,10 @@ export function LogisticsSettingsView() {
               Sazlamalar
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Logistika we Import Sazlamalary (Logistikaçy)
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Walýuta kursy, çykdajy paýlanyş düzgünleri, Invoice/Excel okamak,
             Başlyga bahalandyrma we bildiriş sazlamalary.
           </Text>
@@ -237,7 +255,7 @@ export function LogisticsSettingsView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <DollarSign size={16} color="#991B1B" />
@@ -245,7 +263,7 @@ export function LogisticsSettingsView() {
               Walýuta kursy
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             1 USD = {form.exchangeRateTmt.toFixed(2)} TMT
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -260,7 +278,7 @@ export function LogisticsSettingsView() {
               Gümrük & Ýol paýlanyşy
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             Baha / Göwrüm (m³)
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -275,7 +293,7 @@ export function LogisticsSettingsView() {
               Bahalandyrma ugratma
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             Döwran S. (Başlyk)
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -290,7 +308,7 @@ export function LogisticsSettingsView() {
               Logo Tiger & Sklad
             </Text>
           </View>
-          <Text className="text-[22px] font-bold text-slate-ink mt-2">
+          <Text className="text-[22px] sm:text-[18px] xl:text-[22px] font-bold text-slate-ink mt-2">
             Baglanyşyk aktiw
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -300,16 +318,16 @@ export function LogisticsSettingsView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 62% / Right 38%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card: Main Logistics & Import Settings */}
-        <Card className={isWide ? "flex-[62] rounded-[12px] gap-5" : "rounded-[12px] gap-5"}>
+        <Card className={isWide ? "flex-[62] rounded-[12px] gap-4" : "rounded-[12px] gap-4"}>
           <Text className="text-[16px] font-bold text-slate-ink">
             Logistika we Import Sazlamalary
           </Text>
 
           {/* Section 1 */}
           <View className="gap-3.5">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               1. Walýuta, Çykdajy we Swerka Düzgünleri
             </Text>
 
@@ -326,7 +344,7 @@ export function LogisticsSettingsView() {
                 setForm({
                   ...form,
                   currencyOption: val,
-                  exchangeRateTmt: found?.rate ?? 19.5,
+                  exchangeRateTmt: found?.rate ?? form.exchangeRateTmt,
                 });
                 setOpenDropdown(null);
               }}
@@ -367,7 +385,7 @@ export function LogisticsSettingsView() {
 
           {/* Section 2 */}
           <View className="gap-3.5">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               2. Invoice / Packing List we Awtomatlaşdyrma
             </Text>
 
@@ -402,7 +420,7 @@ export function LogisticsSettingsView() {
             {/* 3 Green ON Toggles */}
             <View className="gap-3 pt-1">
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[14px] text-slate-700 flex-1">
                   Swerkada tapawut tapylanda awtomatiki PDF arza taýýarla
                 </Text>
                 <GreenSwitch
@@ -415,7 +433,7 @@ export function LogisticsSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[14px] text-slate-700 flex-1">
                   Swerka 100% deň bolanda Başlyga (Döwran S.) habar ugrat
                 </Text>
                 <GreenSwitch
@@ -431,7 +449,7 @@ export function LogisticsSettingsView() {
               </View>
 
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-[13px] text-slate-700 flex-1">
+                <Text className="text-[14px] text-slate-700 flex-1">
                   Başlyk bahalandyrandan soň Skladça we Logo Tiger-e geçir
                 </Text>
                 <GreenSwitch
@@ -451,11 +469,11 @@ export function LogisticsSettingsView() {
         </Card>
 
         {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[38] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[38] gap-4" : "gap-4"}`}>
           {/* Card 1: Security & Personal Account */}
           <Card className="rounded-[12px] gap-4">
             <View className="gap-0.5">
-              <Text className="text-[15.5px] font-bold text-slate-ink">
+              <Text className="text-[16px] font-bold text-slate-ink">
                 Howpsuzlyk & Şahsy Hasap
               </Text>
               <Text className="text-[12.5px] text-slate-muted">
@@ -468,14 +486,14 @@ export function LogisticsSettingsView() {
                 <Text className="text-[12px] font-medium text-slate-600">
                   Häzirki parol
                 </Text>
-                <View className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center">
+                <View className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center">
                   <TextInput
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
                     secureTextEntry={!showCurrentPwd}
-                    className="flex-1 text-[13px] text-slate-ink outline-none"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                   />
-                  <Pressable onPress={() => setShowCurrentPwd((p) => !p)}>
+                  <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowCurrentPwd((p) => !p)}>
                     {showCurrentPwd ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -489,14 +507,14 @@ export function LogisticsSettingsView() {
                 <Text className="text-[12px] font-medium text-slate-600">
                   Täze parol
                 </Text>
-                <View className="h-10 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center">
+                <View className="h-11 lg:h-9 px-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex-row items-center">
                   <TextInput
                     value={newPassword}
                     onChangeText={setNewPassword}
                     secureTextEntry={!showNewPwd}
-                    className="flex-1 text-[13px] text-slate-ink outline-none"
+                    className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                   />
-                  <Pressable onPress={() => setShowNewPwd((p) => !p)}>
+                  <Pressable className="w-11 h-11 lg:w-9 lg:h-9 items-center justify-center" accessibilityRole="button" accessibilityLabel="Paroly görkez ýa-da gizle" onPress={() => setShowNewPwd((p) => !p)}>
                     {showNewPwd ? (
                       <EyeOff size={15} color="#64748B" />
                     ) : (
@@ -509,6 +527,7 @@ export function LogisticsSettingsView() {
 
             <Button
               label="Paroly täzele"
+                loading={changePasswordMutation.isPending}
               fullWidth
               onPress={handleUpdatePassword}
             />
@@ -536,7 +555,7 @@ export function LogisticsSettingsView() {
 
           {/* Card 2: System & ERP Integration Settings */}
           <Card className="rounded-[12px] gap-4">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Ulgam we ERP Integrasiýa Sazlamalary
             </Text>
 

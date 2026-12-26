@@ -26,13 +26,14 @@ import {
 } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { EmptyState, LoadingState } from "@/components/ui/DataState";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/DataState";
 import { ModalSheet } from "@/components/ui/ModalSheet";
 import {
   useLogisticsValuationQuery,
   useRemindBossValuationMutation,
   useSubmitValuationToBossMutation,
 } from "@/hooks/useLogisticsQueries";
+import { exportCsv, printDocument } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
 import { LogisticsValuationItem } from "@/types/logistics";
 
@@ -68,7 +69,7 @@ function renderCategoryThumb(kind: LogisticsValuationItem["categoryIcon"]) {
 
 export function LogisticsValuationView() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 1080;
+  const isWide = width >= 1024;
 
   const params = useLocalSearchParams<{ batch?: string }>();
   const initialBatch =
@@ -89,7 +90,7 @@ export function LogisticsValuationView() {
   );
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
-  const { data, isLoading } = useLogisticsValuationQuery(activeBatchId);
+  const { data, isLoading, refetch } = useLogisticsValuationQuery(activeBatchId);
   const submitToBossMutation = useSubmitValuationToBossMutation();
   const remindBossMutation = useRemindBossValuationMutation();
 
@@ -149,6 +150,10 @@ export function LogisticsValuationView() {
     }
   };
 
+  if (!data && !isLoading) {
+    return <ErrorState onRetry={() => refetch()} />;
+  }
+
   if (isLoading || !data) {
     return (
       <View className="py-12">
@@ -169,7 +174,7 @@ export function LogisticsValuationView() {
   ];
 
   return (
-    <View className="gap-5">
+    <View className="gap-3 lg:gap-4">
       {/* Header Row */}
       <View className="flex-row flex-wrap items-start justify-between gap-4">
         <View className="gap-1 flex-1 min-w-[260px]">
@@ -180,28 +185,23 @@ export function LogisticsValuationView() {
               Başlyga Bahalandyrma
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink tracking-tight">
+          <Text className="text-[20px] font-bold text-slate-ink tracking-tight">
             Başlyga Bahalandyrma we Öz Bahasyny Hasaplamak
           </Text>
-          <Text className="text-[13.5px] text-slate-muted">
+          <Text className="text-[14px] text-slate-muted">
             Swerkadan geçen ýükleriň öz bahasyny (Invoice + Ýol & Gümrük)
             hasaplap, satuw bahasyny bellemek üçin Başlyga (Döwran S.) ugratmak.
           </Text>
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2.5 pt-1">
-          <Button
+          <Button requires="logistics.valuation:export"
             label="Hasabat ýükle (Excel)"
             variant="secondary"
             icon={<FileSpreadsheet size={15} color="#1E293B" />}
-            onPress={() =>
-              showToast(
-                `Oz_Bahasy_${batch.id}.xlsx üstünlikli eksport edildi`,
-                "success"
-              )
-            }
+            onPress={() => exportCsv("oz-bahasy", ["SKU","Haryt","Sany","Invoice birlik (USD)","Gümrük birlik (USD)","Öz bahasy (TMT)","Başlyk bahasy (TMT)","Status"], filteredItems.map((r) => [r.sku, r.name, r.qty, r.invoiceUnitUsd, r.customsUnitUsd, r.landedUnitTmt, r.bossPriceTmt, r.statusLabel]))}
           />
-          <Button
+          <Button requires="logistics.valuation:edit"
             label="Başlyga (Döwran S.) ugrat"
             icon={<Check size={15} color="#FFFFFF" />}
             loading={submitToBossMutation.isPending}
@@ -211,7 +211,7 @@ export function LogisticsValuationView() {
       </View>
 
       {/* Top Row: 4 KPI Cards */}
-      <View className="flex-row flex-wrap gap-4">
+      <View className="crm-grid crm-kpi flex-row flex-wrap gap-4">
         <Card className="flex-1 min-w-[210px] rounded-[12px]">
           <View className="flex-row items-center gap-2">
             <FileText size={16} color="#991B1B" />
@@ -219,7 +219,7 @@ export function LogisticsValuationView() {
               Bahalandyrma garaşýan
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.pendingBatchesCount} partiýa
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -234,7 +234,7 @@ export function LogisticsValuationView() {
               Saýlanan öz bahasy
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.selectedLandedUsd)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -249,7 +249,7 @@ export function LogisticsValuationView() {
               Başlyk tassyklan
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {kpi.bossApprovedCount} partiýa
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -264,7 +264,7 @@ export function LogisticsValuationView() {
               Ortaça öz bahasy (1 sany)
             </Text>
           </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2">
+          <Text className="text-[20px] font-bold text-slate-ink mt-2">
             {formatUsdSpaced(kpi.avgUnitUsd, 2)}
           </Text>
           <Text className="text-[11.5px] text-slate-muted mt-1">
@@ -274,7 +274,7 @@ export function LogisticsValuationView() {
       </View>
 
       {/* Main Content: 2 Columns (Left 64% / Right 36%) */}
-      <View className={isWide ? "flex-row items-start gap-5" : "gap-5"}>
+      <View className={`crm-grid crm-split ${isWide ? "flex-row items-start gap-3 lg:gap-4" : "gap-3 lg:gap-4"}`}>
         {/* Left Card: Valuation Table */}
         <Card
           className={
@@ -308,7 +308,7 @@ export function LogisticsValuationView() {
                     }`}
                   >
                     <Text
-                      className={`text-[13px] ${
+                      className={`text-[14px] ${
                         isActive
                           ? "font-semibold text-[#991B1B]"
                           : "font-medium text-slate-muted"
@@ -323,14 +323,14 @@ export function LogisticsValuationView() {
 
             {/* Search + Batch Dropdown */}
             <View className="mt-3.5 flex-row flex-wrap items-center gap-2.5 z-20">
-              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-10 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
+              <View className="flex-1 min-w-[210px] flex-row items-center gap-2 px-3.5 h-11 lg:h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC]">
                 <Search size={15} color="#94A3B8" />
                 <TextInput
                   value={localSearch}
                   onChangeText={setLocalSearch}
                   placeholder="Mebel ady, SKU ýa-da Invoice # boýunça gözleg..."
                   placeholderTextColor="#94A3B8"
-                  className="flex-1 text-[13px] text-slate-ink outline-none"
+                  className="flex-1 min-w-0 text-[14px] text-slate-ink outline-none"
                 />
               </View>
 
@@ -338,9 +338,9 @@ export function LogisticsValuationView() {
                 <Pressable
                   onPress={() => setBatchMenuOpen((prev) => !prev)}
                   accessibilityRole="button"
-                  className="h-10 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
+                  className="h-11 lg:h-9 px-3.5 rounded-[10px] border border-[#E2E8F0] bg-white flex-row items-center gap-2"
                 >
-                  <Text className="text-[13px] font-medium text-slate-ink">
+                  <Text className="text-[14px] font-medium text-slate-ink">
                     {batch.dropdownLabel}
                   </Text>
                   <ChevronDown size={15} color="#64748B" />
@@ -422,7 +422,7 @@ export function LogisticsValuationView() {
                       key={item.sku}
                       onPress={() => setSelectedSku(item.sku)}
                       accessibilityRole="button"
-                      className={`flex-row items-center px-5 py-3.5 ${
+                      className={`crm-row flex-row items-center px-5 py-3.5 ${
                         idx < filteredItems.length - 1
                           ? "border-b border-[#E2E8F0]"
                           : ""
@@ -437,7 +437,7 @@ export function LogisticsValuationView() {
                         {renderCategoryThumb(item.categoryIcon)}
                         <View className="flex-1">
                           <Text
-                            className="text-[13px] font-semibold text-slate-ink"
+                            className="text-[14px] font-semibold text-slate-ink"
                             numberOfLines={2}
                           >
                             {item.name}
@@ -449,25 +449,25 @@ export function LogisticsValuationView() {
                       </View>
 
                       <View className="w-[80px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {item.qty} toplum
                         </Text>
                       </View>
 
                       <View className="w-[75px] pr-2">
-                        <Text className="text-[13px] text-slate-ink">
+                        <Text className="text-[14px] text-slate-ink">
                           {formatUsdSpaced(item.invoiceUnitUsd)}
                         </Text>
                       </View>
 
                       <View className="w-[80px] pr-2">
-                        <Text className="text-[13px] text-slate-600">
+                        <Text className="text-[14px] text-slate-600">
                           +{formatUsdSpaced(item.customsUnitUsd)}
                         </Text>
                       </View>
 
                       <View className="w-[105px] pr-2">
-                        <Text className="text-[13px] font-semibold text-slate-ink">
+                        <Text className="text-[14px] font-semibold text-slate-ink">
                           {formatTmtSpaced(item.landedUnitTmt)}
                         </Text>
                       </View>
@@ -475,7 +475,7 @@ export function LogisticsValuationView() {
                       {/* READ-ONLY for Logistikacy — editable ONLY by Boss (Döwran S.) */}
                       <View className="w-[100px] pr-2">
                         {item.bossPriceTmt !== null ? (
-                          <Text className="text-[13px] font-bold text-[#15803D]">
+                          <Text className="text-[14px] font-bold text-[#15803D]">
                             {formatTmtSpaced(item.bossPriceTmt)}
                           </Text>
                         ) : (
@@ -509,11 +509,11 @@ export function LogisticsValuationView() {
         </Card>
 
         {/* Right Column: 2 Stacked Cards */}
-        <View className={isWide ? "flex-[36] gap-4" : "gap-4"}>
+        <View className={`crm-stack ${isWide ? "flex-[36] gap-4" : "gap-4"}`}>
           {/* Card 1: Landed Cost & Submit to Boss */}
           <Card className="rounded-[12px] gap-4">
             <View className="flex-row items-start justify-between gap-2">
-              <Text className="text-[15.5px] font-bold text-slate-ink flex-1 leading-snug">
+              <Text className="text-[16px] font-bold text-slate-ink flex-1 leading-snug">
                 Öz Bahasy we Başlyga Ugratmak — {batch.invoiceNo}
               </Text>
               <View className="px-2.5 py-1 rounded-[6px] bg-[#FEF3C7] shrink-0">
@@ -556,7 +556,7 @@ export function LogisticsValuationView() {
                 <Text className="text-[12.5px] text-slate-muted">
                   Jemi öz bahasy
                 </Text>
-                <Text className="text-[13px] font-bold text-slate-ink text-right">
+                <Text className="text-[14px] font-bold text-slate-ink text-right">
                   {formatUsdSpaced(batch.landedTotalUsd)} (
                   {formatTmtSpaced(batch.landedTotalTmt)})
                 </Text>
@@ -584,12 +584,12 @@ export function LogisticsValuationView() {
                 numberOfLines={3}
                 textAlignVertical="top"
                 placeholder="Başlyk Döwran S. üçin bellik ýazyň..."
-                className="min-h-[68px] p-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[12.5px] text-slate-ink leading-5"
+                className="min-h-[68px] p-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] text-[14px] text-slate-ink leading-5"
               />
             </View>
 
             <View className="gap-2.5">
-              <Button
+              <Button requires="logistics.valuation:edit"
                 label="Başlyk paneline ugrat (Döwran S.)"
                 icon={<Check size={15} color="#FFFFFF" />}
                 fullWidth
@@ -608,7 +608,7 @@ export function LogisticsValuationView() {
 
           {/* Card 2: Post-Valuation Workflow Steps */}
           <Card className="rounded-[12px] gap-3.5">
-            <Text className="text-[15.5px] font-bold text-slate-ink">
+            <Text className="text-[16px] font-bold text-slate-ink">
               Bahalandyrmadan Soňky Ädimler
             </Text>
 
@@ -635,7 +635,7 @@ export function LogisticsValuationView() {
               </View>
             </View>
 
-            <Button
+            <Button requires="logistics.valuation:edit"
               label="Başlyga ýatlatma (Çat / WhatsApp) iber"
               variant="secondary"
               icon={<MessageSquare size={15} color="#1E293B" />}
@@ -656,7 +656,7 @@ export function LogisticsValuationView() {
       >
         <View className="gap-3.5">
           <View className="p-3.5 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0] gap-1.5">
-            <Text className="text-[13.5px] font-bold text-slate-ink">
+            <Text className="text-[14px] font-bold text-slate-ink">
               {batch.supplierName} • {batch.invoiceNo}
             </Text>
             <Text className="text-[12.5px] text-slate-600">
@@ -664,7 +664,7 @@ export function LogisticsValuationView() {
               {formatUsdSpaced(batch.customsTotalUsd)} (
               {batch.customsPercentLabel})
             </Text>
-            <Text className="text-[13px] font-bold text-[#991B1B]">
+            <Text className="text-[14px] font-bold text-[#991B1B]">
               Jemi öz bahasy: {formatUsdSpaced(batch.landedTotalUsd)} (
               {formatTmtSpaced(batch.landedTotalTmt)})
             </Text>
@@ -676,21 +676,27 @@ export function LogisticsValuationView() {
             ugradýar.
           </Text>
 
-          <View className="flex-row justify-end gap-2.5">
+          <View className="flex-row flex-wrap justify-end gap-2.5">
             <Button
               label="Ýap"
               variant="secondary"
               onPress={() => setPdfModalOpen(false)}
             />
             <Button
-              label="PDF Ýükle"
+              requires="logistics.valuation:export"
+              label="PDF çap et"
               icon={<FileText size={15} color="#FFFFFF" />}
               onPress={() => {
-                setPdfModalOpen(false);
-                showToast(
-                  `Oz_Bahasy_Hasabaty_${batch.id}.pdf ýüklenip alyndy`,
-                  "success"
-                );
+                printDocument(`Öz bahasy ${batch.invoiceNo}`, [
+                  { facts: [
+                    ["Üpjünçi", batch.supplierName],
+                    ["Inwoýs", formatUsdSpaced(batch.invoiceTotalUsd)],
+                    ["Çykdajy", formatUsdSpaced(batch.customsTotalUsd)],
+                    ["Jemi öz bahasy", `${formatUsdSpaced(batch.landedTotalUsd)} (${formatTmtSpaced(batch.landedTotalTmt)})`],
+                  ] },
+                  { table: { headers: ["SKU", "Haryt", "Sany", "Inwoýs (USD)", "Çykdajy (USD)", "Öz bahasy (TMT)"],
+                    rows: (data?.items ?? []).map((i) => [i.sku, i.name, i.qty, i.invoiceUnitUsd, i.customsUnitUsd, i.landedUnitTmt]) } },
+                ]);
               }}
             />
           </View>

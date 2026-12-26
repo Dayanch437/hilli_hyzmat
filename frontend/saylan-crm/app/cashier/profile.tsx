@@ -1,4 +1,5 @@
 import React from "react";
+import { dayLabel } from "@/lib/dates";
 import { CashierProfileView } from "@/features/cashier/CashierProfileView";
 import { CashierShell } from "@/features/cashier/CashierShell";
 
@@ -8,7 +9,7 @@ export default function CashierProfileRoute() {
       activeNav="profile"
       activeNavStyle="solid"
       panelTitle="Profil & Şahsy maglumatlar"
-      panelSubtitle="17 Dekabr 2026 • Işgär hasaby, aragatnaşyk maglumatlary we şahsy sazlamalar"
+      panelSubtitle={`${dayLabel()} • Işgär hasaby, aragatnaşyk maglumatlary we şahsy sazlamalar`}
     >
       <CashierProfileView />
     </CashierShell>

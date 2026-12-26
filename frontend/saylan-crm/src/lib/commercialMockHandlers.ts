@@ -1054,7 +1054,6 @@ let commercialSettingsState: CommercialSettingsData = {
   maxSellerDiscount: "3% (Senior satyjylar: 5%)",
   vipDiscountRule: "5% – 10% aralygy (Kommersiýa Dir. tassyklamaly)",
   monthlyPlanSplit: "Satyjy Senior: 120 000 TMT • Satyjy: 100 000 TMT",
-  bonusRule: "Meýilnama ≥ 90% ýerine ýetende: +1% bonus",
   autoApprovalOnLimitExceed: true,
   alertBelow85Plan: true,
   autoSyncPriceListToErp: true,
