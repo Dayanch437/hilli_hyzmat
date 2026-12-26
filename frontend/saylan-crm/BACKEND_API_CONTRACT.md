@@ -19,6 +19,7 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 
 | Date | Scope | Change (Old → New / Added) | Backend Action Required |
 | --- | --- | --- | --- |
+| `2026-12-26` | **Seller (`POST /seller/sales`)** | Added optional `address` field to sale creation payload (also merged into `note` for backward compatibility). | Optional: accept `address` in `SaleInput` so drivers see dedicated delivery address. |
 | `2026-12-25` | **Commercial (Upcoming)** | Fixed contract paths to match live frontend code: `POST /commercial/logo-tiger/operations/:id/approve\|reject` → `POST /commercial/logo-tiger/price-lists/:id/approve` & `POST /commercial/logo-tiger/price-lists/:id/reject`. | **Use new `price-lists` paths** when building `/commercial/*`. |
 | `2026-12-25` | **HR (Upcoming)** | Fixed contract paths to match live frontend code: `POST /hr/leave-documents/:id/:action` → `POST /hr/leaves/:id/:action` and `POST /hr/requests/:id/:action`; added `POST /hr/attendance/approve-monthly`; narrowed `/hr/settings` & `/hr/profile` to `PATCH`. | **Use these exact paths** when building `/hr/*`. |
 | `2026-12-25` | **Auth & Session** | Documented backend fields `panels`, `permissions`, `mustChangePassword` on `AuthUser`, `401` on revoked/disabled active session (vs `403` on login), `409` (`order_state` / `not_available`), and `503` (`tiger_unavailable`). | None (synced with backend `dayanch_dev`). |

@@ -184,6 +184,7 @@ export interface DeliveryPhotoAsset {
   kind: "photo" | "signature";
   previewTheme: "bedroom" | "wardrobe" | "dining" | "sofa" | "signature";
   signerName?: string;
+  url?: string;
 }
 
 export interface DeliveryPhotoOrderItem {
@@ -218,6 +219,7 @@ export interface DeliveryPhotosResponse {
 export interface UploadDeliveryPhotoPayload {
   label: string;
   kind: "photo" | "signature";
+  file?: File | Blob | null;
 }
 
 export interface UploadDeliveryPhotoResponse {
@@ -530,6 +532,7 @@ export interface CreateSellerSalePayload {
   item_id: string;
   quantity: number;
   payment_method: "cash" | "card_terminal" | "card_online" | "installment";
+  address?: string;
   note?: string;
 }
 
@@ -1254,6 +1257,7 @@ export interface AccountantDashboardResponse {
     tiger_diff_tmt: number;
     tiger_badge_count: number;
   };
+  hidden?: string[];
   tab_counts: {
     all: number;
     income: number;
@@ -1293,6 +1297,8 @@ export interface AccountantAccountItem {
   branchName: string;
   branchSub?: string;
   balanceTmt: number;
+  balanceUsd?: number;
+  currency?: string;
   lastActivityDate: string;
   lastActivityAmountTmt: number;
   lastActivityNote: string;
@@ -1449,6 +1455,7 @@ export interface AccountantExpensesResponse {
     opex_tmt: number;
     payroll_tmt: number;
   };
+  hidden?: string[];
   tab_counts: {
     all: number;
     today: number;
