@@ -3,12 +3,18 @@ import { apiClient } from "@/lib/api";
 import {
   BroadcastRfqPayload,
   BroadcastRfqResponse,
+  ConvertRequestToPoResponse,
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
+  CreateWarehouseRequestPayload,
+  CreateWarehouseRequestResponse,
+  MergeUrgentRequestsPayload,
+  MergeUrgentRequestsResponse,
   ProcurementDashboardResponse,
   ProcurementOrdersListResponse,
   ProcurementProfileData,
   ProcurementProfileResponse,
+  ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
   RevokeOtherSessionsResponse,
@@ -228,6 +234,84 @@ export function useRevokeProcurementOtherSessionsMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["procurement-profile"] });
+    },
+  });
+}
+
+export function useProcurementRequestsQuery(params?: {
+  urgency?: string;
+  status?: string;
+}) {
+  return useQuery({
+    queryKey: [
+      "procurement-requests",
+      params?.urgency ?? "all",
+      params?.status ?? "all",
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.get<ProcurementRequestsResponse>(
+          "/procurement/requests",
+          {
+            params: {
+              urgency: params?.urgency || undefined,
+              status: params?.status || undefined,
+            },
+          }
+        )
+      ).data,
+  });
+}
+
+export function useCreateWarehouseRequestMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CreateWarehouseRequestPayload) => {
+      const { data } = await apiClient.post<CreateWarehouseRequestResponse>(
+        "/procurement/requests",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useConvertRequestToPoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (requestId: string) => {
+      const { data } = await apiClient.post<ConvertRequestToPoResponse>(
+        `/procurement/requests/${encodeURIComponent(requestId)}/convert-to-po`,
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
+    },
+  });
+}
+
+export function useMergeUrgentRequestsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: MergeUrgentRequestsPayload) => {
+      const { data } = await apiClient.post<MergeUrgentRequestsResponse>(
+        "/procurement/requests/merge-urgent",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["procurement-dashboard"] });
     },
   });
 }

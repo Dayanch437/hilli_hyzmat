@@ -242,3 +242,81 @@ export interface RevokeOtherSessionsResponse {
   message: string;
 }
 
+export type ProcurementRequestUrgency = "Gyssagly" | "Orta" | "Adaty";
+export type ProcurementRequestsTab = "all" | "urgent" | "new" | "converted";
+
+export interface WarehouseRequisitionItem {
+  id: string;
+  requestCode: string;
+  createdAtLabel: string;
+  productName: string;
+  skuCategoryText: string;
+  skuCode: string;
+  stockLimitText: string;
+  stockCritical: boolean;
+  requestedQtyText: string;
+  urgency: ProcurementRequestUrgency;
+  statusLabel: string;
+  statusTone: "yellow" | "blue" | "green";
+  isConverted: boolean;
+  convertedPoCode?: string;
+  requestedBy: string;
+  currentStockDetail: string;
+  estimatedCostTmt: number;
+  estimatedCostText: string;
+  warehouseNote: string;
+}
+
+export interface ProcurementRequestsKpi {
+  newRequestsCount: number;
+  newRequestsSub: string;
+  urgentItemsCount: number;
+  urgentItemsSub: string;
+  convertedCount: number;
+  convertedSub: string;
+  plannedBudgetTmt: number;
+  plannedBudgetSub: string;
+}
+
+export interface ProcurementRequestsResponse {
+  kpi: ProcurementRequestsKpi;
+  tabCounts: Record<ProcurementRequestsTab, number>;
+  urgentUnconvertedCount: number;
+  quickSuppliers: string[];
+  requests: WarehouseRequisitionItem[];
+}
+
+export interface CreateWarehouseRequestPayload {
+  productName: string;
+  skuCode: string;
+  category: string;
+  requestedQtyText: string;
+  urgency: ProcurementRequestUrgency;
+  estimatedCostTmt: number;
+  warehouseNote: string;
+}
+
+export interface CreateWarehouseRequestResponse {
+  success: boolean;
+  message: string;
+  request: WarehouseRequisitionItem;
+}
+
+export interface ConvertRequestToPoResponse {
+  success: boolean;
+  message: string;
+  poCode: string;
+  orderId: string;
+}
+
+export interface MergeUrgentRequestsPayload {
+  supplierName: string;
+}
+
+export interface MergeUrgentRequestsResponse {
+  success: boolean;
+  message: string;
+  poCode: string;
+  mergedCount: number;
+}
+

@@ -2,13 +2,19 @@ import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import {
   BroadcastRfqPayload,
   BroadcastRfqResponse,
+  ConvertRequestToPoResponse,
   CreateProcurementOrderPayload,
   CreateProcurementOrderResponse,
+  CreateWarehouseRequestPayload,
+  CreateWarehouseRequestResponse,
+  MergeUrgentRequestsPayload,
+  MergeUrgentRequestsResponse,
   ProcurementDashboardResponse,
   ProcurementOrderItem,
   ProcurementOrdersListResponse,
   ProcurementProfileData,
   ProcurementProfileResponse,
+  ProcurementRequestsResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
   SendOrderWhatsappResponse,
@@ -19,6 +25,7 @@ import {
   UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
   UrgentWarehouseRequest,
+  WarehouseRequisitionItem,
 } from "@/types/procurement";
 
 function buildOkResponse<T>(
@@ -356,6 +363,118 @@ let mockUrgentRequests: UrgentWarehouseRequest[] = [
     badgeText: "Gyssagly",
     rfqSent: false,
   },
+];
+
+let mockWarehouseRequisitions: WarehouseRequisitionItem[] = [
+  {
+    id: "TL-2026-44",
+    requestCode: "#TL-2026-44",
+    createdAtLabel: "25.12 • 09:15",
+    productName: "Ugolok Diwan Loft (Çal)",
+    skuCategoryText: "SKU-402 • Ýumşak mebel",
+    skuCode: "SKU-402",
+    stockLimitText: "2 / 5 sany",
+    stockCritical: true,
+    requestedQtyText: "8 toplum",
+    urgency: "Gyssagly",
+    statusLabel: "Täze",
+    statusTone: "yellow",
+    isConverted: false,
+    requestedBy: "Myrat B. (Skladçy • 01 Baş Sklad)",
+    currentStockDetail: "2 sany (1 bron) • Limit: 5",
+    estimatedCostTmt: 99200,
+    estimatedCostText: "~99 200 TMT (Öz bahasy)",
+    warehouseNote: "Müşderi islegi ýokary, 3 gün içinde zerur.",
+  },
+  {
+    id: "TL-2026-43",
+    requestCode: "#TL-2026-43",
+    createdAtLabel: "25.12 • 08:50",
+    productName: "Şkaf-kupe 3 gapy Ak",
+    skuCategoryText: "SKU-501 • Şkaflar",
+    skuCode: "SKU-501",
+    stockLimitText: "1 / 5 sany",
+    stockCritical: true,
+    requestedQtyText: "6 toplum",
+    urgency: "Gyssagly",
+    statusLabel: "Täze",
+    statusTone: "yellow",
+    isConverted: false,
+    requestedBy: "Myrat B. (Skladçy • 01 Baş Sklad)",
+    currentStockDetail: "1 sany (0 bron) • Limit: 5",
+    estimatedCostTmt: 42600,
+    estimatedCostText: "~42 600 TMT (Öz bahasy)",
+    warehouseNote: "Täze ýyl satuwlary üçin azyndan 6 toplum gerek.",
+  },
+  {
+    id: "TL-2026-42",
+    requestCode: "#TL-2026-42",
+    createdAtLabel: "24.12 • 16:40",
+    productName: "MDF Plita 18mm & Furnitura",
+    skuCategoryText: "MAT-108 • Material",
+    skuCode: "MAT-108",
+    stockLimitText: "18 / 40 list",
+    stockCritical: false,
+    requestedQtyText: "120 list",
+    urgency: "Orta",
+    statusLabel: "Sargyt #PO-108",
+    statusTone: "blue",
+    isConverted: true,
+    convertedPoCode: "#PO-2026-108",
+    requestedBy: "Myrat B. (Skladçy • 01 Baş Sklad)",
+    currentStockDetail: "18 list • Limit: 40",
+    estimatedCostTmt: 48400,
+    estimatedCostText: "48 400 TMT (PO #108)",
+    warehouseNote: "Önümçilik sehiniň dekabr aýy meýilnamasy üçin.",
+  },
+  {
+    id: "TL-2026-41",
+    requestCode: "#TL-2026-41",
+    createdAtLabel: "24.12 • 14:20",
+    productName: "Krowat MDF Premium",
+    skuCategoryText: "SKU-112 • Ýatylýan",
+    skuCode: "SKU-112",
+    stockLimitText: "3 / 5 sany",
+    stockCritical: true,
+    requestedQtyText: "5 toplum",
+    urgency: "Orta",
+    statusLabel: "Täze",
+    statusTone: "yellow",
+    isConverted: false,
+    requestedBy: "Myrat B. (Skladçy • 01 Baş Sklad)",
+    currentStockDetail: "3 sany (1 bron) • Limit: 5",
+    estimatedCostTmt: 28500,
+    estimatedCostText: "~28 500 TMT (Öz bahasy)",
+    warehouseNote: "Hoz we Ak reňklerinden deň paýlap sargyt etmeli.",
+  },
+  {
+    id: "TL-2026-40",
+    requestCode: "#TL-2026-40",
+    createdAtLabel: "23.12 • 11:10",
+    productName: "Gorag plýonkasy we karton",
+    skuCategoryText: "GAP-09 • Gaplama",
+    skuCode: "GAP-09",
+    stockLimitText: "12 / 30 rulon",
+    stockCritical: false,
+    requestedQtyText: "200 rulon",
+    urgency: "Adaty",
+    statusLabel: "✓ Sargyt edildi",
+    statusTone: "green",
+    isConverted: true,
+    convertedPoCode: "#PO-2026-106",
+    requestedBy: "Myrat B. (Skladçy • 01 Baş Sklad)",
+    currentStockDetail: "12 rulon • Limit: 30",
+    estimatedCostTmt: 8200,
+    estimatedCostText: "8 200 TMT (PO #106)",
+    warehouseNote: "Eltip beriş gaplamalary üçin standart zapas.",
+  },
+];
+
+const QUICK_SUPPLIER_OPTIONS = [
+  "MDF-Turkmen / Ýerli Üpjünçi",
+  "Aşgabat Tekstil",
+  "Furnitura-Mebel",
+  "Gaplama-Serwis",
 ];
 
 let mockMonthlySpendTmt = 142600;
@@ -809,6 +928,298 @@ export function resolveProcurementMockResponse(
         sessions: mockProcurementProfile.sessions.map((s) => ({ ...s })),
       },
     });
+  }
+
+  // GET /api/v1/procurement/requests
+  if (method === "GET" && path === "/procurement/requests") {
+    const params = (config.params || {}) as {
+      urgency?: string;
+      status?: string;
+    };
+    let filtered = mockWarehouseRequisitions;
+    if (params.urgency && params.urgency !== "all") {
+      filtered = filtered.filter((r) => r.urgency === params.urgency);
+    }
+    if (params.status && params.status !== "all") {
+      if (params.status === "urgent") {
+        filtered = filtered.filter((r) => r.urgency === "Gyssagly");
+      } else if (params.status === "new") {
+        filtered = filtered.filter((r) => !r.isConverted);
+      } else if (params.status === "converted") {
+        filtered = filtered.filter((r) => r.isConverted);
+      }
+    }
+
+    const extraReqs = Math.max(0, mockWarehouseRequisitions.length - 5);
+    const unconvertedUrgent = mockWarehouseRequisitions.filter(
+      (r) => r.urgency === "Gyssagly" && !r.isConverted
+    ).length;
+    const convertedExtra = Math.max(
+      0,
+      mockWarehouseRequisitions.filter((r) => r.isConverted).length - 2
+    );
+    const newCount = Math.max(0, 4 + extraReqs - convertedExtra);
+
+    return buildOkResponse<ProcurementRequestsResponse>(config, {
+      kpi: {
+        newRequestsCount: newCount,
+        newRequestsSub: `${unconvertedUrgent} gyssagly • Sklad #01`,
+        urgentItemsCount: unconvertedUrgent,
+        urgentItemsSub: "Diwan Loft, Şkaf-kupe Ak",
+        convertedCount: 9 + convertedExtra,
+        convertedSub: "Dekabr • 100% işlenildi",
+        plannedBudgetTmt: 68500,
+        plannedBudgetSub: `${newCount} aktiw talap üçin çaklama`,
+      },
+      tabCounts: {
+        all: 6 + extraReqs,
+        urgent: mockWarehouseRequisitions.filter((r) => r.urgency === "Gyssagly")
+          .length,
+        new: newCount,
+        converted: 2 + convertedExtra,
+      },
+      urgentUnconvertedCount: unconvertedUrgent,
+      quickSuppliers: [...QUICK_SUPPLIER_OPTIONS],
+      requests: filtered.map((r) => ({ ...r })),
+    });
+  }
+
+  // POST /api/v1/procurement/requests
+  if (method === "POST" && path === "/procurement/requests") {
+    const body = parseBody<CreateWarehouseRequestPayload>(config.data);
+    const nextNum = 45 + Math.max(0, mockWarehouseRequisitions.length - 5);
+    const estCost = Number(body.estimatedCostTmt) || 18000;
+    const formattedEst = Math.round(estCost)
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+    const created: WarehouseRequisitionItem = {
+      id: `TL-2026-${nextNum}`,
+      requestCode: `#TL-2026-${nextNum}`,
+      createdAtLabel: "25.12 • Häzir",
+      productName: body.productName?.trim() || "Täze sklad talaby",
+      skuCategoryText: `${body.skuCode?.trim() || "SKU-900"} • ${body.category?.trim() || "Material"}`,
+      skuCode: body.skuCode?.trim() || "SKU-900",
+      stockLimitText: "2 / 10 sany",
+      stockCritical: body.urgency === "Gyssagly",
+      requestedQtyText: body.requestedQtyText?.trim() || "10 sany",
+      urgency: body.urgency || "Orta",
+      statusLabel: "Täze",
+      statusTone: "yellow",
+      isConverted: false,
+      requestedBy: "Myrat B. (Skladçy • 01 Baş Sklad)",
+      currentStockDetail: "2 sany (0 bron) • Limit: 10",
+      estimatedCostTmt: estCost,
+      estimatedCostText: `~${formattedEst} TMT (Öz bahasy)`,
+      warehouseNote:
+        body.warehouseNote?.trim() || "Sklad galyndysyny doldurmak üçin.",
+    };
+
+    mockWarehouseRequisitions = [created, ...mockWarehouseRequisitions];
+
+    return buildOkResponse<CreateWarehouseRequestResponse>(
+      config,
+      {
+        success: true,
+        message: `${created.requestCode} sklad talaby üstünlikli döredildi`,
+        request: { ...created },
+      },
+      201
+    );
+  }
+
+  // POST /api/v1/procurement/requests/:id/convert-to-po
+  const convertMatch = path.match(
+    /^\/procurement\/requests\/([^/]+)\/convert-to-po$/
+  );
+  if (method === "POST" && convertMatch) {
+    const reqId = decodeURIComponent(convertMatch[1]);
+    const req = mockWarehouseRequisitions.find(
+      (r) => r.id === reqId || r.requestCode === reqId
+    );
+    const nextPoNum = 109 + Math.max(0, mockProcurementOrders.length - 5);
+    const poCode = `#PO-2026-${nextPoNum}`;
+    const poId = `PO-2026-${nextPoNum}`;
+    const totalTmt = req?.estimatedCostTmt ?? 25000;
+    const needsBoss = totalTmt > mockProcurementSettings.maxOrderLimitTmt;
+
+    const newOrder: ProcurementOrderItem = {
+      id: poId,
+      poCode,
+      orderDate: "25.12.2026",
+      requestCode: `Sklad ${req?.requestCode.replace("#TL-2026-", "#TL-") || "#TL-44"}`,
+      shortRequestCode: `Talap ${req?.requestCode.replace("#TL-2026-", "#TL-") || "#TL-44"}`,
+      materialName: req?.productName || "Sklad talaby boýunça sargyt",
+      detailItemSummary: `${req?.requestedQtyText || "8 toplum"} ${req?.productName || ""}`,
+      supplierName: "MDF-Turkmen HJ",
+      supplierPhone: "+993 65 44-11-22",
+      quantityText: req?.requestedQtyText || "8 toplum",
+      totalPriceTmt: totalTmt,
+      expectedDeliveryText: "28 Dekabr 2026 (Baş Sklad)",
+      pipelineStep: needsBoss ? 3 : 2,
+      status: needsBoss ? "Başlyk tassyk." : "Baha barlagda",
+      statusTone: "yellow",
+      requestedBy: req?.requestedBy || "Myrat B. (Skladçy • Gyssagly)",
+      selectedSupplierNote: "MDF-Turkmen HJ (Iň amatly)",
+      priceComparisonText: `${mockProcurementSettings.minQuotesRequired} teklipden -5.5% tygşytlandy`,
+      paymentMethodLabel: "Pul geçirim",
+      approvalStatusLabel: needsBoss
+        ? "Başlyk (Döwran S.) hökmany tassyklama"
+        : "Baha deňeşdirmesi barlanýar",
+      approvalSubmitted: false,
+      whatsappSent: false,
+      tabCategories: ["all", "requests", "quotes"],
+      orderListTab: "approval",
+      quotes: [
+        {
+          id: `q-${nextPoNum}-1`,
+          supplierName: "MDF-Turkmen HJ",
+          unitPriceTmt: Math.round(totalTmt / 8),
+          totalPriceTmt: totalTmt,
+          deliveryDays: "2 gün",
+          rating: 4.9,
+          isRecommended: true,
+          savingsPctText: "-5.5%",
+          diffFromBestTmt: 0,
+        },
+        {
+          id: `q-${nextPoNum}-2`,
+          supplierName: "Aşgabat Agac-MDF",
+          unitPriceTmt: Math.round((totalTmt * 1.055) / 8),
+          totalPriceTmt: Math.round(totalTmt * 1.055),
+          deliveryDays: "3 gün",
+          rating: 4.6,
+          diffFromBestTmt: Math.round(totalTmt * 0.055),
+        },
+        {
+          id: `q-${nextPoNum}-3`,
+          supplierName: "Balkan Mebel Üpjün",
+          unitPriceTmt: Math.round((totalTmt * 1.08) / 8),
+          totalPriceTmt: Math.round(totalTmt * 1.08),
+          deliveryDays: "4 gün",
+          rating: 4.5,
+          diffFromBestTmt: Math.round(totalTmt * 0.08),
+        },
+      ],
+    };
+
+    mockProcurementOrders = [newOrder, ...mockProcurementOrders];
+    if (req) {
+      req.isConverted = true;
+      req.convertedPoCode = poCode;
+      req.statusLabel = `Sargyt #PO-${nextPoNum}`;
+      req.statusTone = "blue";
+    }
+
+    return buildOkResponse<ConvertRequestToPoResponse>(
+      config,
+      {
+        success: true,
+        message: `${req?.requestCode || reqId} → ${poCode} satyn alyş sargydyna öwrüldi`,
+        poCode,
+        orderId: poId,
+      },
+      201
+    );
+  }
+
+  // POST /api/v1/procurement/requests/merge-urgent
+  if (method === "POST" && path === "/procurement/requests/merge-urgent") {
+    const body = parseBody<MergeUrgentRequestsPayload>(config.data);
+    const urgentTargets = mockWarehouseRequisitions.filter(
+      (r) => r.urgency === "Gyssagly" && !r.isConverted
+    );
+    const nextPoNum = 109 + Math.max(0, mockProcurementOrders.length - 5);
+    const poCode = `#PO-2026-${nextPoNum}`;
+    const poId = `PO-2026-${nextPoNum}`;
+    const mergedCount = urgentTargets.length;
+    const totalTmt = urgentTargets.reduce(
+      (acc, r) => acc + r.estimatedCostTmt,
+      0
+    );
+    const supplier = body.supplierName?.trim() || "MDF-Turkmen HJ";
+
+    if (mergedCount > 0) {
+      const mergedOrder: ProcurementOrderItem = {
+        id: poId,
+        poCode,
+        orderDate: "25.12.2026",
+        requestCode: `Birleşdirilen (${mergedCount} gyssagly)`,
+        shortRequestCode: urgentTargets.map((t) => t.requestCode.replace("#TL-2026-", "#TL-")).join(" + "),
+        materialName: urgentTargets.map((t) => t.productName).join(" & "),
+        detailItemSummary: `${mergedCount} gyssagly sklad talaby birleşdirildi`,
+        supplierName: supplier,
+        supplierPhone: "+993 65 44-11-22",
+        quantityText: `${mergedCount} toplum`,
+        totalPriceTmt: totalTmt,
+        expectedDeliveryText: "27 Dekabr 2026 (Gyssagly • Baş Sklad)",
+        pipelineStep: 3,
+        status: "Başlyk tassyk.",
+        statusTone: "yellow",
+        requestedBy: "Myrat B. (Skladçy • Gyssagly)",
+        selectedSupplierNote: `${supplier} (Çalt sargyt)`,
+        priceComparisonText: "3 teklipden -6.0% tygşytlandy",
+        paymentMethodLabel: "Pul geçirim",
+        approvalStatusLabel: "Başlyk (Döwran S.) hökmany tassyklama",
+        approvalSubmitted: false,
+        whatsappSent: false,
+        tabCategories: ["all", "requests", "payments"],
+        orderListTab: "approval",
+        quotes: [
+          {
+            id: `q-${nextPoNum}-1`,
+            supplierName: supplier,
+            unitPriceTmt: Math.round(totalTmt / mergedCount),
+            totalPriceTmt: totalTmt,
+            deliveryDays: "2 gün",
+            rating: 4.9,
+            isRecommended: true,
+            savingsPctText: "-6.0%",
+            diffFromBestTmt: 0,
+          },
+          {
+            id: `q-${nextPoNum}-2`,
+            supplierName: "Aşgabat Agac-MDF",
+            unitPriceTmt: Math.round((totalTmt * 1.06) / mergedCount),
+            totalPriceTmt: Math.round(totalTmt * 1.06),
+            deliveryDays: "3 gün",
+            rating: 4.6,
+            diffFromBestTmt: Math.round(totalTmt * 0.06),
+          },
+          {
+            id: `q-${nextPoNum}-3`,
+            supplierName: "Balkan Mebel Üpjün",
+            unitPriceTmt: Math.round((totalTmt * 1.09) / mergedCount),
+            totalPriceTmt: Math.round(totalTmt * 1.09),
+            deliveryDays: "4 gün",
+            rating: 4.5,
+            diffFromBestTmt: Math.round(totalTmt * 0.09),
+          },
+        ],
+      };
+
+      mockProcurementOrders = [mergedOrder, ...mockProcurementOrders];
+      urgentTargets.forEach((t) => {
+        t.isConverted = true;
+        t.convertedPoCode = poCode;
+        t.statusLabel = `Sargyt #PO-${nextPoNum}`;
+        t.statusTone = "blue";
+      });
+    }
+
+    return buildOkResponse<MergeUrgentRequestsResponse>(
+      config,
+      {
+        success: true,
+        message:
+          mergedCount > 0
+            ? `${mergedCount} gyssagly talap birleşdirilip ${poCode} döredildi`
+            : "Birleşdiriljek täze gyssagly talap galmady",
+        poCode,
+        mergedCount,
+      },
+      201
+    );
   }
 
   return null;
