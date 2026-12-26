@@ -236,11 +236,22 @@ export function AccountantDashboardView() {
     { id: "pend-tax", label: "Döwlet salgytlary:", amountTmt: 14200 },
   ];
 
+  const hiddenMetrics = new Set(dashboard?.hidden ?? []);
+  const hideNetProfit = hiddenMetrics.has("net_profit_tmt");
+  const hidePayroll = hiddenMetrics.has("payroll");
+
   const tabs: { key: LedgerTabKey; label: string }[] = [
     { key: "all", label: `Ähli amallar (${tabCounts.all})` },
     { key: "income", label: `Gelirler / Kassa (${tabCounts.income})` },
     { key: "expense", label: `Çykdajylar (${tabCounts.expense})` },
-    { key: "payroll", label: `Işgär tölegleri (${tabCounts.payroll})` },
+    ...(!hidePayroll
+      ? [
+          {
+            key: "payroll" as const,
+            label: `Işgär tölegleri (${tabCounts.payroll})`,
+          },
+        ]
+      : []),
     { key: "pending", label: `Garaşylýan (${tabCounts.pending})` },
   ];
 
@@ -308,26 +319,28 @@ export function AccountantDashboardView() {
           </Text>
         </Card>
 
-        <Card className="flex-1 min-w-[220px]">
-          <View className="flex-row items-start justify-between gap-2">
+        {!hideNetProfit && (
+          <Card className="flex-1 min-w-[220px]">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="text-[13px] font-semibold text-slate-700 flex-1"
+                numberOfLines={1}
+              >
+                Arassa peýda
+              </Text>
+              <Wallet size={18} color="#64748B" />
+            </View>
+            <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
+              {formatTmt(kpi.net_profit_tmt)}
+            </Text>
             <Text
-              className="text-[13px] font-semibold text-slate-700 flex-1"
+              className="text-[12px] text-slate-muted mt-2"
               numberOfLines={1}
             >
-              Arassa peýda
+              Plandan {kpi.plan_completion_pct}% (Dekabr)
             </Text>
-            <Wallet size={18} color="#64748B" />
-          </View>
-          <Text className="text-[24px] font-bold text-slate-ink mt-2 tracking-tight">
-            {formatTmt(kpi.net_profit_tmt)}
-          </Text>
-          <Text
-            className="text-[12px] text-slate-muted mt-2"
-            numberOfLines={1}
-          >
-            Plandan {kpi.plan_completion_pct}% (Dekabr)
-          </Text>
-        </Card>
+          </Card>
+        )}
 
         <Card className="flex-1 min-w-[220px]">
           <View className="flex-row items-start justify-between gap-2">

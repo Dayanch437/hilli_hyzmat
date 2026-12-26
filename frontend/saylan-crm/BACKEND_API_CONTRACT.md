@@ -10,15 +10,17 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 > **Instructions for Backend Developer & Backend AI Agent:**  
 > Whenever the frontend adds, renames, or adjusts an endpoint, payload field, or role code, a dated row is added to the top of the table below with an explicit `Backend Action` status. Always check this section first after pulling `bahadev`.
 
-### Current Sync Snapshot (`2026-12-25`)
-- **Verified Frontend `apiClient` calls**: `213` unique `(METHOD, PATH)` pairs (`0` HTTP method mismatches against backend).
-- **Live / Routed in Backend (`backend/api/v1/app/urls.py`)**: `134 / 213` (`124` live + `10` stubbed `409 not_available`).
-- **Pending Backend Implementation (`79 / 213`)**: Commercial (`26`), HR (`25`), Logistics (`24`), plus legacy/shared (`GET /attendance/today`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
+### Current Sync Snapshot (`2026-12-26`)
+- **Verified Frontend `apiClient` calls**: `243` unique `(METHOD, PATH)` pairs (`0` HTTP method mismatches against backend).
+- **Live / Routed in Backend (`backend/api/v1/app/urls.py` + `/users/staff/:id/`)**: `135 / 243` (`125` live + `10` stubbed `409 not_available`).
+- **Pending Backend Implementation (`108 / 243`)**: Procurement (`29`), Commercial (`26`), HR (`25`), Logistics (`24`), plus legacy/shared (`GET /attendance/today`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
 
 ### Changelog & Action Items
 
 | Date | Scope | Change (Old → New / Added) | Backend Action Required |
 | --- | --- | --- | --- |
+| `2026-12-26` | **Procurement (New Panel: `UPJUNCILIK`)** | Added 10th role enum `UPJUNCILIK` (`/procurement/dashboard`) and 29 `/procurement/*` endpoints (Section 5.11; types in `src/types/procurement.ts`). | **Add `UPJUNCILIK` panel enum** (map to `Satyn Alma` / procurement role) and implement `/procurement/*` after Logistics/HR. |
+| `2026-12-26` | **Seller (`POST /seller/sales`)** | Added optional `address` field to sale creation payload (also merged into `note` for backward compatibility). | Optional: accept `address` in `SaleInput` so drivers see dedicated delivery address. |
 | `2026-12-25` | **Commercial (Upcoming)** | Fixed contract paths to match live frontend code: `POST /commercial/logo-tiger/operations/:id/approve\|reject` → `POST /commercial/logo-tiger/price-lists/:id/approve` & `POST /commercial/logo-tiger/price-lists/:id/reject`. | **Use new `price-lists` paths** when building `/commercial/*`. |
 | `2026-12-25` | **HR (Upcoming)** | Fixed contract paths to match live frontend code: `POST /hr/leave-documents/:id/:action` → `POST /hr/leaves/:id/:action` and `POST /hr/requests/:id/:action`; added `POST /hr/attendance/approve-monthly`; narrowed `/hr/settings` & `/hr/profile` to `PATCH`. | **Use these exact paths** when building `/hr/*`. |
 | `2026-12-25` | **Auth & Session** | Documented backend fields `panels`, `permissions`, `mustChangePassword` on `AuthUser`, `401` on revoked/disabled active session (vs `403` on login), `409` (`order_state` / `not_available`), and `503` (`tiger_unavailable`). | None (synced with backend `dayanch_dev`). |
@@ -51,6 +53,7 @@ Exact request/response TypeScript interfaces live in:
 - `src/types/commercial.ts` — Commercial Director (Kernels 55–62)
 - `src/types/warehouse.ts` — Warehouse / Skladçy (Kernels 47–54)
 - `src/types/logistics.ts` — Logistics / Import Manager (Kernels 63–70)
+- `src/types/procurement.ts` — Procurement / Üpjünçilik (Kernels 71–78)
 - `src/lib/hrMockHandlers.ts` & `src/hooks/useHrQueries.ts` — HR / Otdel Kadr (Kernels 39–46)
 - `src/lib/bossManagementApi.ts` — Boss Management Center v2 (RBAC & Live Dashboard Config)
 - `src/lib/chatApi.ts` — Global Team Chat (`Işgärler çaty`)
@@ -74,6 +77,7 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 | `BUHGALTER` | Buhgalter | `/accountant/dashboard` | Maral O. (`+993 65 33-55-77`) |
 | `ELTIP_BERIJI` | Eltip beriji / Ussa | `/delivery/dashboard` | Serdar N. (`+993 65 44-66-88`) |
 | `HR` | Otdel Kadr | `/hr/dashboard` | Gözel M. (`+993 65 77-88-99`) |
+| `UPJUNCILIK` | Üpjünçilik | `/procurement/dashboard` | Guwanç M. (`+993 65 92-00-04`) |
 
 ### 2.2. `AuthUser` Payload Shape
 ```json
@@ -124,7 +128,7 @@ Backend JWT / `/auth/login` / `/auth/me` **MUST** return `user.role` using these
 
 ## 4. Global Overlays (All Panels + Boss-Only AI)
 
-### 4.1. Global Collapsible Team Chat (`Işgärler çaty`) — Mounted on ALL 9 Roles
+### 4.1. Global Collapsible Team Chat (`Işgärler çaty`) — Mounted on ALL 10 Roles
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/chat/channels` | Returns `{ channels, staff, onlineCount, totalUnread }` (supports General, Department, and Direct Message channels). |
@@ -441,6 +445,47 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
 
 ---
 
+### 5.11. Procurement / Üpjünçilik Panel (`UPJUNCILIK` — `/procurement/*`, Kernels 71–78)
+**Screens**: `/procurement/dashboard`, `/procurement/orders`, `/procurement/requests`, `/procurement/suppliers`, `/procurement/payments`, `/procurement/receiving`, `/procurement/settings`, `/procurement/profile`.
+
+**CRITICAL BUSINESS RULES**:
+1. **End-to-End Local Purchasing Pipeline**: Warehouse Requisition (`#REQ-...`) → RFQ Broadcast / Supplier Price Comparison (minimum `minQuotesRequired` quotes, default `3`) → Purchase Order (`#PO-...`) → Boss Approval (required when order exceeds `maxOrderLimitTmt`) → Supplier Invoice & Payment (`BOSS` + `BUHGALTER` approval) → Material Receiving Act & Warehouse Handover (`SKLADCY` confirmation) or Discrepancy Act.
+2. **Dynamic Policy Thresholds**: Updating `maxOrderLimitTmt`, `minQuotesRequired`, `priceCheckIntervalDays`, `mergeRequestsWindow`, or `urgentAlertRule` via `PATCH /procurement/settings` dynamically recalculates approval requirements across `/procurement/orders` and `/procurement/payments`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/procurement/dashboard` | Procurement KPIs, urgent warehouse requests, active purchase orders, pending approvals. |
+| `GET` | `/procurement/orders?status=&supplier=` | Purchase orders list with status and supplier filters. |
+| `POST` | `/procurement/orders` | Create new purchase order (PO). |
+| `POST` | `/procurement/orders/:orderId/submit-approval` | Submit purchase order for Boss / Commercial approval. |
+| `PATCH` | `/procurement/orders/:orderId/quotes` | Update supplier price quotes on a purchase order. |
+| `POST` | `/procurement/orders/:orderId/send-whatsapp` | Send purchase order details to supplier via WhatsApp. |
+| `POST` | `/procurement/rfq` | Send Request for Quotation (RFQ) to a supplier. |
+| `POST` | `/procurement/rfq/broadcast` | Broadcast RFQ to multiple suppliers at once. |
+| `GET` | `/procurement/requests?urgency=&status=` | Warehouse replenishment requests list. |
+| `POST` | `/procurement/requests` | Create new warehouse replenishment request. |
+| `POST` | `/procurement/requests/:requestId/convert-to-po` | Convert warehouse request into a purchase order. |
+| `POST` | `/procurement/requests/merge-urgent` | Merge multiple urgent requests into a single purchase order. |
+| `GET` | `/procurement/suppliers?category=&search=` | Local & foreign supplier directory. |
+| `POST` | `/procurement/suppliers` | Register a new supplier. |
+| `GET` | `/procurement/suppliers/price-compare?sku=` | Compare supplier prices for a SKU. |
+| `GET` | `/procurement/payments?status=&method=` | Supplier invoices & payment schedule. |
+| `POST` | `/procurement/payments/upload` | Upload supplier payment invoice. |
+| `POST` | `/procurement/payments/:paymentId/remind-approvers` | Remind Boss / Accountant to approve pending payment. |
+| `GET` | `/procurement/receiving?status=&warehouse=` | Receiving & warehouse handover acts list. |
+| `POST` | `/procurement/receiving` | Create new goods receiving act. |
+| `POST` | `/procurement/receiving/:actId/confirm-handover` | Confirm handover of received goods to Warehouse (`SKLADCY`). |
+| `POST` | `/procurement/receiving/:actId/discrepancy-act` | File discrepancy/shortage act for received goods. |
+| `GET` | `/procurement/settings` | Procurement approval thresholds, currency & integration settings. |
+| `PATCH` | `/procurement/settings` | Update procurement settings. |
+| `POST` | `/procurement/integrations/test` | Test connectivity to Logo Tiger ERP & Warehouse sync. |
+| `GET` | `/procurement/profile` | Procurement Manager profile & RBAC summary. |
+| `PATCH` | `/procurement/profile` | Update procurement profile fields. |
+| `POST` | `/procurement/profile/password` | Change procurement user password (alias for `/auth/change-password`). |
+| `POST` | `/procurement/chat/send` | Send quick procurement coordination message to internal chat. |
+
+---
+
 ## 6. Cross-Panel Data Flows (Must Stay Synchronized in Backend)
 
 1. **Import → Valuation → Catalog & Warehouse**:
@@ -450,5 +495,7 @@ Accessible to `Operator Tiger` role or any user with the `logoTigerErp` permissi
    - `SATYJY` creates sale (`/seller/sales`) → appears in `KASSIR` pending payments (`/cashier/pending-payments`) → upon confirmation, syncs to Logo Tiger ERP & `BUHGALTER` revenue ledger, and queues picking in `SKLADCY` (`/warehouse/dashboard`) → `SKLADCY` loads & dispatches (`/warehouse/loading`) → `ELTIP_BERIJI` delivers, installs, captures photo & signature (`/delivery/*`).
 3. **HR → Accounting**:
    - `HR` tracks attendance (`Tabel`) and KPIs (`/hr/payroll-kpi`) → sends finalized sheet to `BUHGALTER` (`/accountant/payroll`) for salary & bonus payout.
-4. **Boss RBAC Control → All Panels**:
+4. **Warehouse Requisition → Procurement → Boss/Accountant → Warehouse Receiving**:
+   - `SKLADCY` / `UPJUNCILIK` registers low-stock requisition (`/procurement/requests`) → `UPJUNCILIK` broadcasts RFQs (`/procurement/rfq/broadcast`), compares ≥3 quotes, and creates PO (`/procurement/orders`) → submits to `BOSS` (`/procurement/orders/:orderId/submit-approval`) → uploads supplier invoice (`/procurement/payments/upload`) for `BOSS` + `BUHGALTER` payout → receives materials (`/procurement/receiving`) and hands over to `SKLADCY` (`/procurement/receiving/:actId/confirm-handover`) or files Discrepancy Act (`/procurement/receiving/:actId/discrepancy-act`).
+5. **Boss RBAC Control → All Panels**:
    - `BOSS` toggles any role panel or employee in `/boss/management` → backend immediately enforces access control across all endpoints for that role/user.

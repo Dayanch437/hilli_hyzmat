@@ -1139,6 +1139,18 @@ export function useUploadDeliveryPhotoMutation() {
       orderId: string;
       payload: UploadDeliveryPhotoPayload;
     }): Promise<UploadDeliveryPhotoResponse> => {
+      if (payload.file) {
+        const form = new FormData();
+        form.append("file", payload.file);
+        form.append("label", payload.label);
+        form.append("kind", payload.kind);
+        const { data } = await apiClient.post<UploadDeliveryPhotoResponse>(
+          `/delivery/orders/${encodeURIComponent(orderId)}/photos`,
+          form,
+          { headers: { "Content-Type": "multipart/form-data" } }
+        );
+        return data;
+      }
       const { data } = await apiClient.post<UploadDeliveryPhotoResponse>(
         `/delivery/orders/${encodeURIComponent(orderId)}/photos`,
         payload

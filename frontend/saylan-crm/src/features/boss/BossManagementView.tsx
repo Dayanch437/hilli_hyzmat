@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   BarChart3,
@@ -31,6 +31,7 @@ import {
   toggleBossRbacRoleApi,
   updateBossEmployeePermissionsApi,
   updateBossRbacRolePermissionsApi,
+  updateStaffMemberApi,
 } from "@/lib/bossManagementApi";
 import {
   BossChartType,
@@ -110,6 +111,7 @@ export function BossManagementView() {
   const {
     roles,
     selectedTarget,
+    setRoles,
     toggleRoleEnabled,
     selectRole,
     selectEmployeeOverride,
@@ -121,6 +123,7 @@ export function BossManagementView() {
 
   const {
     employees,
+    setEmployees,
     toggleEmployeeStatus,
     addEmployee,
     updateEmployee,
@@ -128,46 +131,105 @@ export function BossManagementView() {
     getEffectivePermissions,
   } = useEmployeeQuickStore();
 
-  const { chartType, widgets, setChartType, toggleWidget } =
+  const { chartType, widgets, setChartType, toggleWidget, setConfig } =
     useBossDashboardConfig();
 
-  useQuery({
+  const queryClient = useQueryClient();
+
+  const rolesQuery = useQuery({
     queryKey: ["boss-rbac-roles"],
     queryFn: fetchBossRbacRoles,
   });
-  useQuery({
+  const employeesQuery = useQuery({
     queryKey: ["boss-quick-employees"],
     queryFn: () => fetchBossQuickEmployees(),
   });
-  useQuery({
+  const configQuery = useQuery({
     queryKey: ["boss-dashboard-config"],
     queryFn: fetchBossDashboardConfigApi,
   });
 
+  useEffect(() => {
+    if (Array.isArray(rolesQuery.data) && rolesQuery.data.length > 0) {
+      setRoles(rolesQuery.data);
+    }
+  }, [rolesQuery.data, setRoles]);
+
+  useEffect(() => {
+    if (Array.isArray(employeesQuery.data)) {
+      setEmployees(employeesQuery.data);
+    }
+  }, [employeesQuery.data, setEmployees]);
+
+  useEffect(() => {
+    if (configQuery.data?.chartType && configQuery.data?.widgets) {
+      setConfig(configQuery.data);
+    }
+  }, [configQuery.data, setConfig]);
+
   const toggleRoleMutation = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
       toggleBossRbacRoleApi(id, enabled),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
+    },
   });
   const saveRolePermsMutation = useMutation({
     mutationFn: ({ id, perms }: { id: string; perms: RbacPermissions }) =>
       updateBossRbacRolePermissionsApi(id, perms),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
+    },
   });
   const createRoleMutation = useMutation({
     mutationFn: createBossRbacRoleApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
+    },
   });
   const deleteRoleMutation = useMutation({
     mutationFn: deleteBossRbacRoleApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
+    },
   });
   const createEmpMutation = useMutation({
     mutationFn: createBossQuickEmployeeApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
+      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
+    },
+  });
+  const updateEmpMutation = useMutation({
+    mutationFn: ({
+      id,
+      first_name,
+      last_name,
+      phone_number,
+    }: {
+      id: string;
+      first_name: string;
+      last_name: string;
+      phone_number: string;
+    }) => updateStaffMemberApi(id, { first_name, last_name, phone_number }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
+    },
   });
   const toggleEmpMutation = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       toggleBossQuickEmployeeStatusApi(id, active),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
+      queryClient.invalidateQueries({ queryKey: ["boss-rbac-roles"] });
+    },
   });
   const saveEmpPermsMutation = useMutation({
     mutationFn: ({ id, perms }: { id: string; perms: RbacPermissions }) =>
       updateBossEmployeePermissionsApi(id, perms),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["boss-quick-employees"] });
+    },
   });
   const patchDashboardMutation = useMutation({
     mutationFn: patchBossDashboardConfigApi,
@@ -181,6 +243,11 @@ export function BossManagementView() {
 
   const [addEmpOpen, setAddEmpOpen] = useState(false);
   const [editingEmp, setEditingEmp] = useState<QuickEmployeeItem | null>(null);
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    fullName: string;
+    phone: string;
+    temporaryPassword: string;
+  } | null>(null);
   const [allEmpOpen, setAllEmpOpen] = useState(false);
   const [createRoleOpen, setCreateRoleOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -377,8 +444,10 @@ export function BossManagementView() {
     setAddEmpOpen(true);
   };
 
-  const handleSaveEmployeeModal = () => {
-    if (!empNameInput.trim() || empPhoneInput.trim().length < 8) {
+  const handleSaveEmployeeModal = async () => {
+    const trimmedName = empNameInput.trim();
+    const trimmedPhone = empPhoneInput.trim();
+    if (!trimmedName || trimmedPhone.length < 8) {
       showToast("Işgäriň adyny we telefon belgisini dogry giriziň", "error");
       return;
     }
@@ -387,29 +456,66 @@ export function BossManagementView() {
       ROLE_LABELS[empRoleKey];
 
     if (editingEmp) {
-      updateEmployee(editingEmp.id, {
-        fullName: empNameInput.trim(),
-        phone: empPhoneInput.trim(),
-        roleKey: empRoleKey,
-        roleLabel,
-      });
-      showToast(`${empNameInput.trim()} maglumatlary täzelendi`, "success");
-    } else {
-      const created = addEmployee({
-        fullName: empNameInput.trim(),
-        phone: empPhoneInput.trim(),
-        roleKey: empRoleKey,
-        roleLabel,
-      });
-      createEmpMutation.mutate({
-        fullName: created.fullName,
-        phone: created.phone,
-        roleKey: created.roleKey,
-        roleLabel: created.roleLabel,
-      });
-      showToast(`${created.fullName} sanawa goşuldy`, "success");
+      const nameParts = trimmedName.split(/\s+/);
+      const first_name = nameParts[0] || trimmedName;
+      const last_name = nameParts.slice(1).join(" ");
+      try {
+        await updateEmpMutation.mutateAsync({
+          id: editingEmp.id,
+          first_name,
+          last_name,
+          phone_number: trimmedPhone,
+        });
+        updateEmployee(editingEmp.id, {
+          fullName: trimmedName,
+          phone: trimmedPhone,
+          roleKey: empRoleKey,
+          roleLabel,
+        });
+        showToast(`${trimmedName} maglumatlary täzelendi`, "success");
+        setAddEmpOpen(false);
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.detail ||
+          err?.response?.data?.phone_number?.[0] ||
+          "Işgär maglumatlaryny täzeläp bolmady";
+        showToast(msg, "error");
+      }
+      return;
     }
-    setAddEmpOpen(false);
+
+    try {
+      const res = await createEmpMutation.mutateAsync({
+        fullName: trimmedName,
+        phone: trimmedPhone,
+        roleKey: empRoleKey,
+        roleLabel,
+      });
+      if (res.employee) {
+        addEmployee({
+          fullName: res.employee.fullName || trimmedName,
+          phone: res.employee.phone || trimmedPhone,
+          roleKey: res.employee.roleKey || empRoleKey,
+          roleLabel: res.employee.roleLabel || roleLabel,
+        });
+      }
+      setAddEmpOpen(false);
+      if (res.temporaryPassword) {
+        setCreatedCredentials({
+          fullName: res.employee?.fullName || trimmedName,
+          phone: res.employee?.phone || trimmedPhone,
+          temporaryPassword: res.temporaryPassword,
+        });
+      } else {
+        showToast(`${trimmedName} sanawa goşuldy`, "success");
+      }
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.detail ||
+        err?.response?.data?.phone?.[0] ||
+        "Täze işgär goşup bolmady";
+      showToast(msg, "error");
+    }
   };
 
   const handleCreateCustomRoleSubmit = () => {
@@ -1167,6 +1273,47 @@ export function BossManagementView() {
             </View>
           ))}
         </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={Boolean(createdCredentials)}
+        title="Täze işgär döredildi"
+        subtitle="Wagtlaýyn parol diňe bir gezek görkezilýär. Işgäre bermek üçin belläp alyň."
+        onClose={() => setCreatedCredentials(null)}
+      >
+        {createdCredentials && (
+          <View className="gap-3">
+            <View className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 gap-2">
+              <View className="flex-row justify-between">
+                <Text className="text-[12px] text-slate-500">Işgär:</Text>
+                <Text className="text-[13px] font-semibold text-slate-900">
+                  {createdCredentials.fullName}
+                </Text>
+              </View>
+              <View className="flex-row justify-between">
+                <Text className="text-[12px] text-slate-500">Login (Telefon):</Text>
+                <Text selectable className="text-[13px] font-semibold text-slate-900">
+                  {createdCredentials.phone}
+                </Text>
+              </View>
+              <View className="flex-row justify-between items-center pt-1.5 border-t border-slate-200">
+                <Text className="text-[12px] text-slate-500">Wagtlaýyn parol:</Text>
+                <Text
+                  selectable
+                  className="text-[16px] font-bold text-brand tracking-wider"
+                >
+                  {createdCredentials.temporaryPassword}
+                </Text>
+              </View>
+            </View>
+            <Button
+              label="Belläp aldym, ýap"
+              variant="primary"
+              onPress={() => setCreatedCredentials(null)}
+              fullWidth
+            />
+          </View>
+        )}
       </ModalSheet>
 
       <ModalSheet
