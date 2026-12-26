@@ -10,12 +10,14 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from chat.live import connected_ids, push
 from chat.models import Chat, Message
 from users.enums import Panel, Roles
 from users.models import Staff
 
 from .auth import PANEL_TITLES, display_name
 from .common import AppView, short_time
+from .notifications import mark_read, notify_message
 
 # id -> (name, panels that take part; None means everyone). Baslyk sees all of them.
 BUILT_IN = {
@@ -102,10 +104,48 @@ def open_chat(channel: Channel, staff: Staff) -> Chat:
     return chat
 
 
+def readers(chat: Chat) -> list[Staff]:
+    """Everyone who can see the chat, the sender included."""
+    people = Staff.objects.filter(is_active=True).prefetch_related("roles")
+    if chat.slug:
+        return [p for p in people if may_join(p, chat.slug)]
+    return list(people.filter(chats=chat))
+
+
+def announce(message: Message) -> None:
+    """The bell for direct messages, and a live copy for everyone connected right now."""
+    notify_message(message)
+    online = connected_ids()
+    if not online:
+        return
+    chat, events = message.chat, {}
+    for person in readers(chat):
+        if person.pk not in online:
+            continue
+        if chat.slug:
+            channel_id = chat.slug
+        elif chat.is_group:
+            channel_id = f"room-{chat.pk}"
+        else:  # each side knows a direct chat by the other person
+            other = message.sender_id
+            if person.pk == message.sender_id:
+                other = chat.participants.exclude(pk=person.pk).values_list("pk", flat=True).first()
+            channel_id = f"dm-{other}"
+        events[person.pk] = [
+            {
+                "type": "message",
+                "channelId": channel_id,
+                "message": message_payload(message, channel_id, person),
+            }
+        ]
+    push(events)
+
+
 def send_direct(author: Staff, person: Staff, text: str) -> Message:
     chat = open_chat(resolve_channel(author, f"dm-{person.pk}"), author)
     message = Message.objects.create(chat=chat, sender=author, text=text, created_by=author)
     message.read_by.add(author)
+    announce(message)
     return message
 
 
@@ -250,14 +290,17 @@ class ChannelMessagesView(AppView):
         messages = []
         if channel.chat is not None:
             unread = unread_messages(request.user).filter(chat=channel.chat)
-            link = Message.read_by.through
+            link, seen = Message.read_by.through, list(unread.values_list("pk", flat=True))
             link.objects.bulk_create(
                 [
                     link(message_id=pk, staff_id=request.user.pk)
-                    for pk in unread.values_list("pk", flat=True)
+                    for pk in seen
                 ],
                 ignore_conflicts=True,
             )
+            mark_read(request.user, chat=channel.chat)
+            if seen:  # other tabs and devices of the same person
+                push({request.user.pk: [{"type": "unread", "channelId": channel_id, "unreadCount": 0}]})
             messages = (
                 Message.objects.filter(chat=channel.chat)
                 .select_related("sender")
@@ -286,6 +329,7 @@ class ChannelMessagesView(AppView):
             updated_by=request.user,
         )
         message.read_by.add(request.user)
+        announce(message)
         chat.save(update_fields=["updated_at"])
         return Response(
             {"success": True, "message": message_payload(message, channel_id, request.user)}

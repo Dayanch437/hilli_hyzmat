@@ -20,6 +20,7 @@ from users.models import Staff
 
 from .auth import PANEL_TITLES, display_name
 from .common import AppView, short_time
+from .notifications import Kind, mark_read, notify
 
 # Recipient ids used by the app -> (panel, name shown in lists)
 DEPARTMENTS = {
@@ -213,6 +214,7 @@ def create_directive(
     TaskProgress.objects.bulk_create(
         TaskProgress(task=task, staff=person, sub_steps=steps) for person in people
     )
+    notify(people, Kind.TASK, f"Täze görkezme: {display_name(author)}", text, task.pk)
     return task
 
 
@@ -277,6 +279,7 @@ class MyDirectivesView(AppView):
         TaskProgress.objects.filter(pk__in=[p.pk for p in mine], seen_at=None).update(
             seen_at=timezone.now()
         )
+        mark_read(request.user, kind=Kind.TASK)
         return Response(
             {
                 "summary": {

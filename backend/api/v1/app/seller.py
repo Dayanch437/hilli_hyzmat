@@ -26,7 +26,9 @@ from tiger.services import get_product, get_products
 from users.enums import AccessKey, Panel
 from users.phones import format_phone, normalize_phone
 
+from .auth import display_name
 from .common import AppView, PanelAccess, money, short_time
+from .notifications import Kind, notify, people_with
 from .orders import PAID_STATUSES, discounted, product_label, reserved_stock
 from .sellers import daily_plan
 
@@ -213,6 +215,13 @@ def create_sale(
     if discount is not None:
         discount.order = order
         discount.save(update_fields=["order"])
+    notify(
+        people_with(Panel.KASSIR, seller),
+        Kind.ORDER,
+        f"Täze satuw {order.code}",
+        f"{product_label(order)}, {money(order.amount)} TMT. Satyjy: {display_name(seller)}",
+        order.pk,
+    )
     return order
 
 

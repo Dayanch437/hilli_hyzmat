@@ -266,6 +266,19 @@ Attendance, leave and `tabel/export` answer `409` `not_available`.
 | `POST` | `/api/v1/accountant/purchase-payments/{id}/pay` | Accountant | Notes an expense for the operator |
 | `PATCH` | `/api/v1/procurement/suppliers/{id}` | Purchasing | Not in the contract |
 
+**Live events:** `ws://<server>/ws/chat?token=<login token>`. The server sends `message`, `unread`, `presence` and `notification`; it accepts nothing. A wrong or ended login is refused, and an open connection closes with `4401` within 30 seconds. While connected a person is online; when the last tab closes they are offline at once. Without a live connection, activity in the last five minutes counts as online.
+
+It runs as its own service (`deploy/hilli-live.service`) next to Gunicorn, with Redis between them. If it stops, everything still works by asking the API. For development: `uv run uvicorn core.asgi:application --port 8080`.
+
+**Notifications** (the bell; everyone sees only their own)
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/v1/notifications` | `{unreadCount, items}`; the latest 50 with `kind` (`chat`, `task`, `order`, `approval`) and `target` |
+| `POST` | `/api/v1/notifications/{id}/read`, `/notifications/read-all` | |
+
+New sale: cashiers. Paid: warehouse. Loaded: drivers. Direct message or task: its recipients. Discount or price proposal: whoever may decide. Supplier invoice: accountants. There is no push outside the app.
+
 **For the Tiger operator** (the `TIGER_OPERATOR` panel or the `logoTigerErp` switch):
 
 | Method | Path | Notes |

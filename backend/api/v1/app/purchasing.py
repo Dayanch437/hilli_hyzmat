@@ -40,6 +40,7 @@ from .chat import send_direct, send_to_bosses
 from .checks import tiger_latency_ms
 from .common import AppView, PanelAccess, UnavailableView, money, short_time
 from .directives import create_directive, panel_title
+from .notifications import Kind, notify, people_with
 from .seller import start_of_day, start_of_month
 from .sellers import short_name
 
@@ -88,11 +89,6 @@ def lock(model, text: str):
 
 def positive():
     return serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0.01"))
-
-
-def people_with(panel: str, author: Staff) -> list[Staff]:
-    people = Staff.objects.filter(is_active=True).exclude(pk=author.pk).prefetch_related("roles")
-    return [p for p in people if not p.is_baslyk and panel in p.get_panels()]
 
 
 class PurchasingView(AppView):
@@ -866,6 +862,16 @@ def left_to_pay(order: PurchaseOrder) -> Decimal:
     return order.total - used
 
 
+def tell_accountants(author: Staff, row: PurchasePayment) -> None:
+    notify(
+        people_with(Panel.BUHGALTER, author),
+        Kind.APPROVAL,
+        f"Tölenmeli faktura #{row.code}",
+        f"{row.order.supplier_name}, {tmt(row.payable)}",
+        row.code,
+    )
+
+
 class PaymentInput(serializers.Serializer):
     poCode = serializers.CharField(max_length=64)
     supplierName = serializers.CharField(max_length=255, required=False, allow_blank=True)
@@ -970,6 +976,8 @@ class PaymentUploadView(PurchasingView):
                 f"#{row.code}: {order.supplier_name}, {tmt(row.payable)}. Bu möçber #{order.code} "
                 "sargydynyň tassyklanan bahasyndan ýokary. Tassyklamaňyz gerek.",
             )
+        else:
+            tell_accountants(request.user, row)
         where = "buhgaltere" if fits else "Başlyga"
         return Response(
             {
@@ -1489,7 +1497,9 @@ class BossPaymentView(AppView):
         row.stage = Stage.ACCOUNTANT if approve else Stage.REJECTED
         row.decided_by, row.decision_note = request.user, note
         row.save()
-        if not approve:
+        if approve:
+            tell_accountants(request.user, row)
+        else:
             tell_author(request.user, row.created_by, f"#{row.code} ret edildi: {note}")
         return Response(
             {

@@ -2,6 +2,7 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from api.v1.app.chat import announce
 from chat.models import Chat, Message
 from .serializers import ChatRoomSerializer, MessageSerializer
 
@@ -72,6 +73,7 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
             updated_by=request.user,
         )
         msg.read_by.add(request.user)
+        announce(msg)
         chat.updated_by = request.user
         chat.save(update_fields=["updated_by", "updated_at"])
         return Response(MessageSerializer(msg).data, status=status.HTTP_201_CREATED)
