@@ -24,6 +24,7 @@ import {
   useGrantBossBonusMutation,
 } from "@/hooks/useBossQueries";
 import { ErrorState, LoadingState } from "@/components/ui/DataState";
+import { SalesBonusRuleCard } from "@/features/boss/SalesBonusRuleCard";
 import { recentMonths } from "@/lib/dates";
 import { apiErrorText, exportCsv, parseAmount } from "@/lib/fileActions";
 import { useUiStore } from "@/store/uiStore";
@@ -131,7 +132,7 @@ export function BossBonusesView() {
           Işgär Bonuslary we Sylaglar
         </Text>
         <Text className="text-[14px] text-slate-muted mt-1">
-          Işgärleriň aýlyk satuw, tabşyryk we gatnaşyk görkezijilerine görä hasaplanýan bonuslary we goşmaça sylaglary.
+          Satyjylaryň bonusy satuwdan, siziň düzgüniňiz boýunça hasaplanýar. Beýleki işgärlere sylag aýratyn goşulýar.
         </Text>
       </View>
 
@@ -196,6 +197,14 @@ export function BossBonusesView() {
           </Text>
         </Card>
       </View>
+
+      {periodKey === PERIODS[0].key && (
+        <SalesBonusRuleCard
+          key={JSON.stringify(data.salesTiers ?? [])}
+          tiers={data.salesTiers ?? []}
+          rows={rows}
+        />
+      )}
 
       <View className="crm-grid crm-split flex-col lg:flex-row gap-3 lg:gap-4 items-start">
         <Card className="w-full lg:flex-[68]">
@@ -383,28 +392,10 @@ export function BossBonusesView() {
 
         <Card className="w-full lg:flex-[32] gap-4">
           <Text className="text-[16px] font-semibold text-slate-ink">
-            Bonus Düzgünleri & Tiz Sylag
+            Sylag goşmak
           </Text>
 
-          <View className="gap-1.5">
-            <Text className="text-[14px] font-semibold text-slate-ink mb-1">
-              Bonus düzgünleri (Aýlyk)
-            </Text>
-            {data.rules.map((rule) => (
-              <Text
-                key={rule}
-                className="text-[12px] text-slate-600 leading-5"
-              >
-                • {rule}
-              </Text>
-            ))}
-          </View>
-
-          <View className="gap-3 pt-3 border-t border-slate-100">
-            <Text className="text-[14px] font-semibold text-slate-ink">
-              + Tiz sylag / Bonus goşmak
-            </Text>
-
+          <View className="gap-3">
             <View>
               <Text className="text-[11px] font-medium text-slate-muted mb-1">
                 Işgäri saýlaň
@@ -514,7 +505,7 @@ export function BossBonusesView() {
             )}
 
             <Button
-              label="Bonusy tassyklap goş"
+              label="Sylag goş"
               loading={grantMutation.isPending}
               icon={<Plus size={15} color="#FFFFFF" />}
               size="sm"

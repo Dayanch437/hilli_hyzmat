@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { SalesBonusTier } from "@/lib/bonus";
 import {
   ApproveValuationPayload,
   BossActionResponse,
@@ -33,6 +34,18 @@ export function useGrantBossBonusMutation() {
     mutationFn: async (payload: GrantBossBonusPayload) =>
       (await apiClient.post<BossActionResponse>("/boss/bonuses", payload)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["boss-bonuses"] }),
+  });
+}
+
+export function useSaveBossBonusRuleMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (tiers: SalesBonusTier[]) =>
+      (await apiClient.put<BossActionResponse>("/boss/bonus-rule", { tiers })).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["boss-bonuses"] });
+      qc.invalidateQueries({ queryKey: ["seller-bonuses"] });
+    },
   });
 }
 

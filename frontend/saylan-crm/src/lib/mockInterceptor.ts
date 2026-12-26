@@ -7,7 +7,7 @@ import { resolveLogisticsMockResponse } from "@/lib/logisticsMockHandlers";
 import { resolveProcurementMockResponse } from "@/lib/procurementMockHandlers";
 import { resolveChatMockResponse } from "@/lib/chatApi";
 import { resolveBossManagementMock, withDemoAccess } from "@/lib/bossManagementApi";
-import { resolveBossMock } from "@/lib/bossMockHandlers";
+import { getDemoSalesTiers, resolveBossMock } from "@/lib/bossMockHandlers";
 import { resolveBossValuationMock } from "@/lib/logisticsMockHandlers";
 import { resolvePurchaseApprovalMock } from "@/lib/procurementMockHandlers";
 import { dayLabel } from "@/lib/dates";
@@ -2325,7 +2325,7 @@ function buildAccountantPayrollPayload(): AccountantPayrollResponse {
     employees: accountantPayrollEmployeesState,
     rules: [
       "Awans limiti: Aýyň 15-ne çenli maks. 30%",
-      "Satyjy bonus derejesi: 2.5% – 3.5% (Satuw planyna görä)",
+      "Satyjy bonusy: Başlygyň goýan satuw düzgüni boýunça",
       "Eltip beriji bonus: her gurnalan mebel üçin +50 TMT",
       "Kassa bonus: Z-atçot we Tiger swerka takyklygy üçin",
     ],
@@ -3330,13 +3330,10 @@ export async function resolveMockResponse(
         },
       },
       items: SEEDED_SELLER_BONUSES,
-      rates: [
-        { label: "Ýumşak mebeller (Diwanlar):", rate: "3.0% bonus" },
-        { label: "Ýatylýan otag mebelleri:", rate: "3.5% bonus" },
-        { label: "Aşhana mebelleri:", rate: "2.5% bonus" },
-        { label: "Şkaflar we tumboçkalar:", rate: "3.0% bonus" },
-        { label: "Gündelik tabşyryk (Check-list):", rate: "+30 TMT / gün" },
-      ],
+      rates: getDemoSalesTiers().map((t) => ({
+        label: `Meýilnama ${t.minPlanPercent}% we ýokary:`,
+        rate: `satuwdan ${t.ratePercent}%`,
+      })),
       pastMonths: [
         { month: "Noýabr 2026:", value: "1 450 TMT (Tölendi)" },
         { month: "Oktýabr 2026:", value: "1 280 TMT (Tölendi)" },

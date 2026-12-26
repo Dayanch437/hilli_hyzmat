@@ -420,7 +420,6 @@ export interface CommercialSettingsData {
   maxSellerDiscount: string;
   vipDiscountRule: string;
   monthlyPlanSplit: string;
-  bonusRule: string;
   autoApprovalOnLimitExceed: boolean;
   alertBelow85Plan: boolean;
   autoSyncPriceListToErp: boolean;

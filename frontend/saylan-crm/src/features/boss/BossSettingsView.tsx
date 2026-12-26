@@ -105,7 +105,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
     aiLang,
     qrAttendance,
     gpsTracking,
-    autoBonus,
     lateWhatsapp,
     autoBackup,
   } = form;
@@ -116,7 +115,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
   const setAiLang = setField("aiLang");
   const setQrAttendance = setField("qrAttendance");
   const setGpsTracking = setField("gpsTracking");
-  const setAutoBonus = setField("autoBonus");
   const setLateWhatsapp = setField("lateWhatsapp");
   const setAutoBackup = setField("autoBackup");
 
@@ -337,7 +335,7 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
 
           <Card className="gap-3">
             <Text className="text-[16px] font-semibold text-slate-ink mb-1">
-              Gözegçilik we Bonus düzgünleri
+              Gözegçilik düzgünleri
             </Text>
             <SwitchRow
               label="QR-kod arkaly işe gelip-gitmek barlagy"
@@ -348,11 +346,6 @@ export function BossSettingsView({ onManageRoles }: BossSettingsViewProps) {
               label="Eltip beriji ulaglary Real-time GPS yzarlamak"
               value={gpsTracking}
               onToggle={() => setGpsTracking((v) => !v)}
-            />
-            <SwitchRow
-              label="Gündelik check-list 100% bolanda awtomatiki bonus"
-              value={autoBonus}
-              onToggle={() => setAutoBonus((v) => !v)}
             />
             <SwitchRow
               label="Gijiken işgärlere WhatsApp duýduryşy ibermek"

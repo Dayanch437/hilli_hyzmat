@@ -11,15 +11,16 @@ Every endpoint, HTTP method, role enum, RBAC rule, cross-panel workflow, and Typ
 > Whenever the frontend adds, renames, or adjusts an endpoint, payload field, or role code, a dated row is added to the top of the table below with an explicit `Backend Action` status. Always check this section first after pulling `bahadev`.
 
 ### Current Sync Snapshot (`2026-12-26`)
-- **Frontend `apiClient` calls**: `264` unique `(METHOD, PATH)` pairs (`243` before + `21` new Boss / approval / rights calls below; counted from the source code).
-- **Routed in Backend (`backend/api/v1/app/urls.py` + `/users/staff/:id/`)**: `135 / 264` (`125` live + `10` stubbed `409 not_available`).
-- **Pending Backend Implementation (`129 / 264`)**: Procurement (`29`), Commercial (`28`), HR (`25`), Logistics (`24`), Boss (`19`), plus shared (`GET /attendance`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
+- **Frontend `apiClient` calls**: `265` unique `(METHOD, PATH)` pairs (`243` before + `22` new Boss / approval / rights calls below; counted from the source code).
+- **Routed in Backend (`backend/api/v1/app/urls.py` + `/users/staff/:id/`)**: `135 / 265` (`125` live + `10` stubbed `409 not_available`).
+- **Pending Backend Implementation (`130 / 265`)**: Procurement (`29`), Commercial (`28`), HR (`25`), Logistics (`24`), Boss (`20`), plus shared (`GET /attendance`, `GET /bonuses`, `GET /employees`, `GET /checklists/:role`).
 - With the mock fallback off, a screen whose endpoint is missing now shows an error with a retry button. It no longer shows made-up numbers or an endless spinner.
 
 ### Changelog & Action Items
 
 | Date | Scope | Change (Old → New / Added) | Backend Action Required |
 | --- | --- | --- | --- |
+| `2026-12-26` | **Sales bonus rule** | The bonus comes from sales and only the Boss sets the rule, on `/boss/bonuses`. New `PUT /boss/bonus-rule`; `rules[]` → `salesTiers[]` in `GET /boss/bonuses`. Removed: `bonusRule` of `/commercial/settings` and `autoBonus` of `/boss/settings`. | **Implement Section 5.14**, ignore the two removed fields. |
 | `2026-12-26` | **Rights by section and action** | The 10 general switches are replaced by `access` (56 sections × 5 actions). Menus, screens, buttons and requests follow it. The Boss composes it in `/boss/management`, per role and per person. | **Implement Sections 2.4 and 5.1**: store `access`, return it in `/auth/login` and `/auth/me`, enforce the table on every request. |
 | `2026-12-26` | **Reporting lines** | New `managerId` on employees and `PUT /boss/employees/:id/assignment` (Section 2.5). | **Add the field and the endpoint.** There is no manager field in the backend now. |
 | `2026-12-26` | **New employees wait for the Boss** | HR only enters the form. The person cannot sign in until the Boss gives a panel (Section 2.6). | **Implement `accessStatus`** and `403 awaiting_access`. |
@@ -409,7 +410,8 @@ Source in the frontend: `src/lib/access.ts` (`ACCESS_SECTIONS`, `ACCESS_RULES`).
 | `GET` | `/boss/dashboard-config` | Get Boss dashboard widget/KPI layout configuration. |
 | `PATCH` | `/boss/dashboard-config` | Save Boss dashboard live layout configuration. |
 | `PATCH` | `/boss/directives/:id/status` | Boss marks a directive as done `{ status: "Tamamlandy" }` → `{ success, message }` *(pending backend)*. |
-| `GET` | `/boss/bonuses?period=YYYY-MM` | `{ period, planPercent, rules[], reasons[], rows[] }` *(pending backend)*. |
+| `GET` | `/boss/bonuses?period=YYYY-MM` | `{ period, planPercent, salesTiers[], reasons[], rows[] }` (Section 5.14) *(pending backend)*. |
+| `PUT` | `/boss/bonus-rule` | `BOSS` only. `{ tiers: [{ minPlanPercent, ratePercent }] }` → `{ success, message }` *(pending backend)*. |
 | `POST` | `/boss/bonuses` | Extra bonus `{ period, rowId, amountTmt, reason }` → `{ success, message }` *(pending backend)*. |
 | `POST` | `/boss/bonuses/:rowId/approve` | Approve one bonus `{ period }` → `{ success, message }` *(pending backend)*. |
 | `GET` | `/boss/sales-archive?period=YYYY-MM` | `{ period, kpi, tabCounts, rows[], categories[], tiger }` *(pending backend)*. |
@@ -795,6 +797,17 @@ The browser cannot send WhatsApp messages by itself, so all of this is server wo
 4. `POST /procurement/orders/:orderId/send-whatsapp` answers `409` (`order_state`) before `accepted`, and `503` with `detail` while no provider is set up. It never answers success without sending.
 5. A first message to a supplier needs a template approved by WhatsApp. Keep the token on the server only.
 
+### 5.14. Sales bonus
+The Boss sets tiers such as "plan 100% and above: 2% of sales". The numbers belong to the Boss: start with an empty list and put no default rate in the code.
+
+1. `bonus = month sales × ratePercent / 100`, rounded to whole TMT. The highest tier with `planPercent >= minPlanPercent` applies to all sales of the month. No tier reached, or an empty list: 0. Same function in the frontend: `src/lib/bonus.ts`.
+2. `planPercent` is the seller's sales divided by their own plan of the month, not rounded and not capped at 100. Without a plan it is 0.
+3. Sales are those the cashier has confirmed, in the month of confirmation, minus returns. A return after approval lowers the next month.
+4. A new rule applies to the current month and later. A bonus with status `Tassyklanan` and past months keep their amount. Store the rule with date and author.
+5. Row fields for sellers: `salesTmt`, `planPercent`, `extraTmt` (awards by hand), `bonusTmt` = sales bonus + `extraTmt`. Other roles have only awards by hand, without `salesTmt`. An award leaves the status as it was.
+6. `400` when `minPlanPercent < 0`, `ratePercent` is not in `(0, 100]`, or a `minPlanPercent` repeats.
+7. `GET /seller/bonuses` (`rates[]`, `bonusRateLabel`), `/commercial/sellers` and `/accountant/payroll` must show the result of this rule, not one of their own.
+
 ---
 
 ## 6. Cross-Panel Data Flows (Must Stay Synchronized in Backend)
@@ -815,9 +828,9 @@ The browser cannot send WhatsApp messages by itself, so all of this is server wo
 
 ## 7. Open Questions
 
-1. **Director's right to return**: the frontend assumes the Commercial director may send an approved order back with a reason. The owner has confirmed only the order Boss → director.
+1. **Director's right to return**: confirmed by the owner. The director may send an approved order back with a reason (Section 5.12).
 2. **Amount limit**: the Boss approves every PO now. If small orders should skip the Boss, name the limit; `maxOrderLimitTmt` is there for it.
-3. **Bonus rules**: who calculates the bonus and by which formula? `rules[]` is only text on the screen.
+3. **Bonus rules**: answered. From sales, by the rule of the Boss (Section 5.14). Please confirm point 3 there: confirmed payments only, minus returns.
 4. **WhatsApp provider**: automatic sending is decided (Section 5.13). Still needed: the provider, the sender number and the template texts.
 5. **Role name**: answered. `Satyn Alma` is the panel `UPJUNCILIK`. It is missing in the backend `Panel` enum.
 6. **Notifications**: the bell is empty, the three demo messages were removed. Proposal: `GET /notifications` and `POST /notifications/read-all` with `{ id, title, body, time, unread }`.

@@ -1,5 +1,6 @@
 import { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { dayLabel } from "@/lib/dates";
+import { salesBonus, SalesBonusTier } from "@/lib/bonus";
 import {
   BossArchiveSaleRow,
   BossBonusRow,
@@ -37,7 +38,9 @@ let bonusRows: BossBonusRow[] = [
     kpiText: "114 200 TMT (104% plan)",
     attendance: "100%",
     taskPct: "96%",
-    bonusTmt: 2850,
+    bonusTmt: 2284,
+    salesTmt: 114200,
+    planPercent: 104,
     status: "Tassyklanan",
   },
   {
@@ -57,8 +60,10 @@ let bonusRows: BossBonusRow[] = [
     kpiText: "82 500 TMT (92% plan)",
     attendance: "100%",
     taskPct: "94%",
-    bonusTmt: 1200,
-    status: "Tassyklanan",
+    bonusTmt: 1238,
+    salesTmt: 82500,
+    planPercent: 92,
+    status: "Garaşylýan",
   },
   {
     id: "mb-4",
@@ -77,7 +82,9 @@ let bonusRows: BossBonusRow[] = [
     kpiText: "42 100 TMT (76% plan)",
     attendance: "84%",
     taskPct: "80%",
-    bonusTmt: 600,
+    bonusTmt: 421,
+    salesTmt: 42100,
+    planPercent: 76,
     status: "Garaşylýan",
   },
   {
@@ -102,16 +109,23 @@ let bonusRows: BossBonusRow[] = [
   },
 ];
 
-const BONUS_RULES = [
-  "Satuw meýilnamasy >100%: +2% (Satuwdan)",
-  "Gündelik check-list 100%: +200 TMT",
-  "Gijikmesiz gatnaşyk: +300 TMT",
-  "Müşderi razylygy >95%: +300 TMT",
+/** Mock server's copy of the rule the Boss saved. */
+let salesTiers: SalesBonusTier[] = [
+  { minPlanPercent: 100, ratePercent: 2 },
+  { minPlanPercent: 90, ratePercent: 1.5 },
+  { minPlanPercent: 70, ratePercent: 1 },
 ];
+export const getDemoSalesTiers = () => salesTiers;
+
+/** Approved bonuses are fixed, the rest follow the rule. */
+const withSalesBonus = (r: BossBonusRow): BossBonusRow =>
+  r.salesTmt === undefined || r.status === "Tassyklanan"
+    ? r
+    : { ...r, bonusTmt: salesBonus(r.salesTmt, r.planPercent ?? 0, salesTiers) + (r.extraTmt ?? 0) };
 
 const BONUS_REASONS = [
   "Ýokary satuw görkezijisi",
-  "Gijikmesiz gatnaşyk (+300 TMT)",
+  "Gijikmesiz gatnaşyk",
   "Gündelik check-list 100%",
   "Müşderi razylygy >95%",
 ];
@@ -251,7 +265,6 @@ let settings: BossSettingsResponse = {
     aiLang: "Türkmençe / Rusça (Awtomatiki)",
     qrAttendance: true,
     gpsTracking: true,
-    autoBonus: true,
     lateWhatsapp: true,
     autoBackup: true,
   },
@@ -307,16 +320,24 @@ export function resolveBossMock(
       return reply(config, {
         period,
         planPercent: 92.4,
-        rules: BONUS_RULES,
+        salesTiers,
         reasons: BONUS_REASONS,
-        rows: bonusRows,
+        rows: bonusRows.map(withSalesBonus),
       });
+
+    case "PUT /boss/bonus-rule":
+      salesTiers = body<{ tiers: SalesBonusTier[] }>(config).tiers;
+      return reply(config, { success: true, message: "Bonus düzgüni saklandy" });
 
     case "POST /boss/bonuses": {
       const b = body<{ rowId: string; amountTmt: number }>(config);
       bonusRows = bonusRows.map((r) =>
         r.id === b.rowId
-          ? { ...r, bonusTmt: r.bonusTmt + b.amountTmt, status: "Tassyklanan" }
+          ? {
+              ...r,
+              bonusTmt: withSalesBonus(r).bonusTmt + b.amountTmt,
+              extraTmt: (r.extraTmt ?? 0) + b.amountTmt,
+            }
           : r
       );
       return reply(config, { success: true, message: "Bonus goşuldy" }, 201);
@@ -400,7 +421,7 @@ export function resolveBossMock(
   if (method === "POST" && bonusApprove) {
     const id = decodeURIComponent(bonusApprove[1]);
     bonusRows = bonusRows.map((r) =>
-      r.id === id ? { ...r, status: "Tassyklanan" } : r
+      r.id === id ? { ...withSalesBonus(r), status: "Tassyklanan" } : r
     );
     return reply(config, { success: true, message: "Bonus tassyklandy" });
   }

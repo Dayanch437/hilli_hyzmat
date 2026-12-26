@@ -340,17 +340,11 @@ export function SellerBonusesView() {
                   style={{ width: `${summary.plan_pct}%` }}
                 />
               </View>
-              <Text className="text-[12px] text-slate-muted">
-                Plan doly ýerine ýetse:{" "}
-                <Text className="font-semibold text-slate-ink">
-                  +500 TMT Goşmaça bonus!
-                </Text>
-              </Text>
             </View>
 
             <View className="gap-2 pt-3 border-t border-slate-100">
               <Text className="text-[14px] font-bold text-slate-ink mb-0.5">
-                Kategoriýalar boýunça bonus göterimleri
+                Bonus düzgüni (Başlyk kesgitleýär)
               </Text>
               {rates.map((r) => (
                 <View

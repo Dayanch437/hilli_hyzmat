@@ -1,3 +1,4 @@
+import { SalesBonusTier } from "@/lib/bonus";
 import { StatusVariant } from "@/types/crm";
 import { LogisticsValuationBatchSummary, LogisticsValuationItem } from "@/types/logistics";
 import { ProcurementQuoteItem } from "@/types/procurement";
@@ -15,14 +16,21 @@ export interface BossBonusRow {
   kpiText: string;
   attendance: string;
   taskPct: string;
+  /** Sales bonus plus extra awards. */
   bonusTmt: number;
+  /** Sellers only: sales of the month and the share of their own plan. */
+  salesTmt?: number;
+  planPercent?: number;
+  /** Awards the Boss gave by hand. */
+  extraTmt?: number;
   status: "Tassyklanan" | "Garaşylýan";
 }
 
 export interface BossBonusesResponse {
   period: string;
   planPercent: number;
-  rules: string[];
+  /** Set by the Boss, highest plan percent first. Empty: no sales bonus. */
+  salesTiers?: SalesBonusTier[];
   reasons: string[];
   rows: BossBonusRow[];
 }
@@ -92,7 +100,6 @@ export interface BossSettings {
   aiLang: string;
   qrAttendance: boolean;
   gpsTracking: boolean;
-  autoBonus: boolean;
   lateWhatsapp: boolean;
   autoBackup: boolean;
 }

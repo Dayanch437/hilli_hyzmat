@@ -54,12 +54,6 @@ const PLAN_SPLIT_OPTIONS = [
   "Deň bölüniş: 110 000 TMT (ähli satyjylar)",
 ];
 
-const BONUS_RULE_OPTIONS = [
-  "Meýilnama ≥ 90% ýerine ýetende: +1% bonus",
-  "Meýilnama ≥ 85% ýerine ýetende: +0.8% bonus",
-  "Meýilnama ≥ 100% ýerine ýetende: +1.5% bonus",
-];
-
 function GreenToggle({
   label,
   value,
@@ -403,20 +397,6 @@ export function CommercialSettingsView() {
                 setOpenMenu(null);
               }}
               zIndexClass="z-20"
-            />
-            <SettingSelectRow
-              label="Bonus hasaplaýyş düzgüni"
-              value={form.bonusRule}
-              options={BONUS_RULE_OPTIONS}
-              isOpen={openMenu === "bonusRule"}
-              onToggleOpen={() =>
-                setOpenMenu(openMenu === "bonusRule" ? null : "bonusRule")
-              }
-              onSelect={(v) => {
-                setForm({ ...form, bonusRule: v });
-                setOpenMenu(null);
-              }}
-              zIndexClass="z-10"
             />
           </View>
 
