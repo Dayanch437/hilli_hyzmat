@@ -63,8 +63,8 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const EXPANDED_SIDEBAR_WIDTH = 248;
-const COLLAPSED_SIDEBAR_WIDTH = 78;
+const EXPANDED_SIDEBAR_WIDTH = 220;
+const RAIL_SIDEBAR_WIDTH = 64;
 
 export function AppShell({
   navItems,
@@ -86,7 +86,9 @@ export function AppShell({
 }: AppShellProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1024;
-  const isMobile = Platform.OS !== "web" || width < 768;
+  const isTablet = width >= 600 && width < 1024;
+  const isMobile = width < 600;
+  const isTouch = Platform.OS !== "web" || width < 1024;
   const queryClient = useQueryClient();
 
   const { user, clearSession } = useAuthStore();
@@ -99,6 +101,10 @@ export function AppShell({
     markAllNotificationsRead,
     showToast,
   } = useUiStore();
+
+  // Tablet always uses 64px icon rail; desktop toggles between 220px and 64px
+  const isRailMode = isTablet || sidebarCollapsed;
+  const showSidebar = isDesktop || isTablet;
 
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -132,87 +138,81 @@ export function AppShell({
     }
   };
 
+  const sidebarWidth = isRailMode ? RAIL_SIDEBAR_WIDTH : EXPANDED_SIDEBAR_WIDTH;
   const sidebarTransitionStyle =
     Platform.OS === "web"
       ? ({
-          width: sidebarCollapsed
-            ? COLLAPSED_SIDEBAR_WIDTH
-            : EXPANDED_SIDEBAR_WIDTH,
+          width: sidebarWidth,
           transition: "width 220ms cubic-bezier(0.22, 1, 0.36, 1)",
         } as object)
-      : {
-          width: sidebarCollapsed
-            ? COLLAPSED_SIDEBAR_WIDTH
-            : EXPANDED_SIDEBAR_WIDTH,
-        };
+      : { width: sidebarWidth };
 
-  const renderDesktopSidebar = () => (
-    <View style={sidebarTransitionStyle} className="relative z-30">
+  const renderSidebar = () => (
+    <View style={sidebarTransitionStyle} className="relative z-30 shrink-0">
       <View
         style={getGlassSurfaceStyle("sidebar")}
         className="liquid-surface flex-1 border-r justify-between overflow-hidden"
       >
         <View>
-          {/* Brand lockup collapses to S logo mark only */}
           <View
-            className={`h-[64px] border-b border-slate-200/70 flex-row items-center ${
-              sidebarCollapsed ? "justify-center px-2" : "justify-between px-4"
+            className={`h-[56px] border-b border-slate-200/70 flex-row items-center ${
+              isRailMode ? "justify-center px-1.5" : "justify-between px-3.5"
             }`}
           >
             <Pressable
               onPress={() => onSelectNav(navItems[0]?.key || "overview")}
               accessibilityRole="button"
               accessibilityLabel="Saýlan Mebel CRM"
-              className="flex-row items-center gap-2.5"
+              className="flex-row items-center gap-2"
             >
               <Image
                 source={require("../../../assets/images/logo-saylan.png")}
-                style={{ width: 32, height: 38 }}
+                style={{ width: 28, height: 34 }}
                 resizeMode="contain"
                 accessibilityLabel="Saýlan logotipi"
               />
-              {!sidebarCollapsed && (
+              {!isRailMode && (
                 <View className="justify-center">
                   <Image
                     source={require("../../../assets/images/saylan-wordmark.png")}
-                    style={{ width: 102, height: 28 }}
+                    style={{ width: 92, height: 25 }}
                     resizeMode="contain"
                     accessibilityLabel="Saýlan"
                   />
-                  <Text className="text-[9.5px] font-medium text-slate-muted -mt-0.5">
+                  <Text className="text-[9px] font-medium text-slate-muted -mt-0.5">
                     Mebel CRM
                   </Text>
                 </View>
               )}
             </Pressable>
 
-            {!sidebarCollapsed && (
+            {isDesktop && !isRailMode && (
               <Pressable
                 onPress={toggleSidebarCollapsed}
                 accessibilityRole="button"
                 accessibilityLabel="Menýuny ýygna"
-                className="w-8 h-8 rounded-[8px] items-center justify-center active:bg-slate-100"
+                className="w-7 h-7 rounded-[7px] items-center justify-center active:bg-slate-100"
               >
-                <ChevronLeft size={18} color="#64748B" />
+                <ChevronLeft size={16} color="#64748B" />
               </Pressable>
             )}
           </View>
 
-          {sidebarCollapsed && (
-            <View className="items-center pt-2.5 pb-1">
+          {isDesktop && isRailMode && (
+            <View className="items-center pt-2 pb-1">
               <Pressable
                 onPress={toggleSidebarCollapsed}
                 accessibilityRole="button"
                 accessibilityLabel="Menýuny aç"
-                className="w-9 h-8 rounded-[8px] border border-slate-200/80 bg-white/80 items-center justify-center active:bg-slate-100"
+                className="w-9 h-7 rounded-[7px] border border-slate-200/80 bg-white/80 items-center justify-center active:bg-slate-100"
               >
-                <ChevronRight size={16} color="#475569" />
+                <ChevronRight size={15} color="#475569" />
               </Pressable>
             </View>
           )}
 
           <View
-            className={`py-3 gap-1 ${sidebarCollapsed ? "px-2 items-center" : "px-2.5"}`}
+            className={`py-2.5 gap-1 ${isRailMode ? "px-1.5 items-center" : "px-2"}`}
           >
             {navItems.map((item) => {
               const isActive = item.key === activeKey;
@@ -229,8 +229,7 @@ export function AppShell({
                   accessibilityRole="button"
                   accessibilityLabel={item.label}
                   accessibilityState={{ selected: isActive }}
-                  // Native title tooltip on web when collapsed
-                  {...(Platform.OS === "web" && sidebarCollapsed
+                  {...(Platform.OS === "web" && isRailMode
                     ? ({ title: item.label } as object)
                     : {})}
                   style={
@@ -240,10 +239,10 @@ export function AppShell({
                       ? getGlassSurfaceStyle("pill")
                       : undefined
                   }
-                  className={`liquid-btn flex-row items-center min-h-[44px] border rounded-[12px] relative ${
-                    sidebarCollapsed
+                  className={`liquid-btn flex-row items-center border rounded-[10px] relative ${
+                    isRailMode
                       ? "w-11 h-11 justify-center px-0"
-                      : "w-full justify-between px-3 py-2.5"
+                      : "w-full justify-between px-2.5 min-h-[38px] py-2"
                   } ${
                     isSolidActive
                       ? ""
@@ -254,7 +253,7 @@ export function AppShell({
                 >
                   <View
                     className={`flex-row items-center ${
-                      sidebarCollapsed ? "justify-center" : "gap-3 flex-1"
+                      isRailMode ? "justify-center" : "gap-2.5 flex-1"
                     }`}
                   >
                     {item.icon(
@@ -264,10 +263,10 @@ export function AppShell({
                         ? "#991B1B"
                         : "#475569"
                     )}
-                    {!sidebarCollapsed && (
+                    {!isRailMode && (
                       <Text
                         numberOfLines={1}
-                        className={`text-[14px] flex-1 ${
+                        className={`text-[13.5px] flex-1 ${
                           isSolidActive
                             ? "font-semibold text-white"
                             : isSoftActive
@@ -280,17 +279,17 @@ export function AppShell({
                     )}
                   </View>
 
-                  {showBadge && sidebarCollapsed ? (
-                    <View className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-status-danger items-center justify-center border border-white">
+                  {showBadge && isRailMode ? (
+                    <View className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-status-danger items-center justify-center border border-white">
                       <Text className="text-[9px] font-bold text-white">
                         {item.badgeCount}
                       </Text>
                     </View>
                   ) : null}
 
-                  {showBadge && !sidebarCollapsed ? (
+                  {showBadge && !isRailMode ? (
                     <View
-                      className={`rounded-full min-w-[20px] h-5 px-1.5 items-center justify-center ${
+                      className={`rounded-full min-w-[19px] h-[19px] px-1.5 items-center justify-center ${
                         isSolidActive
                           ? "bg-white/25"
                           : item.badgeVariant === "solid"
@@ -301,7 +300,7 @@ export function AppShell({
                       }`}
                     >
                       <Text
-                        className={`text-[11px] font-bold ${
+                        className={`text-[10.5px] font-bold ${
                           isSolidActive || item.badgeVariant === "solid"
                             ? "text-white"
                             : item.badgeVariant === "neutral"
@@ -320,8 +319,8 @@ export function AppShell({
         </View>
 
         <View
-          className={`py-3 border-t border-slate-200/70 gap-1 ${
-            sidebarCollapsed ? "px-2 items-center" : "px-2.5"
+          className={`py-2.5 border-t border-slate-200/70 gap-1 ${
+            isRailMode ? "px-1.5 items-center" : "px-2"
           }`}
         >
           <Pressable
@@ -329,7 +328,7 @@ export function AppShell({
             accessibilityRole="button"
             accessibilityLabel="Sazlamalar"
             accessibilityState={{ selected: activeKey === "settings" }}
-            {...(Platform.OS === "web" && sidebarCollapsed
+            {...(Platform.OS === "web" && isRailMode
               ? ({ title: "Sazlamalar" } as object)
               : {})}
             style={
@@ -337,10 +336,10 @@ export function AppShell({
                 ? getLiquidButtonStyle("primary", false)
                 : undefined
             }
-            className={`liquid-btn flex-row items-center min-h-[44px] border rounded-[12px] ${
-              sidebarCollapsed
+            className={`liquid-btn flex-row items-center border rounded-[10px] ${
+              isRailMode
                 ? "w-11 h-11 justify-center px-0"
-                : "w-full gap-3 px-3 py-2.5"
+                : "w-full gap-2.5 px-2.5 min-h-[38px] py-2"
             } ${
               activeKey === "settings"
                 ? activeNavStyle === "soft"
@@ -359,9 +358,9 @@ export function AppShell({
                   : "#475569"
               }
             />
-            {!sidebarCollapsed && (
+            {!isRailMode && (
               <Text
-                className={`text-[14px] ${
+                className={`text-[13.5px] ${
                   activeKey === "settings"
                     ? activeNavStyle === "soft"
                       ? "font-semibold text-brand"
@@ -378,18 +377,18 @@ export function AppShell({
             onPress={handleLogout}
             accessibilityRole="button"
             accessibilityLabel="Ulgamdan çyk"
-            {...(Platform.OS === "web" && sidebarCollapsed
+            {...(Platform.OS === "web" && isRailMode
               ? ({ title: "Ulgamdan çyk" } as object)
               : {})}
-            className={`flex-row items-center min-h-[44px] rounded-[12px] active:bg-red-50 ${
-              sidebarCollapsed
+            className={`flex-row items-center rounded-[10px] active:bg-red-50 ${
+              isRailMode
                 ? "w-11 h-11 justify-center px-0"
-                : "w-full gap-3 px-3 py-2.5"
+                : "w-full gap-2.5 px-2.5 min-h-[38px] py-2"
             }`}
           >
             <LogOut size={18} color="#991B1B" />
-            {!sidebarCollapsed && (
-              <Text className="text-[14px] font-medium text-brand">
+            {!isRailMode && (
+              <Text className="text-[13.5px] font-medium text-brand">
                 Ulgamdan çyk
               </Text>
             )}
@@ -406,27 +405,30 @@ export function AppShell({
   );
 
   return (
-    <View style={getAmbientCanvasStyle()} className="flex-1 flex-row relative">
-      {isDesktop && renderDesktopSidebar()}
+    <View
+      style={getAmbientCanvasStyle()}
+      className="flex-1 flex-row relative overflow-hidden"
+    >
+      {showSidebar && renderSidebar()}
 
       <View className="flex-1 min-w-0">
         <View
           style={getGlassSurfaceStyle("chrome")}
-          className="liquid-surface h-[64px] border-b px-4 md:px-6 flex-row items-center justify-between gap-3 relative z-30"
+          className="liquid-surface h-[56px] border-b px-4 lg:px-6 flex-row items-center justify-between gap-3 relative z-30"
         >
           <View className="flex-row items-center gap-2.5 flex-1 min-w-0">
-            {!isDesktop && (
+            {isMobile && (
               <Image
                 source={require("../../../assets/images/logo-saylan.png")}
-                style={{ width: 26, height: 32 }}
+                style={{ width: 24, height: 30 }}
                 resizeMode="contain"
                 accessibilityLabel="Saýlan"
               />
             )}
-            <View className="flex-shrink">
+            <View className="flex-shrink min-w-0">
               {resolvedPanelTitle ? (
                 <Text
-                  className="text-[17px] md:text-[18px] font-bold text-slate-ink tracking-tight leading-tight"
+                  className="text-[16px] lg:text-[17px] font-bold text-slate-ink tracking-tight leading-tight"
                   numberOfLines={1}
                 >
                   {resolvedPanelTitle}
@@ -434,7 +436,7 @@ export function AppShell({
               ) : null}
               {panelSubtitle ? (
                 <Text
-                  className="text-[12px] text-slate-muted mt-0.5"
+                  className="text-[11.5px] text-slate-muted mt-0.5"
                   numberOfLines={1}
                 >
                   {panelSubtitle}
@@ -443,13 +445,13 @@ export function AppShell({
             </View>
           </View>
 
-          <View className="flex-row items-center gap-2 md:gap-3.5">
+          <View className="flex-row items-center gap-2 lg:gap-3">
             {showSearch ? (
               <View
                 style={getGlassSurfaceStyle("pill")}
-                className="liquid-surface hidden sm:flex flex-row items-center border rounded-full px-3.5 h-10 w-[210px] lg:w-[250px]"
+                className="liquid-surface hidden sm:flex flex-row items-center border rounded-full px-3 h-[36px] w-[190px] lg:w-[240px]"
               >
-                <Search size={15} color="#94A3B8" />
+                <Search size={14} color="#94A3B8" />
                 <TextInput
                   value={searchQuery}
                   onChangeText={setSearchQuery}
@@ -463,7 +465,7 @@ export function AppShell({
             {statusPillText ? (
               <View
                 style={getGlassSurfaceStyle("pill")}
-                className="liquid-surface hidden md:flex flex-row items-center gap-2 border rounded-full px-3 py-1.5"
+                className="liquid-surface hidden lg:flex flex-row items-center gap-2 border rounded-full px-3 py-1"
               >
                 <View className="w-2 h-2 rounded-full bg-status-success" />
                 <Text className="text-[12px] font-medium text-slate-ink">
@@ -477,11 +479,11 @@ export function AppShell({
               accessibilityRole="button"
               accessibilityLabel="Duýduryşlar"
               style={getGlassSurfaceStyle("pill")}
-              className="liquid-btn w-10 h-10 rounded-full border items-center justify-center relative"
+              className="liquid-btn w-10 h-10 lg:w-9 lg:h-9 rounded-full border items-center justify-center relative"
             >
-              <Bell size={18} color="#1E293B" />
+              <Bell size={17} color="#1E293B" />
               {unreadCount > 0 ? (
-                <View className="w-2.5 h-2.5 rounded-full bg-status-danger absolute top-2 right-2 border-2 border-white" />
+                <View className="w-2 h-2 rounded-full bg-status-danger absolute top-2 right-2 border border-white" />
               ) : null}
             </Pressable>
 
@@ -500,7 +502,7 @@ export function AppShell({
                 accessibilityLabel="Profil"
                 style={
                   activeKey === "profile" || profileMenuOpen
-                    ? getLiquidButtonStyle("secondary", isMobile)
+                    ? getLiquidButtonStyle("secondary", isTouch)
                     : getGlassSurfaceStyle("pill")
                 }
                 className={`liquid-btn flex-row items-center gap-2 py-1 px-2 rounded-full border ${
@@ -511,25 +513,25 @@ export function AppShell({
               >
                 <Avatar name={profileDisplayName || user?.name || "SM"} accent />
                 <View className="hidden md:flex">
-                  <Text className="text-[13px] font-semibold text-slate-ink leading-tight">
+                  <Text className="text-[12.5px] font-semibold text-slate-ink leading-tight">
                     {profileDisplayName || user?.name || "Işgär"}
                   </Text>
-                  <Text className="text-[11px] text-slate-muted leading-tight">
+                  <Text className="text-[10.5px] text-slate-muted leading-tight">
                     {profileRoleLabel ||
                       (user?.role === "BOSS"
                         ? "Eýesi"
                         : user?.titleTm || (user ? ROLE_LABELS[user.role] : ""))}
                   </Text>
                 </View>
-                <ChevronDown size={15} color="#64748B" />
+                <ChevronDown size={14} color="#64748B" />
               </Pressable>
 
               {useProfileDropdown && profileMenuOpen ? (
                 <View
-                  className="liquid-surface absolute right-0 top-[52px] w-[228px] border rounded-[16px] py-1.5 z-50"
+                  className="liquid-surface absolute right-0 top-[48px] w-[224px] border rounded-[14px] py-1.5 z-50"
                   style={getGlassSurfaceStyle("modal")}
                 >
-                  <View className="flex-row items-center gap-2.5 px-3.5 py-2.5 border-b border-slate-200/70 mb-1">
+                  <View className="flex-row items-center gap-2.5 px-3.5 py-2 border-b border-slate-200/70 mb-1">
                     <Avatar
                       name={profileFullName || user?.name || "SM"}
                       accent
@@ -623,15 +625,17 @@ export function AppShell({
           className="flex-1"
           contentContainerStyle={{
             padding: isDesktop ? 24 : 16,
-            paddingBottom: isDesktop ? 40 : 108,
+            paddingBottom: isMobile ? 104 : 32,
           }}
           keyboardShouldPersistTaps="handled"
         >
-          {children}
+          <View className="w-full max-w-[1440px] self-center min-w-0">
+            {children}
+          </View>
         </ScrollView>
 
-        {/* Native mobile bottom tab bar replaces desktop sidebar */}
-        {!isDesktop && (
+        {/* Mobile-only (<600px) bottom navigation bar */}
+        {isMobile && (
           <View
             pointerEvents="box-none"
             className="absolute bottom-3 left-3 right-3 z-30 items-center"
@@ -654,7 +658,7 @@ export function AppShell({
                         ? getLiquidButtonStyle("primary", true)
                         : undefined
                     }
-                    className={`liquid-btn flex-1 items-center justify-center py-2 px-1.5 rounded-full border min-h-[46px] relative ${
+                    className={`liquid-btn flex-1 items-center justify-center py-1.5 px-1.5 rounded-full border min-h-[44px] relative ${
                       isActive ? "" : "border-transparent"
                     }`}
                   >
@@ -687,7 +691,7 @@ export function AppShell({
                 onPress={() => setMobileMoreOpen(true)}
                 accessibilityRole="button"
                 accessibilityLabel="Köp bölümler"
-                className="liquid-btn items-center justify-center py-2 px-3 rounded-full border border-transparent min-h-[46px] relative"
+                className="liquid-btn items-center justify-center py-1.5 px-3 rounded-full border border-transparent min-h-[44px] relative"
               >
                 <View className="relative">
                   <LayoutGrid size={18} color="#475569" />
@@ -704,7 +708,6 @@ export function AppShell({
         )}
       </View>
 
-      {/* Mobile More Sections Sheet */}
       <ModalSheet
         visible={mobileMoreOpen}
         title="Bölümler"
@@ -721,7 +724,7 @@ export function AppShell({
                   setMobileMoreOpen(false);
                 }}
                 accessibilityRole="button"
-                className={`flex-row items-center justify-between px-3.5 py-3 rounded-[12px] border min-h-[46px] ${
+                className={`flex-row items-center justify-between px-3.5 py-3 rounded-[12px] border min-h-[44px] ${
                   isActive
                     ? "bg-brand-light border-brand/30"
                     : "bg-slate-canvas border-slate-border"
@@ -755,7 +758,7 @@ export function AppShell({
           <Pressable
             onPress={openSettings}
             accessibilityRole="button"
-            className="flex-row items-center gap-3 px-3.5 py-3 rounded-[12px] bg-slate-canvas border border-slate-border min-h-[46px]"
+            className="flex-row items-center gap-3 px-3.5 py-3 rounded-[12px] bg-slate-canvas border border-slate-border min-h-[44px]"
           >
             <Settings size={18} color="#475569" />
             <Text className="text-[14px] font-medium text-slate-ink">
@@ -766,7 +769,7 @@ export function AppShell({
           <Pressable
             onPress={handleLogout}
             accessibilityRole="button"
-            className="flex-row items-center gap-3 px-3.5 py-3 rounded-[12px] bg-brand-light/60 border border-brand-soft min-h-[46px]"
+            className="flex-row items-center gap-3 px-3.5 py-3 rounded-[12px] bg-brand-light/60 border border-brand-soft min-h-[44px]"
           >
             <LogOut size={18} color="#991B1B" />
             <Text className="text-[14px] font-semibold text-brand">

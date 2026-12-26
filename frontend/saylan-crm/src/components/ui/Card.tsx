@@ -18,8 +18,8 @@ export function Card({
   return (
     <View
       style={[getGlassSurfaceStyle("card"), style]}
-      className={`liquid-surface border rounded-[16px] ${
-        padded ? "p-4 md:p-5" : ""
+      className={`liquid-surface border rounded-[14px] min-w-0 ${
+        padded ? "p-3 sm:p-4" : ""
       } ${className}`}
       {...rest}
     >
