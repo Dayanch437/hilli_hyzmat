@@ -4064,6 +4064,101 @@ export async function resolveMockResponse(
       ) || mockInventory[0];
     return buildOkResponse(config, found);
   }
+  if (method === "GET" && path === "/dispatch/orders") {
+    return buildOkResponse(config, {
+      items: [
+        {
+          id: "del-1024",
+          orderCode: "#1024",
+          branchCode: "MAG-1",
+          customerName: "Amanmyrat G.",
+          customerPhone: "+993 65 44-11-22",
+          address: "30-njy mkr, 12-nji jaý",
+          floorInfo: "4-nji gat",
+          hasElevator: true,
+          productName: "4 gapyly Şkaf-Kupe",
+          boxesCount: 5,
+          needsAssembly: true,
+          bucket: "unscheduled",
+          statusLabel: "Brigada garaşýar",
+          statusVariant: "warning",
+        },
+        {
+          id: "del-1025",
+          orderCode: "#1025",
+          branchCode: "MAG-2",
+          customerName: "Läle N.",
+          customerPhone: "+993 62 77-33-10",
+          address: "Mir-4, 18-nji jaý",
+          floorInfo: "2-nji gat",
+          hasElevator: false,
+          productName: "Ýumşak Diwan (Loft)",
+          boxesCount: 2,
+          needsAssembly: false,
+          bucket: "today",
+          scheduledDate: "2026-12-26",
+          timeSlot: "14:00–17:00",
+          driverName: "Serdar N.",
+          vehiclePlate: "10-AG-345",
+          loaderNames: ["Maksat B.", "Eziz O."],
+          statusLabel: "Reýsde",
+          statusVariant: "info",
+        },
+      ],
+      crew: {
+        drivers: [
+          { id: "drv-1", name: "Serdar N.", vehiclePlate: "10-AG-345" },
+          { id: "drv-2", name: "Döwlet G.", vehiclePlate: "12-AG-118" },
+        ],
+        loaders: [
+          { id: "ldr-1", name: "Maksat B." },
+          { id: "ldr-2", name: "Eziz O." },
+          { id: "ldr-3", name: "Kemal R." },
+        ],
+        assemblers: [
+          { id: "asm-1", name: "Myrat U." },
+          { id: "asm-2", name: "Söhbet A." },
+        ],
+      },
+    });
+  }
+
+  if (method === "POST" && path === "/dispatch/trips") {
+    return buildOkResponse(config, {
+      success: true,
+      tripId: `trp-${Date.now()}`,
+      message: "Reýs we brigada (Woditel / Ýükçi / Gurnaýjy) tassyklandy",
+    });
+  }
+
+  if (method === "PATCH" && /^\/dispatch\/orders\/[^/]+\/reschedule$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Dostawka täze senä geçirildi",
+    });
+  }
+
+  if (method === "POST" && /^\/delivery\/trips\/[^/]+\/load-confirm$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Ýükçi tarapyndan ýükleme tassyklandy",
+    });
+  }
+
+  if (method === "POST" && /^\/delivery\/trips\/[^/]+\/fuel-log$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Benzin we kilometr hasabaty ýatda saklandy",
+    });
+  }
+
+  if (method === "POST" && /^\/delivery\/orders\/[^/]+\/assembly-complete$/.test(path)) {
+    return buildOkResponse(config, {
+      success: true,
+      message: "Gurnaýjy tarapyndan gurnama tamamlandy",
+    });
+  }
+
   if (method === "GET" && path === "/production/orders") {
     const items = (globalThis as unknown as { __mockProductionOrders?: unknown[] }).__mockProductionOrders ?? [
       {

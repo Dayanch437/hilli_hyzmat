@@ -95,6 +95,7 @@ const PANELS: [UserRole, string, [string, string, AccessAction[]][]][] = [
   ]],
   ["LOGISTIKACY", "logistics", [
     ["dashboard", "Esasy", VE],
+    ["dispatch", "Şäheriçi Dostawka", VEAX],
     ["orders", "Sargytlar", VEX],
     ["invoices", "Inwoýslar", VEX],
     ["reconciliation", "Swerka", VEA],
