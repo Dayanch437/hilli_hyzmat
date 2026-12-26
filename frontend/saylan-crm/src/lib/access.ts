@@ -112,6 +112,9 @@ const PANELS: [UserRole, string, [string, string, AccessAction[]][]][] = [
   ["TIGER_OPERATOR", "tiger-operator", [
     ["dashboard", "Tiger Nobaty", VE],
   ]],
+  ["ONUMCILIK", "production", [
+    ["dashboard", "Önümçilik & Ölçeg", VEAX],
+  ]],
 ];
 
 export const ACCESS_SECTIONS: AccessSection[] = PANELS.flatMap(([panel, path, list]) =>
@@ -422,4 +425,5 @@ export const DEFAULT_MANAGER_ROLE: Record<UserRole, UserRole | null> = {
   SKLADCY: "LOGISTIKACY",
   ELTIP_BERIJI: "SKLADCY",
   TIGER_OPERATOR: "KOMMERSIYA_DIR",
+  ONUMCILIK: "BOSS",
 };

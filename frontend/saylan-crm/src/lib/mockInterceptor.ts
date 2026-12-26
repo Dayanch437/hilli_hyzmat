@@ -4064,6 +4064,93 @@ export async function resolveMockResponse(
       ) || mockInventory[0];
     return buildOkResponse(config, found);
   }
+  if (method === "GET" && path === "/production/orders") {
+    const items = (globalThis as unknown as { __mockProductionOrders?: unknown[] }).__mockProductionOrders ?? [
+      {
+        id: "prd-101",
+        code: "PRD-101",
+        orderCode: "#1031",
+        branchCode: "MAG-1",
+        orderKind: "custom",
+        customerName: "Amanmyrat G.",
+        customerPhone: "+993 65 44-11-22",
+        productName: "Aşhana garnitury (Burçly 3.4m)",
+        stage: "measuring",
+        dimensionsSpec: "Ini 340 sm × Boýy 245 sm × Çuňlugy 60 sm",
+        materialNotes: "MDF 18mm ak mat, Blum petlýa",
+        dueDate: "2027-01-08",
+        createdAt: "Şu gün",
+      },
+      {
+        id: "prd-102",
+        code: "PRD-102",
+        orderCode: "#1029",
+        branchCode: "MAG-2",
+        orderKind: "production",
+        customerName: "Läle N.",
+        customerPhone: "+993 62 77-33-10",
+        productName: "4 gapyly Şkaf-Kupe (Aýnaly)",
+        stage: "cutting",
+        dimensionsSpec: "260 × 240 × 62 sm",
+        materialNotes: "LDSP dub sonoma, alýumin profil",
+        drawingName: "skaf-kupe-102.pdf",
+        dueDate: "2027-01-04",
+        createdAt: "Düýn",
+      },
+    ];
+    (globalThis as unknown as { __mockProductionOrders?: unknown[] }).__mockProductionOrders = items;
+    return buildOkResponse(config, { items });
+  }
+
+  if (method === "POST" && path === "/production/orders") {
+    const body = parseBody<Record<string, string>>(config.data);
+    const store = globalThis as unknown as { __mockProductionOrders?: Record<string, unknown>[] };
+    const list = store.__mockProductionOrders ?? [];
+    const nextNum = 103 + list.length;
+    const created = {
+      id: `prd-${nextNum}`,
+      code: `PRD-${nextNum}`,
+      orderCode: body.order_code || `#${1030 + list.length}`,
+      branchCode: body.branch_code || "MAG-1",
+      orderKind: body.order_kind || "custom",
+      customerName: body.customer_name || "Müşderi",
+      customerPhone: body.customer_phone || "",
+      productName: body.product_name || "Individual mebel",
+      stage: body.order_kind === "production" ? "cutting" : "measuring",
+      dimensionsSpec: body.dimensions_spec || "",
+      materialNotes: body.material_notes || "",
+      dueDate: body.due_date || "—",
+      createdAt: "Häzir",
+    };
+    store.__mockProductionOrders = [created, ...list];
+    return buildOkResponse(config, { success: true, order: created });
+  }
+
+  const prodStageMatch = path.match(/^\/production\/orders\/([^/]+)\/stage$/);
+  if (method === "PATCH" && prodStageMatch) {
+    const id = decodeURIComponent(prodStageMatch[1]);
+    const body = parseBody<Record<string, string>>(config.data);
+    const store = globalThis as unknown as { __mockProductionOrders?: Record<string, unknown>[] };
+    const list = store.__mockProductionOrders ?? [];
+    const found = list.find((i) => i.id === id);
+    if (found) {
+      if (body.stage) found.stage = body.stage;
+      if (body.dimensions_spec !== undefined) found.dimensionsSpec = body.dimensions_spec;
+      if (body.material_notes !== undefined) found.materialNotes = body.material_notes;
+    }
+    return buildOkResponse(config, { success: true, order: found });
+  }
+
+  const prodDrawingMatch = path.match(/^\/production\/orders\/([^/]+)\/drawing$/);
+  if (method === "POST" && prodDrawingMatch) {
+    const id = decodeURIComponent(prodDrawingMatch[1]);
+    const store = globalThis as unknown as { __mockProductionOrders?: Record<string, unknown>[] };
+    const found = (store.__mockProductionOrders ?? []).find((i) => i.id === id);
+    const name = "cyzgy.pdf";
+    if (found) found.drawingName = name;
+    return buildOkResponse(config, { success: true, drawingName: name });
+  }
+
   if (method === "GET" && path === "/checklists/kassir") {
     return buildOkResponse(config, MOCK_CASHIER_CHECKLIST);
   }

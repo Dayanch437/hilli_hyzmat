@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Database,
+  Factory,
   LayoutGrid,
   LogOut,
   LucideIcon,
@@ -92,6 +93,7 @@ const PANEL_ICONS: Record<UserRole, LucideIcon> = {
   LOGISTIKACY: Ship,
   UPJUNCILIK: ShoppingCart,
   TIGER_OPERATOR: Database,
+  ONUMCILIK: Factory,
 };
 
 /** Menu row for a section the Boss gave from another panel. */
