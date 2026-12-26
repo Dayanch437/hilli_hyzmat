@@ -3,7 +3,9 @@ from pathlib import Path
 
 from .base import *  # noqa: F401, F403
 
-DEBUG = False
+# Only for a test server: error pages then show code and variables to anyone who opens them
+DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
+DEFAULT_EXCEPTION_REPORTER_FILTER = "utils.debug.CarefulFilter"
 
 ALLOWED_HOSTS = [
     host.strip()
