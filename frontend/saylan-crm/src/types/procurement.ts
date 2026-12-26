@@ -190,3 +190,55 @@ export interface SendOrderWhatsappResponse {
   sentAt: string;
 }
 
+export interface ProcurementProfileDocument {
+  id: string;
+  title: string;
+  fileName: string;
+  statusLabel: string;
+}
+
+export interface ProcurementSessionItem {
+  id: string;
+  deviceLabel: string;
+  timeLabel: string;
+  isCurrent: boolean;
+}
+
+export interface ProcurementProfileData {
+  fullName: string;
+  email: string;
+  phone: string;
+  roleTitleReadOnly: string;
+  startDateReadOnly: string;
+  workSchedule: string;
+  positionShort: string;
+  departmentLabel: string;
+  monthlyOrdersSummary: string;
+  monthlySpendSummary: string;
+  savingsHeadline: string;
+  savingsSub: string;
+  statusHeadline: string;
+  lastLoginSub: string;
+  avatarRemoved: boolean;
+  documents: ProcurementProfileDocument[];
+  rbacAllowed: string[];
+  rbacRestricted: string;
+  rbacApprovedByNote: string;
+  sessions: ProcurementSessionItem[];
+}
+
+export interface ProcurementProfileResponse {
+  profile: ProcurementProfileData;
+}
+
+export interface UpdateProcurementProfileResponse {
+  success: boolean;
+  message: string;
+  profile: ProcurementProfileData;
+}
+
+export interface RevokeOtherSessionsResponse {
+  success: boolean;
+  message: string;
+}
+

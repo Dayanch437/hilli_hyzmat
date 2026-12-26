@@ -7,13 +7,17 @@ import {
   CreateProcurementOrderResponse,
   ProcurementDashboardResponse,
   ProcurementOrdersListResponse,
+  ProcurementProfileData,
+  ProcurementProfileResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
+  RevokeOtherSessionsResponse,
   SendOrderWhatsappResponse,
   SubmitProcurementApprovalResponse,
   TestProcurementIntegrationsResponse,
   UpdateOrderQuotesPayload,
   UpdateOrderQuotesResponse,
+  UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
 } from "@/types/procurement";
 
@@ -180,6 +184,50 @@ export function useTestProcurementIntegrationsMutation() {
           {}
         );
       return data;
+    },
+  });
+}
+
+export function useProcurementProfileQuery() {
+  return useQuery({
+    queryKey: ["procurement-profile"],
+    queryFn: async () =>
+      (
+        await apiClient.get<ProcurementProfileResponse>(
+          "/procurement/profile"
+        )
+      ).data,
+  });
+}
+
+export function useUpdateProcurementProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<ProcurementProfileData>) => {
+      const { data } = await apiClient.patch<UpdateProcurementProfileResponse>(
+        "/procurement/profile",
+        payload
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-profile"] });
+    },
+  });
+}
+
+export function useRevokeProcurementOtherSessionsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await apiClient.post<RevokeOtherSessionsResponse>(
+        "/auth/sessions/revoke-others",
+        {}
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["procurement-profile"] });
     },
   });
 }

@@ -7,6 +7,8 @@ import {
   ProcurementDashboardResponse,
   ProcurementOrderItem,
   ProcurementOrdersListResponse,
+  ProcurementProfileData,
+  ProcurementProfileResponse,
   ProcurementSettingsData,
   ProcurementSettingsResponse,
   SendOrderWhatsappResponse,
@@ -14,6 +16,7 @@ import {
   TestProcurementIntegrationsResponse,
   UpdateOrderQuotesPayload,
   UpdateOrderQuotesResponse,
+  UpdateProcurementProfileResponse,
   UpdateProcurementSettingsResponse,
   UrgentWarehouseRequest,
 } from "@/types/procurement";
@@ -376,6 +379,67 @@ let mockProcurementSettings: ProcurementSettingsData = {
 };
 let mockSettingsUpdatedAt = "Şu gün 08:30";
 
+let mockProcurementProfile: ProcurementProfileData = {
+  fullName: "Guwanç Mämmedow",
+  email: "guwanc.m@saylanmebel.com",
+  phone: "+993 65 44-11-22",
+  roleTitleReadOnly: "Satyn Alyş we Üpjünçilik Müdiri (UPJUNCILIK)",
+  startDateReadOnly: "15.03.2022 (4.5 ýyl tejribe)",
+  workSchedule: "Duşenbe - Şenbe • 08:30 - 18:00",
+  positionShort: "Satyn alyş müdiri",
+  departmentLabel: "Üpjünçilik & Satyn alyş",
+  monthlyOrdersSummary: "14 sargyt / 418 haryt",
+  monthlySpendSummary: "142 600 TMT satyn alyndy",
+  savingsHeadline: "6.2% tygşytlandy",
+  savingsSub: "9 450 TMT arzan baha",
+  statusHeadline: "Aktiw • Işde",
+  lastLoginSub: "Soňky giriş: Şu gün 08:30",
+  avatarRemoved: false,
+  documents: [
+    {
+      id: "doc-passport",
+      title: "Pasport we ID kartasy",
+      fileName: "Guwanc_Mammedow.pdf",
+      statusLabel: "Tassyklanan ✓",
+    },
+    {
+      id: "doc-cert",
+      title: "Üpjünçilik & Satyn alyş sertifikaty",
+      fileName: "Procurement_Cert_2024.pdf",
+      statusLabel: "Aktiw ✓",
+    },
+  ],
+  rbacAllowed: [
+    "Skladdan gelen talaplary barlamak we kabul etmek",
+    "Satyn alyş sargytlaryny (PO) döretmek we ugratmak",
+    "Üpjünçileriň baha tekliplerini deňeşdirmek",
+    "Hasap-fakturalary Buhgalteriýa we Başlyga ugratmak",
+    "Gelen ýükleri kabul etmek we Sklada tabşyrmak",
+  ],
+  rbacRestricted: "Býudžet tassyklamak (Diňe Başlyk / >50 000 TMT)",
+  rbacApprovedByNote: "Hukuklar Başlyk (Döwran S.) tarapyndan tassyklanan",
+  sessions: [
+    {
+      id: "sess-1",
+      deviceLabel: "Chrome • MacOS • Aşgabat",
+      timeLabel: "Şu gün 08:30",
+      isCurrent: true,
+    },
+    {
+      id: "sess-2",
+      deviceLabel: "Safari • iPhone 15 Pro • Aşgabat",
+      timeLabel: "Düýn 18:45",
+      isCurrent: false,
+    },
+    {
+      id: "sess-3",
+      deviceLabel: "Chrome • Windows PC • Ofis",
+      timeLabel: "24 Dekabr 10:15",
+      isCurrent: false,
+    },
+  ],
+};
+
 export function getLiveProcurementSettings(): ProcurementSettingsData {
   return { ...mockProcurementSettings };
 }
@@ -700,6 +764,50 @@ export function resolveProcurementMockResponse(
       warehouseStatus: "Sinhronlandy (01 — Baş Sklad)",
       latencyMs: 42,
       checkedAt: `${hh}:${mm}`,
+    });
+  }
+
+  // GET /api/v1/procurement/profile
+  if (method === "GET" && path === "/procurement/profile") {
+    const formattedLimit = Math.round(mockProcurementSettings.maxOrderLimitTmt)
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return buildOkResponse<ProcurementProfileResponse>(config, {
+      profile: {
+        ...mockProcurementProfile,
+        rbacRestricted: `Býudžet tassyklamak (Diňe Başlyk / >${formattedLimit} TMT)`,
+        documents: mockProcurementProfile.documents.map((d) => ({ ...d })),
+        rbacAllowed: [...mockProcurementProfile.rbacAllowed],
+        sessions: mockProcurementProfile.sessions.map((s) => ({ ...s })),
+      },
+    });
+  }
+
+  // PATCH /api/v1/procurement/profile
+  if (method === "PATCH" && path === "/procurement/profile") {
+    const patch = parseBody<Partial<ProcurementProfileData>>(config.data);
+    mockProcurementProfile = {
+      ...mockProcurementProfile,
+      fullName: patch.fullName ?? mockProcurementProfile.fullName,
+      email: patch.email ?? mockProcurementProfile.email,
+      phone: patch.phone ?? mockProcurementProfile.phone,
+      workSchedule: patch.workSchedule ?? mockProcurementProfile.workSchedule,
+      avatarRemoved:
+        patch.avatarRemoved !== undefined
+          ? patch.avatarRemoved
+          : mockProcurementProfile.avatarRemoved,
+      sessions: patch.sessions ?? mockProcurementProfile.sessions,
+    };
+
+    return buildOkResponse<UpdateProcurementProfileResponse>(config, {
+      success: true,
+      message: "Şahsy profil maglumatlary üstünlikli ýatda saklandy",
+      profile: {
+        ...mockProcurementProfile,
+        documents: mockProcurementProfile.documents.map((d) => ({ ...d })),
+        rbacAllowed: [...mockProcurementProfile.rbacAllowed],
+        sessions: mockProcurementProfile.sessions.map((s) => ({ ...s })),
+      },
     });
   }
 
